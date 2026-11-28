@@ -8,6 +8,9 @@ export default defineConfig({
     // makes the suite cheap enough to run on every batch rather than at the end.
     fsModuleCache: true,
     globals: true,
+    // Many tests drive real files, git and child processes. At the 5 s default a busy
+    // machine timed out a different one on each full run (docs/CI_FAILURES.md).
+    testTimeout: 20_000,
     setupFiles: ['tests/setup/unhandled-rejection.setup.ts'],
     include: ['tests/{unit,integration}/**/*.test.ts'],
     coverage: {
