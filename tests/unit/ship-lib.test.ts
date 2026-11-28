@@ -23,13 +23,24 @@ describe('release version before pushing', () => {
   });
 
   it('passes when the delivery tag is free; generated release assets are not committed inputs', () => {
-    expect(releaseGateProblems({ version: '1.91.0', remoteTags: ['v1.90.0'] })).toEqual([]);
+    const input = { version: '1.91.0', parentVersion: '1.90.0', remoteTags: ['v1.90.0'] };
+    expect(releaseGateProblems(input)).toEqual([]);
   });
 
   it('refuses an already-published version because every main change is a release', () => {
-    expect(releaseGateProblems({ version: '1.90.0', remoteTags: ['v1.90.0'] })).toEqual([
+    const input = { version: '1.90.0', parentVersion: '1.89.0', remoteTags: ['v1.90.0'] };
+    expect(releaseGateProblems(input)).toEqual([
       'v1.90.0 already exists: every main-bound change must advance one delivery minor',
     ]);
+  });
+
+  it.each([
+    ['a second commit stacked on the one that bumped', '1.91.0', '1.91.0'],
+    ['a head that skipped a minor', '1.92.0', '1.90.0'],
+    ['a patch release', '1.90.1', '1.90.0'],
+  ])('refuses %s, which CI compares with its parent', (_label, version, parentVersion) => {
+    const [problem] = releaseGateProblems({ version, parentVersion, remoteTags: [] });
+    expect(problem).toContain('Push one commit per ship');
   });
 });
 

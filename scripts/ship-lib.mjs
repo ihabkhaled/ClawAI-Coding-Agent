@@ -45,12 +45,26 @@ export function releaseAssetPaths(version) {
  * Every main-bound commit is a delivery release. The version must be unused;
  * VSIX/SBOM/provenance files are generated only by the final CI package job,
  * after every independent gate has passed.
+ *
+ * CI compares the pushed head with its parent, not with the previous remote
+ * head, so commits stacked and pushed together turn the version check red.
  */
-export function releaseGateProblems({ version, remoteTags }) {
+export function releaseGateProblems({ version, parentVersion, remoteTags }) {
+  const problems = [];
   if (remoteTags.includes(`v${version}`)) {
-    return [`v${version} already exists: every main-bound change must advance one delivery minor`];
+    problems.push(
+      `v${version} already exists: every main-bound change must advance one delivery minor`,
+    );
   }
-  return [];
+  const [major, minor] = parentVersion.split('.').map(Number);
+  const required = `${String(major)}.${String(minor + 1)}.0`;
+  if (version !== required) {
+    problems.push(
+      `CI compares the head with its parent: ${parentVersion} -> ${required}, found ${version}. ` +
+        'Push one commit per ship (docs/CI_FAILURES.md row 18).',
+    );
+  }
+  return problems;
 }
 
 // Shapes GitHub push protection blocks (GH013). Lengths follow the real formats,

@@ -6,6 +6,7 @@ export function dockerRunArgs(image?: string): string[];
 export function releaseAssetPaths(version: string): string[];
 export function releaseGateProblems(input: {
   readonly version: string;
+  readonly parentVersion: string;
   readonly remoteTags: readonly string[];
 }): string[];
 export function secretShapedAdditions(

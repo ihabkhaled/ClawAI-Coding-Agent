@@ -2,6 +2,11 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.123.0
+
+- The first published release with everything listed under 1.122.0 below. 1.122.0 never reached the Marketplace: three commits were pushed together, and CI's version check compares the last commit with its parent.
+- `npm run ship` now makes that comparison itself and stops before the push (`docs/CI_FAILURES.md`, row 18).
+
 ## 1.122.0
 
 - **The editor test lanes no longer open windows on your desktop.** On Windows and macOS, `test:host`, `test:host:installed` and `test:vscode` now refuse to start: a new window takes focus and minimizes a full-screen game (it did, 2026-11-28, while this release was tested). They still run in CI, and `npm run test:host:container` runs the extension-host lane in Linux on a virtual display. A retried editor run now gets a fresh workspace, so it can no longer hide the first error. Rule 19 in `docs/RULES.md`.

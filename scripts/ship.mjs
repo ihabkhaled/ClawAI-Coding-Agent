@@ -57,10 +57,12 @@ function requireCleanCurrentTree() {
 
 function checkReleaseGates() {
   step('Release version: every main-bound commit must publish a fresh delivery minor');
-  const version = JSON.parse(capture('git', ['show', 'HEAD:package.json']).out).version;
+  const versionAt = (ref) =>
+    JSON.parse(capture('git', ['show', `${ref}:package.json`]).out).version;
+  const version = versionAt('HEAD');
   const tags = capture('git', ['ls-remote', '--tags', 'origin']).out.split('\n');
   const remoteTags = tags.map((line) => line.split('refs/tags/')[1]).filter(Boolean);
-  const problems = releaseGateProblems({ version, remoteTags });
+  const problems = releaseGateProblems({ version, parentVersion: versionAt('HEAD^1'), remoteTags });
   if (problems.length > 0) fail(problems.join('\n'));
   process.stdout.write(
     `version ${version}: tag is free; CI will build the VSIX after all split gates pass\n`,
