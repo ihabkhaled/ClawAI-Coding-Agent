@@ -1,4 +1,7 @@
+import { isRefusalMessage } from '../core/runtime/runtime-no-progress';
+
 export type RuntimeFailureClass =
+  | 'refused'
   | 'malformed-tool-output'
   | 'empty-response'
   | 'discovery-loop'
@@ -39,6 +42,8 @@ export const retryingRecoveryStrategies: readonly RuntimeRecoveryStrategy[] = [
 // Every ladder terminates in 'abandon' so one hypothesis can never be retried
 // more than three times.
 const recoveryLadders: Readonly<Record<RuntimeFailureClass, readonly RuntimeRecoveryStrategy[]>> = {
+  // A permission denial or a cancellation is an answer. Asking again is not recovery.
+  refused: [],
   'malformed-tool-output': ['retry-constrained', 'retry-fallback-model', 'replan'],
   'empty-response': ['retry-same', 'retry-fallback-model', 'replan'],
   'discovery-loop': ['retry-constrained', 'replan'],
@@ -75,6 +80,7 @@ function failureClassOf(context: RuntimeFailureContext): RuntimeFailureClass {
   // task from that state could duplicate a write that already landed, so this
   // outranks every message-based signature.
   if (context.thrown && context.mutating) return 'ambiguous-mutation';
+  if (isRefusalMessage(context.blocker)) return 'refused';
   const signature = failureSignatures.find(([pattern]) => pattern.test(context.blocker));
   return signature?.[1] ?? 'unknown';
 }

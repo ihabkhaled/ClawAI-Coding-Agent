@@ -252,6 +252,16 @@ assert.match(
 );
 assert.match(
   releaseWorkflow,
+  /if \[ "\$\{TAGGED\}" != "\$\{SOURCE_SHA\}" \]; then\s+echo "::error::/u,
+  'a re-run may resume only a tag that already names the same commit',
+);
+assert.match(
+  releaseWorkflow,
+  /vsce publish --skip-duplicate[\s\S]+ovsx@[\d.]+ publish --skip-duplicate/u,
+  'a resumed release must tolerate a store that already has this version',
+);
+assert.match(
+  releaseWorkflow,
   /gh release create/u,
   'release workflow must create a GitHub Release',
 );

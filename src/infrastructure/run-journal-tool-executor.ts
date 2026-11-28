@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { durableRunJournalSchema, withStoredApprovalReceipts } from '../core/durable-run-journal';
 import { runtimeToolInputSchemas } from '../core/runtime/runtime-tool-input-schemas';
 
 import type { ToolDefinition, ToolInvocation } from '../core/runtime/runtime-tool-contracts';
@@ -29,7 +30,7 @@ export class RunJournalToolExecutor implements RuntimeToolExecutorPort {
     if (invocation.toolName !== runJournalToolDefinition.name)
       throw new Error('Unknown journal tool');
     if (invocation.operation === 'save') {
-      await this.journals.save(invocation.arguments.journal);
+      await this.journals.save(await this.keepingHostReceipts(invocation.arguments.journal));
       return { structured: { saved: true } };
     }
     if (invocation.operation === 'search') {
@@ -62,5 +63,13 @@ export class RunJournalToolExecutor implements RuntimeToolExecutorPort {
       return { structured: { deleted: true, runId } };
     }
     throw new Error('Unknown journal operation');
+  }
+
+  /** Approval receipts are the host's record of the user, not something a tool call writes. */
+  private async keepingHostReceipts(candidate: unknown): Promise<unknown> {
+    const parsed = durableRunJournalSchema.safeParse(candidate);
+    // An invalid candidate goes to `save` as it is, which refuses it with its own error.
+    if (!parsed.success) return candidate;
+    return withStoredApprovalReceipts(parsed.data, await this.journals.load(parsed.data.runId));
   }
 }

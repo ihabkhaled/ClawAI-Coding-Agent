@@ -1,3 +1,5 @@
+import { guardExternalText } from './external-text-guard';
+
 import type { ToolDefinition, ToolInvocation } from '../core/runtime/runtime-tool-contracts';
 import type { RuntimePolicyV2Adapter } from './runtime-policy-v2-adapter';
 import type {
@@ -13,7 +15,9 @@ export interface RuntimeToolRegistration {
 /**
  * Routes only tools that were registered in the negotiated capability catalog.
  * Approval capabilities are consumed at the last possible moment, immediately
- * before the selected executor can produce an effect.
+ * before the selected executor can produce an effect. A tool that returns
+ * somebody else's text is put behind the hidden-content filter here, so no
+ * registration can go around it.
  */
 export class RuntimeToolRouter implements RuntimeToolExecutorPort {
   private readonly registrations: ReadonlyMap<string, RuntimeToolRegistration>;
@@ -22,9 +26,9 @@ export class RuntimeToolRouter implements RuntimeToolExecutorPort {
     registrations: readonly RuntimeToolRegistration[],
     private readonly policy: RuntimePolicyV2Adapter,
   ) {
-    const entries = registrations.map(
-      (registration) => [registration.definition.name, registration] as const,
-    );
+    const entries = registrations
+      .map(guardExternalText)
+      .map((registration) => [registration.definition.name, registration] as const);
     if (new Set(entries.map(([name]) => name)).size !== entries.length) {
       throw new Error('Runtime tool names must be unique');
     }

@@ -13,6 +13,7 @@ import { testApiFor } from './extension-test-api';
 import { openAgentTerminal } from './infrastructure/agent-terminal';
 import { createOutputLogger, logActivation, type OutputLogger } from './infrastructure/claw-logger';
 import { setGitWorkspaceTrustProbe } from './infrastructure/hardened-git';
+import { logRunStateDisagreements } from './infrastructure/runtime-run-state-log';
 import { VscodeContextRangeReader } from './infrastructure/vscode-context-range-reader';
 import { VscodeMentionIndex } from './infrastructure/vscode-mention-index';
 import { probeRuntimeHost } from './infrastructure/vscode-runtime-host-probe';
@@ -215,6 +216,7 @@ export function activate(context: vscode.ExtensionContext): ClawTestApi | undefi
     workspaceScope: workspaceScope.snapshot(),
   });
   const logger = createOutputLogger('ClawAI');
+  logRunStateDisagreements(state, logger);
   const externalOutputStore = new ExternalOutputGrantStore(context.workspaceState);
   const externalOutputGrants = new ExternalOutputGrantService(externalOutputStore);
   const editAdapter = new VscodeWorkspaceEditAdapter(workspaceScope, externalOutputStore);

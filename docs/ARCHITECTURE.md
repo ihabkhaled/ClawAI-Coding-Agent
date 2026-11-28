@@ -265,10 +265,38 @@ Notes that are not obvious from the tree:
 
 ## Run lifecycle: how a run ends
 
-A run ends on exactly four events, listed once in src/core/runtime/runtime-terminal-events.constants.ts:
-un.completed,
-un.failed,
-un.cancelled,
-un.blocked. The stream follow loop, the reducer, isRuntimeRunEnded and headless mode all read that list. Reasoning, status, narration and text events never end a run; they only keep the idle window open (heartbeats do not). Idle window: 10 minutes, one re-attach, then RUNTIME_STREAM_IDLE; a pending tool call holds it open.
+A run ends on exactly four events, listed once in `src/core/runtime/runtime-terminal-events.constants.ts`:
+`run.completed`, `run.failed`, `run.cancelled` and `run.blocked`. The stream follow loop, the reducer,
+`isRuntimeRunEnded` and headless mode all read that list. Reasoning, status, narration and text events never end a run;
+they only keep the idle window open (heartbeats do not). Idle window: 10 minutes, one re-attach, then
+`RUNTIME_STREAM_IDLE`; a pending tool call holds it open.
 
-src/core/runtime/runtime-run-state.ts holds a pure transition table for twelve states (CREATED, PLANNING, RUNNING, WAITING_TOOL, WAITING_APPROVAL, RECOVERING, VERIFYING, PAUSED, COMPLETED, FAILED, CANCELLED, BUDGET_EXHAUSTED; the last four are terminal). It is not connected to admission yet; the reducer's five statuses map onto it (blocked to FAILED, budget failure code to BUDGET_EXHAUSTED).
+`src/core/runtime/runtime-run-state.ts` holds a transition table for twelve states (CREATED, PLANNING, RUNNING,
+WAITING_TOOL, WAITING_APPROVAL, RECOVERING, VERIFYING, PAUSED, COMPLETED, FAILED, CANCELLED, BUDGET_EXHAUSTED; the last
+four are terminal). Since 1.124.0 it checks each event `ExtensionState` accepted, in shadow mode only
+(`runtime-run-state-shadow.ts`): nothing is rejected, reordered or changed. An illegal transition is written to the
+output log with ids, sequence, event type and states, at most 20 per run. Sub-agent and headless runs are not watched.
+The reducer's five statuses map onto the table (blocked to FAILED, the budget failure code to BUDGET_EXHAUSTED).
+
+### When a run keeps failing
+
+- No progress across different calls (`runtime-no-progress.ts`, applied to every failed result in
+  `runtime-tool-dispatcher.ts`): failures are matched on tool, error code and the message without ids, times and random
+  names, over the last 40 calls since a successful change. The 4th match tells the model to change strategy, the 8th to
+  drop the approach, and the 16th ends the run as `RUNTIME_RUN_STUCK`. A run may spend 24 such warnings in total.
+  Denials, cancellations and timeouts are not counted; tools outside the repetition guard only get warnings. The CLI and
+  SDK loop does not use it yet, and the stuck message still says "the same call" although the calls may differ.
+- A sub-agent retry waits first (`backoffMs`, at most half the task's remaining time). The task keeps its slot and file
+  lease while it waits, and cancel or abort clears the timer. A denied or cancelled tool call ends a sub-agent task as
+  blocked and is never retried.
+- Known bug, not fixed: a run recovered after a restart starts with an empty local event list, so its next tool request
+  fails with "must begin with run.created at sequence 0".
+
+### Approval receipts
+
+Each answer to an approval card is recorded in the run journal (`approvalReceipts`: invocation id and hash, tool and
+operation, decision, time, and the expiry of an approval; no arguments, paths, prompts or tokens; the newest 200 are
+kept). It is a record only: nothing reads it to allow anything, and `runtime.journal save` can neither add nor erase
+one. If the write fails, the user's decision still stands. Only the policy adapter's cards are recorded; Git commit,
+pull request, database, browser and elevation prompts add none of their own. Version 1.123.0 and older cannot read a
+journal that holds receipts. Since 1.124.0 one unreadable journal no longer hides the others.

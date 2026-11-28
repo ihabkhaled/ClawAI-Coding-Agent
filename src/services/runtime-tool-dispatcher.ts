@@ -497,6 +497,8 @@ export class RuntimeToolDispatcher {
     receiptArguments?: ToolInvocation['arguments'],
   ): ToolResult {
     const completedAtMs = this.input.now();
+    // The one place every result passes, so every failure is seen exactly once.
+    const reported = this.repetition.advise(invocation, outcome);
     const result = buildRuntimeToolResult({
       invocation,
       ...(receiptArguments === undefined ? {} : { receiptArguments }),
@@ -505,11 +507,11 @@ export class RuntimeToolDispatcher {
       completedAt: new Date(completedAtMs).toISOString(),
       continuation,
       maxOutputBytes: this.state.budget.budget.maxToolResultBytes,
-      status: outcome.status,
-      ...(outcome.structured === undefined ? {} : { structured: outcome.structured }),
-      ...(outcome.modelText === undefined ? {} : { modelText: outcome.modelText }),
-      ...(outcome.error === undefined ? {} : { error: outcome.error }),
-      ...(outcome.fileIds === undefined ? {} : { fileIds: outcome.fileIds }),
+      status: reported.status,
+      ...(reported.structured === undefined ? {} : { structured: reported.structured }),
+      ...(reported.modelText === undefined ? {} : { modelText: reported.modelText }),
+      ...(reported.error === undefined ? {} : { error: reported.error }),
+      ...(reported.fileIds === undefined ? {} : { fileIds: reported.fileIds }),
     });
     const budget = this.consumeResultBudget(result, completedAtMs);
     const lifecycle =

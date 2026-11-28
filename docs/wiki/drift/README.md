@@ -74,7 +74,8 @@ Side Bar` moves the chat view into it and the new `ClawAI: Move Chat to Primary 
 - **Cost in the panel:** show the money cost of each answer (USD) next to tokens once the backend sends it
   (parity row F108). Until then, tokens only. Owner, 2026-11-28.
 - **Legacy chat path (V1):** keep it working now; plan its removal once Runtime V2 covers research and every chat
-  case, with a written check list. Owner, 2026-11-28.
+  case, with a written check list. Owner, 2026-11-28. The [check list](../../plans/2026-11-29-legacy-chat-retirement-checklist.md)
+  was written on 2026-11-29; nothing is removed yet.
 - **Translations:** whether the 12 translations were reviewed by native speakers is unknown to the owner
   (2026-11-28). Recorded as a risk; native review per language is open.
 

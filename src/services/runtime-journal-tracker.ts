@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import {
+  appendApprovalReceipt,
   appendJournalEventSequence,
   durableRunJournalSchema,
   type DurableRunJournal,
@@ -8,6 +9,7 @@ import {
 import { planningInvocationRevision } from '../core/plan-revision';
 import { parseToolInvocation } from '../core/runtime/runtime-tool-contracts';
 
+import type { ApprovalReceipt, ApprovalReceiptSink } from '../core/run-approval-receipt.types';
 import type { RuntimeEvent } from '../core/runtime/runtime-protocol.schemas';
 
 interface RuntimeJournalStorage {
@@ -83,8 +85,9 @@ function requestedInvocation(
   };
 }
 
-export class RuntimeJournalTracker {
+export class RuntimeJournalTracker implements ApprovalReceiptSink {
   private journal: DurableRunJournal | undefined;
+  private writes: Promise<void> = Promise.resolve();
 
   constructor(private readonly storage: RuntimeJournalStorage) {}
 
@@ -103,7 +106,7 @@ export class RuntimeJournalTracker {
       lastEventSequence: -1,
       updatedAt: input.createdAt,
     });
-    await this.storage.save(this.journal);
+    await this.persist(this.journal);
   }
 
   resume(journal: DurableRunJournal): void {
@@ -136,7 +139,24 @@ export class RuntimeJournalTracker {
       };
     }
     this.journal = next;
-    await this.storage.save(next);
+    await this.persist(next);
+  }
+
+  /**
+   * Appends what the user decided. A record only. If the save fails this
+   * rejects, and the receipt stays in memory for the next save to carry.
+   */
+  async recordApprovalReceipt(receipt: ApprovalReceipt): Promise<void> {
+    const next = appendApprovalReceipt(this.requireJournal(), receipt);
+    this.journal = next;
+    await this.persist(next);
+  }
+
+  /** Saves land in the order made, so a slow earlier one cannot overwrite a later one. */
+  private persist(journal: DurableRunJournal): Promise<void> {
+    const write = this.writes.then(() => this.storage.save(journal));
+    this.writes = write.catch(() => undefined);
+    return write;
   }
 
   private updateInvocation(journal: DurableRunJournal, event: RuntimeEvent): DurableRunJournal {

@@ -14,6 +14,7 @@ import {
   type PolicyRequest,
   type PolicySubject,
 } from '../core/policy-v2';
+import { APPROVAL_CAPABILITY_TTL_MS } from '../core/run-approval-receipt.constants';
 import {
   classifiedOperation,
   UNCLASSIFIED_OPERATION,
@@ -21,6 +22,11 @@ import {
 
 import type { PermissionMode } from '../core/permission-policy.types';
 import type { ProjectPolicy } from '../core/policy-v2';
+import type {
+  ApprovalReceipt,
+  ApprovalReceiptFailureReporter,
+  ApprovalReceiptSink,
+} from '../core/run-approval-receipt.types';
 import type { OperationClassification } from '../core/runtime/runtime-operation-classification';
 import type { ToolInvocation } from '../core/runtime/runtime-tool-contracts';
 import type { RuntimeToolPolicyDecision, RuntimeToolPolicyPort } from './runtime-tool-dispatcher';
@@ -169,14 +175,60 @@ function policySubject(invocation: ToolInvocation): PolicySubject {
   };
 }
 
+function allowed(code: string): RuntimeToolPolicyDecision {
+  return { decision: 'allow', code, message: 'Runtime policy allowed this effect.' };
+}
+
+/** Ids, the hash, the tool and the answer. Never the arguments or the capability. */
+function receiptFor(
+  invocation: ToolInvocation,
+  request: PolicyRequest,
+  decision: ApprovalReceipt['decision'],
+  decidedAt: number,
+): ApprovalReceipt {
+  const base = {
+    invocationRunId: invocation.runId,
+    invocationId: invocation.invocationId,
+    invocationHash: request.invocationHash,
+    toolName: invocation.toolName,
+    operation: invocation.operation,
+    decidedBy: 'user' as const,
+    decidedAt: new Date(decidedAt).toISOString(),
+  };
+  if (decision === 'denied') return { ...base, decision };
+  return {
+    ...base,
+    decision,
+    expiresAt: new Date(decidedAt + APPROVAL_CAPABILITY_TTL_MS).toISOString(),
+  };
+}
+
 export class RuntimePolicyV2Adapter implements RuntimeToolPolicyPort {
   private readonly capabilities = new Map<string, string>();
   private readonly issuer = new OneShotCapabilityIssuer(randomBytes(32));
+  private receipts:
+    | { readonly sink: ApprovalReceiptSink; readonly onFailure: ApprovalReceiptFailureReporter }
+    | undefined;
 
   constructor(
     private readonly context: RuntimePolicyContext,
     private readonly projectPolicy: RuntimeProjectPolicyPort,
   ) {}
+
+  /**
+   * Where the user's decisions are written while a run has a journal. Returns
+   * the stop. With nothing attached, nothing is recorded.
+   */
+  recordApprovalsIn(
+    sink: ApprovalReceiptSink,
+    onFailure: ApprovalReceiptFailureReporter,
+  ): () => void {
+    const attached = { sink, onFailure };
+    this.receipts = attached;
+    return () => {
+      if (this.receipts === attached) this.receipts = undefined;
+    };
+  }
 
   async evaluate(
     invocation: ToolInvocation,
@@ -212,18 +264,54 @@ export class RuntimePolicyV2Adapter implements RuntimeToolPolicyPort {
         message: 'Runtime policy denied this effect.',
       };
     }
-    if (decision.outcome === 'ask' && !(await this.context.approve(request, signal))) {
+    if (decision.outcome === 'ask') {
+      return this.askUser(invocation, request, decision.code, signal);
+    }
+    signal?.throwIfAborted();
+    return allowed(decision.code);
+  }
+
+  /**
+   * Puts the effect to the user. The receipt is written after the answer and
+   * before the effect can run. It never changes the answer: if it cannot be
+   * written, an approval stays an approval and a denial stays a denial.
+   */
+  private async askUser(
+    invocation: ToolInvocation,
+    request: PolicyRequest,
+    code: string,
+    signal: AbortSignal | undefined,
+  ): Promise<RuntimeToolPolicyDecision> {
+    const approved = await this.context.approve(request, signal);
+    const decidedAt = Date.now();
+    if (!approved) {
+      // An aborted wait is a card withdrawn because the run stopped, not the user's answer.
+      if (signal?.aborted !== true) {
+        await this.recordReceipt(receiptFor(invocation, request, 'denied', decidedAt));
+      }
       return { decision: 'deny', code: 'USER_DENIED', message: 'The user denied this effect.' };
     }
     signal?.throwIfAborted();
-    if (decision.outcome === 'ask') {
-      this.capabilities.set(invocation.invocationId, this.issuer.issue(request, 120_000));
-    }
-    return {
-      decision: 'allow',
-      code: decision.code,
-      message: 'Runtime policy allowed this effect.',
-    };
+    this.capabilities.set(
+      invocation.invocationId,
+      this.issuer.issue(request, APPROVAL_CAPABILITY_TTL_MS),
+    );
+    await this.recordReceipt(receiptFor(invocation, request, 'approved', decidedAt));
+    signal?.throwIfAborted();
+    return allowed(code);
+  }
+
+  private async recordReceipt(receipt: ApprovalReceipt): Promise<void> {
+    const target = this.receipts;
+    if (target === undefined) return;
+    const { invocationRunId, invocationId, decision } = receipt;
+    await Promise.resolve()
+      .then(() => target.sink.recordApprovalReceipt(receipt))
+      .catch(() => {
+        target.onFailure({ invocationRunId, invocationId, decision });
+      })
+      // Even a failing reporter leaves the user's answer as it was.
+      .catch(() => undefined);
   }
 
   private subject(invocation: ToolInvocation): PolicySubject {

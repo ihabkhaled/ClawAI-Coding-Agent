@@ -1,4 +1,5 @@
 import { RUNTIME_EFFECT_APPROVAL_KIND } from '../core/approval-broker';
+import { APPROVAL_RECEIPT_WRITE_FAILED_MESSAGE } from '../core/run-approval-receipt.constants';
 import { describeExternalOutputRoots } from '../core/runtime/external-output-catalog';
 import { executableToolDefinitions } from '../core/runtime/runtime-executable-tools';
 
@@ -8,6 +9,7 @@ import type { ExtensionState } from '../core/extension-state';
 import type { CapabilityManifest } from '../core/runtime/capability-manifest';
 import type { ToolInvocation } from '../core/runtime/runtime-tool-contracts';
 import type { BackendRuntimeTransport } from '../infrastructure/backend-runtime-transport';
+import type { OutputLogger } from '../infrastructure/output-logger';
 import type { ExternalOutputGrantStore } from './agent-coordinator.types';
 import type { ConfigurationService } from './configuration-service';
 import type { FlagshipDeliveryService } from './flagship-delivery-service';
@@ -37,6 +39,7 @@ export interface VscodeRuntimeExecutionHost {
   readonly state: ExtensionState;
   readonly configuration: ConfigurationService;
   readonly workspaceScope: WorkspaceScopeService;
+  readonly logger: Pick<OutputLogger, 'warn'>;
   routeTargets(manifest: CapabilityManifest): TargetAwareToolRouter;
   fingerprint(signal: AbortSignal): ReturnType<RuntimeStudioExecutionDependencies['fingerprint']>;
   setActiveRuntime(runtime: RuntimeRunService | undefined, runId?: string): void;
@@ -80,5 +83,9 @@ export function vscodeRuntimeExecutionDependencies(
     releaseApprovals: () => {
       host.cancelApprovals(RUNTIME_EFFECT_APPROVAL_KIND);
     },
+    recordApprovals: (journal) =>
+      host.policy.recordApprovalsIn(journal, (failure) => {
+        host.logger.warn(APPROVAL_RECEIPT_WRITE_FAILED_MESSAGE, failure);
+      }),
   };
 }

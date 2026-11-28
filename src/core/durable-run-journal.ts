@@ -1,6 +1,10 @@
 import { z } from 'zod';
 
+import { MAX_APPROVAL_RECEIPTS_PER_RUN } from './run-approval-receipt.constants';
+import { approvalReceiptSchema } from './run-approval-receipt.schema';
 import { runBudgetSchema, toolDefinitionSchema } from './runtime/runtime-tool-contracts';
+
+import type { ApprovalReceipt } from './run-approval-receipt.types';
 
 const fingerprintSchema = z
   .object({
@@ -116,6 +120,12 @@ export const durableRunJournalSchema = z
       .optional(),
     /** What the agent said when it declared the run finished, if it did. */
     terminalReason: z.string().min(1).max(2_000).optional(),
+    /**
+     * What the user decided at each approval card. A record only: nothing reads
+     * it to allow anything. Optional, as older journals have none.
+     */
+    approvalReceipts: z.array(approvalReceiptSchema).max(MAX_APPROVAL_RECEIPTS_PER_RUN).optional(),
+    droppedApprovalReceipts: z.number().int().positive().optional(),
     labels: z.array(z.string().min(1).max(100)).max(100),
     pinned: z.boolean(),
     lastEventSequence: z.number().int().min(-1),
@@ -171,6 +181,41 @@ export function validateRunResume(
       ['workspace', 'files', 'git-head', 'uncertain-non-repeatable-effect'].includes(reason),
     ),
   };
+}
+
+export function appendApprovalReceipt(
+  journal: DurableRunJournal,
+  candidate: ApprovalReceipt,
+): DurableRunJournal {
+  // Parsed before it joins: one bad receipt would make every later save of this journal fail.
+  const receipt = approvalReceiptSchema.parse(candidate);
+  const all = [...(journal.approvalReceipts ?? []), receipt];
+  const overflow = Math.max(0, all.length - MAX_APPROVAL_RECEIPTS_PER_RUN);
+  const dropped = (journal.droppedApprovalReceipts ?? 0) + overflow;
+  return {
+    ...journal,
+    approvalReceipts: all.slice(overflow),
+    ...(dropped === 0 ? {} : { droppedApprovalReceipts: dropped }),
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+/**
+ * A journal handed in by a tool call keeps the receipts already stored. Only the
+ * host writes them, so the model can neither author one nor erase one by saving.
+ */
+export function withStoredApprovalReceipts(
+  candidate: DurableRunJournal,
+  stored: DurableRunJournal | undefined,
+): DurableRunJournal {
+  const next: DurableRunJournal = { ...candidate };
+  delete next.approvalReceipts;
+  delete next.droppedApprovalReceipts;
+  if (stored?.approvalReceipts !== undefined) next.approvalReceipts = stored.approvalReceipts;
+  if (stored?.droppedApprovalReceipts !== undefined) {
+    next.droppedApprovalReceipts = stored.droppedApprovalReceipts;
+  }
+  return next;
 }
 
 export function appendJournalEventSequence(

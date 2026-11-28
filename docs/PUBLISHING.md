@@ -47,7 +47,7 @@ A successful CI run caused by a push to `main` triggers `.github/workflows/relea
 That workflow:
 
 1. checks out the exact successful CI commit;
-2. rejects an already-existing `v<version>`;
+2. rejects an already-existing `v<version>`, unless the tag already names this very commit (a resumed run);
 3. downloads the final `clawai-coding-agent-release` artifact from that CI run;
 4. verifies every checksum and the provenance Git SHA;
 5. creates the matching GitHub Release with the CHANGELOG section;
@@ -60,6 +60,12 @@ success. This repository has already successfully published prior versions
 through that step.
 
 Open VSX publication is optional and runs only when `OVSX_PAT` exists.
+
+### When publishing fails partway
+
+Re-run the failed Release run on GitHub. It resumes only for the same commit: the existing GitHub Release gets the same
+files uploaded again, and a store that already has this version is skipped (`--skip-duplicate`). A tag that names another
+commit still stops the run, so a new change always needs a new version. `npm run package:audit` keeps both rules.
 
 ## Shipping
 

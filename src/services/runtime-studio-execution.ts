@@ -17,6 +17,7 @@ import { withKnowledge } from './runtime-studio-knowledge';
 import type { RuntimeCommandBinding } from '../backend/backend-client.types';
 import type { DurableRunJournal } from '../core/durable-run-journal';
 import type { ExtensionState } from '../core/extension-state';
+import type { ApprovalReceiptSink } from '../core/run-approval-receipt.types';
 import type { CapabilityManifest } from '../core/runtime/capability-manifest';
 import type { RuntimeEvent } from '../core/runtime/runtime-protocol.schemas';
 import type { ToolDefinition, ToolInvocation } from '../core/runtime/runtime-tool-contracts';
@@ -56,6 +57,8 @@ export interface RuntimeStudioExecutionDependencies {
   readonly setActive: (runtime: RuntimeRunService | undefined, runId?: string) => void;
   /** Withdraw the run's approval prompts once it can no longer answer them. */
   readonly releaseApprovals: () => void;
+  /** Writes the user's approval answers into this run's journal. Returns the stop. */
+  readonly recordApprovals?: (journal: ApprovalReceiptSink) => () => void;
 }
 
 interface RuntimeFingerprint {
@@ -147,6 +150,7 @@ async function executeRuntimeStudioOnModel(
   const outcome: RuntimeStudioOutcome = { ended: false, idleFailed: false };
   let followedRunId: string | undefined;
   let recordJournal: ((event: RuntimeEvent) => Promise<void>) | undefined;
+  let stopRecordingApprovals: () => void = () => undefined;
   const deliver = (event: RuntimeEvent): void => {
     if (isRuntimeRunEnded(event.type)) outcome.ended = true;
     dependencies.state.applyRuntimeEvent(event);
@@ -260,6 +264,7 @@ async function executeRuntimeStudioOnModel(
         },
       },
     });
+    stopRecordingApprovals = recordApprovalsInto(dependencies, journal);
     await dependencies.stream.follow(
       receipt.runId,
       runtime,
@@ -294,6 +299,8 @@ async function executeRuntimeStudioOnModel(
     // run as a failure before the cleanup cancel below can look like a user stop.
     throw (await failOnIdle(error)) ?? error;
   } finally {
+    // First, before anything withdraws a card: a withdrawn card is not the user's answer.
+    stopRecordingApprovals();
     // A run nobody is following any more has to be told to stop. Leaving it
     // meant the backend went on executing a run whose answer could no longer
     // reach anyone, and kept holding the one runtime slot — so the user's next
@@ -363,6 +370,7 @@ export async function recoverRuntimeStudio(
     { budget: capsule.budgetState, lastEventSequence: journal.lastEventSequence },
   );
   dependencies.setActive(runtime, journal.runId);
+  const stopRecordingApprovals = recordApprovalsInto(dependencies, tracker);
   try {
     await dependencies.stream.follow(
       journal.runId,
@@ -391,10 +399,19 @@ export async function recoverRuntimeStudio(
       )) ?? error
     );
   } finally {
+    stopRecordingApprovals();
     if (!outcome.ended || outcome.idleFailed) await runtime.cancel().catch(() => undefined);
     dependencies.releaseApprovals();
     dependencies.setActive(undefined);
   }
+}
+
+/** Attaches this run's journal to the user's approval answers. The result detaches it. */
+function recordApprovalsInto(
+  dependencies: RuntimeStudioExecutionDependencies,
+  journal: ApprovalReceiptSink,
+): () => void {
+  return dependencies.recordApprovals?.(journal) ?? (() => undefined);
 }
 
 function observeTelemetry(

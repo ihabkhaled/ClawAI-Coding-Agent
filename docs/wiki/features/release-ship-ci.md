@@ -61,6 +61,8 @@ Ship (`scripts/ship.mjs`, `ship-lib.mjs`, [ADR 0008](../../adr/0008-ship-gate-ci
 - 2026-10-01: 1.91.0 automatic versioning and split CI; Release triggered by CI success.
 - 2026-10-01: 1.93.0 retries the extension-host lane once.
 - 2026-11-23: 1.114.0 is the newest version in the changelog.
+- 2026-11-29: a failed Release can be re-run for the same commit ([PUBLISHING](../../PUBLISHING.md)); 1.122.0 was never
+  published (three commits in one push), and `ship` now stops that before the push.
 
 ## Tests and evidence
 

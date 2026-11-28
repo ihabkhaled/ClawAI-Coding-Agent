@@ -107,14 +107,11 @@ The gate cannot run Playwright or the extension host. Those run on GitHub only.
 
 Set on 2026-11-28 and kept outside the tree. The only record in the repository is "main and tags protected" in the [drift log](../drift/README.md), and the dates in the [incident record](../../incidents/2026-11-28-fake-openai-key-flagged.md).
 
-- **Branch protection on `main`** and a **tag ruleset:** set on 2026-11-28 (the date was reported to the author of this page; the rules themselves are not in the tree).
+- **Branch protection on `main`** (read from the GitHub API on 2026-11-29): force-push and branch deletion are blocked, administrators included. `main` requires no status check and no pull-request review: the gate is `npm run ship`, which watches CI after the push.
+- **Tag ruleset "Protect release tags"** (same source): for `refs/tags/v*`, deletion, update and non-fast-forward are blocked, and nobody can bypass it.
 - **Secret scanning and push protection:** on before 2026-11-28.
 - **Dependabot alerts and security updates, private vulnerability reporting and CodeQL default setup:** turned on 2026-11-28. The tree has no `.github/dependabot.yml`, so no version-update pull requests are configured in it. CodeQL runs from GitHub's default setup, with no workflow file.
 - `npm run security:check` lists the open code-scanning, Dependabot and secret-scanning alerts when `gh` is signed in.
-
-Which checks `main` requires, whether force-push and deletion are blocked, who may bypass, and what the tag ruleset forbids:
-
-_Unknown - ask the owner and record the answer._
 
 ## Environments, secrets and variables
 

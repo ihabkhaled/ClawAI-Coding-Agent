@@ -79,6 +79,8 @@ interface SubAgentTelemetry {
   status: SubAgentOutcome['status'];
   blocker?: string;
   graph?: SubAgentGraph;
+  /** The nested run ended here because a tool was denied. */
+  refused?: boolean;
 }
 
 // The nested runtime's own `run.failed` event carries the real reason (code +
@@ -200,7 +202,13 @@ export class RuntimeSubAgentExecutor implements SubAgentExecutionPort {
     const runtime = new RuntimeRunService({
       clock: { now: Date.now },
       currentEpochs: this.dependencies.currentEpochs,
-      eventSink: { publishBatch: () => undefined },
+      // The nested run's own events are not shown, but a denial is only told here:
+      // the backend hands a denied result to the model and sends no run.blocked.
+      eventSink: {
+        publishBatch: (events) => {
+          if (events.some((event) => event.type === 'run.blocked')) telemetry.refused = true;
+        },
+      },
       executor: scopedExecutor,
       policy: new ScopedSubAgentPolicy(task, this.dependencies.policy),
       receiptId: () => `receipt:${randomUUID()}`,
@@ -284,15 +292,26 @@ export class RuntimeSubAgentExecutor implements SubAgentExecutionPort {
     });
     return {
       taskId: task.taskId,
-      status: telemetry.status,
+      ...this.verdict(telemetry),
       changedPaths: [...telemetry.changedPaths],
       tokens: telemetry.tokens,
       toolCalls: telemetry.toolCalls,
       modelTurns: telemetry.modelTurns,
       artifacts: [...telemetry.artifacts],
       findings: telemetry.findings,
-      ...(telemetry.blocker === undefined ? {} : { blocker: telemetry.blocker }),
       ...(telemetry.graph === undefined ? {} : { graph: telemetry.graph }),
+    };
+  }
+
+  // `failed` is retried by the coordinator, so a refusal that left the task
+  // unfinished is reported as `blocked`, which never is.
+  private verdict(telemetry: SubAgentTelemetry): Pick<SubAgentOutcome, 'status' | 'blocker'> {
+    const refused = telemetry.refused === true && telemetry.status === 'failed';
+    const blocker =
+      telemetry.blocker ?? (refused ? 'A tool call was denied, so the task stopped' : undefined);
+    return {
+      status: refused ? 'blocked' : telemetry.status,
+      ...(blocker === undefined ? {} : { blocker }),
     };
   }
 

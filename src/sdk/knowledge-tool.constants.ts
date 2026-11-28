@@ -1,3 +1,5 @@
+import { HIDDEN_CHARACTER_RANGES } from '../core/external-text.constants';
+
 import type { KnowledgeKind } from './knowledge-tool.types';
 import type { AgentToolCategory } from './workspace-toolkit.types';
 
@@ -280,28 +282,8 @@ export const KNOWLEDGE_KIND_MULTIPLIER: Readonly<Record<KnowledgeKind, number>> 
   other: 0.8,
 };
 
-/** Code point ranges removed from quoted text: C0 controls but tab, newline and return, DEL, zero-width and bidirectional marks. */
-export const KNOWLEDGE_HIDDEN_RANGES: readonly (readonly [number, number])[] = [
-  [0x00, 0x08],
-  [0x0b, 0x0c],
-  [0x0e, 0x1f],
-  [0x7f, 0x9f],
-  [0xad, 0xad],
-  [0x34f, 0x34f],
-  [0x61c, 0x61c],
-  [0x115f, 0x1160],
-  [0x17b4, 0x17b5],
-  [0x180b, 0x180f],
-  [0x200b, 0x200f],
-  [0x202a, 0x202e],
-  [0x2060, 0x2069],
-  [0x3164, 0x3164],
-  [0xfe00, 0xfe0f],
-  [0xfeff, 0xfeff],
-  [0xffa0, 0xffa0],
-  [0xfff9, 0xfffb],
-  [0xe0000, 0xe0fff],
-];
+/** What is removed from quoted knowledge text: the same list the external-content filter uses. */
+export const KNOWLEDGE_HIDDEN_RANGES = HIDDEN_CHARACTER_RANGES;
 
 /** The preamble. */
 export const KNOWLEDGE_PREAMBLE_MAX_CHARS = 3_000;

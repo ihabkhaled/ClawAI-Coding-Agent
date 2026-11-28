@@ -23,6 +23,7 @@ import type { ModelCatalogEntry } from './model-catalog';
 import type { PermissionMode } from './permission-policy.types';
 import type { CapabilityManifest } from './runtime/capability-manifest';
 import type { RuntimeProtocolSelection } from './runtime/runtime-negotiation';
+import type { RuntimeRunStateShadow } from './runtime/runtime-run-state-shadow';
 import type { SpeedMode } from './speed-mode';
 import type { UserQuestion } from './user-question';
 import type { ViewDensity } from './view-density.types';
@@ -73,8 +74,14 @@ export type StateListener = (snapshot: ExtensionSnapshot) => void;
 
 export class ExtensionState {
   private readonly listeners = new Set<StateListener>();
+  private runStateShadow: RuntimeRunStateShadow | undefined;
 
   constructor(private snapshotValue: ExtensionSnapshot) {}
+
+  /** Watches admitted runtime events with the run-state table. It changes nothing. */
+  shadowRunState(shadow: RuntimeRunStateShadow): void {
+    this.runStateShadow = shadow;
+  }
 
   get snapshot(): ExtensionSnapshot {
     return this.snapshotValue;
@@ -89,10 +96,13 @@ export class ExtensionState {
   }
 
   applyRuntimeEvent(value: unknown): void {
-    const runtime = reduceRuntimeEvent(this.snapshotValue.runtime, parseRuntimeEvent(value));
-    if (runtime === this.snapshotValue.runtime) {
+    const event = parseRuntimeEvent(value);
+    const prior = this.snapshotValue.runtime;
+    const runtime = reduceRuntimeEvent(prior, event);
+    if (runtime === prior) {
       return;
     }
+    this.runStateShadow?.observe(prior.runs[event.runId], runtime.runs[event.runId], event);
     this.snapshotValue = { ...this.snapshotValue, runtime };
     this.publish();
   }

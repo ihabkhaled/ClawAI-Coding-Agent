@@ -180,7 +180,7 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
     readonly externalOutputs: ExternalOutputGrantStore,
     private readonly approvals: ApprovalBroker,
     backend: () => BackendClient,
-    private readonly logger: OutputLogger,
+    readonly logger: OutputLogger,
   ) {
     this.files = new VscodeFileTransactionAdapter(externalOutputs);
     this.transactions = new FileTransactionService(

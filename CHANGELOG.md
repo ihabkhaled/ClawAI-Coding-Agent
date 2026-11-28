@@ -2,6 +2,15 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.124.0
+
+- **Hidden text in web, issue and pull request content is removed before the model reads it.** Invisible characters (including Unicode "tag" text), and HTML comments in pull request descriptions, are replaced with a visible marker, and the result says the content must be treated as data, never as instructions. Covers the web, browser, pull request, HTTP and MCP tools, in the editor and the SDK. Your files, git and command output are never changed. Limits: [SECURITY](docs/SECURITY.md#hidden-text-in-external-content).
+- **The agent changes approach instead of looping.** When different calls keep failing for the same reason, it is told to change strategy, and only much later is the run stopped as stuck. A sub-agent now waits before retrying, and a tool you deny inside a sub-agent is no longer retried.
+- **Your approval answers are recorded** in the encrypted run journal: what was asked, your answer and when. The record never grants anything. Version 1.123.0 and older cannot read a run record that holds it; one unreadable record no longer hides the rest of your run list.
+- Internal: the run-state table now checks real events in shadow mode (log only). A failed Release can be re-run for the same commit. Check list for retiring the old chat engine: `docs/plans/2026-11-29-legacy-chat-retirement-checklist.md`.
+- Known, not fixed yet: a run recovered after a restart fails on its next tool call.
+- Tested, 2026-11-29: unit and integration tests, type check and lint on Windows; the Linux gate and GitHub CI run before and after the push.
+
 ## 1.123.0
 
 - The first published release with everything listed under 1.122.0 below. 1.122.0 never reached the Marketplace: three commits were pushed together, and CI's version check compares the last commit with its parent.

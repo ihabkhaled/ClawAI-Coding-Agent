@@ -87,6 +87,28 @@ describe('durable encrypted journals', () => {
   });
 });
 
+describe('a journal that cannot be read', () => {
+  it('is left out of the list and the search, and still reported when asked for', async () => {
+    const storage = new MemoryJournalStorage();
+    const service = new RunJournalService(storage, new MemoryJournalKey());
+    await service.save(journal);
+    await service.save({ ...journal, runId: 'run:durable-0002' });
+    // Another record's bytes under this id with one character changed: it no longer authenticates.
+    const damaged = JSON.parse(storage.entries.get('run:durable-0002') ?? '{}') as {
+      ciphertext: string;
+    };
+    damaged.ciphertext = `${damaged.ciphertext.startsWith('A') ? 'B' : 'A'}${damaged.ciphertext.slice(1)}`;
+    storage.entries.set('run:durable-0002', JSON.stringify(damaged));
+    storage.entries.set('run:durable-0003', 'not json');
+
+    await expect(service.list()).resolves.toEqual([
+      expect.objectContaining({ runId: journal.runId }),
+    ]);
+    expect(await service.search('release')).toHaveLength(1);
+    await expect(service.load('run:durable-0002')).rejects.toThrow(/corrupt/u);
+  });
+});
+
 describe('deterministic evidence bundles', () => {
   it('redacts summaries, verifies the hash chain, and produces stable ZIP bytes', async () => {
     const service = new EvidenceBundleService(

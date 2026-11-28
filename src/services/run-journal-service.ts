@@ -96,10 +96,23 @@ export class RunJournalService {
     await this.storage.delete(runId);
   }
 
+  /**
+   * A journal for a listing. One that cannot be read (damaged, another storage
+   * identity, or written by a newer version) is left out: it must not hide every
+   * other run. `load` still reports it when it is asked for by id.
+   */
+  private async listable(runId: string): Promise<DurableRunJournal | undefined> {
+    try {
+      return await this.load(runId);
+    } catch {
+      return undefined;
+    }
+  }
+
   async list(): Promise<readonly DurableRunJournal[]> {
     const journals: DurableRunJournal[] = [];
     for (const runId of await this.storage.list()) {
-      const journal = await this.load(runId);
+      const journal = await this.listable(runId);
       if (journal !== undefined) journals.push(journal);
     }
     return journals.sort((left, right) => left.createdAt.localeCompare(right.createdAt));
@@ -121,7 +134,7 @@ export class RunJournalService {
     );
     const matches: RunJournalSummary[] = [];
     for (const runId of await this.storage.list()) {
-      const journal = await this.load(runId);
+      const journal = await this.listable(runId);
       if (journal === undefined) continue;
       const summary: RunJournalSummary = {
         runId,

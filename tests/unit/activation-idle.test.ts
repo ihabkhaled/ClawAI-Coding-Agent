@@ -182,6 +182,7 @@ vi.mock('node:http', async (importOriginal) => ({
   createServer: processSpies.createServer,
 }));
 
+import { ExtensionState } from '../../src/core/extension-state';
 import { activate } from '../../src/extension';
 
 import type * as ChildProcess from 'node:child_process';
@@ -236,6 +237,32 @@ describe('activate() while signed out', () => {
     expect(processSpies.connect).not.toHaveBeenCalled();
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(context.subscriptions.length).toBeGreaterThan(10);
+  });
+
+  it('connects the run-state shadow to its state and its output channel', async () => {
+    const attach = vi.spyOn(ExtensionState.prototype, 'shadowRunState');
+    activate(fakeContext());
+    await vi.advanceTimersByTimeAsync(0);
+    const attachedTo: readonly unknown[] = attach.mock.contexts;
+    const [state] = attachedTo;
+    if (!(state instanceof ExtensionState)) throw new Error('activate() attached no shadow');
+    const completedBeforeAnyWork = ['run.created', 'run.completed'].map((type, sequence) => ({
+      schemaVersion: '2.0',
+      eventId: `event:activation:${String(sequence)}`,
+      runId: 'runtime:activation-test',
+      sequence,
+      timestamp: '2026-11-29T10:00:00.000Z',
+      type,
+      visibility: 'user',
+      sensitivity: 'sensitive-redacted',
+      epochs: { account: 1, workspace: 1, target: 1, policy: 1 },
+      payload: {},
+    }));
+
+    for (const event of completedBeforeAnyWork) state.applyRuntimeEvent(event);
+
+    expect(host.outputLines.filter((line) => line.includes('run-state shadow'))).toHaveLength(1);
+    attach.mockRestore();
   });
 
   it('records its own cost at debug level only', async () => {

@@ -1,4 +1,4 @@
-/** The twelve states a run can be in. Not wired into admission yet (Wolverine B2 step 4). */
+/** The twelve states a run can be in. Admission only shadows them (runtime-run-state-shadow.ts). */
 export const RUNTIME_RUN_STATES = [
   'CREATED',
   'PLANNING',

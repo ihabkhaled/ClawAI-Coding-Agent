@@ -46,8 +46,14 @@ jobs:
           echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
           echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
           if git ls-remote --exit-code --tags origin "refs/tags/${TAG}" >/dev/null 2>&1; then
-            echo "::error::${TAG} already exists. Every main push must carry a fresh delivery minor."
-            exit 1
+            # A re-run after a failed publish may resume, but only when the tag already
+            # names this very commit. The last line is the peeled commit of the tag.
+            TAGGED="$(git ls-remote origin "refs/tags/${TAG}" "refs/tags/${TAG}^{}" | tail -n 1 | cut -f1)"
+            if [ "${TAGGED}" != "${SOURCE_SHA}" ]; then
+              echo "::error::${TAG} already exists. Every main push must carry a fresh delivery minor."
+              exit 1
+            fi
+            echo "::notice::${TAG} already names this commit: resuming the release."
           fi
 
       - name: Download final CI artifact
@@ -116,7 +122,11 @@ jobs:
           TAG: ${{ steps.version.outputs.tag }}
         shell: bash
         run: |
-          gh release create "${TAG}"             builds/clawai-coding-agent-${VERSION}.*             --target "${SOURCE_SHA}"             --title "ClawAI Coding Agent ${VERSION}"             --notes-file "${RUNNER_TEMP}/release-notes.md"
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" builds/clawai-coding-agent-${VERSION}.* --clobber
+          else
+            gh release create "${TAG}"             builds/clawai-coding-agent-${VERSION}.*             --target "${SOURCE_SHA}"             --title "ClawAI Coding Agent ${VERSION}"             --notes-file "${RUNNER_TEMP}/release-notes.md"
+          fi
 
       - name: Publish to the VS Code Marketplace
         env:
@@ -127,7 +137,7 @@ jobs:
             echo "::error::VSCE_PAT is required because every main release must reach the VS Code Marketplace."
             exit 1
           fi
-          npx --yes @vscode/vsce publish             --packagePath "builds/clawai-coding-agent-${VERSION}.vsix"             --pat "${VSCE_PAT}"
+          npx --yes @vscode/vsce publish --skip-duplicate             --packagePath "builds/clawai-coding-agent-${VERSION}.vsix"             --pat "${VSCE_PAT}"
 
       - name: Publish to Open VSX
         if: ${{ env.OVSX_PAT != '' }}
@@ -135,4 +145,4 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         shell: bash
         run: |
-          npx --yes ovsx@1.4.0 publish             "builds/clawai-coding-agent-${VERSION}.vsix"             --pat "${OVSX_PAT}"
+          npx --yes ovsx@1.4.0 publish --skip-duplicate             "builds/clawai-coding-agent-${VERSION}.vsix"             --pat "${OVSX_PAT}"

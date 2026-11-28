@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { env } from 'node:process';
 
+import { neutralizeExternalToolResult } from '../core/external-text';
 import { inheritedEnvironment } from '../core/inherited-environment';
 import { containedPath } from '../core/workspace-containment';
 import { prepareGitSpawn } from '../infrastructure/hardened-git';
@@ -41,7 +42,9 @@ export function executeWorkspaceTool(
   extras: WorkspaceToolExtras = {},
 ): unknown {
   const result = dispatchWorkspaceTool(call, limits, signal, commands, notes, extras);
-  return result instanceof Promise ? result.then(guardToolResult) : guardToolResult(result);
+  const guard = (value: unknown): unknown =>
+    guardToolResult(neutralizeExternalToolResult(call.toolName, value));
+  return result instanceof Promise ? result.then(guard) : guard(result);
 }
 
 function dispatchWorkspaceTool(

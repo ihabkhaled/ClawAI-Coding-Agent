@@ -63,6 +63,22 @@ describe('classifyRuntimeFailure', () => {
     ).toMatchObject({ failureClass: 'ambiguous-mutation', strategy: 'abandon' });
   });
 
+  it.each([
+    'Workspace context access was not approved.',
+    'Nested runtime failed: The user denied this effect. (USER_DENIED)',
+    'ClawAI command execution was cancelled.',
+    'EACCES: permission denied, scandir /workspace',
+  ])('never retries a refusal or a cancellation: %s', (blocker) => {
+    expect(classifyRuntimeFailure({ blocker, thrown: true, mutating: false }, [])).toMatchObject({
+      failureClass: 'refused',
+      strategy: 'abandon',
+    });
+    expect(classifyRuntimeFailure({ blocker, thrown: false, mutating: true }, [])).toMatchObject({
+      failureClass: 'refused',
+      strategy: 'abandon',
+    });
+  });
+
   it('retries a thrown failure when the task cannot have mutated anything', () => {
     expect(
       classifyRuntimeFailure({ blocker: 'response lost', thrown: true, mutating: false }, []),

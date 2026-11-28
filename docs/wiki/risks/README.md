@@ -60,7 +60,7 @@ Each line names what would settle the row. R1 to R3, R12 and R17 come from the c
 - R4: a backend-side test or a written statement from the backend owner. The extension cannot prove it.
 - R11: a named person or routine who reads GitHub alerts, and `security:check` run before every ship ([secure-every-change](../../../skills/secure-every-change/SKILL.md)).
 - R12: the GitHub Support purge, requested by the owner ([project page](../project/README.md)).
-- R15: a recorded count of people who can release, the token's rotation owner, and branch protection settings.
+- R15: a recorded count of people who can release and the token's rotation owner ([branch and tag rules](../infra/README.md) are recorded).
 - R17: the backend routes, product decisions or platform change each row names ([PARTIAL_REMAINDERS](../../parity/PARTIAL_REMAINDERS.md)).
 - R18: fixing the documents in [Security](../security/README.md) and [Drift](../drift/README.md), then recording the fix.
 - R20: a documented step to enable the hooks after `npm ci --ignore-scripts`.
@@ -98,8 +98,8 @@ _Unknown - ask the owner and record the answer._ Which of these risks does the o
   panel's security posture on those versions is whatever 1.121.0 shipped. Likelihood: certain for that group. Impact: Low to
   Medium, unknown size. Mitigation: the Marketplace keeps offering the last compatible release; the changelog says who is
   affected; update VS Code. How many installs are below 1.106: _Unknown - ask the owner and record the answer._ Owner:
-  _Unknown - ask the owner and record the answer._ Status: accepted. Sources: [CHANGELOG 1.122.0](../../../CHANGELOG.md),
+  Ihab. Status: accepted. Sources: [CHANGELOG 1.122.0](../../../CHANGELOG.md),
   [stack](../stack/README.md), [feature page](../features/webview-views-commands.md).
 
 - **Translations never reviewed by native speakers (unknown).** Likelihood: unknown. Impact: wrong or awkward text in
-  12 languages. Mitigation: native review per language. Owner: _Unknown - ask the owner and record the answer._
+  12 languages. Mitigation: native review per language. Owner: Ihab.

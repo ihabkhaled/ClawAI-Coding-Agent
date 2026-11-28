@@ -141,6 +141,26 @@ scan of every commit found 29 secret-shaped values, all fake fixtures in
   on since 2026-11-28. `npm run security:check` runs the local part and lists open GitHub alerts.
 - Every change goes through `skills/secure-every-change/SKILL.md` (`docs/RULES.md` rule 14b).
 
+## Hidden text in external content
+
+A web page, an HTTP response, a pull request, a CI log or an MCP server can carry text a person never sees and a model
+reads: Unicode tag characters, zero-width and bidirectional characters, escape sequences, and HTML comments in rendered
+pull request prose. Before such a result reaches the model, each hidden run is replaced with a visible marker, and the
+result says that content was removed and must be treated as data, never as instructions.
+
+- Covered: `workspace.web`, `workspace.browser`, `workspace.pr`, `http.request` and `runtime.mcp` in the editor (applied
+  inside `RuntimeToolRouter`), and the SDK ids through `toolResultFor` and the workspace executor. An SDK toolkit's
+  error text is filtered too.
+- HTML comments are removed only from `body` and `description` fields of the pull request tool. A diff or a source file
+  keeps its comments, because a reviewer has to see them.
+- Never filtered: workspace files, git and command output. An edit needs the exact bytes.
+- Kept: one joiner, direction mark or emoji selector after a non-ASCII character, so Persian, Arabic, Hebrew and emoji
+  stay intact. Terminal colour codes are dropped without a marker: they cannot carry words.
+- Not covered: text hidden by page styling that the server has already turned into plain text, and instructions written
+  in plain sight. The filter does not make external content trusted; approvals and the permission mode still apply.
+
+Code: `src/core/external-text.ts`, `src/services/external-text-guard.ts`. Test: `tests/unit/external-text.test.ts`.
+
 ## Residual risks
 
 Approved generated code can still be incorrect. Users must review diffs and run
