@@ -1,8 +1,19 @@
 // Pure helpers behind `npm run test:host:container`: the editor lane on a virtual
 // display inside Linux, so nothing opens on the desktop (docs/RULES.md 19).
 
-/** Carries Node, xvfb and the libraries an Electron editor needs. */
-export const HOST_TEST_IMAGE = 'mcr.microsoft.com/playwright:v1.62.1-noble';
+/** The local tag of the image built from `HOST_TEST_DOCKERFILE`. */
+export const HOST_TEST_IMAGE = 'clawai-coding-agent-host-tests';
+
+/**
+ * The base carries Node, xvfb and the libraries an Electron editor needs. It has
+ * no `gio`, which VS Code on Linux uses to move a deleted file to the trash and
+ * which GitHub's runner has.
+ */
+export const HOST_TEST_DOCKERFILE = [
+  'FROM mcr.microsoft.com/playwright:v1.62.1-noble',
+  'RUN apt-get update && apt-get install -y --no-install-recommends libglib2.0-bin && rm -rf /var/lib/apt/lists/*',
+  '',
+].join('\n');
 
 export const HOST_TEST_SCRIPT = [
   'set -euo pipefail',
@@ -22,6 +33,8 @@ export function hostTestRunArgs(vscodeVersion) {
   return [
     'run',
     '--rm',
+    // Without an init process xvfb-run is PID 1 and never hears that Xvfb is ready.
+    '--init',
     '-i',
     // Not root, like the GitHub runner. Chromium needs more than Docker's 64 MB of shm.
     '--user',

@@ -16,9 +16,13 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const source = fileURLToPath(new URL('../tests/fixtures/workspace/', import.meta.url));
 // A copy, not the committed fixture. The host suite drives real tools that
 // write files and make commits, and running them against a tracked folder
-// would dirty the repository on every run.
-const fixture = mkdtempSync(join(tmpdir(), 'claw-host-ws-'));
-cpSync(source, fixture, { recursive: true });
+// would dirty the repository on every run. A new copy per attempt: a retry on
+// the first attempt's leftovers fails for its own reason and hides the real one.
+function freshWorkspace() {
+  const fixture = mkdtempSync(join(tmpdir(), 'claw-host-ws-'));
+  cpSync(source, fixture, { recursive: true });
+  return fixture;
+}
 
 delete env.ELECTRON_RUN_AS_NODE;
 
@@ -35,7 +39,7 @@ await retryOnce(
       launchArgs: [
         '--disable-extensions',
         '--disable-workspace-trust',
-        `--folder-uri=${pathToFileURL(fixture).toString()}`,
+        `--folder-uri=${pathToFileURL(freshWorkspace()).toString()}`,
       ],
     }),
   {
