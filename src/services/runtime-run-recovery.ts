@@ -1,15 +1,50 @@
-import { createRuntimeSnapshot } from '../core/runtime/runtime-event-reducer';
+import { createRuntimeSnapshot, reduceRuntimeEvent } from '../core/runtime/runtime-event-reducer';
+import { seedResumedRuntimeRun } from '../core/runtime/runtime-resumed-run';
 import { createSteeringQueue } from '../core/runtime/runtime-steering-queue';
 
 import { ExplicitScopeExecutor, parseExplicitRunScope } from './runtime-explicit-scope';
 import { RuntimeToolDispatcher } from './runtime-tool-dispatcher';
 
+import type { RuntimeJournaledInvocation } from '../core/runtime/runtime-resumed-run.types';
 import type { RuntimeBudgetState } from '../core/runtime/runtime-run-budget';
 import type { RuntimeRunServiceDependencies, RuntimeRunStart } from './runtime-run-service';
 
 export interface RuntimeRunRecovery {
   readonly budget: RuntimeBudgetState;
   readonly lastEventSequence: number;
+  /** The calls the journal lists: none of them may be requested a second time. */
+  readonly invocations?: readonly RuntimeJournaledInvocation[];
+}
+
+/**
+ * This process's own ledger, which publishes the next event after the cursor.
+ *
+ * It never receives backend events. With nothing journaled it is therefore opened
+ * with `run.created` as `start()` does, and nothing about it is relaxed.
+ */
+function recoveredLedger(input: RuntimeRunStart, recovery: RuntimeRunRecovery, nowMs: number) {
+  if (recovery.lastEventSequence < 0) {
+    return reduceRuntimeEvent(createRuntimeSnapshot(), {
+      schemaVersion: '2.0',
+      epochs: input.epochs,
+      eventId: `event:${input.runId}:0`,
+      runId: input.runId,
+      sequence: 0,
+      sensitivity: 'sensitive-redacted',
+      timestamp: new Date(nowMs).toISOString(),
+      type: 'run.created',
+      visibility: 'user',
+      payload: {},
+    });
+  }
+  return seedResumedRuntimeRun(createRuntimeSnapshot(), {
+    runId: input.runId,
+    epochs: input.epochs,
+    lastSequence: recovery.lastEventSequence,
+    invocations: recovery.invocations ?? [],
+    // The dispatcher is restored from this same state, so later usage is checked against it.
+    budget: { limits: recovery.budget.budget, usage: recovery.budget.usage },
+  });
 }
 
 export function createRecoveredRuntimeRun(
@@ -34,14 +69,15 @@ export function createRecoveredRuntimeRun(
       executor,
       now: () => dependencies.clock.now(),
       policy: dependencies.policy,
+      ...(dependencies.hooks === undefined ? {} : { hooks: dependencies.hooks }),
       receiptId: dependencies.receiptId,
       restoredBudgetState: recovery.budget,
       runId: input.runId,
       startedAtMs: recovery.budget.startedAtMs,
       turnId: input.turnId,
     }),
-    nextSequence: recovery.lastEventSequence + 1,
-    snapshot: createRuntimeSnapshot(),
+    nextSequence: Math.max(recovery.lastEventSequence, 0) + 1,
+    snapshot: recoveredLedger(input, recovery, dependencies.clock.now()),
     start: input,
     steering: createSteeringQueue(input.runId, input.epochs),
   };

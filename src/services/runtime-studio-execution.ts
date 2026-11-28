@@ -367,11 +367,22 @@ export async function recoverRuntimeStudio(
       provider: capsule.start.provider,
       model: capsule.start.model,
     },
-    { budget: capsule.budgetState, lastEventSequence: journal.lastEventSequence },
+    {
+      budget: capsule.budgetState,
+      lastEventSequence: journal.lastEventSequence,
+      invocations: journal.invocations,
+    },
   );
   dependencies.setActive(runtime, journal.runId);
   const stopRecordingApprovals = recordApprovalsInto(dependencies, tracker);
   try {
+    // A new window has never seen the run and would refuse every event after the cursor.
+    dependencies.state.resumeRuntimeRun({
+      runId: journal.runId,
+      epochs: capsule.start.epochs,
+      lastSequence: journal.lastEventSequence,
+      invocations: journal.invocations,
+    });
     await dependencies.stream.follow(
       journal.runId,
       runtime,

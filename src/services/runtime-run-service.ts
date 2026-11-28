@@ -1,9 +1,6 @@
-import {
-  createRuntimeSnapshot,
-  reduceRuntimeEvent,
-  type RuntimeSnapshot,
-} from '../core/runtime/runtime-event-reducer';
+import { createRuntimeSnapshot, type RuntimeSnapshot } from '../core/runtime/runtime-event-reducer';
 import { RuntimeStuckError } from '../core/runtime/runtime-repetition';
+import { reduceResumableRuntimeEvent } from '../core/runtime/runtime-resumed-run';
 import { RuntimeBudgetExhaustedError } from '../core/runtime/runtime-run-budget';
 import {
   acknowledgeSteering,
@@ -539,7 +536,7 @@ export class RuntimeRunService {
       staged = {
         ...staged,
         nextSequence: staged.nextSequence + 1,
-        snapshot: reduceRuntimeEvent(staged.snapshot, event),
+        snapshot: reduceResumableRuntimeEvent(staged.snapshot, event),
       };
       events.push(event);
     }

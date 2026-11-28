@@ -289,8 +289,20 @@ The reducer's five statuses map onto the table (blocked to FAILED, the budget fa
 - A sub-agent retry waits first (`backoffMs`, at most half the task's remaining time). The task keeps its slot and file
   lease while it waits, and cancel or abort clears the timer. A denied or cancelled tool call ends a sub-agent task as
   blocked and is never retried.
-- Known bug, not fixed: a run recovered after a restart starts with an empty local event list, so its next tool request
-  fails with "must begin with run.created at sequence 0".
+
+### A run resumed after a restart
+
+Until 1.125.0 a resumed run failed on its next event, and cancelling it never reached the backend: both the run
+service and the new window started with no record of the run. Both are now opened at the journal's cursor
+(`runtime-resumed-run.ts`). Sequence order, epochs, payload shape, terminal state and replay checks are unchanged,
+and a new run is validated exactly as before. Only a resumed run may refer to history before the cursor: the one turn
+that was open, and the tool calls the journal lists, each within what the journal proves. A call the journal already
+lists is never run again. The resumed run applies the same before-tool hooks as a new one.
+
+Not proven, because it depends on the backend: that no earlier turn receives text after a new one opens; what happens
+when the restart came before a call's result was sent (expected: the run waits until the idle timeout); and local
+budget usage after a restart if the backend sends no budget events (the backend still enforces its own limits).
+Possibly broken, not verified: a second steering message in one run, because the local steering count never advances.
 
 ### Approval receipts
 

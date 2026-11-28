@@ -1,3 +1,4 @@
+import { isPriorRuntimeInvocation } from './runtime-resumed-run';
 import { runStateFromStatus, transition } from './runtime-run-state';
 import {
   RUNTIME_SHADOW_MAX_RECORDS_PER_RUN,
@@ -26,6 +27,16 @@ function failureCode(event: RuntimeEvent): string | undefined {
   const reason = event.payload.reason;
   if (reason === null || typeof reason !== 'object' || !('code' in reason)) return undefined;
   return typeof reason.code === 'string' ? reason.code : undefined;
+}
+
+/**
+ * Whether this result ends no wait the shadow knows of: another call is still
+ * out, or this one was requested before a restart the ledger never saw.
+ */
+function endsNoKnownWait(next: RuntimeRunSnapshot, event: RuntimeEvent): boolean {
+  return (
+    hasOutstandingInvocation(next) || isPriorRuntimeInvocation(next, event.payload.invocationId)
+  );
 }
 
 /** The state the reducer's own projection says the run is in. */
@@ -63,7 +74,7 @@ function transitionFor(
     return state === 'WAITING_TOOL' ? 'observation.status' : 'tool.requested';
   }
   if (event.type === 'tool.completed') {
-    return hasOutstandingInvocation(next) ? 'observation.status' : 'tool.completed';
+    return endsNoKnownWait(next, event) ? 'observation.status' : 'tool.completed';
   }
   return 'observation.status';
 }

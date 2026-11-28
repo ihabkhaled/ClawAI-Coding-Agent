@@ -2,6 +2,13 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.125.0
+
+- **Fixed: a run resumed after a restart now continues.** Before, its next step failed with "must begin with run.created at sequence 0", and cancelling it never reached the server.
+- A resumed run applies your before-tool hooks, like any other run, and never runs a tool call it had already recorded.
+- Not proven without a live server: restarting between a tool call and its result (expected to wait until the idle timeout).
+- Tested, 2026-11-29: the new tests failed before the fix and pass after; type check, lint, and the full Linux gate and GitHub CI run before and after the push. Not run in a real editor.
+
 ## 1.124.0
 
 - **Hidden text in web, issue and pull request content is removed before the model reads it.** Invisible characters (including Unicode "tag" text), and HTML comments in pull request descriptions, are replaced with a visible marker, and the result says the content must be treated as data, never as instructions. Covers the web, browser, pull request, HTTP and MCP tools, in the editor and the SDK. Your files, git and command output are never changed. Limits: [SECURITY](docs/SECURITY.md#hidden-text-in-external-content).

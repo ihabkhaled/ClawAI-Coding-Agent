@@ -124,7 +124,7 @@ function studio(approve: () => Promise<boolean>, failReceiptWrites = false) {
     observability: { emit: () => undefined, emitUsage: () => undefined },
     journals,
     flagship: { steerIfActive: () => undefined },
-    state: { applyRuntimeEvent: () => undefined },
+    state: { applyRuntimeEvent: () => undefined, resumeRuntimeRun: () => undefined },
     configuration: {
       read: () => ({
         effortMode: 'ULTRA',
@@ -318,15 +318,16 @@ describe('approval receipts through the studio', () => {
     const stored = await host.journals.load(RUN_ID);
     if (stored === undefined) throw new Error('missing journal');
     const resumable: DurableRunJournal = { ...stored, lifecycle: 'resumable' };
-    // The adapter is asked directly: a recovered run's local ledger starts empty,
-    // so it cannot yet open a model turn to dispatch through.
-    host.onFollow(async () => {
-      await host.policy.evaluate(commitCall('turn:receipt-recovered', 'recovered'));
+    let result: ToolResult | undefined;
+    host.onFollow(async (runtime) => {
+      result = await dispatchCommit(runtime, 'recovered');
     });
 
     await recoverRuntimeStudio(host.dependencies(), resumable, { epochs } as never);
     await host.policy.evaluate(commitCall('turn:receipt-late', 'late'));
 
+    expect(result?.status).toBe('succeeded');
+    expect(host.execute).toHaveBeenCalledTimes(1);
     expect((await host.journals.load(RUN_ID))?.approvalReceipts).toEqual([
       expect.objectContaining({
         invocationId: 'invocation:commit-recovered',

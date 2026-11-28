@@ -1,9 +1,6 @@
-import {
-  createRuntimeSnapshot,
-  reduceRuntimeEvent,
-  type RuntimeSnapshot,
-} from './runtime/runtime-event-reducer';
+import { createRuntimeSnapshot, type RuntimeSnapshot } from './runtime/runtime-event-reducer';
 import { parseRuntimeEvent } from './runtime/runtime-protocol.schemas';
+import { reduceResumableRuntimeEvent, seedResumedRuntimeRun } from './runtime/runtime-resumed-run';
 
 import type { OrganizationPolicy } from '../backend/contracts';
 import type { AuthUser, ChatThread, Entitlements, Usage } from '../backend/contracts';
@@ -23,6 +20,7 @@ import type { ModelCatalogEntry } from './model-catalog';
 import type { PermissionMode } from './permission-policy.types';
 import type { CapabilityManifest } from './runtime/capability-manifest';
 import type { RuntimeProtocolSelection } from './runtime/runtime-negotiation';
+import type { RuntimeResumeSeed } from './runtime/runtime-resumed-run.types';
 import type { RuntimeRunStateShadow } from './runtime/runtime-run-state-shadow';
 import type { SpeedMode } from './speed-mode';
 import type { UserQuestion } from './user-question';
@@ -98,11 +96,19 @@ export class ExtensionState {
   applyRuntimeEvent(value: unknown): void {
     const event = parseRuntimeEvent(value);
     const prior = this.snapshotValue.runtime;
-    const runtime = reduceRuntimeEvent(prior, event);
+    const runtime = reduceResumableRuntimeEvent(prior, event);
     if (runtime === prior) {
       return;
     }
     this.runStateShadow?.observe(prior.runs[event.runId], runtime.runs[event.runId], event);
+    this.snapshotValue = { ...this.snapshotValue, runtime };
+    this.publish();
+  }
+
+  /** Opens the panel's ledger for a run resumed from its journal. A held run is kept. */
+  resumeRuntimeRun(seed: RuntimeResumeSeed): void {
+    const runtime = seedResumedRuntimeRun(this.snapshotValue.runtime, seed);
+    if (runtime === this.snapshotValue.runtime) return;
     this.snapshotValue = { ...this.snapshotValue, runtime };
     this.publish();
   }
