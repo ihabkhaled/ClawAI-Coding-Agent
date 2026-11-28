@@ -79,7 +79,7 @@ Code window and shows the conversation there, so you can keep it beside a differ
 set of files. It needs a folder open. Other useful layout commands:
 
 - **ClawAI: Move Chat to Secondary Side Bar** keeps chat on the right while you
-  browse files on the left.
+  browse files on the left. **ClawAI: Move Chat to Primary Side Bar** puts it back.
 - **ClawAI: Toggle Focus View** (`Ctrl+Alt+F`) shows only the conversation and
   the message box. The `clawAI.viewDensity` setting keeps your choice.
 

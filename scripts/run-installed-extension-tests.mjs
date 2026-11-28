@@ -6,6 +6,8 @@ import { fileURLToPath, pathToFileURL, URL } from 'node:url';
 
 import { runTests } from '@vscode/test-electron';
 
+import { assertNoDesktopWindow } from './desktop-window-guard.mjs';
+
 /**
  * Runs the extension-host assertions against an installed VSIX.
  *
@@ -19,6 +21,8 @@ import { runTests } from '@vscode/test-electron';
  *
  * Usage: node scripts/run-installed-extension-tests.mjs <extensions-dir>
  */
+assertNoDesktopWindow('installed-extension host lane');
+
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const source = fileURLToPath(new URL('../tests/fixtures/workspace/', import.meta.url));
 // A copy, not the committed fixture: the host suite drives real tools that

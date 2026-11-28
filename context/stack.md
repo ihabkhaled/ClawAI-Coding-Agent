@@ -32,30 +32,30 @@ scars.
 
 ## Dependencies - npm (22)
 
-| Package                                   | Version   | Kind    | Declared in    | Knowledge                                        |
-| ----------------------------------------- | --------- | ------- | -------------- | ------------------------------------------------ |
-| `@homebridge/node-pty-prebuilt-multiarch` | `^0.14.1` | runtime | `package.json` | -                                                |
-| `@playwright/test`                        | `^1.62.0` | dev     | `package.json` | -                                                |
-| `@types/cross-spawn`                      | `^6.0.6`  | dev     | `package.json` | -                                                |
-| `@types/node`                             | `^24.0.0` | dev     | `package.json` | -                                                |
-| `@types/vscode`                           | `^1.98.0` | dev     | `package.json` | -                                                |
-| `@vitest/coverage-v8`                     | `5.1.2`   | dev     | `package.json` | -                                                |
-| `@vscode/test-electron`                   | `^3.1.0`  | dev     | `package.json` | -                                                |
-| `@vscode/vsce`                            | `^3.9.2`  | dev     | `package.json` | -                                                |
-| `chromium-bidi`                           | `0.4.33`  | runtime | `package.json` | -                                                |
-| `cross-spawn`                             | `^7.0.6`  | runtime | `package.json` | -                                                |
-| `esbuild`                                 | `^0.28.1` | dev     | `package.json` | -                                                |
-| `eslint`                                  | `^9.39.4` | dev     | `package.json` | -                                                |
-| `eslint-plugin-import-x`                  | `^4.18.1` | dev     | `package.json` | -                                                |
-| `eslint-plugin-security`                  | `^4.0.1`  | dev     | `package.json` | -                                                |
-| `jszip`                                   | `^3.10.1` | runtime | `package.json` | -                                                |
-| `node-pty`                                | `^1.1.0`  | runtime | `package.json` | -                                                |
-| `playwright-core`                         | `^1.62.0` | runtime | `package.json` | -                                                |
-| `prettier`                                | `^3.9.6`  | dev     | `package.json` | -                                                |
-| `typescript`                              | `6.0.3`   | dev     | `package.json` | -                                                |
-| `typescript-eslint`                       | `^8.74.0` | dev     | `package.json` | -                                                |
-| `vitest`                                  | `5.1.2`   | dev     | `package.json` | -                                                |
-| `zod`                                     | `^4.6.7`  | runtime | `package.json` | `docs/adr/0004-goal-declared-flagship-stages.md` |
+| Package                                   | Version    | Kind    | Declared in    | Knowledge                                        |
+| ----------------------------------------- | ---------- | ------- | -------------- | ------------------------------------------------ |
+| `@homebridge/node-pty-prebuilt-multiarch` | `^0.14.1`  | runtime | `package.json` | -                                                |
+| `@playwright/test`                        | `^1.62.0`  | dev     | `package.json` | -                                                |
+| `@types/cross-spawn`                      | `^6.0.6`   | dev     | `package.json` | -                                                |
+| `@types/node`                             | `^24.0.0`  | dev     | `package.json` | -                                                |
+| `@types/vscode`                           | `^1.106.0` | dev     | `package.json` | -                                                |
+| `@vitest/coverage-v8`                     | `5.1.2`    | dev     | `package.json` | -                                                |
+| `@vscode/test-electron`                   | `^3.1.0`   | dev     | `package.json` | -                                                |
+| `@vscode/vsce`                            | `^3.9.2`   | dev     | `package.json` | -                                                |
+| `chromium-bidi`                           | `0.4.33`   | runtime | `package.json` | -                                                |
+| `cross-spawn`                             | `^7.0.6`   | runtime | `package.json` | -                                                |
+| `esbuild`                                 | `^0.28.1`  | dev     | `package.json` | -                                                |
+| `eslint`                                  | `^9.39.4`  | dev     | `package.json` | -                                                |
+| `eslint-plugin-import-x`                  | `^4.18.1`  | dev     | `package.json` | -                                                |
+| `eslint-plugin-security`                  | `^4.0.1`   | dev     | `package.json` | -                                                |
+| `jszip`                                   | `^3.10.1`  | runtime | `package.json` | -                                                |
+| `node-pty`                                | `^1.1.0`   | runtime | `package.json` | -                                                |
+| `playwright-core`                         | `^1.62.0`  | runtime | `package.json` | -                                                |
+| `prettier`                                | `^3.9.6`   | dev     | `package.json` | -                                                |
+| `typescript`                              | `6.0.3`    | dev     | `package.json` | -                                                |
+| `typescript-eslint`                       | `^8.74.0`  | dev     | `package.json` | -                                                |
+| `vitest`                                  | `5.1.2`    | dev     | `package.json` | -                                                |
+| `zod`                                     | `^4.6.7`   | runtime | `package.json` | `docs/adr/0004-goal-declared-flagship-stages.md` |
 
 ## Modules (0)
 

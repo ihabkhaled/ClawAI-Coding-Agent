@@ -38,7 +38,7 @@ explains what you can do and how, in plain language.
 
 ## Before you begin
 
-- VS Code 1.98 or newer.
+- VS Code 1.106 or newer.
 - A ClawAI account, and a ClawAI backend to connect to: the hosted service (the
   default) or one you run yourself. The extension is the editor side of ClawAI. Models, sign-in,
   history, limits and organization rules all come from the backend.

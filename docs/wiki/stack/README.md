@@ -13,7 +13,7 @@ and each library has a page in [libraries](../libraries/README.md); this page do
 
 ## Which languages, frameworks, runtimes and versions does this run on, and which versions are pinned deliberately?
 
-Short answer: TypeScript 6 in strict mode, bundled by esbuild, running inside VS Code `^1.98.0` and, for the command line
+Short answer: TypeScript 6 in strict mode, bundled by esbuild, running inside VS Code `^1.106.0` and, for the command line
 and SDK, on Node `>=22.13.0`. Tests use Vitest 5, Playwright and the VS Code test runner. One native module family
 (node-pty) needs care at install time.
 
@@ -38,7 +38,7 @@ and SDK, on Node `>=22.13.0`. Tests use Vitest 5, Playwright and the VS Code tes
 | Node in CI          | 22                    | `node-version: 22` in every job of `ci.yml`, and in `release.yml`, `security-scan.yml` |
 | Node in ship gate   | `node:22-bookworm`    | `CI_NODE_IMAGE` in `scripts/ship-lib.mjs`                                              |
 | Node types          | `@types/node ^24.0.0` | `package.json` devDependencies                                                         |
-| VS Code engine      | `^1.98.0`             | `engines.vscode` in `package.json`; `@types/vscode ^1.98.0` matches                    |
+| VS Code engine      | `^1.106.0`            | `engines.vscode` in `package.json`; `@types/vscode ^1.106.0` (locked 1.106.0) matches  |
 | Bundle target       | `node20`              | `target` in every esbuild option in `esbuild.mjs`                                      |
 
 - **Node 22.13 or later** is needed to build and by the headless CLI and SDK (`dist/headless.mjs`, `dist/sdk.mjs`), against the
@@ -47,16 +47,17 @@ and SDK, on Node `>=22.13.0`. Tests use Vitest 5, Playwright and the VS Code tes
 
   _Unknown - ask the owner and record the answer._
 
-- **VS Code floor `^1.98.0`, and why it has not moved.** Roadmap row F067 (draggable panel placement) is partial: a
-  `secondarySidebar` views container needs engine `^1.106`, and the engine is `^1.98`
-  ([ROADMAP](../../ROADMAP.md), [HANDOVER](../../parity/HANDOVER.md)). Raising the floor would drop every user on VS Code 1.98 to
-  1.105, so it is a release-owner decision, not a code change. What shipped instead in 1.81.0: the
-  `clawAI.moveChatToSecondarySideBar` command and chats that reopen in the last-used column. The decision on raising the floor:
+- **VS Code floor `^1.106.0` (raised from `^1.98.0` in 1.122.0).** Owner decision, 2026-11-28: raise the floor so the chat
+  can live in the Secondary Side Bar (roadmap row F067, now SHIPPED). VS Code 1.106 added the
+  `contributes.viewsContainers.secondarySidebar` contribution point; at 1.98 it did not exist. The cost is accepted: users on
+  VS Code 1.98 to 1.105 stop receiving updates and stay on 1.121.0 ([risks](../risks/README.md),
+  [drift entry](../drift/README.md), [feature page](../features/webview-views-commands.md)). `@types/vscode` is locked at
+  1.106.0, the floor, so a call to an API newer than the floor does not compile; `npm run package:audit` fails when the two
+  differ or when a `secondarySidebar` container is declared below 1.106.
 
-  _Unknown - ask the owner and record the answer._
-
-- **The floor is not exercised.** `scripts/run-extension-tests.mjs` calls `runTests` without a `version`, so the extension-host
-  lane runs the test runner's default VS Code, and no lane in `ci.yml` pins 1.98. Whether any lane runs the floor version:
+- **The floor can now be exercised.** `scripts/run-extension-tests.mjs` runs the newest stable VS Code by default and the
+  version in `CLAW_TEST_VSCODE_VERSION` when it is set, for example `CLAW_TEST_VSCODE_VERSION=1.106.0 npm run test:host`. No
+  lane in `ci.yml` pins the floor. Whether CI should run the floor version on every push:
 
   _Unknown - ask the owner and record the answer._
 

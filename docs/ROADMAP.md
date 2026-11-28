@@ -52,12 +52,14 @@ views, goal stages, gateway headers) and 1.84.0 (cross-window mailbox, plugin
 publisher signatures, pairing QR, cloud-session handoff and stop, PDF read by
 page, ship-gate hardening, [ADR 0008](adr/0008-ship-gate-ci-parity.md)).
 
-### Still open (the 11 rows not SHIPPED)
+### Still open (the 10 rows not SHIPPED, recounted 2026-11-28)
+
+F067 Panel placement left this table in 1.122.0 (SHIPPED): the engine floor is now `^1.106` and the chat can live in the
+Secondary Side Bar (owner decision 2026-11-28).
 
 | Row                        | Blocked on | What is left                                                                                                                                                                                                                               |
 | -------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| F030 Computer use          | decision   | Desktop-wide input. Browser click, type, scroll, observe and screenshots to vision models are done.                                                                                                                                        |
-| F067 Panel placement       | platform   | A `secondarySidebar` views container needs engine `^1.106`; the engine is `^1.98`.                                                                                                                                                         |
+| F030 Computer use          | extension  | Designed, ADR 0010 accepted, not built ([plan](plans/2026-11-28-desktop-computer-use.md)). Browser click, type, scroll, observe and screenshots to vision models are done.                                                                 |
 | F081 Marketplaces          | backend    | agent-service serving `allowedPluginMarketplaces`. Signatures are done (ADR 0006).                                                                                                                                                         |
 | F093 Prompt caching        | extension  | Backend shipped (ADR-153). Parsing done in 1.110.0; display (panel token tooltip, usage dialog 'Cache write' column) and Runtime V2 `cacheWriteTokens` done in 1.111.0. Left: live proof with the per-model cache switch ON (default OFF). |
 | F095 Resume cloud sessions | backend    | Runner-hosted resume: workspace or repository on `createThread`, capability reconciliation.                                                                                                                                                |
@@ -72,8 +74,9 @@ page, ship-gate hardening, [ADR 0008](adr/0008-ship-gate-ci-parity.md)).
 
 1. F093: live proof of the cache-write display against a backend with the per-model switch ON (display and Runtime V2 field shipped in 1.111.0, fixtures only).
 2. F081 and F108: one backend route or field each.
-3. F067 and F030: record the decision first (raise the engine floor? approve an
-   OS-level input tool?), then implement.
+3. F030: the decision is made (2026-11-28, [ADR 0010](adr/0010-desktop-computer-use.md): an
+   opt-in, approval-gated tool in a dedicated container). Next is the recorded spike, then the
+   build, behind a flag, gated by the abuse-case list. F067 shipped in 1.122.0.
 4. Publish JSON Schemas for `clawai-plugin.json` and `clawai-marketplace.json`
    (none exist).
 5. Land the defaults in

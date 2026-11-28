@@ -52,6 +52,7 @@
   "command.browseArchivedChats": "恢复已归档的对话",
   "command.reopenClosedChat": "重新打开已关闭的对话",
   "command.moveChatToSecondarySideBar": "将聊天移到辅助侧边栏",
+  "command.moveChatToPrimarySideBar": "将聊天移到主侧边栏",
   "command.showUsage": "显示用量",
   "command.searchRunHistory": "搜索运行历史",
   "command.manageScheduledTasks": "管理计划任务",

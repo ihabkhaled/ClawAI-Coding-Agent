@@ -97,8 +97,8 @@ The research compared against ROADMAP at 1.84.0 and PARTIAL_REMAINDERS at 1.86.0
 | 14  | Strip hidden content from issues and comments                         | Copilot                                                           | Marked as untrusted data; stripping unconfirmed                                                                                                                                |
 | 15  | A review policy file per repository                                   | Claude `REVIEW.md`                                                | None documented                                                                                                                                                                |
 
-Open parity rows from ClawAI's own audit are the same list seen from inside: F030, F067, F081, F093, F095, F097, F098, F099,
-F100, F101, F108 ([ROADMAP](../../ROADMAP.md), [PARTIAL_REMAINDERS](../../parity/PARTIAL_REMAINDERS.md)).
+Open parity rows from ClawAI's own audit are the same list seen from inside: F030 (designed, not built), F081, F093, F095, F097,
+F098, F099, F100, F101, F108; F067 shipped in 1.122.0 ([ROADMAP](../../ROADMAP.md), [PARTIAL_REMAINDERS](../../parity/PARTIAL_REMAINDERS.md)).
 
 ## The parity program
 
@@ -129,7 +129,7 @@ All from the monorepo marketing code unless noted.
 - **Listing:** Visual Studio Marketplace, publisher `clawai` (verified), extension `clawai.clawai-coding-agent`, first published 2026-07-27,
   checked against the listing on 2026-08-27. Open VSX publishes only if a token exists ([release page](../features/release-ship-ci.md)).
 - **Install paths on the page:** the Marketplace, a `vscode:` one-click link beside it, and `code --install-extension clawai.clawai-coding-agent`.
-- **Requirements stated:** VS Code 1.98 or later, a ClawAI account, hosted or self-hosted backend.
+- **Requirements stated:** VS Code 1.106 or later, a ClawAI account, hosted or self-hosted backend.
 - **Source of truth for claims:** the English copy says every claim is "drawn from the extension's own README and manifest".
 - **Rule:** a new flagship ships its public page in the same change (monorepo rule 66). Public repository: `ihabkhaled/ClawAI-Coding-Agent` on GitHub.
 - **In-product channel:** the walkthrough and the README quick start ([README](../../../README.md)).

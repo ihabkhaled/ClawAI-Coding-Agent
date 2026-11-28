@@ -2,7 +2,7 @@
 
 ## Development setup
 
-Use Node.js 22 and VS Code 1.98 or newer.
+Use Node.js 22 and VS Code 1.106 or newer.
 
 ```bash
 npm ci --ignore-scripts

@@ -52,6 +52,7 @@
   "command.browseArchivedChats": "Restaurer une conversation archivée",
   "command.reopenClosedChat": "Rouvrir la conversation fermée",
   "command.moveChatToSecondarySideBar": "Déplacer le chat vers la barre latérale secondaire",
+  "command.moveChatToPrimarySideBar": "Déplacer le chat vers la barre latérale principale",
   "command.showUsage": "Afficher l'utilisation",
   "command.searchRunHistory": "Rechercher dans l'historique des exécutions",
   "command.manageScheduledTasks": "Gérer les tâches planifiées",

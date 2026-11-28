@@ -81,15 +81,14 @@ Group by who can unblock. Full "still open" text is in the audit row.
 
 **Platform / decision-blocked**
 
-| Row                  | Blocker                                                                                                                                                     |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| F067 Panel placement | A `secondarySidebar` views container needs engines `^1.106`; the extension declares `^1.98`. Raising it drops older VS Code users: an explicit decision.    |
-| F030 Computer use    | Browser click, type, scroll, observe and screenshot-to-vision ship. Desktop-wide input is a safety and scope decision (no OS-level tool has been approved). |
+| Row               | Blocker                                                                                                                                          |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| F030 Computer use | Browser click, type, scroll, observe and screenshot-to-vision ship. Desktop-wide input is designed (ADR 0010 accepted 2026-11-28) and not built. |
 
 Exact backend or product change per partial row: [PARTIAL_REMAINDERS.md](PARTIAL_REMAINDERS.md).
 
 Realistic next work: F093 (one transport, well-scoped), F081 backend route,
-F108 cost field, then the decision on F067 and F030.
+F108 cost field, then the F030 spike (F067 shipped in 1.122.0).
 
 ### 4b. What each open row needs (checked at 1.87.0)
 
@@ -98,12 +97,14 @@ product decision is built. 1.87.0 closed the last two of those (F099 cron for
 in-editor tasks, F100 command isolation for runners) and corrected F108. What
 is left, exactly:
 
-- **F030 Computer use.** A decision, not code: approve or refuse an OS-level
-  input tool (mouse and keyboard outside the browser). Until someone approves
-  it the row stays open on purpose.
-- **F067 Panel placement.** A decision: raise `engines.vscode` from ^1.98 to
-  ^1.106 so a `secondarySidebar` views container can be declared. It drops
-  VS Code 1.98 to 1.105 users.
+- **F030 Computer use.** Designed, [ADR 0010](../adr/0010-desktop-computer-use.md)
+  accepted 2026-11-28, not built: an opt-in, approval-gated tool in a dedicated
+  container. Next is the recorded spike. Until the tool is built the row stays
+  open on purpose.
+- **F067 Panel placement.** SHIPPED in 1.122.0: the owner raised
+  `engines.vscode` from ^1.98 to ^1.106 (2026-11-28) and the chat can be moved
+  into a `secondarySidebar` container. Users on VS Code 1.98 to 1.105 stop
+  receiving updates.
 - **F081 Plugin marketplaces.** agent-service must return
   `allowedPluginMarketplaces` in the organization policy response. The client
   already reads `organizationPolicy.allowedPluginMarketplaces` and enforces it.

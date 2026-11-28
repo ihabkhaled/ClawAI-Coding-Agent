@@ -38,6 +38,7 @@ import {
   openConversationInNewWindow,
 } from './services/open-in-new-window-command';
 import { registerChatParticipant } from './services/register-chat-participant';
+import { registerChatViewPlacementCommands } from './services/register-chat-view-placement-commands';
 import { registerConnectedCommands } from './services/register-connected-commands';
 import { registerRemoteChannelCommands } from './services/remote-channel-commands';
 import { registerRemoteSessionCommands } from './services/remote-session-commands';
@@ -490,10 +491,7 @@ export function activate(context: vscode.ExtensionContext): ClawTestApi | undefi
         },
       ),
     ),
-    vscode.commands.registerCommand('clawAI.moveChatToSecondarySideBar', async () => {
-      await vscode.commands.executeCommand('clawAI.chat.focus');
-      await vscode.commands.executeCommand('workbench.action.moveFocusedView');
-    }),
+    ...registerChatViewPlacementCommands(),
     vscode.commands.registerCommand('clawAI.reopenClosedChat', async () => {
       const sessionId = await chatView.reopenClosedSession();
       if (sessionId === undefined) {

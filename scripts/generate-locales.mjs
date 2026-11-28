@@ -32,6 +32,7 @@ import { idleRunTranslations } from './idle-run-translations.mjs';
 import { modelCostTranslations } from './model-cost-translations.mjs';
 import { optInToolTranslations } from './opt-in-tool-translations.mjs';
 import { usageBreakdownTranslations } from './usage-breakdown-translations.mjs';
+import { sideBarPlacementTranslations } from './side-bar-placement-translations.mjs';
 
 const root = cwd();
 const localeNames = {
@@ -4829,6 +4830,7 @@ function translate(locale, message) {
     compactionOfferTranslations[locale][message] ??
     loadKnowledgeTranslations[locale][message] ??
     idleRunTranslations[locale][message] ??
+    sideBarPlacementTranslations[locale][message] ??
     marketplaceDescriptionTranslations[locale][message] ??
     authorizationPageTranslations[locale][message] ??
     conversationRewindTranslations[locale][message] ??

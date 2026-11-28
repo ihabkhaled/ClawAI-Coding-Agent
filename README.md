@@ -9,7 +9,7 @@ project, proposes changes, and waits for your OK before it touches a file.
 It connects to your ClawAI account, so you can use many AI models from one
 place: hosted models, or models running on your own machine.
 
-Version 1.121.0 delivers a more capable agent that can plan, edit files, run
+Version 1.122.0 delivers a more capable agent that can plan, edit files, run
 commands, use git, and drive a browser, all with your approval, and it keeps
 working with the classic chat-and-review flow if a newer feature is not
 available on your ClawAI server. The approval choices now mean what they say
@@ -195,7 +195,7 @@ in [docs/FAQ-AGENT-TOOLS.md](docs/FAQ-AGENT-TOOLS.md); all options are in [docs/
 
 ## System requirements
 
-- VS Code 1.98 or newer.
+- VS Code 1.106 or newer.
 - A ClawAI account. New installs connect to **Cloud** (`https://claw-ai.co`), the
   hosted platform, by default. Developers can switch to **Local**
   (`https://claw.local`) or **Custom** in settings or on the connection screen.

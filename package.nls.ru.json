@@ -52,6 +52,7 @@
   "command.browseArchivedChats": "Восстановить архивную беседу",
   "command.reopenClosedChat": "Открыть закрытый чат заново",
   "command.moveChatToSecondarySideBar": "Переместить чат на дополнительную боковую панель",
+  "command.moveChatToPrimarySideBar": "Переместить чат на основную боковую панель",
   "command.showUsage": "Показать использование",
   "command.searchRunHistory": "Поиск по истории запусков",
   "command.manageScheduledTasks": "Управление запланированными задачами",

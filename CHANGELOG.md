@@ -2,6 +2,25 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.122.0
+
+- **The editor test lanes no longer open windows on your desktop.** On Windows and macOS, `test:host`, `test:host:installed` and `test:vscode` now refuse to start: a new window takes focus and minimizes a full-screen game (it did, 2026-11-28, while this release was tested). They still run in CI, and `npm run test:host:container` runs the extension-host lane in Linux on a virtual display. Rule 19 in `docs/RULES.md`.
+- **VS Code 1.106 or newer is now required.** `engines.vscode` goes from `^1.98.0` to `^1.106.0` and `@types/vscode` is locked at 1.106.0, the floor, so an API newer than the floor does not compile (before, it was locked at 1.125.0). Owner decision, 2026-11-28.
+  - Why: VS Code 1.106 added the `secondarySidebar` views-container contribution point (parity row F067). At 1.98 an extension could not declare a place in the Secondary Side Bar, so the chat could only be sent there through VS Code's generic Move View picker.
+  - Who is affected: anyone on VS Code 1.98 to 1.105, or on an editor fork with an older engine. They stop receiving updates and stay on 1.121.0 (update VS Code to get new releases). The owner accepted that cost. How many installs this is: _Unknown - ask the owner and record the answer._
+  - `npm run package:audit` now fails when `engines.vscode` and `@types/vscode` differ, or when a `secondarySidebar` container is declared below 1.106.
+- **The chat can live in the Secondary Side Bar.** A new empty container `clawAISecondary` is declared under `viewsContainers.secondarySidebar`, so today's placement (chat in the ClawAI Activity Bar container) stays the default and moving is the user's choice. `ClawAI: Move Chat to Secondary Side Bar` now moves the chat view straight into it (before: it opened VS Code's Move View picker and you had to choose "New Secondary Side Bar Entry"). The new `ClawAI: Move Chat to Primary Side Bar` (70 commands, was 69) moves it back.
+  - VS Code keeps a moved view's position itself (checked across a window reload), so the extension stores no placement. Chats opened as editor tabs still reopen in the last-used column.
+  - `vscode.moveViews` is a workbench command, not extension API. If VS Code ever rejects it, the command falls back to the old picker.
+  - Translated in all 12 languages (`command.moveChatToPrimarySideBar`).
+- **Desktop computer use (F030) is designed, not built.** [ADR 0010](docs/adr/0010-desktop-computer-use.md) (accepted, owner, 2026-11-28) and the [design and threat model](docs/plans/2026-11-28-desktop-computer-use.md): one opt-in, approval-gated tool in a dedicated container, never on your own desktop. Documentation only; no behaviour changes and the extension still has no OS-level input tool.
+- The extension-host lane can run on any VS Code version: `CLAW_TEST_VSCODE_VERSION=1.106.0 npm run test:host` (default: the newest stable).
+- Tested, 2026-11-28 on Windows:
+  - Unit: the new and changed files, then the whole unit and integration suite, 643 files, 7,691 passed, 4 skipped. Two earlier full runs had 5-second timeouts under load (the second in a git stash test); the two git tool files passed alone (48 of 48) and the third full run was green.
+  - Extension host on VS Code 1.106.0: passed; every contributed command that lane runs, both move commands included, reported `ok`.
+  - Real editor, packaged VSIX, new `tests/vscode-e2e/side-bar-placement.e2e.ts`, on VS Code 1.106.0 and 1.148.0, 4 of 4 twice on each: the chat starts in the Primary Side Bar, moves into the Secondary Side Bar, stays there after a window reload, and moves back. The other real-editor specs were not run.
+  - Security pass: the only arguments given to `vscode.moveViews` are fixed ids; nothing from the backend, a file or the model reaches it, and no dependency was added. `npm run security:check`: npm audit and the three GitHub alert checks passed; the local gitleaks step failed on git-ignored folders on this machine (downloaded VS Code builds and lab profiles), and a gitleaks run over only the tracked and non-ignored files found no leaks.
+
 ## 1.121.0
 
 - A run that is blocked (a tool the policy denies) now stops in the editor at once and shows why. Before, the editor kept waiting for the stream and ended about 20 minutes later with "The run stopped responding". The editor, the reducer and headless mode now read one list of events that end a run.

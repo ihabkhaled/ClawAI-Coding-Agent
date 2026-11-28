@@ -3,6 +3,18 @@
 Dated lessons: what happened, why a rule exists, what to do next time. Rules say what must be done
 (`docs/RULES.md`); skills say how (`skills/`); memory says why and what bit us. Newest first.
 
+### A moved view is only proven in a real editor (2026-11-28)
+
+**What happened.** Unit tests, lint and the extension-host lane were green for the Secondary Side Bar move before
+anything had looked at where the view ended up. Writing that check took three corrections: newer VS Code opens its own
+"Chat" view in the Secondary Side Bar, so a selector on the word "Chat" matched the editor's view (a comma selector
+also left its second half unscoped); the title label there is hidden, so the tab is what to read; and on 1.106.0 a
+palette opened with the harness's fixed 600 ms pause was not reliable right after a move.
+**Lesson.** `vscode.moveViews` returns without an error for an unknown destination. A command that "ran ok" proves
+nothing about placement. Check the layout, on the engine floor and on stable.
+**Next time.** `tests/vscode-e2e/side-bar-placement.e2e.ts` (wait until the palette's first row is the command);
+`skills/add-a-command-or-view/SKILL.md`.
+
 ### A fake key in a test is an incident (2026-11-28)
 
 **What happened.** GitHub secret scanning flagged `tests/unit/adv-vision.test.ts`'s fake OpenAI-shaped value as a

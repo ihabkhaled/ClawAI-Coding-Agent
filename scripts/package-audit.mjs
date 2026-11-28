@@ -312,6 +312,23 @@ assert.equal(
   'resources/claw.svg',
   'Activity Bar must use the claw scratch mark',
 );
+const versionFloor = (range) => (/(\d+)\.(\d+)/u.exec(range) ?? []).slice(1).map(Number);
+const engineFloor = versionFloor(manifest.engines.vscode);
+assert.ok(
+  manifest.contributes.viewsContainers.secondarySidebar === undefined ||
+    (engineFloor[0] === 1 && engineFloor[1] >= 106),
+  'a secondarySidebar views container needs engines.vscode ^1.106 or newer',
+);
+assert.deepEqual(
+  versionFloor(manifest.devDependencies['@types/vscode']),
+  engineFloor,
+  '@types/vscode must match engines.vscode, so no API newer than the floor compiles',
+);
+assert.deepEqual(
+  versionFloor(lockfile.packages['node_modules/@types/vscode'].version),
+  engineFloor,
+  'the locked @types/vscode must match engines.vscode',
+);
 assert.deepEqual(
   manifest.contributes.commands.find((command) => command.command === 'clawAI.openChat').icon,
   {

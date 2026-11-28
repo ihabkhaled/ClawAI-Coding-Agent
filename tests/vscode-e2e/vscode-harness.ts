@@ -8,6 +8,8 @@ import { env } from 'node:process';
 import { downloadAndUnzipVSCode } from '@vscode/test-electron';
 import { chromium } from 'playwright';
 
+import { assertNoDesktopWindow } from '../../scripts/desktop-window-guard.mjs';
+
 import { VSCODE_LAUNCH_ARGUMENTS } from './vscode-harness.constants';
 
 import type { ChildProcess } from 'node:child_process';
@@ -139,6 +141,7 @@ export async function launchVscode(options: {
   /** User settings written before the editor starts, e.g. a backend address. */
   readonly settings?: Readonly<Record<string, unknown>>;
 }): Promise<VscodeSession> {
+  assertNoDesktopWindow('real-editor lane');
   const userData = mkdtempSync(path.join(tmpdir(), 'claw-e2e-user-'));
   if (options.settings !== undefined) {
     mkdirSync(path.join(userData, 'User'), { recursive: true });

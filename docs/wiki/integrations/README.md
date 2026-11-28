@@ -129,7 +129,7 @@ runs it, how the extension signs in, what happens when it is down, and what test
 - **Used.** `SecretStorage`, `globalState`, `workspaceState`, `WebviewViewProvider`, tree views,
   `vscode.chat.createChatParticipant`, tasks, terminal shell integration, `env.asExternalUri`,
   Workspace Trust, `l10n`, URI handler, diagnostics, and the Jupyter extension (`ms-toolsai.jupyter`)
-  for notebook cells. Engine `^1.98.0`. Untrusted workspaces: limited. Virtual workspaces: supported.
+  for notebook cells. Engine `^1.106.0`. Untrusted workspaces: limited. Virtual workspaces: supported.
 - **Failure.** The capability manifest is rebuilt on trust or folder change; a missing capability is
   advertised as missing, not guessed ([SUPPORT_MATRIX](../../SUPPORT_MATRIX.md)).
 - **Tests.** `tests/extension-host` (real VS Code), `tests/vscode-e2e` (Playwright against VS Code),

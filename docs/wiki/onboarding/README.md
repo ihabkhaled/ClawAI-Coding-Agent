@@ -43,14 +43,14 @@ Other knowledge a fresh session reads: [station map](../../../context/akinator-s
 
 ## Setup
 
-| Need                  | Why                                                                                                                                                       |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Node 22 (`>=22.13.0`) | The declared engine in `package.json`; [CONTRIBUTING.md](../../../CONTRIBUTING.md) says Node.js 22                                                        |
-| VS Code 1.98 or newer | The declared engine; `F5` opens an Extension Development Host                                                                                             |
-| Docker                | `npm run preflight` and `npm run ship` run the CI steps in a Linux container ([ADR 0008](../../adr/0008-ship-gate-ci-parity.md)); it is required          |
-| Python 3.10 or newer  | The Akinator tools in `skills/akinator/scripts/` ([ADR 0009](../../adr/0009-akinator-runs-on-every-change.md)); nothing in the build or the VSIX needs it |
-| `gh`, signed in       | `npm run ship` pushes through the `gh` credential helper; `npm run security:check` reads GitHub alerts                                                    |
-| gitleaks (optional)   | The hooks scan staged and outgoing commits when it is installed, and print a warning when it is not; CI always scans                                      |
+| Need                   | Why                                                                                                                                                       |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Node 22 (`>=22.13.0`)  | The declared engine in `package.json`; [CONTRIBUTING.md](../../../CONTRIBUTING.md) says Node.js 22                                                        |
+| VS Code 1.106 or newer | The declared engine; `F5` opens an Extension Development Host                                                                                             |
+| Docker                 | `npm run preflight` and `npm run ship` run the CI steps in a Linux container ([ADR 0008](../../adr/0008-ship-gate-ci-parity.md)); it is required          |
+| Python 3.10 or newer   | The Akinator tools in `skills/akinator/scripts/` ([ADR 0009](../../adr/0009-akinator-runs-on-every-change.md)); nothing in the build or the VSIX needs it |
+| `gh`, signed in        | `npm run ship` pushes through the `gh` credential helper; `npm run security:check` reads GitHub alerts                                                    |
+| gitleaks (optional)    | The hooks scan staged and outgoing commits when it is installed, and print a warning when it is not; CI always scans                                      |
 
 Install with exactly this, in a new clone or worktree ([skills/setup-a-fresh-worktree](../../../skills/setup-a-fresh-worktree/SKILL.md)):
 

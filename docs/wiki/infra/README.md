@@ -134,13 +134,13 @@ _Unknown - ask the owner and record the answer._
 
 For users ([README](../../../README.md), "Quick start"; [installation](installation.md)):
 
-- Install **ClawAI Coding Agent** from the VS Code Marketplace (VS Code 1.98 or newer).
+- Install **ClawAI Coding Agent** from the VS Code Marketplace (VS Code 1.106 or newer).
 - Or download `clawai-coding-agent-<version>.vsix` from the GitHub Release, run **Extensions: Install from VSIX...** and reload the window.
 - Sign in through the browser. Docker is optional, for sandboxed commands.
 
 For developers ([CONTRIBUTING](../../../CONTRIBUTING.md), [skills/setup-a-fresh-worktree](../../../skills/setup-a-fresh-worktree/SKILL.md)):
 
-- Node 22 and VS Code 1.98 or newer. Run `npm ci --ignore-scripts`, then `npm run check` and `npm run test:host`. Press F5 for an Extension Development Host.
+- Node 22 and VS Code 1.106 or newer. Run `npm ci --ignore-scripts`, then `npm run check` and `npm run test:host`. Press F5 for an Extension Development Host.
 - Plain `npm ci` fails on Windows with Node 24 (a native postinstall raises `EINVAL`). Never supply a native `pty.node` build: it breaks the esbuild bundle.
 - For `npm run ship`: Docker, and `gh` signed in. A hanging Git credential manager is why the push uses the `gh` helper ([CLAUDE.md](../../../CLAUDE.md)).
 - Optional locally: gitleaks, so the hooks scan before CI does.

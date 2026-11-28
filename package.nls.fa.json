@@ -52,6 +52,7 @@
   "command.browseArchivedChats": "بازیابی گفتگوی بایگانی‌شده",
   "command.reopenClosedChat": "بازکردن دوباره گفتگوی بسته‌شده",
   "command.moveChatToSecondarySideBar": "انتقال گفتگو به نوار کناری ثانویه",
+  "command.moveChatToPrimarySideBar": "انتقال گفتگو به نوار کناری اولیه",
   "command.showUsage": "نمایش میزان استفاده",
   "command.searchRunHistory": "جستجو در تاریخچه اجراها",
   "command.manageScheduledTasks": "مدیریت کارهای زمان‌بندی‌شده",

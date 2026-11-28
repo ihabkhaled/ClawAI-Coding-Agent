@@ -60,12 +60,12 @@ The chat panel itself:
 - **Status bar.** Backend, connection state, what the agent is doing, queue depth and the model the next prompt will use. A pending question
   outranks running work.
 - **Focus view** (`clawAI.viewDensity`, Ctrl+Alt+F). Hides the runtime timeline, compare tray and run deck. The toggle stays in the composer rail.
-- **Other homes.** `@clawai` in VS Code's own Chat view; a command to move the panel to the secondary side bar; `vscode://` deep links
+- **Other homes.** `@clawai` in VS Code's own Chat view; commands to move the panel to the secondary side bar and back; `vscode://` deep links
   that open the view or one conversation, never sign in ([ADR 0001](../../adr/0001-uri-handler-navigation-only.md)).
 
 ## Commands, shortcuts and settings
 
-The extension contributes 69 commands, 38 settings, 11 keybindings, 10 views and 1 walkthrough. Every command starts with "ClawAI:" in the palette.
+The extension contributes 70 commands, 38 settings, 11 keybindings, 10 views and 1 walkthrough. Every command starts with "ClawAI:" in the palette.
 
 | Shortcut (Windows and Linux) | Command               |
 | ---------------------------- | --------------------- |
@@ -165,7 +165,7 @@ Practices recorded in the docs ([localization and accessibility](../features/loc
 | Groups of chats are client-side only                                                        | A group that looked shared would be wrong on another device (F062)                                       | [chat page](../features/chat-and-streaming.md)                               |
 | Private reasoning text never reaches the webview                                            | A leak found in the F043 audit (1.20.0)                                                                  | Same page                                                                    |
 | Sign-in return page promises no tab close; it removes OAuth data from the address           | Honest return action                                                                                     | [RULES](../../RULES.md) rule 4                                               |
-| Engine floor stays `^1.98`; a move command ships instead of a native secondary side bar     | Raising the floor drops older VS Code users; a release-owner decision (F067)                             | [PARTIAL_REMAINDERS](../../parity/PARTIAL_REMAINDERS.md)                     |
+| Engine floor is `^1.106`; the chat moves to a native Secondary Side Bar container (1.122.0) | Owner decision 2026-11-28: VS Code 1.98 to 1.105 users stop receiving updates (F067)                     | [PARTIAL_REMAINDERS](../../parity/PARTIAL_REMAINDERS.md)                     |
 | Connection settings are machine scope                                                       | A repository must not point the agent at another backend                                                 | [settings guide](../../guide/settings.md)                                    |
 
 ## Known gaps
@@ -194,4 +194,4 @@ Should the panel warn before a plan limit or low credit, and at what thresholds?
 _Unknown - ask the owner and record the answer._
 
 Should the engine floor rise to `^1.106` to allow a native secondary side bar?
-_Unknown - ask the owner and record the answer._
+Answered 2026-11-28 (owner): yes, shipped in 1.122.0.

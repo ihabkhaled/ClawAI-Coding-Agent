@@ -4,7 +4,7 @@ This page takes you from install to your first finished agent task.
 
 ## What you need
 
-- VS Code 1.98 or newer.
+- VS Code 1.106 or newer.
 - A ClawAI account. You sign in through your browser, so your password never
   enters VS Code.
 - A folder open in VS Code, and that folder marked as trusted.

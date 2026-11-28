@@ -32,6 +32,7 @@ actually run. The GitHub wiki is a mirror of `docs/wiki/`; never edit it by hand
 
 ## Never
 
+- Open a window on the owner's desktop, minimized or not (`docs/RULES.md` 19): editor lanes run in CI or Linux under xvfb; never set `CLAW_ALLOW_DESKTOP_WINDOWS`.
 - `any`, `!`, `console.*`, `eslint-disable`, `@ts-ignore`; `import type` for types.
 - Files over 500 lines (blank/comments skipped); complexity over 12; `--max-warnings=0`.
 - Inline type/interface/const in logic files: put them in `*.types.ts` / `*.constants.ts`.

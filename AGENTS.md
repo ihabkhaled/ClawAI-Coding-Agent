@@ -50,8 +50,9 @@ execution, recovery, provider behavior, or a coding-capability claim.
 npm run l10n:build
 npm run format
 npm run check   # local aggregate: quality + unit/coverage + build
-npm run test:host
-npm run test:playwright
+npm run test:host:container  # after commit: the editor lane in Linux under xvfb, no window
+# `npm run test:host` itself refuses on a desktop (docs/RULES.md 19); CI runs it.
+npm run test:playwright  # headless; never add --headed
 npm audit --omit=dev --audit-level=high
 # CI packages the VSIX only after all split gates are green.
 ```
@@ -67,6 +68,8 @@ npm run test:host:installed <tmp>/extensions
 
 ## Blockers
 
+- Never open a window on a person's desktop, minimized or not, and never set
+  `CLAW_ALLOW_DESKTOP_WINDOWS` (`docs/RULES.md` 19).
 - Never store or log passwords, tokens, cookies, credentials, prompts, or
   unredacted backend errors.
 - Never add a secret-bearing VS Code setting.

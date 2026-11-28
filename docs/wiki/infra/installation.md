@@ -22,7 +22,7 @@
 | Runtime  | Version     | Where          |
 | -------- | ----------- | -------------- |
 | `node`   | `>=22.13.0` | `package.json` |
-| `vscode` | `^1.98.0`   | `package.json` |
+| `vscode` | `^1.106.0`  | `package.json` |
 
 ### Prerequisites
 

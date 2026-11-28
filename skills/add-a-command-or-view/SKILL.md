@@ -45,6 +45,9 @@ npm run package:audit
 ## Pitfalls
 
 - `inventory:verify` fails if a manifest entry has no row; regenerate, do not hand-edit.
+- A command that moves a view needs real-editor proof: `vscode.moveViews` ignores an unknown destination without an
+  error. `npm run package`, then `npx playwright test --config playwright.vscode.config.ts side-bar-placement`; set
+  `CLAW_VSCODE_PATH` to the `Code.exe` of a downloaded floor build to run it on the floor.
 - Existing rows keep Status/Evidence; new rows start NOT RUN. Record real evidence only.
 - `l10n:verify` diffs against git: stage the regenerated files.
 

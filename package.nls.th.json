@@ -52,6 +52,7 @@
   "command.browseArchivedChats": "กู้คืนการสนทนาที่เก็บไว้",
   "command.reopenClosedChat": "เปิดแชทที่ปิดไปอีกครั้ง",
   "command.moveChatToSecondarySideBar": "ย้ายแชทไปยังแถบด้านข้างรอง",
+  "command.moveChatToPrimarySideBar": "ย้ายแชทไปยังแถบด้านข้างหลัก",
   "command.showUsage": "แสดงการใช้งาน",
   "command.searchRunHistory": "ค้นหาประวัติการรัน",
   "command.manageScheduledTasks": "จัดการงานที่ตั้งเวลาไว้",

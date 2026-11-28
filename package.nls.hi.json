@@ -52,6 +52,7 @@
   "command.browseArchivedChats": "संग्रहित बातचीत पुनर्स्थापित करें",
   "command.reopenClosedChat": "बंद चैट फिर से खोलें",
   "command.moveChatToSecondarySideBar": "चैट को द्वितीयक साइड बार में ले जाएँ",
+  "command.moveChatToPrimarySideBar": "चैट को प्राथमिक साइड बार में ले जाएँ",
   "command.showUsage": "उपयोग दिखाएँ",
   "command.searchRunHistory": "रन इतिहास खोजें",
   "command.manageScheduledTasks": "निर्धारित कार्य प्रबंधित करें",

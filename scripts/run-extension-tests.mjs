@@ -6,7 +6,11 @@ import { fileURLToPath, pathToFileURL, URL } from 'node:url';
 
 import { runTests } from '@vscode/test-electron';
 
+import { assertNoDesktopWindow } from './desktop-window-guard.mjs';
 import { retryOnce } from './retry-once.mjs';
+
+// First, so nothing is copied or downloaded for a run that may not open its window.
+assertNoDesktopWindow('extension-host lane');
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const source = fileURLToPath(new URL('../tests/fixtures/workspace/', import.meta.url));
@@ -18,9 +22,14 @@ cpSync(source, fixture, { recursive: true });
 
 delete env.ELECTRON_RUN_AS_NODE;
 
+// The newest stable VS Code unless CLAW_TEST_VSCODE_VERSION names one, so the lane can
+// also be run on the engine floor: `CLAW_TEST_VSCODE_VERSION=1.106.0 npm run test:host`.
+const vscodeVersion = env.CLAW_TEST_VSCODE_VERSION || undefined;
+
 await retryOnce(
   () =>
     runTests({
+      version: vscodeVersion,
       extensionDevelopmentPath: root,
       extensionTestsPath: join(root, 'tests', 'extension-host', 'index.cjs'),
       launchArgs: [

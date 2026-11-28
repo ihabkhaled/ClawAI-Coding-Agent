@@ -52,6 +52,7 @@
   "command.browseArchivedChats": "アーカイブした会話を復元",
   "command.reopenClosedChat": "閉じたチャットを再度開く",
   "command.moveChatToSecondarySideBar": "チャットをセカンダリ サイド バーに移動",
+  "command.moveChatToPrimarySideBar": "チャットをプライマリ サイド バーに移動",
   "command.showUsage": "使用状況を表示",
   "command.searchRunHistory": "実行履歴を検索",
   "command.manageScheduledTasks": "スケジュールされたタスクを管理",

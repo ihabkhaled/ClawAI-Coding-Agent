@@ -7,6 +7,31 @@ Each entry: area, before, after, why, who decided, date, impact, and the documen
 
 ## Direction changes
 
+### 2026-11-28 - The VS Code floor rises from 1.98 to 1.106 (platform, product)
+
+- **Before:** `engines.vscode` was `^1.98.0` and `@types/vscode` `^1.98.0` (locked at 1.125.0, newer than the floor). Row F067
+  (panel placement) stayed PARTIAL: a `secondarySidebar` container needs 1.106, so a move command through VS Code's generic
+  picker was shipped instead (1.81.0).
+- **After:** `engines.vscode` and `@types/vscode` are `^1.106.0`, the typings locked at 1.106.0 so nothing newer than the floor
+  compiles. A `secondarySidebar` container (`clawAISecondary`) is declared, empty by default; `ClawAI: Move Chat to Secondary
+Side Bar` moves the chat view into it and the new `ClawAI: Move Chat to Primary Side Bar` moves it back. F067 is SHIPPED.
+- **Why:** the owner wants the chat to live in the Secondary Side Bar, where the editor's own Chat view sits. The cost was
+  accepted: users on VS Code 1.98 to 1.105 stop receiving updates.
+- **Who:** the owner (Ihab), 2026-11-28. **Impact:** 1.122.0; `package:audit` now fails when the floor and the typings differ.
+- **Docs:** `CHANGELOG.md` 1.122.0, `docs/parity/PARTIAL_REMAINDERS.md`, `docs/parity/AUDIT_F056_F087.md` (F067), `docs/ROADMAP.md`,
+  `docs/SUPPORT_MATRIX.md`, `README.md`, `docs/wiki/features/webview-views-commands.md`, `docs/wiki/risks/README.md`.
+
+### 2026-11-28 - Desktop computer use (F030) is designed, not built (product, security)
+
+- **Before:** F030 was a decision row: desktop-wide input needed an approved OS-level input tool, an approval class and a
+  platform sandbox, and the extension must not add one without them.
+- **After:** the owner said yes to a design. [ADR 0010](../../adr/0010-desktop-computer-use.md) (accepted) and
+  [the plan](../../plans/2026-11-28-desktop-computer-use.md) specify one opt-in tool (`desktop.screen`) that runs in a dedicated
+  container with a virtual display, never on the user's own desktop, asked about in every permission mode, with a kill key.
+  Nothing is built, so the row stays PARTIAL ("designed, ADR 0010 accepted, not built").
+- **Who:** the owner, 2026-11-28. **Impact:** documentation only; no behavior change in 1.122.0.
+- **Docs:** `docs/ROADMAP.md`, `docs/parity/PARTIAL_REMAINDERS.md`, `docs/parity/HANDOVER.md`, `docs/adr/README.md`.
+
 ### 2026-11-28 - New installs connect to Cloud by default (product)
 
 - **Before:** `clawAI.backendEnvironment` and `clawAI.frontendEnvironment` defaulted to `LOCAL` (`https://claw.local`); the install page said "leave the default to use ClawAI's hosted platform", which was false.

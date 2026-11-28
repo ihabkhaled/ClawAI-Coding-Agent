@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { resolvePlacementColumn, sanitizeRememberedColumn } from '../../src/core/panel-placement';
+import {
+  chatViewMove,
+  resolvePlacementColumn,
+  sanitizeRememberedColumn,
+} from '../../src/core/panel-placement';
 
 describe('resolvePlacementColumn', () => {
   it('reuses a remembered column that still exists', () => {
@@ -22,5 +26,26 @@ describe('sanitizeRememberedColumn', () => {
     expect(sanitizeRememberedColumn('2')).toBeUndefined();
     expect(sanitizeRememberedColumn(10)).toBeUndefined();
     expect(sanitizeRememberedColumn(-1)).toBeUndefined();
+  });
+});
+
+describe('chatViewMove', () => {
+  it('moves only the chat view into the contributed Secondary Side Bar container', () => {
+    expect(chatViewMove('secondary')).toEqual({
+      viewIds: ['clawAI.chat'],
+      destinationId: 'workbench.view.extension.clawAISecondary',
+    });
+  });
+
+  it('moves it back into the Activity Bar container', () => {
+    expect(chatViewMove('primary')).toEqual({
+      viewIds: ['clawAI.chat'],
+      destinationId: 'workbench.view.extension.clawAI',
+    });
+  });
+
+  it('never names a view other than the chat', () => {
+    expect(chatViewMove('secondary').viewIds).toHaveLength(1);
+    expect(chatViewMove('primary').viewIds).toHaveLength(1);
   });
 });

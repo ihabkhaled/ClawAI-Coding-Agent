@@ -21,7 +21,8 @@ This matrix describes product support, not claims of testing performed for a par
 
 ## Requirements and optional dependencies (1.83.0)
 
-- **VS Code engine:** `^1.98.0` (`engines.vscode`). Node `>=22.13.0` is required
+- **VS Code engine:** `^1.106.0` (`engines.vscode`), raised from `^1.98.0` in 1.122.0 so the chat can live in
+  the Secondary Side Bar. VS Code 1.98 to 1.105 no longer receives updates. Node `>=22.13.0` is required
   to build, and by the headless CLI and SDK (`dist/headless.mjs`, `dist/sdk.mjs`).
 - **Command sandbox** (`clawAI.commandSandbox.mode`: `off`, `auto`,
   `bubblewrap`, `seatbelt`, `docker`). Availability is probed by
