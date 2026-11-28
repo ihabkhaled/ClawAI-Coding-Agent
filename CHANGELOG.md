@@ -2,6 +2,12 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.126.0
+
+- **Fixed: you can steer a running task more than once.** The server accepts only the next message number, but the editor sent the same number every time, so a second message during one run was refused. Messages are now numbered and sent in order.
+- Still open: in a run resumed after a restart, the first new message can be refused if the run was already steered before the restart.
+- Tested, 2026-11-29: a test that follows the server's rule failed 3 of 5 before the fix and passes after; type check, lint, and the full Linux gate and GitHub CI run before and after the push. Not run against a live server.
+
 ## 1.125.0
 
 - **Fixed: a run resumed after a restart now continues.** Before, its next step failed with "must begin with run.created at sequence 0", and cancelling it never reached the server.

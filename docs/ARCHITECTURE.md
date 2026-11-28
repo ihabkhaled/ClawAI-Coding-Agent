@@ -302,7 +302,9 @@ lists is never run again. The resumed run applies the same before-tool hooks as 
 Not proven, because it depends on the backend: that no earlier turn receives text after a new one opens; what happens
 when the restart came before a call's result was sent (expected: the run waits until the idle timeout); and local
 budget usage after a restart if the backend sends no budget events (the backend still enforces its own limits).
-Possibly broken, not verified: a second steering message in one run, because the local steering count never advances.
+Steering: until 1.126.0 a second message in one run was refused (the editor always sent the same number). Messages are
+now numbered and queued per run (`runtime-steering-sender.ts`). A resumed run that was steered before the restart can
+still have its first new message refused, because this window does not know the server's count.
 
 ### Approval receipts
 

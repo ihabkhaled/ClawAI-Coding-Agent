@@ -7,6 +7,7 @@ import { flagshipHostIdentityHash } from '../core/flagship-delivery';
 import { browserToolDefinition } from '../infrastructure/browser-tool-executor';
 
 import { describeRuntimeEffect } from './runtime-approval-card';
+import { sendInSteeringOrder } from './runtime-steering-sender';
 import { TargetAwareToolRouter } from './target-aware-tool-router';
 
 import type { ApprovalBroker } from '../core/approval-broker';
@@ -187,19 +188,22 @@ export async function steerRuntime(
 ): Promise<void> {
   if (runtime === undefined || runId === undefined) throw new Error('No Runtime V2 run is active');
   const steeringId = `steering:${randomUUID()}`;
-  await transport.steer(
-    runId,
-    {
-      schemaVersion: '2.0',
-      steeringId,
+  const observedNext = runtime.snapshot.runs[runId]?.steeringNextSequence ?? 0;
+  await sendInSteeringOrder(runtime, observedNext, (sequence) =>
+    transport.steer(
       runId,
-      sequence: runtime.snapshot.runs[runId]?.steeringNextSequence ?? 0,
-      idempotencyKey: `steering-key:${randomUUID()}`,
-      message,
-      epochs,
-      receivedAt: new Date().toISOString(),
-    },
-    new AbortController().signal,
+      {
+        schemaVersion: '2.0',
+        steeringId,
+        runId,
+        sequence,
+        idempotencyKey: `steering-key:${randomUUID()}`,
+        message,
+        epochs,
+        receivedAt: new Date().toISOString(),
+      },
+      new AbortController().signal,
+    ),
   );
 }
 

@@ -104,3 +104,4 @@
 - 2026-11-29 (1.124.0): shadow run-state check, no-progress detection, sub-agent retry wait, approval receipts.
 - 2026-11-29 (1.125.0): a run resumed after a restart continues and can be cancelled; its before-tool hooks apply.
   Found while adding approval receipts. Details and unproven cases: [ARCHITECTURE](../../ARCHITECTURE.md).
+- 2026-11-29 (1.126.0): a run can be steered more than once (messages numbered and queued per run).
