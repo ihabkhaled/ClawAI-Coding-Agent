@@ -87,8 +87,11 @@ export interface RuntimeStudioAnalysisTools {
 
 export type RuntimeApprovalPhase = 'waiting' | 'approved' | 'rejected';
 
-/** Why a run left a model: it was rate limited, its credit was used up, or the plan's own limit was reached. */
-export type ModelFallbackReason = 'rate-limit' | 'credit' | 'plan';
+/**
+ * Why a run left a model: it was rate limited, its credit was used up, or the plan's own limit was reached.
+ * `provider-retry` leaves nothing: the same model is tried again because its provider was briefly down.
+ */
+export type ModelFallbackReason = 'rate-limit' | 'credit' | 'plan' | 'provider-retry';
 
 /** A model switch: the labels and, when known, why. */
 export interface ModelFallbackInfo {

@@ -42,6 +42,9 @@ function readReason(payload: Record<string, unknown>): TerminalReason | undefine
 
 /** The wording per cause: a plan or credit limit is the account's, not a busy model's. */
 function fallbackDetail(from: string, to: string, reason: ModelFallbackReason | undefined): string {
+  if (reason === 'provider-retry') {
+    return vscode.l10n.t('{0} is temporarily unavailable; trying again shortly', from);
+  }
   if (reason === 'credit') {
     return vscode.l10n.t('Credit used up on {0}, continuing on {1}', from, to);
   }
@@ -167,7 +170,9 @@ export class RuntimeUiProjector {
 
   /** A rate-limited, credit-spent or plan-limited model was replaced; the card says so rather than going quiet. */
   modelFallback(from: string, to: string, reason?: ModelFallbackReason): void {
-    this.activity(vscode.l10n.t('Switched model'), fallbackDetail(from, to, reason));
+    const label =
+      reason === 'provider-retry' ? vscode.l10n.t('Trying again') : vscode.l10n.t('Switched model');
+    this.activity(label, fallbackDetail(from, to, reason));
   }
 
   project(event: RuntimeEvent): void {

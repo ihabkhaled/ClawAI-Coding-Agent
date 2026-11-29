@@ -68,7 +68,9 @@ Hooks:
 - 2026-09-30: 1.83.0 adds the Plugins view, plugin MCP servers and agents, git marketplaces and the organization allowlist.
 - 2026-09-30: 1.84.0 adds publisher signatures ([ADR 0006](../../adr/0006-plugin-publisher-signatures.md)).
 - 2026-09-30: 1.85.0 secure defaults: project plugins stay off until approved, hooks are approved again when commands change, plugin downloads refuse private addresses, git cannot run hidden repository settings.
-- 2026-10-01 to later: no further plugin changes appear in the changelog; later versions do not mention plugins.
+- 2026-10-01: the ClawAI server starts serving `allowedPluginMarketplaces`, with only a length check.
+- 2026-11-29: ClawAI 1.252.0 is deployed with validation (ADR-235: allowed URL forms, no credentials or hidden
+  characters, at most 20 entries). Checked on the local stack, not in production. F081 is SHIPPED. No extension change.
 
 ## Tests and evidence
 
@@ -80,7 +82,7 @@ Not proven: signature code was uncommitted when the threat model was written and
 
 ## Known gaps and risks
 
-- F081 stays PARTIAL: agent-service must serve `allowedPluginMarketplaces` in the policy response; the client reads it once it exists ([PARTIAL_REMAINDERS](../../parity/PARTIAL_REMAINDERS.md)).
+- The server serves only the marketplace list: it does not serve `trustedPluginPublishers`, and no ClawAI web screen sets the list. F081 itself is SHIPPED ([PARTIAL_REMAINDERS](../../parity/PARTIAL_REMAINDERS.md)).
 - Default `warn` means an unsigned plugin installs with a warning.
 - No revocation list or key rotation protocol; rotate by changing the trusted key.
 - No published JSON Schemas for the manifest or the catalog.

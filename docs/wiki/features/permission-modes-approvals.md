@@ -65,7 +65,7 @@
 ## Known gaps and risks
 
 - The ADR 0007 implementation was "in progress in the working tree on 2026-09-30"; check history for what landed. `../../ROADMAP.md` lists landing its defaults as a next increment.
-- Organization marketplaces: agent-service must serve `allowedPluginMarketplaces` (F081).
+- Organization marketplaces: the server serves `allowedPluginMarketplaces` (F081, ClawAI ADR-235), not checked in production; no web screen sets it.
 - Rules are regexes on operation name; "no learned or configured override" (F045 gap).
 - Commands are not sandboxed unless `clawAI.commandSandbox.mode` is set.
 

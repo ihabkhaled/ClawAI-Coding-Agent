@@ -60,7 +60,7 @@ export async function runQueuedAgent(
         projector.approval(phase, effect);
       },
       onModelFallback: (info) => {
-        projector.modelFallback(info.from, info.to);
+        projector.modelFallback(info.from, info.to, info.reason);
       },
     });
   } catch (error: unknown) {

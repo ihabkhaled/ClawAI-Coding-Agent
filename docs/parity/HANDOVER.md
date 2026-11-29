@@ -56,7 +56,9 @@ No row is MISSING, BLOCKED or in CONFLICT. F010 (cross-window messaging) moved
 from narrowed to SHIPPED in 1.84.0 (ADR 0005). Fully shipped: 97 of 108. The
 last five releases: 1.80.0 to 1.84.0 (see `docs/releases/DETAILED_CHANGELOG.md`).
 
-## 4. The 11 open rows and why each is blocked
+Recount on 2026-11-29 at 1.126.0: **99 SHIPPED, 9 PARTIAL** (F067 and F081 shipped since the table above).
+
+## 4. The 9 open rows and why each is blocked
 
 Group by who can unblock. Full "still open" text is in the audit row.
 
@@ -64,7 +66,6 @@ Group by who can unblock. Full "still open" text is in the audit row.
 
 | Row                           | Blocker                                                                                                                                                                                                                                                                                                                                                                           |
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| F081 Plugin marketplaces      | agent-service must serve `allowedPluginMarketplaces` in policy. Signatures ship client-side (ADR 0006).                                                                                                                                                                                                                                                                           |
 | F093 Automatic prompt caching | Backend SHIPPED (monorepo ADR-153; tool-carrying agent turns cached since 2026-11-01, per-model admin switch default OFF). Extension parses `cacheCreationPromptTokens` since 1.110.0 and shows (panel token tooltip, usage dialog 'Cache write' column, Runtime V2 `cacheWriteTokens`) since 1.111.0; remaining: live proof with the per-model switch ON (fixtures only so far). |
 | F095 Resume cloud sessions    | Chat-thread resume exists. Runner-hosted resume needs `createThread` to carry workspace or repository and capability reconciliation.                                                                                                                                                                                                                                              |
 | F098 Cloud coding sessions    | Hosted runners, repository cloning and teardown do not exist. The sandbox runner is a worker-thread dry run.                                                                                                                                                                                                                                                                      |
@@ -87,8 +88,8 @@ Group by who can unblock. Full "still open" text is in the audit row.
 
 Exact backend or product change per partial row: [PARTIAL_REMAINDERS.md](PARTIAL_REMAINDERS.md).
 
-Realistic next work: F093 (one transport, well-scoped), F081 backend route,
-F108 cost field, then the F030 spike (F067 shipped in 1.122.0).
+Realistic next work: the F093 live proof, the F108 cost field, then the F030
+spike (F067 shipped in 1.122.0; F081 on 2026-11-29).
 
 ### 4b. What each open row needs (checked at 1.87.0)
 
@@ -105,9 +106,9 @@ is left, exactly:
   `engines.vscode` from ^1.98 to ^1.106 (2026-11-28) and the chat can be moved
   into a `secondarySidebar` container. Users on VS Code 1.98 to 1.105 stop
   receiving updates.
-- **F081 Plugin marketplaces.** agent-service must return
-  `allowedPluginMarketplaces` in the organization policy response. The client
-  already reads `organizationPolicy.allowedPluginMarketplaces` and enforces it.
+- **F081 Plugin marketplaces.** SHIPPED 2026-11-29: ClawAI 1.252.0 serves the
+  validated `allowedPluginMarketplaces` list (ClawAI ADR-235). Not checked in
+  production; no web screen sets it.
 - **F093 Automatic prompt caching.** The backend is SHIPPED (monorepo
   ADR-153; tool-carrying agent turns cached since 2026-11-01, per-model admin
   switch default OFF). Extension work: the extension now parses and accumulates `cacheCreationPromptTokens` (receipt and session ledger, optional). Display shipped in 1.111.0 (tooltip, usage dialog 'Cache write' column, Runtime V2 `cacheWriteTokens`), tested with fixtures only. Still open: live proof against a backend with the switch ON.

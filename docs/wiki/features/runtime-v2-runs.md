@@ -105,3 +105,5 @@
 - 2026-11-29 (1.125.0): a run resumed after a restart continues and can be cancelled; its before-tool hooks apply.
   Found while adding approval receipts. Details and unproven cases: [ARCHITECTURE](../../ARCHITECTURE.md).
 - 2026-11-29 (1.126.0): a run can be steered more than once (messages numbered and queued per run).
+- 2026-11-29 (1.127.0): a briefly unavailable provider is retried twice (15 s, 60 s) in the panel; a stuck local read
+  fails after 5 minutes without ending the run ([long-sessions-recovery](long-sessions-recovery.md)).

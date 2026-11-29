@@ -171,7 +171,7 @@ A pause in features for evidence: a generated surface ledger, then a real VS Cod
 
 ## 7. Parity program finished, 1.81 to 1.84
 
-Four releases in two days closed most of the 108 features. On 2026-11-28 `docs/ROADMAP.md` lists 10 still open (F030, F081, F093, F095, F097 to F101, F108); F067 shipped in 1.122.0.
+Four releases in two days closed most of the 108 features. On 2026-11-28 `docs/ROADMAP.md` lists 10 still open (F030, F081, F093, F095, F097 to F101, F108); F067 shipped in 1.122.0. F081 closed on 2026-11-29, when ClawAI 1.252.0 was deployed.
 
 - **1.81.0** - 2026-09-29. Scheduled tasks, session worktrees, notebook cell runs, artifact publishing, browser click and type, voice dictation, chat on the secondary side bar. Feature: [scheduler-routines-cloud-runners](../features/scheduler-routines-cloud-runners.md), [workspace-worktrees](../features/workspace-worktrees.md), [voice-dictation](../features/voice-dictation.md).
 - **1.82.0** - 2026-09-29. MCP servers, plugins and marketplaces, `clawai -p` with new exit codes (old 3 and 4 changed), "Rewind to here", optional sandboxed shell, pull requests and multi-agent review. The biggest single release. Feature: [mcp](../features/mcp.md), [plugins-hooks](../features/plugins-hooks.md), [headless-cli](../features/headless-cli.md), [code-review](../features/code-review.md).

@@ -2,6 +2,13 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.127.0
+
+- **A model provider that is briefly down no longer ends your run at once.** The editor waits 15 seconds, then 60, and continues the task on the same model, telling it to check what is already done. It switches to your fallback models first, and retries only the last one. Stop works during the wait. Spent credit, plan limits, a spent run budget and unknown errors are not retried. A retry is a new model request and uses your allowance. The command-line agent and SDK are unchanged.
+- **A stuck read can no longer use up the whole run.** Reading files, code intelligence, project knowledge and scan imports are stopped after 5 minutes; the model is told and the run goes on. Time spent waiting for your approval does not count. Commands, changes and tools that wait on purpose are not limited this way.
+- **Fixed: the panel now says why it switched models.** Spent credit and plan limits were shown as "rate limited".
+- Tested, 2026-11-29: the new tests failed before each change and pass after; all unit tests, type check, lint, and the full Linux gate and GitHub CI run before and after the push. Not run against a live server or in a real editor.
+
 ## 1.126.0
 
 - **Fixed: you can steer a running task more than once.** The server accepts only the next message number, but the editor sent the same number every time, so a second message during one run was refused. Messages are now numbered and sent in order.

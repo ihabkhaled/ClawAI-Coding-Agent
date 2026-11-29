@@ -16,7 +16,8 @@
 - How it shows up:
   - The composer warns at 85% of the prompt allowance and again when the draft will not fit; silent under automatic routing or an unknown window.
   - Setting `clawAI.autoCompact`: `off`, `prompt` (default, an inline "Context nearly full" card with Summarize and continue or Not now), `automatic`. **ClawAI: Compact Conversation** works on demand and continues in a new thread; the original stays in history.
-  - Setting `clawAI.fallbackModels` (CLI `--fallback-model`, env `CLAW_FALLBACK_MODELS`): the next model takes over on a stubborn 429, spent credit, or a busy provider. The panel says "Switched model".
+  - Setting `clawAI.fallbackModels` (CLI `--fallback-model`, env `CLAW_FALLBACK_MODELS`): the next model takes over on a stubborn 429, spent credit, or a busy provider. The panel says "Switched model" and why.
+  - Panel only (1.127.0): when no other model is left and the provider is briefly unavailable, the panel says "Trying again", waits 15 s then 60 s, and continues the task. A stuck local read is stopped after 5 minutes and the run goes on.
   - A repeated call is refused on the 3rd identical try and stops the run on the 8th. A stream with no real event for 10 minutes re-attaches once, then the run ends with "The run stopped responding".
   - A run in flight survives a backend restart; active runs recover after a restart (2026-08-26 commit).
 - Acceptance found in the docs: an unknown window never triggers compaction; only a successful change to the workspace resets the repeat count; polling tools (process watch, agent team, browser) are never counted.
@@ -44,6 +45,8 @@ Retries and recovery:
 - Measure and act are separate: the panel reports the total it alone knows; the host derives the capacity it alone owns (audit F041).
 - Default `prompt`, not `automatic`: summarizing discards detail, so it asks first. Offered once per conversation (audit F041).
 - A plan limit does not trigger model fallback because another model would hit the same limit; spent credit still does (1.110.0).
+- Retry the same model only for the two transient provider codes, at most twice, with no new setting (1.127.0). Why: the owner asked the agent to retry rather than stop (2026-11-28), and the server already tried within seconds. Rejected: retrying unknown errors (they can repeat forever or hide a bug) and retrying in the CLI/SDK (they promise no waiting).
+- Only reads get a per-call time limit (1.127.0). Rejected: limiting changes or commands, because an abandoned one could still act later.
 - The repeat threshold is 3 and 8: the 3rd call is refused to teach the model; the 8th ends the run ([HEADLESS](../../HEADLESS.md), "Loop guards"). The reason for these exact numbers: _Unknown - ask the owner and record the answer._
 - Stream idle of 10 minutes, one re-attach. A running tool call keeps the window open.
 
@@ -57,6 +60,8 @@ Retries and recovery:
 - 2026-10-31: fallback when credit is spent (1.101.0).
 - 2026-11-01: loops, hung streams and flaky calls stop cleanly; compaction offer becomes an inline card (1.102.0); fallback also when the provider is busy or down, with a request id per fallback start (1.103.0).
 - 2026-11-02: a plan or credit limit stops at once with a clear message (1.110.0); GET requests retry by default to 3 attempts in 20 s and stream-idle recovery tests were added (1.111.0).
+- 2026-11-28 (1.121.0): a blocked run no longer waits out the idle windows; the follow loop ends on `run.blocked` like the other end events (`tests/unit/runtime-event-stream-terminal.test.ts`). The repeat window is 40 calls (comment corrected).
+- 2026-11-29 (1.127.0): before, a provider outage that outlasted the server's quick retries ended the run, a hung read could hold it until the run deadline, and the panel called every switch "rate limited". Now it waits and continues, a read stops at 5 minutes, and the panel names the real reason. Requested by the owner ("retry rather than stop").
 
 ## Tests and evidence
 
@@ -64,6 +69,7 @@ Retries and recovery:
 - Retries: `retry-backend.test.ts`, `retry-backend-client.test.ts`, `retry-policy.test.ts`, `tests/integration/runtime-resilience.test.ts`, `panel-resilience.e2e.test.ts`, `headless-credit-fallback.e2e.test.ts`, `model-fallback.test.ts`; Playwright `retry.e2e.ts`, `model-fallback-notice.e2e.ts`.
 - Repetition and stream: `repetition-guard.test.ts`, `repetition-run.test.ts`, `panel-repetition-guard.test.ts`, `panel-repetition-polling.test.ts`, `runtime-stream-idle.test.ts`, `runtime-stream-idle-service.test.ts`, `runtime-stream-resume.test.ts`, `runtime-studio-idle-failure.test.ts`.
 - Recovery: `runtime-startup-recovery.test.ts`, `runtime-recovery-policy.test.ts`, `vscode-runtime-recovery.test.ts`, `sub-agent-recovery.test.ts`.
+- 1.127.0: `studio-provider-retry.test.ts`, `runtime-tool-time-limit.test.ts` (fixtures and fake timers; not run live).
 - Live: the fallback fix in 1.103.0 was found by running the CLI live against a busy Gemini model. Credit fallback on the panel path and cache-write display are described as tested with fixtures. Older-backend behavior is unverified.
 
 ## Known gaps and risks
@@ -79,5 +85,3 @@ Retries and recovery:
 - _Unknown - ask the owner and record the answer._ Should compaction default to `automatic`?
 - _Unknown - ask the owner and record the answer._ Who sets the default fallback models for a plan?
 - _Unknown - ask the owner and record the answer._ Are the idle (10 min) and repeat (3 and 8) thresholds tuned from field data?
-- 2026-11-28 (1.121.0): a blocked run no longer waits out the idle windows; the follow loop ends on
-  un.blocked like the other end events ( ests/unit/runtime-event-stream-terminal.test.ts). Repeat guard window is 40 calls (comment corrected).

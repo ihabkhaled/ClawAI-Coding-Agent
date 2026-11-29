@@ -8,11 +8,13 @@ backend change or a product decision; nothing here can be finished client-side.
 Updated 2026-11-28 (1.122.0): F067 is SHIPPED and leaves this list (ten rows
 remain). F030 now has an accepted design and is still not built.
 
+Updated 2026-11-29: F081 is SHIPPED and leaves this list (nine rows remain).
+
 **F030 Computer use. Designed, ADR 0010 accepted, not built.** Browser click, type, scroll, observe and screenshot-to-vision ship. The owner decided on 2026-11-28 to design desktop-wide input as an opt-in, approval-gated tool that runs in a dedicated container, never on the user's own desktop ([ADR 0010](../adr/0010-desktop-computer-use.md), design and threat model in [docs/plans/2026-11-28-desktop-computer-use.md](../plans/2026-11-28-desktop-computer-use.md)). No code exists yet: the next step is the spike and the abuse-case gate the ADR names. Until the tool is built and its 55-case abuse list passes, the extension adds no OS-level input.
 
 **F067 Panel placement. SHIPPED in 1.122.0 (no longer open).** The owner raised `engines.vscode` from `^1.98.0` to `^1.106.0` on 2026-11-28, accepting that users on VS Code 1.98 to 1.105 stop receiving updates. The `clawAISecondary` container is declared under `viewsContainers.secondarySidebar`, empty by default so today's placement is unchanged; `ClawAI: Move Chat to Secondary Side Bar` moves the chat view into it and `ClawAI: Move Chat to Primary Side Bar` moves it back. Editor chat tabs still reopen in the last-used column. Evidence: `tests/vscode-e2e/side-bar-placement.e2e.ts` passed on VS Code 1.106.0 and 1.148.0 (2026-11-28), [CHANGELOG 1.122.0](../../CHANGELOG.md), [AUDIT_F056_F087](AUDIT_F056_F087.md) row F067.
 
-**F081 Plugin marketplaces.** agent-service must serve `allowedPluginMarketplaces` in the policy response. The client already narrows and verifies signatures and will read the field once it exists.
+**F081 Plugin marketplaces. SHIPPED (no longer open).** agent-service serves the validated `allowedPluginMarketplaces` list (ClawAI ADR-235), deployed 2026-11-29 with ClawAI 1.252.0. The client narrows to it and verifies signatures. Not checked in production. Separate follow-ups: no web screen sets the list, the server does not serve `trustedPluginPublishers`, and its limits (20 entries of 512 characters) are stricter than the client's (100 of 2048).
 
 **F093 Automatic prompt caching.** The backend is SHIPPED (monorepo ADR-153; tool-carrying agent turns cached since 2026-11-01, per-model admin switch default OFF). Extension work: the extension now parses and accumulates `cacheCreationPromptTokens` (receipt and session ledger, optional). Display shipped in 1.111.0 (tooltip, usage dialog 'Cache write' column, Runtime V2 `cacheWriteTokens`), tested with fixtures only. Still open: live proof against a backend with the switch ON.
 

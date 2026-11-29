@@ -290,6 +290,26 @@ The reducer's five statuses map onto the table (blocked to FAILED, the budget fa
   lease while it waits, and cancel or abort clears the timer. A denied or cancelled tool call ends a sub-agent task as
   blocked and is never retried.
 
+### A provider that is briefly unavailable
+
+The server already retries a transient provider error within a few seconds. When the run still ends with
+`CLOUD_PROVIDER_UNAVAILABLE` or `CLOUD_PROVIDER_EMPTY_RESPONSE`, the editor (`runtime-studio-retry.ts`) waits 15 s,
+then 60 s, and starts a new run on the same thread with a continuation prompt and its own request id. The wait list is
+the bound. It runs only on the last model of the fallback chain, since an earlier one switches instead. Only a
+`run.failed` with one of those codes counts; a thrown error, any other code and a cancel end at once. The held-back
+failure is never shown unless it is the last one. Like the model fallback, it relies on the continuation prompt to not
+repeat finished steps: a provider fails during a model turn, when no tool is running. The CLI and SDK do not do this
+(`agent-run-fallback.ts` promises no waiting there).
+
+### A read that never answers
+
+Tool calls were bounded only by the whole run budget (5 minutes to 2 hours). A read of `workspace.files`,
+`workspace.intelligence`, `knowledge.context` or `workspace.scan` now has its own 5 minute limit
+(`runtime-tool-time-limit.ts`). It starts after policy and approval. At the limit the call fails with
+`TOOL_TIME_LIMIT` (retryable) and the run stays active; the executor is aborted, and if it ignores that, its late
+answer is dropped. Only reads have a limit, because an abandoned change could still happen afterwards. The run
+deadline and Stop work as before.
+
 ### A run resumed after a restart
 
 Until 1.125.0 a resumed run failed on its next event, and cancelling it never reached the backend: both the run

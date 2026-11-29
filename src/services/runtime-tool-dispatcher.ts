@@ -34,6 +34,7 @@ import { normalizeToolInvocationForAdmission } from '../core/runtime/runtime-too
 import { buildRuntimeToolResult } from '../core/runtime/runtime-tool-result';
 
 import { RuntimeToolRepetition } from './runtime-tool-repetition';
+import { TOOL_TIME_LIMIT_OUTCOME, runWithinToolTimeLimit } from './runtime-tool-time-limit-run';
 
 import type { LifecycleHookPort } from './lifecycle-hook.types';
 
@@ -208,13 +209,14 @@ export class RuntimeToolDispatcher {
         },
       };
     }
-    const output = await this.awaitWithinDeadline(
-      this.input.executor.execute(admission.invocation, deadline.signal),
-      deadline.signal,
+    // The limit starts here, so time spent waiting for an approval never counts.
+    const ran = await runWithinToolTimeLimit(admission.invocation, deadline.signal, (signal) =>
+      this.awaitWithinDeadline(this.input.executor.execute(admission.invocation, signal), signal),
     );
     deadline.signal.throwIfAborted();
     this.assertCurrentEpochs();
-    const validated = this.validatedExecutionOutcome(output);
+    if (ran.expired) return TOOL_TIME_LIMIT_OUTCOME;
+    const validated = this.validatedExecutionOutcome(ran.output);
     await this.input.hooks?.run('after-tool', admission.invocation.toolName);
     return validated;
   }

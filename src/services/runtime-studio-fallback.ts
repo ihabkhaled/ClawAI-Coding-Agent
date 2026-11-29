@@ -1,4 +1,5 @@
 import { parseFallbackModels } from '../core/fallback-model-list';
+import { abortableSleep } from '../headless/retry-policy';
 import {
   FALLBACK_CONTINUATION_PROMPT,
   RATE_LIMIT_FAILURE_PATTERN,
@@ -6,8 +7,10 @@ import {
 import { failurePayloadCode } from '../sdk/runtime-failure';
 
 import { fallbackReasonFor, isFallbackText } from './runtime-studio-fallback-notice';
+import { executeWithProviderRetry } from './runtime-studio-retry';
 
 import type { RuntimeEvent } from '../core/runtime/runtime-protocol.schemas';
+import type { RetryWait } from './runtime-studio-retry.types';
 import type { ModelFallbackReason, RuntimeStudioInput } from './runtime-studio.types';
 
 /** The part of the execution dependencies the fallback reads and replaces. */
@@ -19,6 +22,14 @@ interface FallbackDependencies {
 interface StudioModel {
   readonly provider?: string | undefined;
   readonly model?: string | undefined;
+}
+
+interface ChainEntry {
+  readonly choice: StudioModel;
+  readonly index: number;
+  readonly last: boolean;
+  readonly onLimited: (reason: ModelFallbackReason) => void;
+  readonly wait: RetryWait;
 }
 
 /** The model a run is on, named `provider/model`; `AUTO` when the router chose. */
@@ -96,18 +107,36 @@ function dependenciesFor<D extends FallbackDependencies>(
 }
 
 /**
+ * One model of the chain. The last has nowhere to switch to, so a briefly
+ * unavailable provider is waited out there.
+ */
+function attemptChainEntry<D extends FallbackDependencies>(
+  dependencies: D,
+  entry: ChainEntry,
+  attempt: (dependencies: D) => Promise<void>,
+): Promise<void> {
+  const { choice, index, last, onLimited, wait } = entry;
+  const onModel = dependenciesFor(dependencies, choice, index, last ? undefined : onLimited);
+  if (!last) return attempt(onModel);
+  const context = { task: dependencies.input.prompt, model: studioModelLabel(choice), wait };
+  return executeWithProviderRetry(onModel, context, attempt);
+}
+
+/**
  * Runs one request, moving to the next `clawAI.fallbackModels` entry when the
  * model stays rate limited, at the start or in the middle of the run.
  *
  * The continuation is a new run on the same thread, told to check the workspace
  * and carry on, so nothing already done is repeated blindly. Each model is used
- * once, and the walk stops at once on a cancel. With no fallback configured this
- * is a plain call: the run ends with the original error, as it always did.
+ * once, and the walk stops at once on a cancel. With no fallback configured a
+ * refusal ends the run with the original error. The last model of the list is
+ * also retried when only its provider was briefly unavailable.
  * `attempt` is the whole single-model execution.
  */
 export async function executeWithModelFallback<D extends FallbackDependencies>(
   dependencies: D,
   attempt: (dependencies: D) => Promise<void>,
+  wait: RetryWait = abortableSleep,
 ): Promise<void> {
   const { input } = dependencies;
   const chain = studioModelChain(input, dependencies.configuration().fallbackModels);
@@ -124,20 +153,12 @@ export async function executeWithModelFallback<D extends FallbackDependencies>(
         reason: lastReason,
       });
     }
+    const onLimited = (why: ModelFallbackReason): void => {
+      limited = true;
+      reason = why;
+    };
     try {
-      await attempt(
-        dependenciesFor(
-          dependencies,
-          choice,
-          index,
-          last
-            ? undefined
-            : (why) => {
-                limited = true;
-                reason = why;
-              },
-        ),
-      );
+      await attemptChainEntry(dependencies, { choice, index, last, onLimited, wait }, attempt);
     } catch (error) {
       if (last || input.signal.aborted || !isStudioRateLimit(error)) throw error;
       limited = true;

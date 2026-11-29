@@ -45,6 +45,8 @@ export default defineConfig({
         'src/core/runtime/runtime-no-progress.ts',
         'src/core/runtime/runtime-no-progress.types.ts',
         'src/core/runtime/runtime-resumed-run.constants.ts',
+        'src/core/runtime/runtime-tool-time-limit.constants.ts',
+        'src/core/runtime/runtime-tool-time-limit.ts',
         'src/core/runtime/runtime-resumed-run.ts',
         'src/core/runtime/runtime-resumed-run.types.ts',
         'src/core/runtime/runtime-run-state.constants.ts',
