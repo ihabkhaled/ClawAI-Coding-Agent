@@ -34,6 +34,16 @@ describe('browser egress decision', () => {
     },
   );
 
+  it.each([
+    ['meta.example.com', ['meta.example.com']],
+    ['169.254.169.254', ['169.254.169.254']],
+    ['100.100.100.200', ['100.100.100.200']],
+  ])('never opens %s, which no allow rule may open', async (host, allow) => {
+    expect(await decide(host, allow)).toMatchObject({
+      refused: expect.stringContaining('no setting can open'),
+    });
+  });
+
   it('refuses a name when any one of its addresses is private', async () => {
     expect(await decide('rebind.example.com')).toMatchObject({
       refused: expect.stringContaining('10.0.0.5'),

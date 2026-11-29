@@ -2,6 +2,15 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.128.0
+
+- **Security: the editor's agent browser can no longer reach your computer or local network on its own.** Before, only the address the agent asked for was checked: a redirect, a clicked link, a page's own request or a WebSocket could reach local services, your network or a cloud metadata service, and the agent could read the answer. Every connection now goes through the same guard as the command-line browser. Private and local addresses open only for the backend, the frontend, the origins in `clawAI.browserOrigins`, or a local address you approve. **If your app calls a second local port (for example an API), add that origin to `clawAI.browserOrigins`.** A refusal is listed in the browser's network log with this hint.
+- **Security: link-local, cloud metadata and reserved addresses never open,** even when a host is allowed (editor and command-line browser).
+- In a workspace you have not trusted, its `clawAI.browserOrigins` value is now ignored.
+- Known limit: the editor's agent browser connects directly and does not use a company HTTP proxy.
+- For developers: the real-browser test now runs headless, so it opens no window; the local secret scan reads only files git could commit.
+- Tested, 2026-11-29: the new tests failed before the fix and pass after; a real headless Chromium run refused a redirect and a page request to an unlisted local port (the target got no request) and loaded it once allowed; all unit tests, type check, lint, and the full Linux gate and GitHub CI run before and after the push. The panel's visible browser was not opened by hand.
+
 ## 1.127.0
 
 - **A model provider that is briefly down no longer ends your run at once.** The editor waits 15 seconds, then 60, and continues the task on the same model, telling it to check what is already done. It switches to your fallback models first, and retries only the last one. Stop works during the wait. Spent credit, plan limits, a spent run budget and unknown errors are not retried. A retry is a new model request and uses your allowance. The command-line agent and SDK are unchanged.

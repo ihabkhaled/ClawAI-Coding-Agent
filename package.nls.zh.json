@@ -89,7 +89,7 @@
   "config.requestTimeoutMs": "后端请求的最长时间（毫秒）。",
   "config.telemetryEndpoint": "发送运行跨度的 OTLP traces 端点，例如你自己的采集器。留空表示不发送任何内容。除非在本机，否则必须使用 HTTPS。",
   "config.telemetryHeaders": "已弃用。遥测标头保存在操作系统钥匙串中：请运行 ClawAI: Set Telemetry Headers。留在此处的值会被移过去一次，然后清除。",
-  "config.browserOrigins": "浏览器工具无需询问即可打开的额外站点来源，例如你自己的开发服务器。后端和前端来源始终被允许，且无法在此移除。",
+  "config.browserOrigins": "浏览器工具无需询问即可打开的额外站点来源，例如你自己的开发服务器。后端和前端来源始终被允许，且无法在此移除。页面只能通过这些来源、后端和前端，或你批准的本地地址访问本机或局域网。",
   "config.tools.httpAllowHosts": "代理可通过 HTTP 工具向其发送请求的 Web 服务器，例如 localhost:3000 或 *.example.com。为空表示关闭 HTTP 工具。修改服务器上的数据时始终会先询问。只有你自己的用户设置有效，项目无法开启此功能。",
   "config.tools.shellEnabled": "允许代理在真实的 shell 中运行脚本，用于管道、&& 和重定向。默认关闭。每个脚本都会展示给你，并需先获得你的批准。只有你自己的用户设置有效，项目无法开启此功能。",
   "config.tools.shellDeny": "在内置安全检查之外，让 shell 工具拒绝脚本的额外模式（正则表达式）。只有你自己的用户设置有效。",

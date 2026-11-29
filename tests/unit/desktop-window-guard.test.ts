@@ -42,6 +42,16 @@ describe('desktop window guard', () => {
     }).toThrow(/takes focus/u);
   });
 
+  it('runs every real editor-browser test headless, so it opens no window', () => {
+    const lanes = readdirSync(join(root, 'tests'), { recursive: true, encoding: 'utf8' })
+      .filter((name) => name.endsWith('.ts'))
+      .map((name) => readFileSync(join(root, 'tests', name), 'utf8'))
+      .filter((source) => source.includes('new PlaywrightBrowserDriver' + '('))
+      .filter((source) => !source.includes("vi.mock('playwright-core'"));
+    expect(lanes.length).toBeGreaterThanOrEqual(1);
+    for (const source of lanes) expect(source).toContain('headless: true');
+  });
+
   it('is called by every launcher that opens an editor window', () => {
     expect(launchers.length).toBeGreaterThanOrEqual(3);
     const unguarded = launchers.filter(

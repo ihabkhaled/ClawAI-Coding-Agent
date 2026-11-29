@@ -4535,52 +4535,52 @@ const fastModeTranslations = {
 
 const browserOriginTranslations = {
   ar: {
-    'Extra site origins the browser tool may open without asking, such as your own development server. The backend and frontend origins are always allowed and cannot be removed here.':
-      'أصول مواقع إضافية يمكن لأداة المتصفح فتحها دون سؤال، مثل خادم التطوير الخاص بك. أصل الخدمة الخلفية والواجهة مسموح بها دائمًا ولا يمكن إزالتها هنا.',
+    'Extra site origins the browser tool may open without asking, such as your own development server. The backend and frontend origins are always allowed and cannot be removed here. A page can reach this computer or your local network only at these origins, the backend and frontend, or a local address you approve.':
+      'أصول مواقع إضافية يمكن لأداة المتصفح فتحها دون سؤال، مثل خادم التطوير الخاص بك. أصل الخدمة الخلفية والواجهة مسموح بها دائمًا ولا يمكن إزالتها هنا. لا يمكن لأي صفحة الوصول إلى هذا الكمبيوتر أو شبكتك المحلية إلا عبر هذه الأصول أو الخلفية والواجهة أو عنوان محلي توافق عليه.',
   },
   de: {
-    'Extra site origins the browser tool may open without asking, such as your own development server. The backend and frontend origins are always allowed and cannot be removed here.':
-      'Zusätzliche Website-Origins, die das Browser-Tool ohne Nachfrage öffnen darf, etwa Ihr eigener Entwicklungsserver. Die Backend- und Frontend-Origins sind immer erlaubt und lassen sich hier nicht entfernen.',
+    'Extra site origins the browser tool may open without asking, such as your own development server. The backend and frontend origins are always allowed and cannot be removed here. A page can reach this computer or your local network only at these origins, the backend and frontend, or a local address you approve.':
+      'Zusätzliche Website-Origins, die das Browser-Tool ohne Nachfrage öffnen darf, etwa Ihr eigener Entwicklungsserver. Die Backend- und Frontend-Origins sind immer erlaubt und lassen sich hier nicht entfernen. Eine Seite erreicht diesen Computer oder Ihr lokales Netzwerk nur über diese Origins, Backend und Frontend oder eine lokale Adresse, die Sie genehmigen.',
   },
   es: {
-    'Extra site origins the browser tool may open without asking, such as your own development server. The backend and frontend origins are always allowed and cannot be removed here.':
-      'Orígenes de sitios adicionales que la herramienta de navegador puede abrir sin preguntar, como tu propio servidor de desarrollo. Los orígenes del backend y del frontend siempre están permitidos y no pueden quitarse aquí.',
+    'Extra site origins the browser tool may open without asking, such as your own development server. The backend and frontend origins are always allowed and cannot be removed here. A page can reach this computer or your local network only at these origins, the backend and frontend, or a local address you approve.':
+      'Orígenes de sitios adicionales que la herramienta de navegador puede abrir sin preguntar, como tu propio servidor de desarrollo. Los orígenes del backend y del frontend siempre están permitidos y no pueden quitarse aquí. Una página solo puede llegar a este equipo o a tu red local por estos orígenes, el backend y el frontend, o una dirección local que apruebes.',
   },
   fa: {
-    'Extra site origins the browser tool may open without asking, such as your own development server. The backend and frontend origins are always allowed and cannot be removed here.':
-      'مبدأهای سایت اضافی که ابزار مرورگر می‌تواند بدون پرسش باز کند، مانند سرور توسعه خودتان. مبدأ بک‌اند و فرانت‌اند همیشه مجاز است و از اینجا حذف نمی‌شود.',
+    'Extra site origins the browser tool may open without asking, such as your own development server. The backend and frontend origins are always allowed and cannot be removed here. A page can reach this computer or your local network only at these origins, the backend and frontend, or a local address you approve.':
+      'مبدأهای سایت اضافی که ابزار مرورگر می‌تواند بدون پرسش باز کند، مانند سرور توسعه خودتان. مبدأ بک‌اند و فرانت‌اند همیشه مجاز است و از اینجا حذف نمی‌شود. یک صفحه فقط از راه این مبدأها، بک‌اند و فرانت‌اند، یا نشانی محلی تأییدشدهٔ شما می‌تواند به این رایانه یا شبکهٔ محلی برسد.',
   },
   fr: {
-    'Extra site origins the browser tool may open without asking, such as your own development server. The backend and frontend origins are always allowed and cannot be removed here.':
-      'Origines de sites supplémentaires que l’outil de navigation peut ouvrir sans demander, comme votre propre serveur de développement. Les origines backend et frontend sont toujours autorisées et ne peuvent pas être retirées ici.',
+    'Extra site origins the browser tool may open without asking, such as your own development server. The backend and frontend origins are always allowed and cannot be removed here. A page can reach this computer or your local network only at these origins, the backend and frontend, or a local address you approve.':
+      'Origines de sites supplémentaires que l’outil de navigation peut ouvrir sans demander, comme votre propre serveur de développement. Les origines backend et frontend sont toujours autorisées et ne peuvent pas être retirées ici. Une page ne peut atteindre cet ordinateur ou votre réseau local que par ces origines, le backend et le frontend, ou une adresse locale que vous approuvez.',
   },
   hi: {
-    'Extra site origins the browser tool may open without asking, such as your own development server. The backend and frontend origins are always allowed and cannot be removed here.':
-      'अतिरिक्त साइट ऑरिजिन जिन्हें ब्राउज़र टूल बिना पूछे खोल सकता है, जैसे आपका अपना डेवलपमेंट सर्वर। बैकएंड और फ़्रंटएंड ऑरिजिन हमेशा अनुमत हैं और यहाँ से हटाए नहीं जा सकते।',
+    'Extra site origins the browser tool may open without asking, such as your own development server. The backend and frontend origins are always allowed and cannot be removed here. A page can reach this computer or your local network only at these origins, the backend and frontend, or a local address you approve.':
+      'अतिरिक्त साइट ऑरिजिन जिन्हें ब्राउज़र टूल बिना पूछे खोल सकता है, जैसे आपका अपना डेवलपमेंट सर्वर। बैकएंड और फ़्रंटएंड ऑरिजिन हमेशा अनुमत हैं और यहाँ से हटाए नहीं जा सकते। कोई पेज इस कंप्यूटर या आपके लोकल नेटवर्क तक केवल इन ऑरिजिन, बैकएंड और फ़्रंटएंड, या आपके स्वीकृत लोकल पते से पहुँच सकता है।',
   },
   it: {
-    'Extra site origins the browser tool may open without asking, such as your own development server. The backend and frontend origins are always allowed and cannot be removed here.':
-      'Origini di siti aggiuntive che lo strumento browser può aprire senza chiedere, come il tuo server di sviluppo. Le origini di backend e frontend sono sempre consentite e non possono essere rimosse qui.',
+    'Extra site origins the browser tool may open without asking, such as your own development server. The backend and frontend origins are always allowed and cannot be removed here. A page can reach this computer or your local network only at these origins, the backend and frontend, or a local address you approve.':
+      'Origini di siti aggiuntive che lo strumento browser può aprire senza chiedere, come il tuo server di sviluppo. Le origini di backend e frontend sono sempre consentite e non possono essere rimosse qui. Una pagina può raggiungere questo computer o la rete locale solo tramite queste origini, il backend e il frontend, o un indirizzo locale che approvi.',
   },
   ja: {
-    'Extra site origins the browser tool may open without asking, such as your own development server. The backend and frontend origins are always allowed and cannot be removed here.':
-      'ブラウザーツールが確認なしに開いてよい追加のサイトオリジン（自分の開発サーバーなど）。バックエンドとフロントエンドのオリジンは常に許可され、ここでは削除できません。',
+    'Extra site origins the browser tool may open without asking, such as your own development server. The backend and frontend origins are always allowed and cannot be removed here. A page can reach this computer or your local network only at these origins, the backend and frontend, or a local address you approve.':
+      'ブラウザーツールが確認なしに開いてよい追加のサイトオリジン（自分の開発サーバーなど）。バックエンドとフロントエンドのオリジンは常に許可され、ここでは削除できません。ページがこのコンピューターやローカルネットワークに接続できるのは、これらのオリジン、バックエンドとフロントエンド、または承認したローカルアドレスだけです。',
   },
   pt: {
-    'Extra site origins the browser tool may open without asking, such as your own development server. The backend and frontend origins are always allowed and cannot be removed here.':
-      'Origens de sites adicionais que a ferramenta de navegador pode abrir sem perguntar, como o seu próprio servidor de desenvolvimento. As origens do backend e do frontend são sempre permitidas e não podem ser removidas aqui.',
+    'Extra site origins the browser tool may open without asking, such as your own development server. The backend and frontend origins are always allowed and cannot be removed here. A page can reach this computer or your local network only at these origins, the backend and frontend, or a local address you approve.':
+      'Origens de sites adicionais que a ferramenta de navegador pode abrir sem perguntar, como o seu próprio servidor de desenvolvimento. As origens do backend e do frontend são sempre permitidas e não podem ser removidas aqui. Uma página só alcança este computador ou a sua rede local por estas origens, pelo backend e frontend, ou por um endereço local que você aprovar.',
   },
   ru: {
-    'Extra site origins the browser tool may open without asking, such as your own development server. The backend and frontend origins are always allowed and cannot be removed here.':
-      'Дополнительные источники сайтов, которые инструмент браузера может открывать без запроса, например ваш собственный сервер разработки. Источники бэкенда и фронтенда разрешены всегда и здесь не удаляются.',
+    'Extra site origins the browser tool may open without asking, such as your own development server. The backend and frontend origins are always allowed and cannot be removed here. A page can reach this computer or your local network only at these origins, the backend and frontend, or a local address you approve.':
+      'Дополнительные источники сайтов, которые инструмент браузера может открывать без запроса, например ваш собственный сервер разработки. Источники бэкенда и фронтенда разрешены всегда и здесь не удаляются. Страница может обращаться к этому компьютеру или локальной сети только по этим источникам, к бэкенду и фронтенду или по одобренному вами локальному адресу.',
   },
   th: {
-    'Extra site origins the browser tool may open without asking, such as your own development server. The backend and frontend origins are always allowed and cannot be removed here.':
-      'ออริจินของเว็บไซต์เพิ่มเติมที่เครื่องมือเบราว์เซอร์เปิดได้โดยไม่ต้องถาม เช่น เซิร์ฟเวอร์สำหรับพัฒนาของคุณเอง ออริจินของแบ็กเอนด์และฟรอนต์เอนด์ได้รับอนุญาตเสมอและลบที่นี่ไม่ได้',
+    'Extra site origins the browser tool may open without asking, such as your own development server. The backend and frontend origins are always allowed and cannot be removed here. A page can reach this computer or your local network only at these origins, the backend and frontend, or a local address you approve.':
+      'ออริจินของเว็บไซต์เพิ่มเติมที่เครื่องมือเบราว์เซอร์เปิดได้โดยไม่ต้องถาม เช่น เซิร์ฟเวอร์สำหรับพัฒนาของคุณเอง ออริจินของแบ็กเอนด์และฟรอนต์เอนด์ได้รับอนุญาตเสมอและลบที่นี่ไม่ได้ หน้าเว็บเข้าถึงคอมพิวเตอร์นี้หรือเครือข่ายภายในได้เฉพาะผ่านออริจินเหล่านี้ แบ็กเอนด์และฟรอนต์เอนด์ หรือที่อยู่ภายในที่คุณอนุมัติ',
   },
   zh: {
-    'Extra site origins the browser tool may open without asking, such as your own development server. The backend and frontend origins are always allowed and cannot be removed here.':
-      '浏览器工具无需询问即可打开的额外站点来源，例如你自己的开发服务器。后端和前端来源始终被允许，且无法在此移除。',
+    'Extra site origins the browser tool may open without asking, such as your own development server. The backend and frontend origins are always allowed and cannot be removed here. A page can reach this computer or your local network only at these origins, the backend and frontend, or a local address you approve.':
+      '浏览器工具无需询问即可打开的额外站点来源，例如你自己的开发服务器。后端和前端来源始终被允许，且无法在此移除。页面只能通过这些来源、后端和前端，或你批准的本地地址访问本机或局域网。',
   },
 };
 

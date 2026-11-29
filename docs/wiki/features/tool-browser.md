@@ -15,7 +15,7 @@
 - How it shows up:
   - CLI/SDK tool `browser.page` with `--allow-tools browser` or `--browser-allow-host <host>`. Needs `playwright-core` and a Chromium (or `CLAW_BROWSER_PATH`).
   - Panel: browser tool with click, type, scroll, observe and screenshot (1.81.0); screenshots go to vision-capable models (1.83.0); **Attach Agent Browser Page** (composer globe button) adds a redacted `<browser>` block with origin and path only, title, selected text (8 KB) and visible text (16 KB), plus an optional screenshot (F036, 1.82.0).
-  - `clawAI.browserOrigins` lets a workspace name sites, such as a dev server, the browser may open (1.29.0).
+  - `clawAI.browserOrigins` lets a workspace name sites, such as a dev server, the browser may open (1.29.0). Since 1.128.0 it also decides which private addresses a page may reach, and an untrusted workspace's value is ignored.
 - Acceptance criteria: private and local addresses stay blocked "unless you name them with `--browser-allow-host`" (1.96.0). Password fields are hidden from page snapshots (1.99.0).
 
 ## How it works
@@ -26,6 +26,7 @@
 - Output is redacted and marked untrusted; the typed `text` appears in the event stream, so never let the model type real credentials (`../../TOOLS.md`).
 - A stuck page can no longer freeze the agent (`src/sdk/browser-call-deadline.ts`, 1.99.0).
 - Permission: click is `network-write` (R3) so it is asked in most modes; `close`, `console` and `network` are reads (`../../PERMISSION_MATRIX.md`).
+- Panel browser (1.128.0): the same egress proxy guards every connection (`src/infrastructure/browser-session-egress.ts`). It stays visible so the user can take over. Details: [SECURITY](../../SECURITY.md), "The agent browser and your network".
 - Key files: panel `src/infrastructure/browser-tool-executor.ts`, `playwright-browser-driver.ts`, `playwright-browser-state-capture.ts`, `src/core/browser-operation.ts`, `browser-origins.ts`, `browser-reference.ts`, `src/services/browser-controller-service.ts`, `attach-browser-command.ts`; SDK `src/sdk/browser-*.ts`.
 - Screenshots are uploaded and named in the tool result `fileIds` (covered by the receipt hash); chat-service checks ownership and attaches them to the next turn for a vision model, or adds a text note for models without vision (F030).
 
@@ -35,6 +36,7 @@
 - Origin-scoped navigation; downloads off unless policy enables them (`../../RUNTIME_ONBOARDING.md`).
 - Computer use stops at the browser: desktop-wide input needs a product decision to approve an OS-level input tool (F030, `../../parity/PARTIAL_REMAINDERS.md`). Alternative: not adding an OS-level tool without a recorded decision.
 - Playwright Chromium is the single driver; the dependency loads only when used (1.98.0 "smaller, faster install").
+- The panel reuses the command-line egress proxy instead of checking requests in the page (1.128.0). Why: request hooks see names, miss redirects, WebSockets and workers. Cost accepted: an app that calls a second local port needs that origin allowed.
 - Hosts for a plan agent are narrowed by the run's own `--browser-allow-host` list (`../../ORCHESTRATION.md`).
 
 ## History
@@ -45,12 +47,14 @@
 - 2026-09-29: browser click, type, scroll, screenshot in the panel (1.81.0).
 - 2026-09-30: screenshots to vision models (1.83.0).
 - 2026-10-02: `browser.page` in the CLI and SDK (1.96.0); hardening (1.99.0).
+- 2026-11-29 (1.128.0): the panel browser had no network guard beyond the address the agent asked for, and an allow-listed host could reach cloud metadata. Both closed. Found while auditing the program's browser SSRF requirement (owner: security first, 2026-11-28). The real-browser test now runs headless, because the owner's rule forbids opening windows.
 
 ## Tests and evidence
 
 - `tests/unit/browser-tool.test.ts` (with `browser-tool.helpers.ts`), `browser-toolkit`, `browser-tool-url`, `browser-origins`, `browser-reference`, `browser-coordinate-operations`: operations and origins.
 - Security: `browser-adversarial`, `browser-address-hardening`, `browser-egress-policy`, `browser-egress-proxy`, `browser-headless-args`, `browser-injection-pipeline`.
 - `tests/unit/browser-live-pages`, `browser-observation-uploader`, `playwright-page-actions`, `attach-browser-command`, `vision-prompt-images`.
+- 1.128.0: `editor-browser-network-guard.test.ts`; `tests/integration/playwright-browser-driver-real.test.ts` passed 2 of 2 on headless Chromium on 2026-11-29 (redirect and page request to an unlisted local port refused).
 - Hardening claim: "after about 300 attack rounds" (1.99.0, applied to the script screen, process watcher and code checker, plus browser fixes).
 - Live proof: the changelog does not record a live run of `browser.page` against a real app. Live scenarios are in `../../LIVE_TOOL_SCENARIOS.md`. `../../TESTING.md` says a claim about real browsers needs the host lane or a recorded manual run.
 
@@ -60,6 +64,7 @@
 - One page only; no downloads.
 - Typed text is visible in the event stream.
 - No desktop-wide computer use (F030 PARTIAL).
+- The panel browser does not use a corporate HTTP proxy (1.128.0).
 
 ## Open questions
 

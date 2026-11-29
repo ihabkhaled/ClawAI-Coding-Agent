@@ -50,7 +50,8 @@ describe.skipIf(process.env.CLAW_REAL_BROWSER !== '1')('real Playwright browser 
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     const address = server.address();
     base = `http://127.0.0.1:${String(typeof address === 'object' && address !== null ? address.port : 0)}`;
-    driver = new PlaywrightBrowserDriver(files, root);
+    scope.allowedOrigins.push(base);
+    driver = new PlaywrightBrowserDriver(files, root, { headless: true });
     await run({ operation: 'launch' });
     await run({
       operation: 'new-context',
@@ -99,7 +100,10 @@ describe.skipIf(process.env.CLAW_REAL_BROWSER !== '1')('real Playwright browser 
     if (page === undefined) throw new Error('no live page');
     expect(await page.locator('#out').textContent()).toBe('clicked');
     expect(await page.locator('#i').inputValue()).toBe('hello');
-    expect(await page.locator('#s').evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+    // A headless wheel scroll is applied after the call returns.
+    await expect
+      .poll(() => page.locator('#s').evaluate((element) => element.scrollTop))
+      .toBeGreaterThan(0);
     expect(page.frames().length).toBe(2);
 
     await run({
@@ -118,5 +122,55 @@ describe.skipIf(process.env.CLAW_REAL_BROWSER !== '1')('real Playwright browser 
     expect(block.match(/<\/visible-text>/gu)?.length).toBe(1);
     expect(block).toContain('Dialog text');
     expect(capture.screenshot?.byteLength ?? 0).toBeGreaterThan(100);
+  }, 90_000);
+
+  it('keeps redirects and a page’s own requests inside the allowed origins', async () => {
+    let hits = 0;
+    const internal = createServer((_request, response) => {
+      hits += 1;
+      response.setHeader('access-control-allow-origin', '*');
+      response.end('internal-secret-body');
+    });
+    await new Promise<void>((resolve) => internal.listen(0, '127.0.0.1', resolve));
+    const address = internal.address();
+    const port = typeof address === 'object' && address !== null ? address.port : 0;
+    const unlisted = `http://127.0.0.1:${String(port)}`;
+    const redirecting = createServer((_request, response) => {
+      response.writeHead(302, { location: `${unlisted}/after-redirect` });
+      response.end();
+    });
+    await new Promise<void>((resolve) => redirecting.listen(0, '127.0.0.1', resolve));
+    const from = redirecting.address();
+    const entry = `http://127.0.0.1:${String(typeof from === 'object' && from !== null ? from.port : 0)}`;
+    scope.allowedOrigins.push(entry);
+    try {
+      await expect(
+        run({ operation: 'navigate', pageId: 'pg', url: `${entry}/go` }),
+      ).rejects.toThrow(/refused/u);
+
+      await run({ operation: 'navigate', pageId: 'pg', url: `${base}/p` });
+      const page = BROWSER_LIVE_PAGES.latest();
+      if (page === undefined) throw new Error('no live page');
+      const read = await page.evaluate(async (url) => {
+        try {
+          return await (await fetch(url)).text();
+        } catch (error) {
+          return String(error);
+        }
+      }, `${unlisted}/from-page`);
+      expect(read).not.toContain('internal-secret-body');
+      expect(hits).toBe(0);
+      const log = await run({ operation: 'network', pageId: 'pg' });
+      expect(JSON.stringify(log.networkFailures)).toContain('clawAI.browserOrigins');
+
+      scope.allowedOrigins.push(unlisted);
+      await run({ operation: 'navigate', pageId: 'pg', url: `${unlisted}/now-allowed` });
+      expect(hits).toBeGreaterThan(0);
+    } finally {
+      internal.closeAllConnections();
+      redirecting.closeAllConnections();
+      await new Promise((resolve) => internal.close(resolve));
+      await new Promise((resolve) => redirecting.close(resolve));
+    }
   }, 90_000);
 });

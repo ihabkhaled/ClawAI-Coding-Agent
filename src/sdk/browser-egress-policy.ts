@@ -40,6 +40,12 @@ export async function egressDecision(
   }
   const first = addresses[0];
   if (first === undefined) return { refused: `${host} did not resolve to any address` };
+  const closed = addresses.find((a) => classifyAddress(a) === 'blocked');
+  if (closed !== undefined) {
+    return {
+      refused: `${host} resolves to ${closed}, a link-local, metadata or reserved address no setting can open`,
+    };
+  }
   const bad = listed ? undefined : addresses.find((a) => classifyAddress(a) !== 'public');
   if (bad !== undefined) {
     return {

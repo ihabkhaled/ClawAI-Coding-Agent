@@ -301,6 +301,12 @@ failure is never shown unless it is the last one. Like the model fallback, it re
 repeat finished steps: a provider fails during a model turn, when no tool is running. The CLI and SDK do not do this
 (`agent-run-fallback.ts` promises no waiting there).
 
+### The agent browser's network
+
+The editor and command-line browsers start behind one egress proxy; the editor adds a list of allowed origins that
+is replaced on every call (`browser-session-egress.ts`). See [SECURITY](SECURITY.md), "The agent browser and your
+network".
+
 ### A read that never answers
 
 Tool calls were bounded only by the whole run budget (5 minutes to 2 hours). A read of `workspace.files`,

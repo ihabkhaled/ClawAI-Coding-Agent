@@ -10,6 +10,7 @@ import {
   type BrowserScope,
 } from '../core/browser-operation';
 import { redactText } from '../core/redaction';
+import { isLocalHost } from '../sdk/browser-tool-url';
 
 export interface BrowserDriverResult {
   readonly origin?: string;
@@ -42,6 +43,8 @@ export interface BrowserControllerResult {
 
 export class BrowserControllerService {
   private readonly takeover = new Map<string, BrowserTakeoverState>();
+  /** Local origins the user approved, per session, so the browser guard lets them load. */
+  private readonly approvedLocal = new Map<string, Set<string>>();
 
   constructor(
     private readonly driver: BrowserDriverPort,
@@ -69,7 +72,11 @@ export class BrowserControllerService {
     }
     await this.authorizeNavigation(operation, signal);
     signal?.throwIfAborted();
-    const result = await this.driver.execute(operation, scope, signal);
+    const result = await this.driver.execute(
+      operation,
+      this.reachable(operation.sessionId, scope),
+      signal,
+    );
     const evidence: BrowserEvidence = {
       evidenceId: `browser-evidence:${randomUUID()}`,
       timestamp: this.now().toISOString(),
@@ -85,6 +92,7 @@ export class BrowserControllerService {
     };
     if (operation.operation === 'close') {
       this.takeover.delete(operation.sessionId);
+      this.approvedLocal.delete(operation.sessionId);
     }
     return { evidence, structured: result.structured };
   }
@@ -103,6 +111,24 @@ export class BrowserControllerService {
     ) {
       throw new Error('Browser navigation origin is outside the approved scope');
     }
+    this.rememberLocal(operation.sessionId, origin);
+  }
+
+  /**
+   * Only an address that is local as written is kept. A public name needs no
+   * entry, and listing one would let it point inside the network later.
+   */
+  private rememberLocal(sessionId: string, origin: string): void {
+    if (!isLocalHost(new URL(origin).hostname)) return;
+    const known = this.approvedLocal.get(sessionId) ?? new Set<string>();
+    this.approvedLocal.set(sessionId, known.add(origin));
+  }
+
+  private reachable(sessionId: string, scope: BrowserScope): BrowserScope {
+    const approved = this.approvedLocal.get(sessionId);
+    return approved === undefined
+      ? scope
+      : { ...scope, allowedOrigins: [...scope.allowedOrigins, ...approved] };
   }
 
   private stateResult(

@@ -11,14 +11,19 @@ import {
   type BrowserScope,
 } from '../core/browser-operation';
 import { redactText } from '../core/redaction';
+import { BROWSER_EGRESS_HEADER } from '../sdk/browser-tool.constants';
 
 import { BROWSER_LIVE_PAGES } from './browser-live-pages.constants';
+import { navigateThroughGuard, startEditorBrowserEgress } from './browser-session-egress';
+import { BROWSER_REFUSAL_PREFIX } from './browser-session-egress.constants';
 import { PAGE_ACTION_HANDLERS } from './playwright-page-actions.constants';
 
 import type {
   BrowserDriverPort,
   BrowserDriverResult,
 } from '../services/browser-controller-service';
+import type { EditorBrowserEgress } from './browser-session-egress.types';
+import type { PlaywrightBrowserDriverOptions } from './playwright-browser-driver.types';
 import type { VscodeFileTransactionAdapter } from './vscode-file-transaction-adapter';
 import type { Browser, BrowserContext, Locator, Page } from 'playwright-core';
 
@@ -30,6 +35,7 @@ interface BrowserSession {
   readonly pages: Map<string, Page>;
   readonly consoleFailures: string[];
   readonly networkFailures: string[];
+  readonly egress: EditorBrowserEgress;
 }
 
 export class PlaywrightBrowserDriver implements BrowserDriverPort {
@@ -38,6 +44,7 @@ export class PlaywrightBrowserDriver implements BrowserDriverPort {
   constructor(
     private readonly files: VscodeFileTransactionAdapter,
     private readonly artifactRoot: string,
+    private readonly options: PlaywrightBrowserDriverOptions = {},
   ) {
     if (!isAbsolute(artifactRoot)) throw new Error('Browser artifact root must be absolute');
   }
@@ -48,8 +55,9 @@ export class PlaywrightBrowserDriver implements BrowserDriverPort {
     signal?: AbortSignal,
   ): Promise<BrowserDriverResult> {
     signal?.throwIfAborted();
-    if (operation.operation === 'launch') return this.launch(operation);
+    if (operation.operation === 'launch') return this.launch(operation, scope);
     const session = this.requireSession(operation.sessionId);
+    session.egress.allow(scope.allowedOrigins);
     if (operation.operation === 'close') {
       await this.disposeSession(operation.sessionId);
       return this.result(session, undefined, { closed: true });
@@ -66,19 +74,39 @@ export class PlaywrightBrowserDriver implements BrowserDriverPort {
     const session = this.sessions.get(sessionId);
     if (session === undefined) return;
     this.sessions.delete(sessionId);
-    await session.browser.close();
+    try {
+      await session.browser.close();
+    } finally {
+      await session.egress.close();
+    }
   }
 
-  private async launch(operation: BrowserOperation): Promise<BrowserDriverResult> {
+  private async launch(
+    operation: BrowserOperation,
+    scope: BrowserScope,
+  ): Promise<BrowserDriverResult> {
     if (this.sessions.has(operation.sessionId)) throw new Error('Browser session already exists');
     const { chromium } = await import('playwright-core');
-    const browser = await chromium.launch({ headless: false });
+    const networkFailures: string[] = [];
+    const egress = await startEditorBrowserEgress({
+      resolve: this.options.resolve,
+      onRefused: (reason) => networkFailures.push(redactText(`${BROWSER_REFUSAL_PREFIX}${reason}`)),
+    });
+    egress.allow(scope.allowedOrigins);
+    const browser = await chromium
+      // Visible by default, so the user can watch and take over.
+      .launch({ headless: this.options.headless ?? false, ...egress.launchOptions })
+      .catch(async (error: unknown) => {
+        await egress.close();
+        throw error;
+      });
     const session: BrowserSession = {
       browser,
       contexts: new Map(),
       pages: new Map(),
       consoleFailures: [],
-      networkFailures: [],
+      networkFailures,
+      egress,
     };
     this.sessions.set(operation.sessionId, session);
     return this.result(session, undefined, { launched: true });
@@ -153,8 +181,12 @@ export class PlaywrightBrowserDriver implements BrowserDriverPort {
   ): Promise<BrowserDriverResult> {
     const timeout = operation.timeoutMs;
     if (operation.operation === 'navigate') {
-      if (operation.url === undefined) throw new Error('Browser navigation requires a URL');
-      await page.goto(operation.url, { timeout, waitUntil: 'domcontentloaded' });
+      const url = operation.url;
+      if (url === undefined) throw new Error('Browser navigation requires a URL');
+      await navigateThroughGuard(session.networkFailures, async () => {
+        const response = await page.goto(url, { timeout, waitUntil: 'domcontentloaded' });
+        return response?.headers()[BROWSER_EGRESS_HEADER];
+      });
       return this.result(session, page, { url: page.url() });
     }
     if (operation.operation === 'snapshot') {
