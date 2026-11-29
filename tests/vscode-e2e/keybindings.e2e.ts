@@ -153,7 +153,15 @@ test.describe('keybindings in real VS Code', () => {
       ['Fix Code', 'Control+Alt+X'],
       ['Ask About Selection', 'Control+Shift+Enter'],
     ] as const) {
-      expect(await pressAndObserve(key), `${name} did nothing at all`).not.toBe('nothing');
+      // A press can be lost when a notification takes the keyboard late. A dead
+      // binding stays silent every time, so trying again cannot hide one.
+      await expect
+        .poll(() => pressAndObserve(key), {
+          message: `${name} did nothing at all`,
+          intervals: [500],
+          timeout: 45_000,
+        })
+        .not.toBe('nothing');
     }
   });
 

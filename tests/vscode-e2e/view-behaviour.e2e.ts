@@ -9,7 +9,10 @@ import { installExtension, launchVscode, seedWorkspace } from './vscode-harness'
 import type { VscodeSession } from './vscode-harness';
 import type { Locator } from 'playwright';
 
-const manifest = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
+const manifest = JSON.parse(readFileSync('package.json', 'utf8')) as {
+  version: string;
+  contributes: { views: { clawAI: readonly unknown[] } };
+};
 const VSIX = path.join('builds', `clawai-coding-agent-${manifest.version}.vsix`);
 
 let session: VscodeSession;
@@ -29,6 +32,24 @@ function pane(title: string): Locator {
 }
 
 /**
+ * Runs `read` with the pane open, then leaves it as it was. Most views start
+ * collapsed, and a collapsed pane has no body to read. One at a time, so each
+ * open pane has room to render its rows.
+ */
+async function whileOpen<T>(title: string, read: () => Promise<T>): Promise<T> {
+  const header = pane(title).locator('.pane-header');
+  const collapsed = (await header.getAttribute('aria-expanded', { timeout: 30_000 })) !== 'true';
+  if (collapsed) await header.click();
+  await expect(header).toHaveAttribute('aria-expanded', 'true');
+  try {
+    await expect(pane(title).locator('.monaco-list-row').first()).toBeVisible({ timeout: 30_000 });
+    return await read();
+  } finally {
+    if (collapsed) await header.click();
+  }
+}
+
+/**
  * The text a pane's body renders, with the injected list stylesheet removed.
  *
  * A Monaco list writes a `<style>` block into its own body, so `textContent`
@@ -36,7 +57,9 @@ function pane(title: string): Locator {
  * view says could pass on a stylesheet rule instead.
  */
 async function bodyText(title: string): Promise<string> {
-  const raw = (await pane(title).locator('.pane-body').textContent({ timeout: 30_000 })) ?? '';
+  const raw = await whileOpen(title, async () =>
+    String(await pane(title).locator('.pane-body').textContent({ timeout: 30_000 })),
+  );
   const [visible = ''] = raw.split('.monaco-list');
   return visible.replace(/\s+/gu, ' ').trim();
 }
@@ -69,7 +92,9 @@ test.afterAll(async () => {
  */
 test.describe('view contents in real VS Code', () => {
   test('the container offers every contributed view', async () => {
-    await expect(session.window.locator('.sidebar .pane')).toHaveCount(9);
+    await expect(session.window.locator('.sidebar .pane')).toHaveCount(
+      manifest.contributes.views.clawAI.length,
+    );
   });
 
   test('Getting Started lists the steps a first run must take', async () => {
@@ -126,7 +151,8 @@ test.describe('view contents in real VS Code', () => {
       'Findings',
       'Delivered Files',
     ]) {
-      expect(await pane(title).locator('.monaco-list-row').count()).toBeGreaterThan(0);
+      const rows = await whileOpen(title, () => pane(title).locator('.monaco-list-row').count());
+      expect(rows, title).toBeGreaterThan(0);
     }
   });
 });

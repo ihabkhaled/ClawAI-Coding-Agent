@@ -96,9 +96,15 @@ test.describe('the chat view moves between the side bars in real VS Code', () =>
   });
 
   test('moves into the Secondary Side Bar from the palette', async () => {
-    await runWhenListed('ClawAI: Move Chat to Secondary Side Bar');
+    // The webview can take the keyboard between the listing and Enter, and then nothing
+    // runs. Moving twice changes nothing, so the command is repeated until it moved.
+    await expect(async () => {
+      if ((await clawInSecondary().count()) === 0) {
+        await runWhenListed('ClawAI: Move Chat to Secondary Side Bar');
+      }
+      await expect(clawInSecondary().first()).toBeVisible({ timeout: 15_000 });
+    }).toPass({ timeout: 100_000 });
 
-    await expect(clawInSecondary().first()).toBeVisible({ timeout: 30_000 });
     await expect(chatInPrimary()).toHaveCount(0);
   });
 

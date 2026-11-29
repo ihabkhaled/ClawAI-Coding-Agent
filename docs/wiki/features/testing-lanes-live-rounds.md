@@ -21,6 +21,7 @@
 | Extension host       | `npm run test:host`, `test:host:installed <dir>`       | Activation of the bundle or of an installed VSIX, commands exist, activation budget                                            |
 | Webview Playwright   | `npm run test:playwright`                              | Production markup with a deterministic VS Code bridge, themes, RTL, narrow widths                                              |
 | Real VS Code         | `npm run test:vscode`                                  | Playwright against real VS Code: every command, every keybinding, every view                                                   |
+| Hidden editor lanes  | `npm run test:host:container`, `test:vscode:container` | The two lanes above in Linux on a virtual display: no window on the desktop (RULES 19)                                         |
 | Live agent check     | `npm run check:live`                                   | Real backend, real model: the agent can code                                                                                   |
 | Live rounds          | `node scripts/live-rounds.mjs`                         | A scenario by model matrix, assertions read the workspace                                                                      |
 | Live API             | `npm run test:live-api`                                | Backend routes the client calls                                                                                                |
@@ -32,6 +33,7 @@
 - Unit: `tests/unit` (the bulk), `tests/integration` (backend client, headless CLI, resilience), `tests/types` (SDK types), `tests/labs` (release scripts).
 - Host: `tests/extension-host/*.cjs` (`activation`, `surface`, `settings`, `real-tools`, `runtime-tools`, `walkthrough`, `perf`).
 - Playwright: `tests/playwright/*.e2e.ts` with `playwright.config.ts`; real editor `tests/vscode-e2e/*` with `playwright.vscode.config.ts`.
+- Hidden runs: `scripts/host-tests-container.mjs [vscode]` sends the committed tree (`git archive HEAD`) to Docker and runs the lane under `xvfb-run`. Uncommitted work is not included.
 - Live: `tests/live/*.live.test.ts` through `vitest.live.config.ts`; `scripts/live-agent-check.mjs`, `live-agent-session.mjs`, `live-rounds.mjs`, `live-rounds.scenarios.mjs`, `live-goal-stages.mjs`. Credentials come from `CLAW_LIVE_EMAIL` and `CLAW_LIVE_PASSWORD`; the default provider for live and headless lanes is the Ollama connector so they cost no paid credit (1.56.0).
 - Rounds: by default the "core eight" scenarios, not all fifteen; each round runs in a fresh workspace and thread; the harness waits up to 180 s for a restarting backend and does not record a restart as a model failure; per-command timeout 30 s ([skill run-live-rounds](../../../skills/run-live-rounds/SKILL.md)).
 - Real-editor live scenarios (`tests/vscode-e2e/live-tool-scenarios.ts`): `server-browser`, `plan-gates`, `approval-cards`; stop after two 429, 402 or credit-exhausted answers ([LIVE_TOOL_SCENARIOS](../../LIVE_TOOL_SCENARIOS.md)).
@@ -55,6 +57,7 @@
 - 2026-09-10: `npm run check:live` proves the agent can code against a live backend (1.42.0).
 - 2026-09-15: surface ledger generated (1.48.0); executor dispatch tests added for tools that had none (1.49.0 to 1.53.0).
 - 2026-09-17: the real-VS-Code lane is built: installed extension, views, every command (1.57.0), every keybinding (1.66.0).
+- 2026-11-29 (1.132.0): the real-VS-Code lane runs hidden in a container for the first time since the no-window rule (2026-11-28): two full runs in a row each passed 119 of 120 tests, with the live session test skipped (no password). Its stale checks (cloud default, ten views, collapsed views, a startup race) were fixed; no product bug was found. CI does not run it.
 - 2026-09-20: coding scenarios run against every tool-capable model; 21 settings consumed (1.79.0); twelve runtime tools answer in a real editor (1.78.0).
 - 2026-09-29: PDF read proven live by a round (1.80.0).
 - 1.97.0 to 1.99.0 (commits dated 2026-10-02): adversarial passes: 85 rounds on browser and http, about 160 on shell, process watch and gates, 78 on agent team, knowledge, vision and task plan ([DETAILED_CHANGELOG](../../releases/DETAILED_CHANGELOG.md)).

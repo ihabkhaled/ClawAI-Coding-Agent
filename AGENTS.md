@@ -51,6 +51,7 @@ npm run l10n:build
 npm run format
 npm run check   # local aggregate: quality + unit/coverage + build
 npm run test:host:container  # after commit: the editor lane in Linux under xvfb, no window
+npm run test:vscode:container  # after commit: the click-through lane, also hidden
 # `npm run test:host` itself refuses on a desktop (docs/RULES.md 19); CI runs it.
 npm run test:playwright  # headless; never add --headed
 npm audit --omit=dev --audit-level=high

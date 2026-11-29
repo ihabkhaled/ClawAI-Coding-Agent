@@ -15,17 +15,31 @@ export const HOST_TEST_DOCKERFILE = [
   '',
 ].join('\n');
 
-export const HOST_TEST_SCRIPT = [
-  'set -euo pipefail',
-  'mkdir -p /tmp/w && tar -x -C /tmp/w && cd /tmp/w',
-  'npm ci --ignore-scripts --no-audit --no-fund',
-  'xvfb-run -a npm run test:host',
-].join('\n');
+/** The editor lanes that may run here, each by its npm script. */
+const LANES = new Map([
+  ['host', 'test:host'],
+  ['vscode', 'test:vscode'],
+]);
+
+function laneScript(lane) {
+  const script = LANES.get(lane);
+  if (script === undefined) {
+    throw new Error(`The lane is one of: ${[...LANES.keys()].join(', ')}; got "${lane}".`);
+  }
+  return [
+    'set -euo pipefail',
+    'mkdir -p /tmp/w && tar -x -C /tmp/w && cd /tmp/w',
+    'npm ci --ignore-scripts --no-audit --no-fund',
+    `xvfb-run -a npm run ${script}`,
+  ].join('\n');
+}
+
+export const HOST_TEST_SCRIPT = laneScript('host');
 
 /** An exact VS Code version such as `1.106.0`, or nothing for the newest stable. */
 const VERSION = /^\d+\.\d+\.\d+$/u;
 
-export function hostTestRunArgs(vscodeVersion) {
+export function hostTestRunArgs(vscodeVersion, lane = 'host') {
   const requested = vscodeVersion ?? '';
   if (requested !== '' && !VERSION.test(requested)) {
     throw new Error(`CLAW_TEST_VSCODE_VERSION must look like 1.106.0, got "${requested}".`);
@@ -42,11 +56,17 @@ export function hostTestRunArgs(vscodeVersion) {
     '--shm-size=1g',
     '-e',
     'HOME=/tmp/home',
+    // Docker on Windows runs a WSL kernel; the editor's Linux starter would wait for y/N.
+    '-e',
+    'DONT_PROMPT_WSL_INSTALL=1',
+    // No user namespaces in the container, so the editor runs without its sandbox there.
+    '-e',
+    'CLAW_EDITOR_NO_SANDBOX=1',
     '-e',
     `CLAW_TEST_VSCODE_VERSION=${requested}`,
     HOST_TEST_IMAGE,
     'bash',
     '-c',
-    HOST_TEST_SCRIPT,
+    laneScript(lane),
   ];
 }

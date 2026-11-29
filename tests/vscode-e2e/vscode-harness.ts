@@ -10,7 +10,7 @@ import { chromium } from 'playwright';
 
 import { assertNoDesktopWindow } from '../../scripts/desktop-window-guard.mjs';
 
-import { VSCODE_LAUNCH_ARGUMENTS } from './vscode-harness.constants';
+import { launchArguments } from './vscode-harness.constants';
 
 import type { ChildProcess } from 'node:child_process';
 import type { Browser, Page } from 'playwright';
@@ -159,7 +159,7 @@ export async function launchVscode(options: {
   const child = spawn(
     await vscodeExecutable(),
     [
-      ...VSCODE_LAUNCH_ARGUMENTS,
+      ...launchArguments(env),
       `--remote-debugging-port=${String(port)}`,
       `--extensions-dir=${options.extensionsDirectory}`,
       `--user-data-dir=${userData}`,
@@ -303,19 +303,29 @@ export async function runCommandFromPalette(window: Page, title: string): Promis
   await window.keyboard.press('Enter');
 }
 
-/** Whether the palette currently offers a command matching this label. */
+/**
+ * Whether the palette offers a command with this label.
+ *
+ * The list fills after the keystrokes, later on a busy machine, and a webview
+ * that takes the keyboard late can close the palette. So the row is waited for
+ * instead of read after a fixed pause, and the palette is opened up to 3 times.
+ */
 export async function paletteOffers(window: Page, title: string): Promise<boolean> {
-  await window.keyboard.press('Control+Shift+P');
   const input = window.locator('.quick-input-widget input');
-  await input.waitFor({ state: 'visible', timeout: 30_000 });
-  await input.fill(`>${title}`);
-  await window.waitForTimeout(600);
-  const rows = window.locator('.quick-input-list .monaco-list-row');
-  const count = await rows.count();
+  const row = window.locator('.quick-input-list .monaco-list-row').filter({ hasText: title });
   let offered = false;
-  for (let index = 0; index < count; index += 1) {
-    const text = (await rows.nth(index).innerText()).toLowerCase();
-    if (text.includes(title.toLowerCase())) offered = true;
+  for (let attempt = 0; attempt < 3 && !offered; attempt += 1) {
+    await window.keyboard.press('Escape');
+    await window.keyboard.press('Control+Shift+P');
+    await input.waitFor({ state: 'visible', timeout: 30_000 });
+    await input.fill(`>${title}`);
+    offered = await row
+      .first()
+      .waitFor({ state: 'visible', timeout: 10_000 })
+      .then(
+        () => true,
+        () => false,
+      );
   }
   await window.keyboard.press('Escape');
   return offered;

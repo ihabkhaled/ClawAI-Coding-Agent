@@ -65,7 +65,8 @@ test.describe('unconnected state in real VS Code', () => {
     const status = session.window.locator('.statusbar [aria-label*="ClawAI" i]').first();
 
     await expect(status).toBeVisible({ timeout: 60_000 });
-    await expect(status).toHaveAttribute('aria-label', /claw\.local/u);
+    // ClawAI Cloud is the default for a new install since 1.118.0.
+    await expect(status).toHaveAttribute('aria-label', /claw-ai\.co/u);
   });
 
   test('the status bar reports the connection state rather than hiding it', async () => {

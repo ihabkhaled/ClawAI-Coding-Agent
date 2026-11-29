@@ -25,6 +25,12 @@ function labelFor(command: string): string {
 let session: VscodeSession;
 let extensionsDirectory: string;
 
+/** Shows the extension's views. Clicking the icon of an open container closes it. */
+async function openContainer(): Promise<void> {
+  if (await session.window.locator('.sidebar .pane-header').first().isVisible()) return;
+  await session.window.locator('.activitybar [aria-label*="ClawAI" i]').first().click();
+}
+
 test.beforeAll(async () => {
   extensionsDirectory = mkdtempSync(path.join(tmpdir(), 'claw-e2e-ext-'));
   await installExtension(VSIX, extensionsDirectory);
@@ -69,16 +75,11 @@ test.describe('installed extension inside real VS Code', () => {
   });
 
   test('every advertised view renders its pane', async () => {
-    await session.window.locator('.activitybar [aria-label*="ClawAI" i]').first().click();
-    // Panes arrive as their providers register, so reading immediately catches
-    // a half-built sidebar and reports a working extension as broken.
     const panes = session.window.locator('.sidebar .pane-header');
-    await expect.poll(async () => panes.count(), { timeout: 60_000 }).toBeGreaterThanOrEqual(9);
-    const headers = await panes.allInnerTexts();
-
+    await openContainer();
     // One pane per contributed view. A provider that never registers leaves a
     // pane missing entirely, which is the failure this catches.
-    for (const expected of [
+    const expected = [
       'Chat',
       'Getting Started',
       'Model & Route',
@@ -88,13 +89,23 @@ test.describe('installed extension inside real VS Code', () => {
       'Tasks',
       'Findings',
       'Delivered Files',
-    ]) {
-      expect(headers.join(' | ')).toContain(expected);
-    }
+      'Plugins',
+    ];
+    // Wait for the names, not a count: Getting Started appears only once the
+    // extension has started, after the panes the manifest alone provides.
+    await expect
+      .poll(
+        async () => {
+          const shown = (await panes.allInnerTexts()).join(' | ');
+          return expected.filter((name) => !shown.includes(name));
+        },
+        { timeout: 60_000 },
+      )
+      .toEqual([]);
   });
 
   test('the chat view renders a webview rather than an empty panel', async () => {
-    await session.window.locator('.activitybar [aria-label*="ClawAI" i]').first().click();
+    await openContainer();
     // VS Code hosts a webview in a document-level overlay, not inside the pane
     // element, so the pane being present proves nothing about the webview.
     const frame = session.window.locator('iframe').first();

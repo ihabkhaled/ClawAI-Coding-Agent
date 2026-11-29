@@ -406,8 +406,10 @@ async function sendAndWait(chat: Frame, prompt: string): Promise<string> {
   return waitForRunEnd(chat);
 }
 
+// A live lane: without credentials it is reported as skipped, never as passed.
+test.skip(PASSWORD === '', 'set CLAW_LIVE_PASSWORD to run the live session');
+
 test.beforeAll(async () => {
-  expect(PASSWORD, 'set CLAW_LIVE_PASSWORD').not.toBe('');
   await waitForStableStack();
   await startProxy();
   extensionsDirectory = mkdtempSync(path.join(tmpdir(), 'claw-live-ext-'));

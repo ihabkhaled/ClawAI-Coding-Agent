@@ -2,6 +2,14 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.132.0
+
+No change for users; for developers.
+
+- **The click-through tests (real VS Code) now run without any window on your desktop:** `npm run test:vscode:container` runs them in Linux on a virtual display. Before, they had no hidden way to run, and CI never ran them. Inside the container only, the editor starts without its sandbox (a container has no user namespaces, as in `@vscode/test-electron`), and its WSL install question is answered in advance.
+- Running them found stale checks, now fixed: the default connection is ClawAI Cloud since 1.118.0, there are ten views (Plugins was added), most views start collapsed so each is opened to be read, and the setup view is waited for by name. Timing weaknesses are fixed too: a step clicked the open sidebar icon again and closed it, the command palette was read after a fixed pause, and a side bar move or a key press lost to a late keyboard grab is now retried within a time limit. The live session test is now reported as skipped without `CLAW_LIVE_PASSWORD` instead of failing the whole lane. No product bug was found.
+- Tested, 2026-11-29, in the container: two full runs in a row each passed 119 of 120 tests, with the live session test skipped (no password); all unit tests, type check, lint, and the full Linux gate and GitHub CI run before and after the push. CI still does not run this lane.
+
 ## 1.131.0
 
 - **The command-line agent can now see why a GitHub build failed.** With `--pull-requests`, `workspace.pr` adds `runs` (the 20 latest GitHub Actions runs, for a branch or an exact full commit id), `jobs` (one run, with the names of the steps that failed) and `logs` (the last 12,000 characters of the failed steps' logs). They are reads: they need only the `http` grant, like viewing a pull request, so they also run in plan mode.
