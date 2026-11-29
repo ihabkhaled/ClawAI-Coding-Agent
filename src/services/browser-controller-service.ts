@@ -103,8 +103,9 @@ export class BrowserControllerService {
   ): Promise<void> {
     if (operation.operation !== 'navigate' || operation.url === undefined) return;
     const scope = this.scope();
-    if (isOriginAllowed(operation.url, scope)) return;
     const origin = browserOrigin(operation.url);
+    if (isOriginAllowed(operation.url, scope) && this.canLoad(operation.sessionId, origin, scope))
+      return;
     if (
       !scope.allowExternalNavigationWithApproval ||
       !(await this.approval.approveOrigin(origin, signal))
@@ -112,6 +113,17 @@ export class BrowserControllerService {
       throw new Error('Browser navigation origin is outside the approved scope');
     }
     this.rememberLocal(operation.sessionId, origin);
+  }
+
+  /**
+   * A local address that only the workspace listed still needs the user's yes:
+   * the list that opens private addresses never comes from a repository.
+   */
+  private canLoad(sessionId: string, origin: string, scope: BrowserScope): boolean {
+    return (
+      !isLocalHost(new URL(origin).hostname) ||
+      this.reachable(sessionId, scope).privateOrigins.includes(origin)
+    );
   }
 
   /**
@@ -128,7 +140,11 @@ export class BrowserControllerService {
     const approved = this.approvedLocal.get(sessionId);
     return approved === undefined
       ? scope
-      : { ...scope, allowedOrigins: [...scope.allowedOrigins, ...approved] };
+      : {
+          ...scope,
+          allowedOrigins: [...new Set([...scope.allowedOrigins, ...approved])],
+          privateOrigins: [...scope.privateOrigins, ...approved],
+        };
   }
 
   private stateResult(

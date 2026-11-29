@@ -9,4 +9,5 @@ export const BROWSER_GUARD_ARGS: readonly string[] = [
 /** How a refusal starts in the browser's network log. */
 export const BROWSER_REFUSAL_PREFIX = 'refused: ';
 
-export const BROWSER_ALLOW_HINT = ' (add its origin to clawAI.browserOrigins to allow it)';
+export const BROWSER_ALLOW_HINT =
+  ' (add its origin to clawAI.browserOrigins in your user settings, or approve a navigation to it)';

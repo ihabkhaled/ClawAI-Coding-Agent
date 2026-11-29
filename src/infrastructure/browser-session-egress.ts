@@ -18,7 +18,8 @@ export function allowedHostEntries(origins: readonly string[]): string[] {
   return origins.map((origin) => {
     const url = new URL(origin);
     const port = url.port === '' ? (url.protocol === 'https:' ? '443' : '80') : url.port;
-    return `${normalizedHost(url.hostname)}:${port}`;
+    const host = normalizedHost(url.hostname);
+    return host.includes(':') ? `[${host}]:${port}` : `${host}:${port}`;
   });
 }
 

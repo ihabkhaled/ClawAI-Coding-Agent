@@ -140,7 +140,7 @@ scan of every commit found 29 secret-shaped values, all fake fixtures in
   (pinned, checksum verified). CodeQL default setup and Dependabot alerts and security updates are
   on since 2026-11-28. `npm run security:check` runs the local part and lists open GitHub alerts.
   Its secret scan reads a temporary copy of the files git could commit (tracked, plus new files no
-  ignore rule covers). Before 1.128.0 it read the whole folder and failed on downloaded editors in
+  ignore rule covers). Before 1.129.0 it read the whole folder and failed on downloaded editors in
   `.vscode-test/`; no allowlist was added, so the commit and CI scans are unchanged.
 - Every change goes through `skills/secure-every-change/SKILL.md` (`docs/RULES.md` rule 14b).
 
@@ -152,13 +152,17 @@ included: navigation, redirects, subresources, `fetch`, frames, workers and WebS
 unproxied UDP. The proxy resolves each name itself and connects to the address it judged, so a name cannot change
 its answer afterwards.
 
-- A private or local address opens only when its `host:port` is allowed. Editor: backend, frontend,
-  `clawAI.browserOrigins`, and a local address the user approved for that browser session. An approved public name is
-  never listed. Command line: `--browser-allow-host`.
-- Link-local, cloud metadata, multicast, unspecified and reserved addresses never open, allowed or not (1.128.0;
+- A private or local address opens only when its `host:port` is allowed. Editor: backend, frontend, the user-level
+  `clawAI.browserOrigins`, and a local address the user approved for that browser session
+  (`BrowserScope.privateOrigins`). A workspace value never opens a private address: its local entries ask for approval
+  once per session, and its public names must resolve to public addresses. An approved public name is never listed.
+  Command line: `--browser-allow-host`; write IPv6 with a port as `[address]:port`.
+- Accepted risk: a name in your own user settings, and the signed-in backend and frontend, may resolve inside the
+  network, because you named them (needed for company DNS). A name you do not control should not be listed there.
+- Link-local, cloud metadata, multicast, unspecified and reserved addresses never open, allowed or not (1.129.0;
   before, an allow-listed host could point at them).
 - If the proxy cannot start, the browser does not start. A refusal is written to the browser's network log.
-- `clawAI.browserOrigins` from an untrusted workspace is ignored.
+- `clawAI.browserOrigins` from an untrusted workspace is ignored (`restrictedConfigurations`).
 - Limits: public addresses stay reachable, so a page can still send what it already has to the internet; the editor
   browser does not use a corporate HTTP proxy.
 

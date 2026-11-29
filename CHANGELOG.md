@@ -2,11 +2,15 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
-## 1.128.0
+## 1.129.0
 
-- **Security: the editor's agent browser can no longer reach your computer or local network on its own.** Before, only the address the agent asked for was checked: a redirect, a clicked link, a page's own request or a WebSocket could reach local services, your network or a cloud metadata service, and the agent could read the answer. Every connection now goes through the same guard as the command-line browser. Private and local addresses open only for the backend, the frontend, the origins in `clawAI.browserOrigins`, or a local address you approve. **If your app calls a second local port (for example an API), add that origin to `clawAI.browserOrigins`.** A refusal is listed in the browser's network log with this hint.
+1.128.0 was not published: one test failed on GitHub. Its changes are in this release, with the fixes an automated security review asked for.
+
+- **Security: the editor's agent browser can no longer reach your computer or local network on its own.** Before, only the address the agent asked for was checked: a redirect, a clicked link, a page's own request or a WebSocket could reach local services, your network or a cloud metadata service, and the agent could read the answer. Every connection now goes through the same guard as the command-line browser. Private and local addresses open only for the backend, the frontend, the `clawAI.browserOrigins` entries in your **user** settings, or a local address you approve. **If your app calls a second local port (for example an API), add that origin to your user settings, or approve a navigation to it.** A refusal is listed in the browser's network log with this hint.
 - **Security: link-local, cloud metadata and reserved addresses never open,** even when a host is allowed (editor and command-line browser).
-- In a workspace you have not trusted, its `clawAI.browserOrigins` value is now ignored.
+- **Security: a project's settings can no longer open your private network.** A local address listed only in a workspace now asks you once per browser session, and a public name listed there is never allowed to point inside. In a workspace you have not trusted, the value is ignored. Your user entries now count even when a workspace sets its own list.
+- **Security: an IPv6 allow entry means one address and one port.** Before, `[fd00::1]:80` written without brackets also matched the different address `fd00::1:80`. For `--browser-allow-host`, write an IPv6 address with a port as `[address]:port`.
+- Fixed a test that could look for the watch log file before it existed (it failed the 1.128.0 build; reproduced by delaying the file, then fixed).
 - Known limit: the editor's agent browser connects directly and does not use a company HTTP proxy.
 - For developers: the real-browser test now runs headless, so it opens no window; the local secret scan reads only files git could commit.
 - Tested, 2026-11-29: the new tests failed before the fix and pass after; a real headless Chromium run refused a redirect and a page request to an unlisted local port (the target got no request) and loaded it once allowed; all unit tests, type check, lint, and the full Linux gate and GitHub CI run before and after the push. The panel's visible browser was not opened by hand.

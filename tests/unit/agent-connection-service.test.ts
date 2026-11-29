@@ -9,32 +9,12 @@ import { ExtensionState } from '../../src/core/extension-state';
 import { createRuntimeSnapshot } from '../../src/core/runtime/runtime-event-reducer';
 import { runtimeProtocolFallback } from '../../src/core/runtime/runtime-negotiation';
 import { AgentConnectionService } from '../../src/services/agent-connection-service';
+import { testRuntimeConfiguration } from '../helpers/runtime-configuration';
 
 import type { TokenPair } from '../../src/core/session-vault';
 import type { RuntimeConfiguration } from '../../src/services/configuration-service';
 
-const configuration: RuntimeConfiguration = {
-  agentMode: 'AUTO',
-  viewDensity: 'full' as const,
-  outputStyle: 'default',
-  autoCompact: 'prompt' as const,
-  browserOrigins: [],
-  telemetryEndpoint: '',
-  telemetryHeaders: {},
-  hooks: [],
-  effortMode: 'ULTRA',
-  speedMode: '1X',
-  backendUrl: 'https://claw.local',
-  exclude: [],
-  historyLimit: 50,
-  maxContextBytes: 200_000,
-  maxContextFiles: 40,
-  permissionMode: 'MANUAL',
-  requestTimeoutMs: 60_000,
-  autosave: 'off' as const,
-  routingMode: 'AUTO',
-  selectedModel: '',
-};
+const configuration: RuntimeConfiguration = testRuntimeConfiguration();
 
 const authorizedTokens = {
   accessToken: 'authorized-access',

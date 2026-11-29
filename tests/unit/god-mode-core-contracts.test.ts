@@ -26,6 +26,7 @@ describe('God Mode pure contracts', () => {
   it('enforces browser origin and takeover boundaries', () => {
     const scope = {
       allowedOrigins: ['https://claw.local'],
+      privateOrigins: ['https://claw.local'],
       allowExternalNavigationWithApproval: true,
       allowDownloads: false,
       maxDownloadBytes: 1024,

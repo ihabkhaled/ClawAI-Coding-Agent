@@ -168,6 +168,7 @@ describe('BrowserObservationUploader', () => {
 describe('BrowserToolExecutor observe result fileIds', () => {
   const scope = {
     allowedOrigins: ['http://localhost:3000'],
+    privateOrigins: ['http://localhost:3000'],
     allowExternalNavigationWithApproval: false,
     allowDownloads: false,
     maxDownloadBytes: 1_000,

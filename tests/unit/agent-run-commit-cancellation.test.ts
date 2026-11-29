@@ -15,6 +15,7 @@ const configuration: RuntimeConfiguration = {
   outputStyle: 'default',
   autoCompact: 'prompt' as const,
   browserOrigins: [],
+  userBrowserOrigins: [],
   telemetryEndpoint: '',
   telemetryHeaders: {},
   hooks: [],

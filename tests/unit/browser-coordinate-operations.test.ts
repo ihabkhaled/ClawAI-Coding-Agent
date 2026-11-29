@@ -101,6 +101,7 @@ describe('BrowserControllerService with coordinate operations', () => {
       },
       () => ({
         allowedOrigins: [],
+        privateOrigins: [],
         allowExternalNavigationWithApproval: false,
         allowDownloads: false,
         maxDownloadBytes: 1,

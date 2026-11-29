@@ -57,7 +57,7 @@ export class PlaywrightBrowserDriver implements BrowserDriverPort {
     signal?.throwIfAborted();
     if (operation.operation === 'launch') return this.launch(operation, scope);
     const session = this.requireSession(operation.sessionId);
-    session.egress.allow(scope.allowedOrigins);
+    session.egress.allow(scope.privateOrigins);
     if (operation.operation === 'close') {
       await this.disposeSession(operation.sessionId);
       return this.result(session, undefined, { closed: true });
@@ -92,7 +92,7 @@ export class PlaywrightBrowserDriver implements BrowserDriverPort {
       resolve: this.options.resolve,
       onRefused: (reason) => networkFailures.push(redactText(`${BROWSER_REFUSAL_PREFIX}${reason}`)),
     });
-    egress.allow(scope.allowedOrigins);
+    egress.allow(scope.privateOrigins);
     const browser = await chromium
       // Visible by default, so the user can watch and take over.
       .launch({ headless: this.options.headless ?? false, ...egress.launchOptions })

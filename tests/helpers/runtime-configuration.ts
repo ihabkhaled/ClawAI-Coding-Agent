@@ -7,6 +7,7 @@ export function testRuntimeConfiguration(): RuntimeConfiguration {
     outputStyle: 'default',
     autoCompact: 'prompt',
     browserOrigins: [],
+    userBrowserOrigins: [],
     telemetryEndpoint: '',
     telemetryHeaders: {},
     hooks: [],

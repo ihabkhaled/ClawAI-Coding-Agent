@@ -26,6 +26,23 @@ export function isLocalHost(hostname: string): boolean {
   return canonicalIp(host) !== undefined && classifyAddress(host) !== 'public';
 }
 
+/**
+ * An allow entry as a host and an optional port. An IPv6 address with a port is
+ * written `[address]:port`: without the brackets `fd00::1:80` is another address.
+ */
+function listedEntry(entry: string): { readonly host: string; readonly port?: string } {
+  const text = entry.trim();
+  const close = text.indexOf(']');
+  if (text.startsWith('[') && close > 0) {
+    const rest = text.slice(close + 1);
+    const host = normalizedHost(text.slice(0, close + 1));
+    return rest.startsWith(':') ? { host, port: rest.slice(1) } : { host };
+  }
+  const [name = '', port, ...more] = text.split(':');
+  if (port === undefined || more.length > 0) return { host: normalizedHost(text) };
+  return { host: normalizedHost(name), port };
+}
+
 /** Whether the operator listed this host (`name`, or `name:port` to pin a port; a default port counts). */
 export function isListedHost(
   hostname: string,
@@ -34,8 +51,8 @@ export function isListedHost(
 ): boolean {
   const host = normalizedHost(hostname);
   return allowHosts.some((entry) => {
-    const listed = normalizedHost(entry);
-    return listed === host || (port.length > 0 && listed === `${host}:${port}`);
+    const listed = listedEntry(entry);
+    return listed.host === host && (listed.port === undefined || listed.port === port);
   });
 }
 

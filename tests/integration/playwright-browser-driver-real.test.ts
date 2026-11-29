@@ -32,6 +32,7 @@ describe.skipIf(process.env.CLAW_REAL_BROWSER !== '1')('real Playwright browser 
   const files: VscodeFileTransactionAdapter = Object.create(null);
   const scope: BrowserScope = {
     allowedOrigins: [],
+    privateOrigins: [],
     allowExternalNavigationWithApproval: false,
     allowDownloads: false,
     maxDownloadBytes: 1024,
@@ -50,7 +51,7 @@ describe.skipIf(process.env.CLAW_REAL_BROWSER !== '1')('real Playwright browser 
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     const address = server.address();
     base = `http://127.0.0.1:${String(typeof address === 'object' && address !== null ? address.port : 0)}`;
-    scope.allowedOrigins.push(base);
+    scope.privateOrigins.push(base);
     driver = new PlaywrightBrowserDriver(files, root, { headless: true });
     await run({ operation: 'launch' });
     await run({
@@ -142,7 +143,7 @@ describe.skipIf(process.env.CLAW_REAL_BROWSER !== '1')('real Playwright browser 
     await new Promise<void>((resolve) => redirecting.listen(0, '127.0.0.1', resolve));
     const from = redirecting.address();
     const entry = `http://127.0.0.1:${String(typeof from === 'object' && from !== null ? from.port : 0)}`;
-    scope.allowedOrigins.push(entry);
+    scope.privateOrigins.push(entry);
     try {
       await expect(
         run({ operation: 'navigate', pageId: 'pg', url: `${entry}/go` }),
@@ -163,7 +164,7 @@ describe.skipIf(process.env.CLAW_REAL_BROWSER !== '1')('real Playwright browser 
       const log = await run({ operation: 'network', pageId: 'pg' });
       expect(JSON.stringify(log.networkFailures)).toContain('clawAI.browserOrigins');
 
-      scope.allowedOrigins.push(unlisted);
+      scope.privateOrigins.push(unlisted);
       await run({ operation: 'navigate', pageId: 'pg', url: `${unlisted}/now-allowed` });
       expect(hits).toBeGreaterThan(0);
     } finally {

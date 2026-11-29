@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { egressDecision } from '../../src/sdk/browser-egress-policy';
+import { isListedHost } from '../../src/sdk/browser-tool-url';
 
 import type { BrowserResolver } from '../../src/sdk/browser-egress.types';
 
@@ -42,6 +43,16 @@ describe('browser egress decision', () => {
     expect(await decide(host, allow)).toMatchObject({
       refused: expect.stringContaining('no setting can open'),
     });
+  });
+
+  it.each([
+    ['::1', 3000, '[::1]:3000', true],
+    ['::1', 80, '[::1]', true],
+    ['::1', 80, '::1', true],
+    ['::1', 81, '[::1]:3000', false],
+    ['fd00::1:80', 22, '[fd00::1]:80', false],
+  ])('matches %s port %i against the entry %s: %s', (host, port, entry, expected) => {
+    expect(isListedHost(host, String(port), [entry])).toBe(expected);
   });
 
   it('refuses a name when any one of its addresses is private', async () => {

@@ -60,7 +60,12 @@ export function runtimeBrowserScope(configuration: RuntimeConfiguration): Browse
     value === undefined ? [] : [new URL(value).origin],
   );
   return {
-    allowedOrigins: browserAllowedOrigins(origins, configuration.browserOrigins),
+    // A workspace value replaces the user's list in `get`, so both are named.
+    allowedOrigins: browserAllowedOrigins(origins, [
+      ...configuration.browserOrigins,
+      ...configuration.userBrowserOrigins,
+    ]),
+    privateOrigins: browserAllowedOrigins(origins, configuration.userBrowserOrigins),
     allowExternalNavigationWithApproval: true,
     allowDownloads: false,
     maxDownloadBytes: 104_857_600,

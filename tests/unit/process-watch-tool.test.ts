@@ -24,13 +24,24 @@ cleanUpWorkspaces();
 
 const SLOW = 40_000;
 
-/** The log file the tool made for `name` under `logRoot` (the model is never shown this path). */
-function logFileOf(logRoot: string, name: string): string {
-  const folder = readdirSync(logRoot).find((entry) => entry.startsWith('claw-watch-')) ?? '';
-  const found = readdirSync(path.join(logRoot, folder)).find((file) =>
-    file.endsWith(`-${name}.0.log`),
-  );
-  return path.join(logRoot, folder, found ?? `${name}.0.log`);
+/**
+ * The log file the tool made for `name` under `logRoot` (the model is never shown
+ * this path). The tool opens it on the first output, so it can appear after the
+ * call that produced the output has returned.
+ */
+async function logFileOf(logRoot: string, name: string): Promise<string> {
+  let found: string | undefined;
+  await eventually(() => {
+    const folder = readdirSync(logRoot).find((entry) => entry.startsWith('claw-watch-'));
+    if (folder === undefined) return false;
+    const file = readdirSync(path.join(logRoot, folder)).find((entry) =>
+      entry.endsWith(`-${name}.0.log`),
+    );
+    found = file === undefined ? undefined : path.join(logRoot, folder, file);
+    return found !== undefined;
+  });
+  expect(found, `no log file appeared for ${name}`).toBeDefined();
+  return found ?? '';
 }
 
 describe('process.watch lifecycle', () => {
@@ -388,7 +399,7 @@ describe('process.watch memory and logs', () => {
       const root = workspace();
       await watchCall(tool, root, 'start', nodeStart('filed', SLOW_EMITTER));
       await watchCall(tool, root, 'wait', { name: 'filed', timeoutMs: 10_000 });
-      const file = logFileOf(logRoot, 'filed');
+      const file = await logFileOf(logRoot, 'filed');
 
       expect(file.startsWith(logRoot)).toBe(true);
       expect(await eventually(() => readFileSync(file, 'utf8').includes('tick 5'))).toBe(true);
@@ -413,7 +424,7 @@ describe('process.watch memory and logs', () => {
         nodeStart('s', "console.log('API_KEY=supersecretvalue123456');console.log('ok')"),
       );
       await watchCall(tool, root, 'wait', { name: 's', timeoutMs: 10_000 });
-      const file = logFileOf(logRoot, 's');
+      const file = await logFileOf(logRoot, 's');
 
       expect(
         await eventually(() => existsSync(file) && readFileSync(file, 'utf8').includes('ok')),

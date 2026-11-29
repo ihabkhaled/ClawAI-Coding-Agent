@@ -14,6 +14,7 @@ describe('ServerReadinessService process evidence', () => {
     const service = new ServerReadinessService(
       () => ({
         allowedOrigins: ['https://claw.local'],
+        privateOrigins: ['https://claw.local'],
         allowExternalNavigationWithApproval: false,
         allowDownloads: false,
         maxDownloadBytes: 1024,
@@ -40,6 +41,7 @@ describe('ServerReadinessService process evidence', () => {
     const readiness = new ServerReadinessService(
       () => ({
         allowedOrigins: ['https://claw.local'],
+        privateOrigins: ['https://claw.local'],
         allowExternalNavigationWithApproval: false,
         allowDownloads: false,
         maxDownloadBytes: 1024,

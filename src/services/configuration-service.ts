@@ -71,6 +71,8 @@ export interface RuntimeConfiguration extends GlobalConfiguration {
   /** Put a summary of the workspace's CLAUDE.md / AGENTS.md in front of each agent run; on unless `false`. */
   loadKnowledge?: boolean;
   browserOrigins: string[];
+  /** The user-level part of `browserOrigins`; only it may open private addresses. */
+  userBrowserOrigins: string[];
   telemetryEndpoint: string;
   /** Legacy: read only to move it into SecretStorage once, then cleared. Never sent. */
   telemetryHeaders: Record<string, string>;
@@ -150,6 +152,15 @@ export function readCommandSandboxSettings(
     dockerImage: typeof image === 'string' ? image : '',
     allowNetwork: userValue('commandSandbox.allowNetwork') === true,
   };
+}
+
+/**
+ * The allowed browser origins from the user's own settings. `get` merges the
+ * workspace in, and a cloned repository must not be able to point the agent's
+ * browser into this computer or its network.
+ */
+export function userBrowserOrigins(configuration: vscode.WorkspaceConfiguration): string[] {
+  return stringList(configuration.inspect<unknown>('browserOrigins')?.globalValue);
 }
 
 export class ConfigurationService {
@@ -329,6 +340,7 @@ export class ConfigurationService {
       autoCompact: normalizeAutoCompactionMode(configuration.get<unknown>('autoCompact')),
       loadKnowledge: configuration.get<unknown>('loadKnowledge') !== false,
       browserOrigins: configuration.get<string[]>('browserOrigins') ?? [],
+      userBrowserOrigins: userBrowserOrigins(configuration),
       ...telemetrySettings(configuration),
     };
   }

@@ -109,6 +109,12 @@ export type BrowserLocator = z.infer<typeof locatorSchema>;
 export const browserScopeSchema = z
   .object({
     allowedOrigins: z.array(z.url().max(2_048)).max(100),
+    /**
+     * The origins that may point inside this computer or its network: the signed-in
+     * connection, the user's own settings and local addresses the user approved.
+     * Never a workspace file: it is repository content.
+     */
+    privateOrigins: z.array(z.url().max(2_048)).max(200),
     allowExternalNavigationWithApproval: z.boolean(),
     allowDownloads: z.boolean(),
     maxDownloadBytes: z.number().int().min(1).max(1_073_741_824),
