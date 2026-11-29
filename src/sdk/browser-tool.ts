@@ -4,9 +4,11 @@ import path from 'node:path';
 import { env } from 'node:process';
 
 import { withDeadline } from './browser-call-deadline';
+import { deviceProfile } from './browser-device';
+import { describeDevice, sessionFor } from './browser-device-session';
 import { clickOn, pressKey, typeInto, waitFor } from './browser-page-actions';
 import { consoleOf, networkOf, resizeTo, screenshotOf, snapshotOf } from './browser-page-view';
-import { closeSession, entryText, entryUrl, loadPlaywright, openSession } from './browser-session';
+import { closeSession, entryText, entryUrl, loadPlaywright } from './browser-session';
 import { assertBrowsableUrl } from './browser-tool-url';
 import {
   BROWSER_CALL_MAX_MS,
@@ -164,9 +166,9 @@ async function onPage(
 async function open(args: Args, context: Context): Promise<unknown> {
   const { state, limits } = context;
   const url = assertBrowsableUrl(args.url, limits.allowHosts);
+  const device = deviceProfile(args);
   state.startedAt ??= Date.now();
-  state.session ??= await openSession(limits, context.loader);
-  const { session } = state;
+  const session = await sessionFor(state, device, { limits, loader: context.loader });
   if (state.disposed) {
     await closeSession(session);
     throw new Error('The browser is closed: the run has ended.');
@@ -198,6 +200,7 @@ async function open(args: Args, context: Context): Promise<unknown> {
     url: entryUrl(page.url()),
     title: entryText(await page.title().catch(() => '')),
     ...(status === undefined ? {} : { status }),
+    ...(session.device === undefined ? {} : { device: describeDevice(session.device) }),
     ...(session.refused.length > 0 ? { refusedByAddressCheck: [...session.refused] } : {}),
     note: BROWSER_UNTRUSTED_NOTE,
   };

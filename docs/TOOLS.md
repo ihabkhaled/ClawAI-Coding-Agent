@@ -33,7 +33,7 @@ The model pays for every offered definition on every turn, so tools stay off unt
 | `http.request`      | 1          | 1366       | 342          |
 | `process.watch`     | 6          | 1041       | 260          |
 | `knowledge.context` | 4          | 941        | 235          |
-| `browser.page`      | 11         | 1321       | 330          |
+| `browser.page`      | 11         | 1316       | 329          |
 | `vision.describe`   | 1          | 748        | 187          |
 | `workspace.pr`      | 3          | 704        | 176          |
 | `agent.team`        | 7          | 2014       | 504          |
@@ -874,11 +874,11 @@ createAgent({
 Drive one real headless Chromium page to test a web UI: open, read, click, type, resize, screenshot, read errors.
 
 - **Turn it on:** `--allow-tools browser`, or `--browser-allow-host <host>` (which grants `browser` too). Needs `playwright-core` and a Chromium.
-- **Cost:** the definition is 1321 characters (about 330 tokens), sent on every turn the tool is offered.
+- **Cost:** the definition is 1316 characters (about 329 tokens), sent on every turn the tool is offered.
 
 **Operations**
 
-- `open` {url}: go to a page; returns the final url, title and HTTP status.
+- `open` {url}: go to a page; returns the final url, title and HTTP status. `device` {name: phone-s (320x568), phone (390x844), phone-l (430x932), tablet (768x1024), laptop (1280x720), desktop (1440x900) or desktop-l (1920x1080); landscape; zoom 1-4; scheme dark or light; locale such as ar} tests another screen: phones and tablets have touch and dense pixels; the page restarts with its cookies and local storage.
 - `snapshot` {selector?, maxChars?}: visible text and an accessibility tree with `[ref=eN]`, focus, viewport and sideways overflow.
 - `click` {ref | selector | text}: click.
 - `type` {ref | selector, text, submit?}: type into a field, or pick a drop-down option by label.
@@ -911,6 +911,7 @@ Drive one real headless Chromium page to test a web UI: open, read, click, type,
 | Name       | Type    | Bounds |
 | ---------- | ------- | ------ |
 | `url`      | string  |        |
+| `device`   | object  |        |
 | `ref`      | string  |        |
 | `selector` | string  |        |
 | `text`     | string  |        |

@@ -192,7 +192,7 @@ export const TEST_TOOL_NOTES: readonly ToolNote[] = [
     enable:
       '`--allow-tools browser`, or `--browser-allow-host <host>` (which grants `browser` too). Needs `playwright-core` and a Chromium.',
     operations: {
-      open: '{url}: go to a page; returns the final url, title and HTTP status.',
+      open: '{url}: go to a page; returns the final url, title and HTTP status. `device` {name: phone-s (320x568), phone (390x844), phone-l (430x932), tablet (768x1024), laptop (1280x720), desktop (1440x900) or desktop-l (1920x1080); landscape; zoom 1-4; scheme dark or light; locale such as ar} tests another screen: phones and tablets have touch and dense pixels; the page restarts with its cookies and local storage.',
       snapshot:
         '{selector?, maxChars?}: visible text and an accessibility tree with `[ref=eN]`, focus, viewport and sideways overflow.',
       click: '{ref | selector | text}: click.',

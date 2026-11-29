@@ -35,7 +35,12 @@ mandatory; `npm run security:check` runs the automatic part.
    backend contract, release). For each, look up current advisories for the
    libraries involved (GitHub Advisory Database, OSV, the library's changelog) and
    the OWASP LLM / agentic / API risks that apply. Write the threats in the PR or
-   the change record.
+   the change record. For every allow list or switch the change reads, name who can
+   write each of its inputs: the user, the server, a workspace file, a model, a web
+   page. Anything a repository, model or page can write must not widen access
+   (`docs/RULES.md` rule 20). Also ask whether an entry can be read two ways (IPv6
+   with a port, a trailing dot, upper case) and whether a listed name can later
+   resolve somewhere else.
 3. **Write the abuse tests first.** For each threat, a test that tries it: prompt
    injection in tool output and files (including hidden markup, zero-width and bidi
    characters, encoded text), path traversal and symlinks, command and argument

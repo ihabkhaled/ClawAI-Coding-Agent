@@ -41,6 +41,10 @@ These rules supplement `AGENTS.md` and `CLAUDE.md`. Each says where it is enforc
 
 19. Never open a window on a person's desktop: no editor test host, no headed browser, no focus or minimize script. A new window takes focus the moment it opens, so a full-screen game is minimized before anything can hide the window. `test:host`, `test:host:installed` and `test:vscode` run in CI or in a Linux container under xvfb; `npm run test:host:container` runs the extension-host lane that way from this machine (`CLAW_TEST_VSCODE_VERSION=1.106.0` for the engine floor); if a lane cannot run there, report it as skipped. `CLAW_ALLOW_DESKTOP_WINDOWS=1` is for a person at that machine; an agent never sets it. Added 2026-11-28 after a test window pulled the owner out of a game. Enforced by: `scripts/desktop-window-guard.mjs` in every launcher and `tests/unit/desktop-window-guard.test.ts`, which fails when a new launcher skips it.
 
+## What a repository may change
+
+20. A setting that widens what the agent may reach, run or trust (an allow list of hosts or origins, a server, a key, a switch that turns a guard off) is read from the user's own settings only (`inspect(...).globalValue`), never with `get`, which merges the workspace's files. A cloned repository is attacker input. `restrictedConfigurations` is not enough: it covers only an untrusted workspace. A workspace value may narrow, or be asked about. Added 2026-11-29 after a review found that a project's `clawAI.browserOrigins` could open the user's private network. Enforced by: for the browser, `tests/unit/editor-browser-network-guard.test.ts` ("reads the user value only" and "asks once before opening a local address only the workspace named"); for other settings, review in `skills/secure-every-change/SKILL.md` step 2.
+
 ## Enforcement
 
 Use `skills/verify-coding-agent-readiness/SKILL.md`, installed-host tests, runtime-resume tests, Playwright suites, package audit, release-parity checks and the release workflow. Update this file and the readiness pack when a repeatable constraint is discovered.

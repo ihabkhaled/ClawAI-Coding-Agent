@@ -2,6 +2,13 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.130.0
+
+- **The command-line agent can test your page as a phone, tablet or desktop.** `browser.page open` takes an optional `device`: a screen (`phone-s` 320x568, `phone` 390x844, `phone-l` 430x932, `tablet` 768x1024, `laptop` 1280x720, `desktop` 1440x900, `desktop-l` 1920x1080), `landscape`, `zoom` 1 to 4 (2 = 200%), `scheme` dark or light, and `locale` (for example `ar`, for apps that switch to right-to-left by language). Phones and tablets get touch and dense pixels. Changing the device restarts the page but keeps its cookies and local storage, and does not reset the run limits. This is emulation in Chromium, not a real device. The editor's browser tool is unchanged.
+- The tool description stays within its old size limit, so it costs no more per message than before.
+- Also in this release, for developers: rule 20 (a repository setting must never widen what the agent may reach) in `docs/RULES.md`, the matching step in `skills/secure-every-change/SKILL.md`, and a real headless-browser check that a page's WebSocket cannot reach an unlisted local port (`tests/integration/playwright-browser-driver-real.test.ts`).
+- Tested, 2026-11-29: the new tests failed before the change; on headless Chromium a page reported the chosen width, pixel density, touch, colour scheme and language, kept its local storage across a device change, and the address check still held; all unit tests, type check, lint, and the full Linux gate and GitHub CI run before and after the push.
+
 ## 1.129.0
 
 1.128.0 was not published: one test failed on GitHub. Its changes are in this release, with the fixes an automated security review asked for.

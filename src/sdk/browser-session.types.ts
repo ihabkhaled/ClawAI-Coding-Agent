@@ -1,3 +1,4 @@
+import type { BrowserDeviceProfile } from './browser-device.types';
 import type { BrowserEgressProxy, BrowserResolver } from './browser-egress.types';
 import type { Browser, BrowserContext, Page } from 'playwright-core';
 
@@ -36,6 +37,8 @@ export interface BrowserSession {
   /** The only way the browser reaches the network; closed with it. */
   readonly proxy: BrowserEgressProxy;
   readonly context: BrowserContext;
+  /** The device this browser was started as; `undefined` is the default desktop window. */
+  readonly device: BrowserDeviceProfile | undefined;
   readonly pages: Page[];
   readonly console: BrowserConsoleEntry[];
   readonly network: BrowserNetworkEntry[];
@@ -43,6 +46,12 @@ export interface BrowserSession {
   readonly refused: string[];
   blockedPopups: number;
   screenshots: number;
+}
+
+/** How a browser is started: as which device, and with whose stored cookies and local storage. */
+export interface BrowserSessionStart {
+  readonly device?: BrowserDeviceProfile | undefined;
+  readonly storageState?: Awaited<ReturnType<BrowserContext['storageState']>> | undefined;
 }
 
 /** The resolved limits one tool instance runs under. */

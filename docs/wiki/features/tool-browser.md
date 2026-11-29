@@ -20,6 +20,7 @@
 
 ## How it works
 
+- Devices (1.130.0, command line and SDK): `open` takes `device` (screen preset, landscape, zoom, scheme, locale). Pixel density, touch and language are fixed when a browser starts, so a new device starts a new browser with the same cookies and local storage; the screenshot and popup counts carry over, so switching resets no limit. Code: `src/sdk/browser-device.ts`, `browser-device-session.ts`.
 - Operations (`../../TOOLS.md`): `open`, `snapshot`, `click`, `type`, `press`, `wait`, `screenshot`, `resize`, `console`, `network`, `close`. `snapshot` returns visible text and an accessibility tree with `[ref=eN]` refs, focus, viewport and sideways overflow. `resize 390` is a phone.
 - Limits: one page; 30 s to navigate, 10 s to find an element; 10 minutes of browser use per run; 30 screenshots; http and https only; downloads refused; wait at most 30 s.
 - Network rules: private, loopback and local hosts refused unless listed; every request and redirect hop is checked; the browser cannot be tricked into private addresses through WebSockets or look-alike names (1.99.0). A local egress proxy enforces this (`src/sdk/browser-egress-proxy.ts`, `browser-egress-policy.ts`).
@@ -36,6 +37,7 @@
 - Origin-scoped navigation; downloads off unless policy enables them (`../../RUNTIME_ONBOARDING.md`).
 - Computer use stops at the browser: desktop-wide input needs a product decision to approve an OS-level input tool (F030, `../../parity/PARTIAL_REMAINDERS.md`). Alternative: not adding an OS-level tool without a recorded decision.
 - Playwright Chromium is the single driver; the dependency loads only when used (1.98.0 "smaller, faster install").
+- One `device` object instead of five arguments (1.130.0): five cost 178 more characters on every message; the compact form fits the existing size budget, so no budget was raised.
 - The panel reuses the command-line egress proxy instead of checking requests in the page (1.129.0). Why: request hooks see names, miss redirects, WebSockets and workers. Cost accepted: an app that calls a second local port needs that origin allowed.
 - Hosts for a plan agent are narrowed by the run's own `--browser-allow-host` list (`../../ORCHESTRATION.md`).
 
@@ -47,6 +49,7 @@
 - 2026-09-29: browser click, type, scroll, screenshot in the panel (1.81.0).
 - 2026-09-30: screenshots to vision models (1.83.0).
 - 2026-10-02: `browser.page` in the CLI and SDK (1.96.0); hardening (1.99.0).
+- 2026-11-29 (1.130.0): before, only the window size could change; now the screen, density, touch, zoom, colour scheme and language can be chosen. Requested by the owner (a browser with device views, 2026-11-28). The screen sizes are the ones in the owner's brief.
 - 2026-11-29 (1.129.0): the panel browser had no network guard beyond the address the agent asked for, and an allow-listed host could reach cloud metadata. Both closed. Found while auditing the program's browser SSRF requirement (owner: security first, 2026-11-28). An automated review of the first version (1.128.0, never published) then found that workspace entries and listed public names could point inside, and that an IPv6 entry also matched another address; both fixed. The real-browser test now runs headless, because the owner's rule forbids opening windows.
 
 ## Tests and evidence
@@ -54,7 +57,8 @@
 - `tests/unit/browser-tool.test.ts` (with `browser-tool.helpers.ts`), `browser-toolkit`, `browser-tool-url`, `browser-origins`, `browser-reference`, `browser-coordinate-operations`: operations and origins.
 - Security: `browser-adversarial`, `browser-address-hardening`, `browser-egress-policy`, `browser-egress-proxy`, `browser-headless-args`, `browser-injection-pipeline`.
 - `tests/unit/browser-live-pages`, `browser-observation-uploader`, `playwright-page-actions`, `attach-browser-command`, `vision-prompt-images`.
-- 1.129.0: `editor-browser-network-guard.test.ts`; `tests/integration/playwright-browser-driver-real.test.ts` passed 2 of 2 on headless Chromium on 2026-11-29 (redirect and page request to an unlisted local port refused).
+- 1.130.0: `browser-device.test.ts` (real headless Chromium for the page-side facts; skipped where no Chromium is installed).
+- 1.129.0: `editor-browser-network-guard.test.ts`; `tests/integration/playwright-browser-driver-real.test.ts` passed 3 of 3 on headless Chromium on 2026-11-29 (a redirect, a page request and a WebSocket to an unlisted local port were refused; the target got no connection). The WebSocket case was added after 1.129.0 was published.
 - Hardening claim: "after about 300 attack rounds" (1.99.0, applied to the script screen, process watcher and code checker, plus browser fixes).
 - Live proof: the changelog does not record a live run of `browser.page` against a real app. Live scenarios are in `../../LIVE_TOOL_SCENARIOS.md`. `../../TESTING.md` says a claim about real browsers needs the host lane or a recorded manual run.
 
@@ -62,6 +66,7 @@
 
 - Needs a separate Chromium install; missing it gives a message with the install command.
 - One page only; no downloads.
+- Devices are Chromium emulation, not real devices. Firefox and WebKit are not offered. Right-to-left is tested only through the app's own language switch. The editor's browser tool has viewport size only.
 - Typed text is visible in the event stream.
 - No desktop-wide computer use (F030 PARTIAL).
 - The panel browser does not use a corporate HTTP proxy (1.129.0).

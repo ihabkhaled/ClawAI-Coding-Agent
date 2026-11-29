@@ -33,8 +33,22 @@ function page(body: string, head = ''): string {
   return `<!doctype html><html lang="en"><head><title>T</title>${head}</head><body>${body}</body></html>`;
 }
 
+/** Writes what the page can tell about the device it runs on. */
+const DEVICE_FACTS = `<p id="f"></p><script>
+  const seen = localStorage.getItem('seen') ? 'yes' : 'no';
+  localStorage.setItem('seen', '1');
+  document.getElementById('f').textContent = 'w=' + innerWidth + ' dpr=' + devicePixelRatio +
+    ' touch=' + (navigator.maxTouchPoints > 0 ? 'yes' : 'no') +
+    ' dark=' + (matchMedia('(prefers-color-scheme: dark)').matches ? 'yes' : 'no') +
+    ' lang=' + navigator.language + ' seen=' + seen;
+</script>`;
+
 const PAGES: Readonly<Record<string, string>> = {
   '/': LOGIN_PAGE,
+  '/device': page(
+    DEVICE_FACTS,
+    '<meta name="viewport" content="width=device-width,initial-scale=1">',
+  ),
   '/form': page(
     '<label>Item <select id="item"><option>Mug</option><option value="h">Hat</option></select></label><input type="checkbox" id="gift"><label for="gift">Gift</label>',
   ),

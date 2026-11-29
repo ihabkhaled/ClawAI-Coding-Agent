@@ -174,4 +174,51 @@ describe.skipIf(process.env.CLAW_REAL_BROWSER !== '1')('real Playwright browser 
       await new Promise((resolve) => redirecting.close(resolve));
     }
   }, 90_000);
+
+  it('keeps a page’s WebSocket inside the allowed origins too', async () => {
+    let connections = 0;
+    let upgrades = 0;
+    const internal = createServer((_request, response) => response.end('x'));
+    internal.on('connection', () => {
+      connections += 1;
+    });
+    internal.on('upgrade', (_request, socket) => {
+      upgrades += 1;
+      socket.destroy();
+    });
+    await new Promise<void>((resolve) => internal.listen(0, '127.0.0.1', resolve));
+    const address = internal.address();
+    const port = typeof address === 'object' && address !== null ? address.port : 0;
+    try {
+      await run({ operation: 'navigate', pageId: 'pg', url: `${base}/p` });
+      const page = BROWSER_LIVE_PAGES.latest();
+      if (page === undefined) throw new Error('no live page');
+      const dial = (): Promise<string> =>
+        page.evaluate(
+          (url) =>
+            new Promise<string>((resolve) => {
+              const socket = new WebSocket(url);
+              socket.onclose = () => {
+                resolve('closed');
+              };
+              socket.onopen = () => {
+                resolve('open');
+              };
+            }),
+          `ws://127.0.0.1:${String(port)}/socket`,
+        );
+
+      expect(await dial()).toBe('closed');
+      expect({ connections, upgrades }).toEqual({ connections: 0, upgrades: 0 });
+
+      // The same dial reaches the server once the origin is allowed, so the check above is real.
+      scope.privateOrigins.push(`http://127.0.0.1:${String(port)}`);
+      await run({ operation: 'snapshot', pageId: 'pg' });
+      await dial();
+      expect(upgrades).toBe(1);
+    } finally {
+      internal.closeAllConnections();
+      await new Promise((resolve) => internal.close(resolve));
+    }
+  }, 90_000);
 });

@@ -16,6 +16,7 @@ import {
 import type {
   BrowserLimits,
   BrowserSession,
+  BrowserSessionStart,
   PlaywrightLoader,
   PlaywrightModule,
 } from './browser-session.types';
@@ -120,6 +121,7 @@ export function attachPage(session: BrowserSession, page: Page): void {
 export async function openSession(
   limits: BrowserLimits,
   loader: PlaywrightLoader,
+  start: BrowserSessionStart = {},
 ): Promise<BrowserSession> {
   const playwright = await loader();
   const executablePath = limits.executablePath;
@@ -147,6 +149,8 @@ export async function openSession(
     acceptDownloads: false,
     serviceWorkers: 'block',
     viewport: { ...BROWSER_VIEWPORT },
+    ...start.device,
+    ...(start.storageState === undefined ? {} : { storageState: start.storageState }),
   });
   context.setDefaultNavigationTimeout(BROWSER_NAVIGATION_TIMEOUT_MS);
   context.setDefaultTimeout(BROWSER_ACTION_TIMEOUT_MS);
@@ -154,6 +158,7 @@ export async function openSession(
     browser,
     proxy,
     context,
+    device: start.device,
     pages: [],
     console: [],
     network: [],
