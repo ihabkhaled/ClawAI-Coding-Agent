@@ -294,7 +294,10 @@ const workspaceTools: Readonly<Record<string, ToolTable>> = {
     group(PUBLISH, ['merge', 'publish', 'review']),
   ),
   // The SDK's `gh` pull request tool: a read, and two changes to shared state on GitHub.
-  'workspace.pr': merge(group(FETCH, ['view']), group(NETWORK, ['merge', 'review'])),
+  'workspace.pr': merge(
+    group(FETCH, ['view', 'runs', 'jobs', 'logs']),
+    group(NETWORK, ['merge', 'review']),
+  ),
   'workspace.quality': merge(
     group(RUN, ['run']),
     group(READ, ['discover', 'list-findings', 'plan', 'report']),

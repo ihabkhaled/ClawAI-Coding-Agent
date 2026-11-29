@@ -25,6 +25,7 @@
 
 - Readiness: `src/core/pull-request-readiness.ts` lists blockers "in the order to fix them" (1.40.0).
 - Panel executor: `src/infrastructure/pull-request-tool-executor.ts`, `src/services/pull-request-service.ts`, `src/core/pull-request*.ts`, `src/services/pull-request-monitor-service.ts` (polls with bounded backoff). SDK: `src/sdk` `workspace.pr` tool.
+- GitHub Actions (1.131.0, command line and SDK): `runs`, `jobs`, `logs` through `gh run list` and `gh run view` with fixed arguments (`src/sdk/pr-runs.ts`). Only named fields leave the `gh` answer; logs keep the end, redacted. All are `http` reads.
 - `workspace.pr` details (`../../TOOLS.md`): `view {number, diff?}`, `review {number, event, body}` where `event` is comment, approve or request-changes, `merge {number, method}`. A review is at most 5,000 characters, the diff 12,000. Every `gh` call times out after 60 s with no prompt and a minimal environment. `view` is `http`, `review` and `merge` are `http-write`.
 - Approvals: review and merge show their exact words for a second approval after the policy's own; they are asked in every permission mode except Plan, where they are not offered; with nobody to ask they are denied.
 - Merge safety: the approval shows the head commit; checks are read against that same commit (a head that moves while read is refused before asking); the merge passes `--match-head-commit`; it never uses `--admin`, `--auto` or `--delete-branch`.
@@ -39,6 +40,8 @@
 - Publish requires the exact title and body to be approved (R3).
 - Review comments are draft-then-approve rather than posted at once (F101).
 - Pull-request monitoring only for PRs the agent opens (F105).
+- No re-run (1.131.0): a re-run can repeat a deployment and the approval would show only a number. Rejected for now: an always-asked `rerun`.
+- The Actions reads live in `workspace.pr` rather than a new tool (1.131.0): one switch, one `gh` runner, and no extra tool definition on every message.
 - SDK got `workspace.pr` after the panel; the 1.106.0 "Known gaps: the SDK and CLI have no pull request tool" was closed in 1.111.0.
 
 ## History
@@ -47,12 +50,14 @@
 - 2026-09-29: PRs with approval, multi-reviewer review, fix failing checks with one click, review comments on GitHub and GitLab, Slack notifications (1.82.0).
 - 2026-11-01: view, review and merge in the panel (1.106.0); merge bound to the approved head commit (1.107.0).
 - 2026-11-02: `workspace.pr` for the SDK and CLI (1.111.0).
+- 2026-11-29 (1.131.0): before, the agent could see check states but not why a run failed without a shell command; now it reads runs, failed steps and logs. Part of the owner's request for GitHub and CI/CD parity (2026-11-28).
 
 ## Tests and evidence
 
 - `tests/unit/pull-request*.test.ts`: `pull-request`, `pull-request-actions`, `pull-request-readiness`, `pull-request-service`, `pull-request-monitor-service`, `pull-request-tool-executor`.
 - `tests/unit/sdk-pr-tool.test.ts`, `code-review`, `review-target`, `review-action-client`, `review-comment-command`.
 - Live proof, as stated: "Tested with a fake `gh` only, never against a real GitHub pull request" (1.111.0). For the panel, 1.106.0: "pull request review and merge were proven against a fake `gh` and in the real extension host for reachability only, not against a live GitHub pull request."
+- 1.131.0: `sdk-pr-runs.test.ts` (fake `gh`), plus a read-only run against the real `gh` and this repository on 2026-11-29 (20 runs; the failed 1.128.0 build, its failed step and log).
 - Headline: no live GitHub proof exists for review or merge.
 
 ## Known gaps and risks

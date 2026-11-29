@@ -2,6 +2,13 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.131.0
+
+- **The command-line agent can now see why a GitHub build failed.** With `--pull-requests`, `workspace.pr` adds `runs` (the 20 latest GitHub Actions runs, for a branch or an exact full commit id), `jobs` (one run, with the names of the steps that failed) and `logs` (the last 12,000 characters of the failed steps' logs). They are reads: they need only the `http` grant, like viewing a pull request, so they also run in plan mode.
+- Safety: text from GitHub is marked as data and has hidden characters removed; logs have secrets and colour codes removed; only the repository of your workspace is read; a branch or commit that could be read as another `gh` option is refused before anything runs. **A run cannot be re-run, cancelled or deleted:** a re-run can repeat a deployment, and an approval would show only a number.
+- The tool description grew by about 200 characters, sent on each message while `--pull-requests` is on. The editor's pull request tool is unchanged.
+- Tested, 2026-11-29: the new tests failed before the change and pass after; a real read-only check against this repository listed 20 runs, found the failed 1.128.0 build, named its failed step and returned the log containing the failing test; all unit tests, type check, lint, and the full Linux gate and GitHub CI run before and after the push.
+
 ## 1.130.0
 
 - **The command-line agent can test your page as a phone, tablet or desktop.** `browser.page open` takes an optional `device`: a screen (`phone-s` 320x568, `phone` 390x844, `phone-l` 430x932, `tablet` 768x1024, `laptop` 1280x720, `desktop` 1440x900, `desktop-l` 1920x1080), `landscape`, `zoom` 1 to 4 (2 = 200%), `scheme` dark or light, and `locale` (for example `ar`, for apps that switch to right-to-left by language). Phones and tablets get touch and dense pixels. Changing the device restarts the page but keeps its cookies and local storage, and does not reset the run limits. This is emulation in Chromium, not a real device. The editor's browser tool is unchanged.

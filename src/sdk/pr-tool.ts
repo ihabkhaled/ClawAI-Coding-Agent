@@ -8,6 +8,7 @@ import {
 } from '../core/pull-request-actions.constants';
 import { redactText } from '../core/redaction';
 
+import { failedLogs, listRuns, viewRun } from './pr-runs';
 import { failureDetail, readChecks, readPullRequest, runGh } from './pr-tool-gh';
 import { PR_MAX_NUMBER, PR_TOOL_NAME } from './pr-tool.constants';
 
@@ -126,6 +127,9 @@ export function createPrTool(run: GhRunner = runGh): PrTool {
   return {
     execute: (operation, args, context) => {
       if (operation === 'view') return view(run, args, context);
+      if (operation === 'runs') return listRuns(run, args, context);
+      if (operation === 'jobs') return viewRun(run, args, context);
+      if (operation === 'logs') return failedLogs(run, args, context);
       if (operation === 'review') return review(run, args, context);
       if (operation === 'merge') return merge(run, args, context);
       return Promise.reject(new Error(`${PR_TOOL_NAME} ${operation} is not available.`));

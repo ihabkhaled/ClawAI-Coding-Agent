@@ -348,6 +348,8 @@ NODE_OPTIONS=--use-system-ca clawai -p "test the claw.local login API: wrong pas
 
 `workspace.pr` (switch: `--pull-requests`, SDK `pullRequests: true`) reads, reviews and merges an existing GitHub pull request through the `gh` CLI you are signed in to, as you. `view` `{ number, diff? }` is an `http` read; `review` `{ number, event: comment|approve|request-changes, body }` and `merge` `{ number, method: squash|merge|rebase }` are `http-write`. `--pull-requests` adds `http` to the default grants, and `http-write` only under `--permission-mode`.
 
+GitHub Actions (1.131.0, all `http` reads): `runs` `{ branch?, commit? }` lists the 20 latest runs (`commit` is a full 40-character id), `jobs` `{ id }` returns a run with its failed step names, `logs` `{ id }` the last 12,000 characters of the failed logs, redacted. There is no re-run, cancel or delete.
+
 - `review` and `merge` are asked about in every permission mode (`plan` does not offer them), the same as any network write. With no one to ask (no terminal, or an SDK call with no `approve`) they are denied, never run.
 - `merge` refuses a draft, a conflict, requested changes and checks that are failing or pending; it is bound to the head commit it checked (`--match-head-commit`), the method is never defaulted, and it never passes `--admin`, `--auto` or `--delete-branch`.
 - The pull request's title, description, comments and reviews are written by other people: the result marks them as data. Output is redacted and bounded; `gh` runs with no shell, no prompt and a minimal environment, and times out after 60 s.

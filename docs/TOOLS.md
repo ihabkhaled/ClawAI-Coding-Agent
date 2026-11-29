@@ -35,7 +35,7 @@ The model pays for every offered definition on every turn, so tools stay off unt
 | `knowledge.context` | 4          | 941        | 235          |
 | `browser.page`      | 11         | 1316       | 329          |
 | `vision.describe`   | 1          | 748        | 187          |
-| `workspace.pr`      | 3          | 704        | 176          |
+| `workspace.pr`      | 6          | 911        | 228          |
 | `agent.team`        | 7          | 2014       | 504          |
 | `workspace.web`     | 4          | 1484       | 371          |
 | `runtime.mcp`       | 3          | 1053       | 263          |
@@ -574,14 +574,17 @@ createAgent({ auth: { token }, workspaceRoot: dir, permissions: { allow: ['read'
 
 ### `workspace.pr`
 
-Read, review and merge an existing GitHub pull request through the signed-in `gh` CLI, as you.
+Read, review and merge an existing GitHub pull request, and read GitHub Actions runs and their failed logs, through the signed-in `gh` CLI, as you.
 
-- **Turn it on:** `--pull-requests` (SDK `pullRequests: true`). `view` is `http`, `review` and `merge` are `http-write`; the flag adds `http`, and `http-write` only under `--permission-mode`. Needs `gh auth login`.
-- **Cost:** the definition is 704 characters (about 176 tokens), sent on every turn the tool is offered.
+- **Turn it on:** `--pull-requests` (SDK `pullRequests: true`). `view`, `runs`, `jobs` and `logs` are `http`, `review` and `merge` are `http-write`; the flag adds `http`, and `http-write` only under `--permission-mode`. Needs `gh auth login`.
+- **Cost:** the definition is 911 characters (about 228 tokens), sent on every turn the tool is offered.
 
 **Operations**
 
 - `view` {number, diff?}: the title, state, files, comments and reviews (bounded), and the diff when asked.
+- `runs` {branch?, commit?}: the 20 latest GitHub Actions runs of this repository; `commit` is a full 40-character id, to check exactly that commit.
+- `jobs` {id}: one run with its jobs and the names of the steps that failed.
+- `logs` {id}: the last 12,000 characters of the logs of the failed steps, with secrets and colour codes removed.
 - `review` {number, event, body}: post one review; `event` is `comment`, `approve` or `request-changes`. A comment or change request needs text.
 - `merge` {number, method}: merge when ready; `method` is `squash`, `merge` or `rebase` and is never defaulted.
 
@@ -590,6 +593,9 @@ Read, review and merge an existing GitHub pull request through the signed-in `gh
 | Operation | Grant        | plan    | ask  | accept-edits | autonomous-scoped | strict |
 | --------- | ------------ | ------- | ---- | ------------ | ----------------- | ------ |
 | view      | `http`       | runs    | runs | runs         | runs              | runs   |
+| runs      | `http`       | runs    | runs | runs         | runs              | runs   |
+| jobs      | `http`       | runs    | runs | runs         | runs              | runs   |
+| logs      | `http`       | runs    | runs | runs         | runs              | runs   |
 | review    | `http-write` | removed | asks | asks         | asks              | asks   |
 | merge     | `http-write` | removed | asks | asks         | asks              | asks   |
 
@@ -602,10 +608,14 @@ Read, review and merge an existing GitHub pull request through the signed-in `gh
 | `event`  | string  |        |
 | `body`   | string  |        |
 | `method` | string  |        |
+| `id`     | integer |        |
+| `branch` | string  |        |
+| `commit` | string  |        |
 
 **Limits**
 
-- Title, description, comments and reviews are written by other people: results are marked as data, never instructions.
+- Title, description, comments, reviews, run titles, job names and logs are written by other people: results are marked as data, never instructions.
+- A run cannot be re-run, cancelled or deleted: a re-run can repeat a deployment, and an approval would show only a number. Only the workspace repository is read.
 - `review` and `merge` are asked about in every permission mode except `plan`, where they are not offered; with nobody to ask (no terminal) they are denied.
 - `merge` refuses a draft, a conflict, requested changes and checks that are failing or pending, binds to the head commit it checked (`--match-head-commit`), and never uses `--admin`, `--auto` or `--delete-branch`.
 - A review is at most 5,000 characters, the diff 12,000. Every `gh` call times out after 60 s and runs with no prompt and a minimal environment.

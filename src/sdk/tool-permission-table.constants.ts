@@ -152,7 +152,7 @@ export const TOOL_PERMISSION_ROWS: readonly ToolPermissionRow[] = [
     FREE_BUT_WITHHELD_IN_PLAN,
     READ_R0_WITHHELD_DIFFERS,
   ),
-  ...rows('workspace.pr', 'http', ['view'], FREE, FETCH_R2_DIFFERS),
+  ...rows('workspace.pr', 'http', ['view', 'runs', 'jobs', 'logs'], FREE, FETCH_R2_DIFFERS),
   ...rows('workspace.pr', 'http-write', ['review', 'merge'], ALWAYS_ASKED, NONE),
   ...rows('workspace.shell', 'shell', ['run'], ALWAYS_ASKED, NONE),
   ...rows('agent.team', 'agents', ['spawn'], RUNS_LOCAL, NONE),

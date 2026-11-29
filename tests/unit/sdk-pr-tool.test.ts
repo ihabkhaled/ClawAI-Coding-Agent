@@ -280,11 +280,11 @@ describe('workspace.pr permissions', () => {
 
   it('offers only the operations the grants allow', () => {
     const view = prToolkit('/w', { allow: ['http'] }).definitions[0] as { operations: string[] };
-    expect(view.operations).toEqual(['view']);
+    expect(view.operations).toEqual(['view', 'runs', 'jobs', 'logs']);
     const all = prToolkit('/w', { allow: ['http', 'http-write'] }).definitions[0] as {
       operations: string[];
     };
-    expect(all.operations).toEqual(['view', 'review', 'merge']);
+    expect(all.operations).toEqual(['view', 'runs', 'jobs', 'logs', 'review', 'merge']);
     expect(prToolkit('/w', { allow: ['read', 'git'] }).definitions).toEqual([]);
   });
 
@@ -358,7 +358,7 @@ describe('workspace.pr permissions', () => {
     const toolkit = prToolkit('/w', permissions);
     const definition = toolkit.definitions[0] as { operations: string[] };
 
-    expect(definition.operations).toEqual(['view', 'review', 'merge']);
+    expect(definition.operations).toEqual(['view', 'runs', 'jobs', 'logs', 'review', 'merge']);
     expect(await toolkit.authorize?.(call('merge', { number: 7, method: 'merge' }))).toBe(false);
   });
 
@@ -384,7 +384,8 @@ describe('workspace.pr permissions', () => {
 describe('workspace.pr plumbing', () => {
   it('keeps its definition small: it is paid for on every turn it is offered', () => {
     const definition = prToolkit('/w', { allow: ['http', 'http-write'] }).definitions[0];
-    expect(measureDefinition(definition).chars).toBeLessThanOrEqual(775);
+    // 775 until reading Actions runs, jobs and failed logs was added (three operations).
+    expect(measureDefinition(definition).chars).toBeLessThanOrEqual(925);
   });
 
   it('runs the program it is told to run, with no shell and the given environment', async () => {

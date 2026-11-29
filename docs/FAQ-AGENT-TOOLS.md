@@ -107,7 +107,7 @@ Office files: `workspace.file read` also reads PDF, DOCX, XLSX, PPTX and RTF thr
 
 Audio and video: `workspace.file read` transcribes mp3, m4a, wav, ogg, flac, aac, webm, mp4, mov and mkv through the backend's billed `POST /files/transcribe-text`. You get the transcript only. The result says "billed to your credit"; a 402 stops with a clear message; a file over 15 MB is refused first (the backend caps audio at 12 MB and video at the shorter of your plan limit and 30 minutes). It is never retried, so it cannot bill twice; the one exception is a busy answer (429 `TRANSCRIBE_READ_BUSY`), which bills nothing and is waited out up to 2 more times. The panel's agent reads media the same way.
 
-Pull requests: add `--pull-requests` (SDK `pullRequests: true`) and `workspace.pr` can view, review and merge an existing GitHub pull request through `gh`. Review and merge always ask; merge refuses a draft, a conflict or failing checks and never uses `--admin`, `--auto` or `--delete-branch`. Tested with a fake `gh` only, never against a real GitHub pull request. See [HEADLESS](HEADLESS.md#the-pull-request-tool).
+Pull requests: add `--pull-requests` (SDK `pullRequests: true`) and `workspace.pr` can view, review and merge an existing GitHub pull request through `gh`. Review and merge always ask; merge refuses a draft, a conflict or failing checks and never uses `--admin`, `--auto` or `--delete-branch`. Tested with a fake `gh` only, never against a real GitHub pull request. See [HEADLESS](HEADLESS.md#the-pull-request-tool). It can also read GitHub Actions runs and the logs of failed steps (`runs`, `jobs`, `logs`); it cannot re-run them.
 
 ## 15. What does the agent remember between runs, and what must I never rely on?
 
