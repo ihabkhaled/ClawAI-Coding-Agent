@@ -54,3 +54,9 @@ export interface WalkState {
 
 /** The arguments every file operation is given. */
 export type FileToolArguments = Readonly<Record<string, unknown>>;
+
+/** How one search matches a line, and whether its pattern is the model's own expression. */
+export interface LineSearch {
+  readonly matcher: RegExp;
+  readonly isRegex: boolean;
+}

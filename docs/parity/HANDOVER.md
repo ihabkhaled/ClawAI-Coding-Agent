@@ -156,7 +156,7 @@ There is no `test:live-api` script in `package.json` at 1.84.0. Do not cite one.
 ## 6. Ship and gate rules
 
 - **Never `git push` by hand. `npm run ship` is the only way** (`docs/RULES.md`
-  rule 14, ADR 0007). It requires a clean tree, checks release intent, scans the
+  rule 22, ADR 0007). It requires a clean tree, checks release intent, scans the
   outgoing diff for secret-shaped literals, runs the Linux gate in Docker
   (`node:22-bookworm`, unprivileged `node` user, from `git archive HEAD`), pushes
   with the `gh` credential helper, and watches GitHub.

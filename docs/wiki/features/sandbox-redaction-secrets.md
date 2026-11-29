@@ -68,6 +68,8 @@ Secret handling rules:
 - 2026-10-01: 1.92.0 write scope also covers `.git`, alternate data streams and folder renames; post-command check removes new files in `.git` and directly beside the workspace. Changelog is explicit that commands are still not sandboxed unless the sandbox is on.
 - 1.72.0: staged-secret check recognizes OpenAI and Anthropic keys (date _Unknown - ask the owner and record the answer._).
 
+- 2026-11-29 (1.133.0): before, crafted text could freeze the editor for seconds to hours through secret hiding, the commit scan, parsers and policy wildcards; found by timing every pattern (owner: security first). Now each is linear or time-limited ([SECURITY](../../SECURITY.md)). Rejected: turning on the shape-guessing lint rules, which missed these and reported 65 others.
+
 ## Tests and evidence
 
 - Redaction: `redaction.test.ts`, `redaction-mutation-kills.test.ts`, `privacy-secret-corpus.test.ts`.

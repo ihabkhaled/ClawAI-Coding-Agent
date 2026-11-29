@@ -1,3 +1,4 @@
+import type { WildcardMatcher } from '../core/wildcard-matcher.types';
 /** What a caller asks for: globs, workspace-relative, forward-slash. */
 export interface WriteScopeConfig {
   /** Every mutation must match one of these. Unset or empty means "anywhere", unless `deny` is set. */
@@ -30,8 +31,8 @@ export interface WriteScope {
   /** The globs the operator named, normalized, for messages. */
   readonly scopeGlobs: readonly string[];
   readonly denyGlobs: readonly string[];
-  readonly allow: readonly RegExp[];
-  readonly deny: readonly RegExp[];
+  readonly allow: readonly WildcardMatcher[];
+  readonly deny: readonly WildcardMatcher[];
   /** Directories a deny glob covers as a whole: its literal leading segments. */
   readonly protectedDirs: readonly string[];
   /** Strip NTFS stream suffixes and trailing dots/spaces before matching. */

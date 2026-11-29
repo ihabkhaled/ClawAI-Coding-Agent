@@ -301,6 +301,11 @@ failure is never shown unless it is the last one. Like the model fallback, it re
 repeat finished steps: a provider fails during a model turn, when no tool is running. The CLI and SDK do not do this
 (`agent-run-fallback.ts` promises no waiting there).
 
+### Patterns and untrusted text
+
+Nothing from outside becomes a regular expression except the model's search pattern, which runs under a time limit.
+See [SECURITY](SECURITY.md), "Text and patterns from outside never freeze the editor".
+
 ### The agent browser's network
 
 The editor and command-line browsers start behind one egress proxy; the editor adds a list of allowed origins that

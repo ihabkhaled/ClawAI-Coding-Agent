@@ -1,3 +1,4 @@
+import { findSignedWebToken } from './redaction-linear';
 import {
   STAGED_SECRET_ASSIGNMENT_PATTERN,
   STAGED_SECRET_FORMAT_PATTERNS,
@@ -38,6 +39,9 @@ export function findStagedSecret(diff: string): string | undefined {
       const match = pattern.exec(added);
       if (match !== null) return match[0];
     }
+    // Not a pattern in the list: as one it took quadratic time on a long line.
+    const signed = findSignedWebToken(added);
+    if (signed !== undefined) return signed;
     const leaked = assignedSecret(added);
     if (leaked !== undefined) return leaked;
   }

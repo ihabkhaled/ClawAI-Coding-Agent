@@ -1,6 +1,8 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 
+import { trimTrailing } from '../core/trim-characters';
+
 import { nodeProject, readPackageJson } from './code-gates-detect-node';
 import { goProject, pythonProject, rustProject } from './code-gates-detect-other';
 import { GATE_MAX_LISTED_DIRS } from './code-gates.constants';
@@ -42,7 +44,7 @@ function isDirectory(candidate: string): boolean {
 }
 
 function expandPattern(workspace: string, pattern: string): readonly string[] {
-  const clean = pattern.replace(/\/+$/u, '');
+  const clean = trimTrailing(pattern, '/');
   if (clean.startsWith('!') || clean.startsWith('..')) return [];
   if (!clean.includes('*')) return isDirectory(path.join(workspace, clean)) ? [clean] : [];
   const star = clean.indexOf('*');

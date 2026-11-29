@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 
 import { gitMarketplaceLocation } from './plugin-git-marketplace';
 import { isContainedRelativePath } from './plugin-path';
+import { trimTrailing } from './trim-characters';
 
 import type { PluginBundleFile } from './plugin-manifest.types';
 import type {
@@ -31,7 +32,7 @@ export function marketplaceLocation(source: string): MarketplaceLocation | undef
 }
 
 function normalizeMarketplace(source: string): string {
-  return source.trim().replace(/[\\/]+$/u, '');
+  return trimTrailing(source.trim(), '\\/');
 }
 
 /**
@@ -52,7 +53,7 @@ export function marketplaceAllowed(
 
 function joinFolder(folder: string, relative: string): string {
   const separator = folder.includes('\\') && !folder.includes('/') ? '\\' : '/';
-  const base = folder.replace(/[\\/]+$/u, '');
+  const base = trimTrailing(folder, '\\/');
   return `${base}${separator}${relative.split('/').join(separator)}`;
 }
 

@@ -2,6 +2,15 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.133.0
+
+- **Security: text from a file, a web page or a repository can no longer freeze the editor.** 22 places took time that grew with the square of the text length: secret hiding (it runs on every tool result), the commit secret scan, reading `.git/config`, remote listings, notebooks, project knowledge, host names, prompts and path handling. At 200,000 characters some took 7 to 35 seconds with the whole editor stuck; each now takes milliseconds.
+- **Security: a wildcard rule in a project's policy file could hang the editor for hours.** A few `*` in a rule, matched against a few hundred characters, never finished. Policy, hook, MCP and trust rules, write scopes and the file tool's patterns now use a matcher whose time grows only with the text. 140,000 random cases give the same answers as before.
+- **Security: a search pattern written by the model can no longer hang the editor or the CLI.** Searching a file now stops after 2 seconds with a message to simplify the pattern.
+- Secret hiding finds the same secrets. One change: any `user:password@` after `://` is now hidden, even without a normal scheme name before it.
+- For developers: nine more security lint rules are on; rule numbers 7 and 14 are no longer doubled (the inventory rule is 21, the main-branch gate 22); stale testing and security notes are corrected.
+- Tested, 2026-11-29: a probe timed every pattern in the source on long hostile text (21 were slow; one stays, on input capped at 1,024 characters); the new speed tests failed on the old code (7 to 35 seconds each) and pass now; the wildcard shapes were confirmed to run past 8 seconds before the change; all unit tests, type check, lint, and the full Linux gate and GitHub CI run before and after the push. Not run in a real editor window.
+
 ## 1.132.0
 
 No change for users; for developers.

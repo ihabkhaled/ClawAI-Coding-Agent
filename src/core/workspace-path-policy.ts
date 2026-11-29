@@ -1,3 +1,4 @@
+import { trimTrailing } from './trim-characters';
 const windowsAbsolutePattern = /^[A-Za-z]:[\\/]/u;
 const windowsDeviceNamePattern = /^(?:aux|com[1-9]|con|lpt[1-9]|nul|prn)(?:\..*)?$/iu;
 const sensitiveNamePattern =
@@ -65,7 +66,7 @@ export function isSensitiveWorkspacePath(path: string): boolean {
   return normalizeWorkspacePath(path)
     .split('/')
     .some((segment) => {
-      const normalized = segment.replace(/[. ]+$/gu, '').toLowerCase();
+      const normalized = trimTrailing(segment, '. ').toLowerCase();
       return (
         sensitiveExactNames.has(normalized) ||
         normalized === '.env' ||

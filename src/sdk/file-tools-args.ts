@@ -1,8 +1,12 @@
 import path from 'node:path';
 
+import { wildcardMatcher } from '../core/wildcard-matcher';
+
+import { fileGlobAtoms } from './file-tools-glob';
 import { assertGlobCost } from './file-tools-pattern';
 import { FILE_PATTERN_MAX_CHARS } from './file-tools.constants';
 
+import type { WildcardMatcher } from '../core/wildcard-matcher.types';
 import type { FileToolArguments } from './file-tools.types';
 
 /**
@@ -80,13 +84,12 @@ export function workspaceRelative(root: string, absolute: string): string {
 
 /**
  * Compiles a glob to a matcher: `*` within a segment, `**` across segments,
- * `?` one character, `{a,b}` alternatives. Every other character is escaped,
- * so the result has no nested quantifier a pattern could abuse.
+ * `?` one character, `{a,b}` alternatives. Every other character means itself.
  *
  * A pattern with no `/` matches the file name at any depth, so `*.ts` finds
  * every TypeScript file rather than only those at the top.
  */
-export function compileGlob(operation: string, argument: string, pattern: string): RegExp {
+export function compileGlob(operation: string, argument: string, pattern: string): WildcardMatcher {
   if (pattern.length === 0 || pattern.length > FILE_PATTERN_MAX_CHARS) {
     throw new Error(
       `workspace.file ${operation}: "${argument}" must be 1 to ${String(FILE_PATTERN_MAX_CHARS)} characters.`,
@@ -94,36 +97,5 @@ export function compileGlob(operation: string, argument: string, pattern: string
   }
   const normalized = pattern.replaceAll('\\', '/');
   assertGlobCost(operation, argument, normalized);
-  const body = globBody(normalized);
-  const prefix = normalized.includes('/') ? '' : '(?:.*/)?';
-  return new RegExp(`^${prefix}${body}$`, 'u');
-}
-
-const GLOB_TOKENS: Readonly<Record<string, string>> = { '*': '[^/]*', '?': '[^/]', '{': '(?:' };
-
-/** One character of a glob outside a `**`: a wildcard, a brace, or an escaped literal. */
-function globToken(char: string, braces: number): string {
-  const wildcard = GLOB_TOKENS[char];
-  if (wildcard !== undefined) return wildcard;
-  if (char === '}' && braces > 0) return ')';
-  if (char === ',' && braces > 0) return '|';
-  return char.replaceAll(/[.+^$()|[\]\\{}]/gu, String.raw`\$&`);
-}
-
-function globBody(pattern: string): string {
-  let out = '';
-  let braces = 0;
-  for (let index = 0; index < pattern.length; index += 1) {
-    const char = pattern.charAt(index);
-    if (char === '*' && pattern.charAt(index + 1) === '*') {
-      const slash = pattern.charAt(index + 2) === '/';
-      out += slash ? '(?:.*/)?' : '.*';
-      index += slash ? 2 : 1;
-      continue;
-    }
-    out += globToken(char, braces);
-    if (char === '{') braces += 1;
-    else if (char === '}' && braces > 0) braces -= 1;
-  }
-  return out + ')'.repeat(braces);
+  return wildcardMatcher(fileGlobAtoms(normalized), false);
 }

@@ -30,8 +30,9 @@
   in `compare-live-stream.test.ts`; refresh the fixture from a live run when the
   server's stream changes.
 
-Runtime security-critical pure modules require at least 95% statements,
-branches, functions, and lines. Release verification also inspects the VSIX to
+Runtime security-critical pure modules aim for at least 95% statements,
+branches, functions, and lines; no tool enforces that figure (the enforced floor is
+85%, below). Release verification also inspects the VSIX to
 prove 0.18 introduces no executable or native binary.
 
 `npm test` enforces at least 85% lines, statements, functions, and branches (`vitest.config.ts`)

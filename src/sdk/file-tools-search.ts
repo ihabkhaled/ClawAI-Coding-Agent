@@ -1,6 +1,7 @@
 import { lstatSync, openSync, readSync, closeSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 
+import { searchWith } from '../core/time-limited';
 import { containedPath } from '../core/workspace-containment';
 
 import {
@@ -28,6 +29,7 @@ import {
 import type {
   FileSearchMatch,
   FileToolArguments,
+  LineSearch,
   WalkBounds,
   WalkState,
   WalkedFile,
@@ -160,14 +162,15 @@ export async function globFiles(
 }
 
 /** How a search decides a line matches. */
-function lineMatcher(args: FileToolArguments): RegExp {
+function lineMatcher(args: FileToolArguments): LineSearch {
   const query = optionalText('search', args, 'query');
   const regex = optionalText('search', args, 'regex');
   if ((query === undefined || query === '') === (regex === undefined || regex === '')) {
     throw new Error('workspace.file search requires exactly one of "query" (literal) or "regex".');
   }
   const source = regex ?? query ?? '';
-  if (regex !== undefined && regex !== '') assertSafeRegex('search', regex);
+  const isRegex = regex !== undefined && regex !== '';
+  if (isRegex) assertSafeRegex('search', regex);
   if (source.length > FILE_PATTERN_MAX_CHARS) {
     throw new Error(
       `workspace.file search: the pattern is longer than ${String(FILE_PATTERN_MAX_CHARS)} characters.`,
@@ -176,7 +179,7 @@ function lineMatcher(args: FileToolArguments): RegExp {
   const flags = optionalFlag('search', args, 'caseSensitive') === true ? 'u' : 'iu';
   const body = regex ?? source.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
   try {
-    return new RegExp(body, flags);
+    return { matcher: new RegExp(body, flags), isRegex };
   } catch {
     throw new Error('workspace.file search: "regex" is not a valid regular expression.');
   }
@@ -189,17 +192,21 @@ function excerpt(line: string, index: number): string {
   return clean.slice(from, from + FILE_SEARCH_LINE_CHARS);
 }
 
-function matchesIn(file: WalkedFile, matcher: RegExp, room: number): FileSearchMatch[] {
+function matchesIn(file: WalkedFile, search: LineSearch, room: number): FileSearchMatch[] {
+  const { matcher, isRegex } = search;
   const found: FileSearchMatch[] = [];
   const lines = readFileSync(file.absolute, 'utf8').split('\n');
-  for (let index = 0; index < lines.length && found.length < room; index += 1) {
-    const line = (lines[index] ?? '').slice(0, FILE_SEARCH_REGEX_LINE_CHARS);
-    const hit = matcher.exec(line);
-    if (hit !== null) {
-      found.push({ path: file.relative, line: index + 1, text: excerpt(line, hit.index) });
+  // The model wrote the pattern: it may take forever on one of these lines.
+  return searchWith(isRegex, () => {
+    for (let index = 0; index < lines.length && found.length < room; index += 1) {
+      const line = (lines[index] ?? '').slice(0, FILE_SEARCH_REGEX_LINE_CHARS);
+      const hit = matcher.exec(line);
+      if (hit !== null) {
+        found.push({ path: file.relative, line: index + 1, text: excerpt(line, hit.index) });
+      }
     }
-  }
-  return found;
+    return found;
+  });
 }
 
 /** Literal or regular-expression search over text files, bounded in matches and time. */
@@ -209,7 +216,7 @@ export async function searchFiles(
   root: string,
   signal?: AbortSignal,
 ): Promise<Record<string, unknown>> {
-  const matcher = lineMatcher(args);
+  const search = lineMatcher(args);
   const includeText = optionalText('search', args, 'include');
   const include =
     includeText === undefined || includeText === ''
@@ -229,7 +236,7 @@ export async function searchFiles(
       continue;
     }
     scanned += 1;
-    matches.push(...matchesIn(file, matcher, FILE_SEARCH_MAX_MATCHES + 1 - matches.length));
+    matches.push(...matchesIn(file, search, FILE_SEARCH_MAX_MATCHES + 1 - matches.length));
     if (matches.length > FILE_SEARCH_MAX_MATCHES) {
       truncated = true;
       matches.length = FILE_SEARCH_MAX_MATCHES;

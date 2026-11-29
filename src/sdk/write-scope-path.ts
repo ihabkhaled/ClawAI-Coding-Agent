@@ -2,11 +2,11 @@ import { spawnSync } from 'node:child_process';
 import { env } from 'node:process';
 
 import { inheritedEnvironment } from '../core/inherited-environment';
+import { trimTrailing } from '../core/trim-characters';
 import { prepareGitSpawn } from '../infrastructure/hardened-git';
 
 import { WRITE_SCOPE_GIT_MAX_BUFFER, WRITE_SCOPE_GIT_TIMEOUT_MS } from './write-scope.constants';
 
-const TRAILING_DOTS_AND_SPACES = /[. ]+$/u;
 const WILDCARD = /[*?]/u;
 
 /**
@@ -17,7 +17,7 @@ const WILDCARD = /[*?]/u;
 function ntfsSegment(segment: string): string {
   const colon = segment.indexOf(':');
   const base = colon === -1 ? segment : segment.slice(0, colon);
-  return base.replace(TRAILING_DOTS_AND_SPACES, '');
+  return trimTrailing(base, '. ');
 }
 
 /**

@@ -1,5 +1,7 @@
 import path from 'node:path';
 
+import { trimTrailing } from '../core/trim-characters';
+
 import type { ScreenContext } from './shell-tool.types';
 
 /** One command found in a script: its name and the words after it, up to the next separator. */
@@ -54,7 +56,7 @@ function resolvedTarget(word: string, context: ScreenContext): string | undefine
  * (`~`, `$HOME`, `%X%`) cannot be resolved, so it counts as outside.
  */
 export function isOutsideWorkspace(word: string, context: ScreenContext): boolean {
-  const target = word.trim().replace(/[);]+$/u, '');
+  const target = trimTrailing(word.trim(), ');');
   if (target.length === 0 || DEVICE_TARGET.test(target)) return false;
   const resolved = resolvedTarget(target, context);
   if (resolved === undefined) return true;
@@ -66,7 +68,7 @@ export function isOutsideWorkspace(word: string, context: ScreenContext): boolea
 
 /** Whether a word is the workspace itself or its `.git` directory: never a thing to delete. */
 export function isProtectedTarget(word: string, context: ScreenContext): boolean {
-  const target = word.trim().replace(/[);]+$/u, '');
+  const target = trimTrailing(word.trim(), ');');
   const resolved = target.length === 0 ? undefined : resolvedTarget(target, context);
   if (resolved === undefined) return false;
   const modulePath = pathModule(context.platform);

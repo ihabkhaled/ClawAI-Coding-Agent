@@ -147,13 +147,13 @@ Wolverine is the planned loop from opt-in failure reports to tested fixes and re
 
 ## Contradictions and stale statements found (to resolve)
 
-1. [docs/SECURITY.md](../../SECURITY.md) and [rule 14a](../../RULES.md) say `.gitleaks.toml` has no allowlist. The file has one entry (idempotency keys in tests); the incident record says so.
-2. [docs/SECURITY.md](../../SECURITY.md), the incident record and the `.githooks/pre-commit` comment name `.github/workflows/secret-scan.yml`. The file in the tree is `security-scan.yml`, which rule 14a and the skills name.
+1. [docs/SECURITY.md](../../SECURITY.md) and [rule 14a](../../RULES.md) say `.gitleaks.toml` has no allowlist. The file has one entry (idempotency keys in tests); the incident record says so. **Resolved 2026-11-29:** SECURITY.md and rule 14a now name the one allowlist entry.
+2. [docs/SECURITY.md](../../SECURITY.md), the incident record and the `.githooks/pre-commit` comment name `.github/workflows/secret-scan.yml`. The file in the tree is `security-scan.yml`, which rule 14a and the skills name. **Resolved 2026-11-29:** the files name `security-scan.yml`.
 3. The threat model's known gaps say the signature code was uncommitted and not in the changelog. [ADR 0006](../../adr/0006-plugin-publisher-signatures.md), the [roadmap](../../ROADMAP.md) and 1.84.0 say it shipped.
 4. [ADR 0007](../../adr/0007-secure-by-default-plugins-hooks-network.md), the ADR index and the roadmap say "in progress". CHANGELOG 1.85.0 says the defaults shipped.
 5. The generated block above says no `.gitignore` rule covers `.env`; the file does.
-6. [docs/RULES.md](../../RULES.md) numbers two rules 14 and two rules 7. "Rule 14" is ambiguous without its section.
-7. `npm ci --ignore-scripts` skips the `prepare` script that enables `.githooks` (`scripts/install-git-hooks.mjs`). [skills/setup-a-fresh-worktree](../../../skills/setup-a-fresh-worktree/SKILL.md) calls that the whole setup and does not mention the hooks. Derived from npm behaviour; not stated in the repository.
+6. [docs/RULES.md](../../RULES.md) numbers two rules 14 and two rules 7. "Rule 14" is ambiguous without its section. **Resolved 2026-11-29:** the inventory rule is now 21 and the main-branch gate rule 22; 14, 14a and 14b are the security rules.
+7. `npm ci --ignore-scripts` skips the `prepare` script that enables `.githooks` (`scripts/install-git-hooks.mjs`). [skills/setup-a-fresh-worktree](../../../skills/setup-a-fresh-worktree/SKILL.md) calls that the whole setup and does not mention the hooks. Derived from npm behaviour; not stated in the repository. **Resolved 2026-11-29:** stale: the fresh-worktree skill already runs `npm run prepare` to turn the hooks on.
 8. Planned: ADR-229's decision names a separate `claw-incident-service`; its Consequences section lists a module inside agent-service.
 
 ## Owner notes

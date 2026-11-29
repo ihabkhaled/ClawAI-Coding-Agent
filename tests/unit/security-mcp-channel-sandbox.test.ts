@@ -124,9 +124,11 @@ describe('channel messages are untrusted text and links', () => {
   it('strips terminal escapes and bidirectional overrides from the body', () => {
     const block = channelMessageBlock({
       ...message,
-      body: 'ok\u001b[2J‮evil⁦ done\nnext line',
+      body: 'ok\u001b[2J\u202eevil\u2066 done\nnext line',
     });
-    expect(block.includes('\u001b') || block.includes('‮') || block.includes('⁦')).toBe(false);
+    expect(block.includes('\u001b') || block.includes('\u202e') || block.includes('\u2066')).toBe(
+      false,
+    );
     expect(block).toContain('next line');
   });
 });

@@ -2,7 +2,7 @@
 
 > **Superseded for surface coverage.** This file records installed-VSIX runs for
 > batches 1–15 and stops at 0.79.0. It is not the inventory `docs/RULES.md`
-> rule 6 requires and never was: it has no PASS/FAIL/BLOCKED/NOT RUN row and no
+> rule 21 requires and never was: it has no PASS/FAIL/BLOCKED/NOT RUN row and no
 > per-surface coverage. That ledger is
 > [`SURFACE_INVENTORY.md`](SURFACE_INVENTORY.md), which is generated from the
 > manifest and cannot fall behind it.

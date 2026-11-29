@@ -1,3 +1,5 @@
+import { trimTrailing } from '../core/trim-characters';
+
 import {
   isRuntimeToolExecutionOutputValid,
   type RuntimeToolExecutionOutput,
@@ -17,12 +19,13 @@ export interface ExplicitRunScope {
 const TARGET_PATTERN = /\bONE\s+(?:NEW\s+)?FILE\s+ONLY:\s*([^\s,;]+)/iu;
 const DISCOVERY_LIMIT_PATTERN =
   /\bat most\s+(one|[1-9]\d?)\s+(?:targeted\s+)?(?:read|discovery)(?:\s+calls?)?/iu;
-const FILE_PATH_PATTERN = /(?:[A-Za-z0-9_.-]+\/)+[A-Za-z0-9_.-]+/gu;
+// A match starts only where a run starts; trying every position inside one is quadratic.
+const FILE_PATH_PATTERN = /(?<![A-Za-z0-9_.-])(?:[A-Za-z0-9_.-]+\/)+[A-Za-z0-9_.-]+/gu;
 const DISCOVERY_OPERATIONS = new Set(['binary-metadata', 'glob', 'list', 'read', 'search', 'stat']);
 const MUTATION_OPERATIONS = new Set(['create', 'delete', 'mkdir', 'patch', 'rename', 'update']);
 
 function cleanPath(value: string): string {
-  return value.replace(/[.)\]}]+$/u, '').replaceAll('\\', '/');
+  return trimTrailing(value, '.)]}').replaceAll('\\', '/');
 }
 
 export function parseExplicitRunScope(prompt: string): ExplicitRunScope | undefined {

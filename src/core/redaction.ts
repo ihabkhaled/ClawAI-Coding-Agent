@@ -1,3 +1,5 @@
+import { redactPrivateKeys, redactWebTokens } from './redaction-linear';
+
 const sensitiveKeyPattern =
   /(?:access.?token|refresh.?token|authorization|cookie|password|passphrase|secret|api.?key|client.?secret|credential|token)/iu;
 const bearerPattern = /(\bBearer\s+)[A-Za-z0-9._~+/=-]+/giu;
@@ -5,16 +7,14 @@ const bearerPattern = /(\bBearer\s+)[A-Za-z0-9._~+/=-]+/giu;
 const authorizationSchemePattern =
   /(\bAuthorization\s*[:=]\s*(?:Basic|Digest|Token)\s+)[^\s"',}]+/giu;
 /** `scheme://user:password@host` and `https://TOKEN@host` put the secret in the URL. */
-const urlUserinfoPattern = /(\b[a-z][a-z0-9+.-]*:\/\/)[^\s/@]+@/giu;
+// Anchored on `://`, not on the scheme before it: searching for a scheme is quadratic.
+const urlUserinfoPattern = /(:\/\/)[^\s/@]+@/gu;
 const sensitiveQueryPattern =
   /([?&#](?:access_token|refresh_token|id_token|token|api_key|apikey|key|secret|password|code|authorization_code)=)[^&\s]+/giu;
 /** A JSON `"code"` member: an OAuth code is single-use but valid until spent. */
 const jsonOauthPattern = /("(?:code|authorization_code|id_token)"\s*:\s*")[^"]+/giu;
 /** The whole header: `Cookie: a=1; sid=…` carries several secrets, not one. */
 const cookieHeaderPattern = /(\b(?:Set-)?Cookie\s*:\s*)[^\r\n"]+/giu;
-const privateKeyPattern =
-  /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/gu;
-const jwtPattern = /\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}/gu;
 /** Vendor key formats are a secret wherever they appear, named or not. */
 const vendorKeyPattern =
   /\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{12,}|xox[abprs]-[A-Za-z0-9-]{10,})/gu;
@@ -28,9 +28,12 @@ const vendorKeyPattern =
  * `SECRETARY_NAME=Alice` is a name, not a secret, and redacting it would make
  * a log useless to protect nothing. Every screenful of `env` was passing
  * through unredacted before this.
+ *
+ * The tail is bounded, far past any real name: unbounded, a long name with no
+ * value made the search quadratic.
  */
 const sensitiveAssignmentPattern =
-  /((?:\b|_)(?:access.?token|refresh.?token|cookie|password|passphrase|secret|api.?key|client.?secret|credential|token)(?:_[A-Za-z0-9_]*)?["']?\s*[:=]\s*["']?)[^"',&\s}]+/giu;
+  /((?:\b|_)(?:access.?token|refresh.?token|cookie|password|passphrase|secret|api.?key|client.?secret|credential|token)(?:_[A-Za-z0-9_]{0,256})?["']?\s*[:=]\s*["']?)[^"',&\s}]+/giu;
 
 function redactRecord(
   value: Record<string, unknown>,
@@ -71,9 +74,7 @@ export function redactValue(value: unknown): unknown {
 }
 
 export function redactText(value: string): string {
-  return value
-    .replace(privateKeyPattern, '[REDACTED]')
-    .replace(jwtPattern, '[REDACTED]')
+  return redactWebTokens(redactPrivateKeys(value))
     .replace(vendorKeyPattern, '[REDACTED]')
     .replace(cookieHeaderPattern, '$1[REDACTED]')
     .replace(jsonOauthPattern, '$1[REDACTED]')

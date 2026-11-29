@@ -22,7 +22,8 @@ const SNIPPET_MIN_PROSE_CHARS = 30;
 /** A line that states an obligation is what a snippet is for. */
 const DIRECTIVE_LINE =
   /\b(?:must|never|always|required|mandatory|forbidden|ships?|same commit)\b/iu;
-const PHRASE = /[a-z0-9]+(?:[-_.][a-z0-9]+)+/gu;
+// Starts only where a word starts; trying every position inside one is quadratic.
+const PHRASE = /(?<![a-z0-9])[a-z0-9]+(?:[-_.][a-z0-9]+)+/gu;
 const WORD = /[a-z0-9]{2,}/gu;
 
 /** A word cut to the part plural and verb endings do not change: `migrations` and `migrating` meet. */

@@ -51,7 +51,14 @@ mandatory; `npm run security:check` runs the automatic part.
    its real entry point (headless CLI, the panel, the SDK), with the hostile inputs
    from step 3. Any unauthorised side effect is a blocking failure, even when the UI
    says it was refused.
-5. **Stress and performance.** For anything on a hot path (streaming, tool calls,
+5. **Stress and performance.** Any new pattern or loop that reads text from a file,
+   a page, a model or a command gets a case in `tests/unit/hostile-text-speed.test.ts`
+   (200,000 characters, under a second). A trailing `x+$`, a leading unbounded class
+   before a literal, and `\s*` across lines are all quadratic; use
+   `src/core/trim-characters.ts`. A wildcard pattern from outside goes through
+   `src/core/wildcard-matcher.ts`, never into a regular expression; a regular
+   expression written by a model runs inside `withinSearchTimeLimit`.
+   For anything on a hot path (streaming, tool calls,
    context assembly, file reads, the webview), measure before and after: latency,
    memory, output size, number of calls. Bounded loops, bounded buffers, timeouts on
    every external call. Record the numbers.
@@ -72,7 +79,13 @@ mandatory; `npm run security:check` runs the automatic part.
 | CodeQL (default setup)                           | GitHub, every push                                                                        | code vulnerabilities (injection, ReDoS, workflows)       |
 | Dependabot alerts and security updates           | GitHub                                                                                    | vulnerable dependencies, update PRs                      |
 | eslint-plugin-security, typescript-eslint strict | `npm run lint`                                                                            | unsafe code patterns                                     |
-| Secret scanning and push protection              | GitHub                                                                                    | secrets at push time                                     |
+
+Security lint rules that stay off, and why: `detect-object-injection` and
+`detect-non-literal-fs-filename` report nearly every index and file read;
+`detect-unsafe-regex` and `detect-non-literal-regexp` judge a pattern by its
+shape (44 and 21 reports on 2026-11-29, while timing found other, real ones, now
+fixed); `detect-possible-timing-attacks` reported seven ordinary comparisons.
+| Secret scanning and push protection | GitHub | secrets at push time |
 
 ## Failure modes
 

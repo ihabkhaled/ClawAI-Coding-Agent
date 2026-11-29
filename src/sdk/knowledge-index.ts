@@ -1,5 +1,7 @@
 import path from 'node:path';
 
+import { trimTrailing } from '../core/trim-characters';
+
 import {
   KNOWLEDGE_AREA_ORDER,
   KNOWLEDGE_INDEX_MAX_CHARS,
@@ -37,7 +39,8 @@ function fit(lines: readonly string[], limit: number): string {
 
 /** Files under one directory, sorted, each with its size. */
 function listPrefix(listing: KnowledgeListing, prefix: string): string {
-  const wanted = prefix.replace(/\\/gu, '/').replace(/^\.?\/+|\/+$/gu, '');
+  const slashed = prefix.replace(/\\/gu, '/').replace(/^\.?\/+/u, '');
+  const wanted = trimTrailing(slashed, '/');
   const under = listing.files.filter(
     (file) => wanted.length === 0 || file.path === wanted || file.path.startsWith(`${wanted}/`),
   );

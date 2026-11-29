@@ -1,3 +1,4 @@
+import { trimEnds } from './trim-characters';
 /**
  * A remote URL as `host/owner/name`, lower-cased host, no scheme, user, port
  * or `.git` — the form an organization writes a trust glob against.
@@ -24,10 +25,7 @@ export function normalizeRepositoryUrl(url: string): string | undefined {
     host = parsed.hostname;
     pathPart = parsed.pathname;
   }
-  const cleaned = pathPart
-    .replace(/^\/+/u, '')
-    .replace(/\/+$/u, '')
-    .replace(/\.git$/u, '');
+  const cleaned = trimEnds(pathPart, '/').replace(/\.git$/u, '');
   if (host.length === 0 || cleaned.length === 0) return undefined;
   return `${host.toLowerCase()}/${cleaned}`;
 }

@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 
 import { tokenizeWorkspaceCommand } from './command-tokenizer';
+import { trimTrailing } from './trim-characters';
 import { isSafeRelativeWorkspacePath } from './workspace-path-policy';
 
 const shellControlPattern = /[\r\n;&|<>`$^\\!~*?()[\]{}@]/u;
@@ -267,10 +268,8 @@ function normalizeExternalAbsolutePath(
 }
 
 function normalizeWorkspaceCommand(command: WorkspaceCommand): WorkspaceCommand {
-  const cwd = command.cwd
-    ?.replaceAll('\\', '/')
-    .replace(/^\.\/+/u, '')
-    .replace(/\/+$/u, '');
+  const slashed = command.cwd?.replaceAll('\\', '/').replace(/^\.\/+/u, '');
+  const cwd = slashed === undefined ? undefined : trimTrailing(slashed, '/');
   if (cwd === undefined || cwd === '' || cwd === '.') {
     return command;
   }

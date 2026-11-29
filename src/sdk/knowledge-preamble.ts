@@ -21,7 +21,8 @@ import {
 const BULLET = /^\s*(?:[-*]|\d+\.)\s+(.*\S)\s*$/u;
 /** Any opening or closing form of the quoting block, however it is spelled or attributed. */
 const BLOCK_TAG = /<\/?\s*repo-knowledge[^>\n]*>?/giu;
-const MARKUP = /[`*_]|\[([^\]]*)\]\([^)]*\)/gu;
+// Neither half of a link may hold `[`, so a line of brackets is read once.
+const MARKUP = /[`*_]|\[([^[\]]*)\]\([^)[]*\)/gu;
 
 /** The text with every spelling of the quoting tag removed, however the pieces are nested. */
 function withoutTags(text: string): string {

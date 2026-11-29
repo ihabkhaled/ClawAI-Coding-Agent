@@ -33,7 +33,7 @@ describe('quoted alert body', () => {
 
   it('strips ANSI sequences and control characters, keeping newlines', () => {
     const body =
-      'a\u001b[31mred\u001b[0m\u0007b\u001b]0;title\u0007c\u001b]8;;u\u001b\\d\u009bZ\nline2‮end\u001bX';
+      'a\u001b[31mred\u001b[0m\u0007b\u001b]0;title\u0007c\u001b]8;;u\u001b\\d\u009bZ\nline2\u202eend\u001bX';
     const quoted = quotedAlertBody(body, HEADER);
     expect(quoted.split('\n').slice(2, 4)).toEqual(['aredbcdZ', 'line2end']);
   });

@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-09-30
-- Relates to: `docs/CI_FAILURES.md`, `docs/RULES.md` rule 14,
+- Relates to: `docs/CI_FAILURES.md`, `docs/RULES.md` rule 22,
   `skills/ship-to-main-safely/SKILL.md`
 - Code: `scripts/ship.mjs`, `scripts/ship-lib.mjs`, `tests/unit/ship-lib.test.ts`
 

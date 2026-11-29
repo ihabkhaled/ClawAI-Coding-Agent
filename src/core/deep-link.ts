@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { trimEnds } from './trim-characters';
+
 export type DeepLinkRequest =
   { readonly kind: 'open' } | { readonly kind: 'session'; readonly threadId: string };
 
@@ -20,7 +22,7 @@ const sessionQuerySchema = z.object({ id: z.uuid() });
  * trigger repeatedly, and there is nothing for the user to do about it.
  */
 export function parseDeepLink(path: string, query: string): DeepLinkRequest | undefined {
-  const route = path.replace(/^\/+|\/+$/gu, '').toLowerCase();
+  const route = trimEnds(path, '/').toLowerCase();
   if (route === 'open') return { kind: 'open' };
   if (route !== 'session') return undefined;
 

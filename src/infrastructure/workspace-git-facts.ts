@@ -24,7 +24,10 @@ function gitDirectory(folder: string): string | undefined {
 function remoteUrlFrom(config: string): string | undefined {
   const sections = [...config.matchAll(/^\[remote "([^"]+)"\]\s*$([\s\S]*?)(?=^\[|(?![\s\S]))/gmu)];
   const origin = sections.find((section) => section[1] === 'origin') ?? sections[0];
-  return /^\s*url\s*=\s*(.+?)\s*$/mu.exec(origin?.[2] ?? '')?.[1];
+  // Spaces only before the key, and the value trimmed afterwards: `\s*` across lines
+  // and a lazy value were both quadratic on a crafted config.
+  const value = /^[ \t]*url[ \t]*=(.*)$/mu.exec(origin?.[2] ?? '')?.[1]?.trim();
+  return value === '' ? undefined : value;
 }
 
 /**

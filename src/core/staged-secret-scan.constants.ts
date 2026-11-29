@@ -28,7 +28,6 @@ export const STAGED_SECRET_FORMAT_PATTERNS: readonly RegExp[] = [
   /\bwhsec_[A-Za-z0-9]{20,}/u,
   /\bxapp-\d-[A-Za-z0-9-]{20,}/u,
   /\bya29\.[A-Za-z0-9_-]{20,}/u,
-  /\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/u,
 ];
 
 /**

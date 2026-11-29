@@ -13,7 +13,7 @@ const GO_FAIL = /^\s*--- FAIL:\s+(\S+)/u;
 const GO_MESSAGE = /^\s+(\S+_test\.go):(\d+):\s*(.*)$/u;
 const CARGO_FAIL = /^test\s+(\S+)\s+\.\.\.\s+FAILED$/u;
 const CARGO_PANIC = /^thread '(\S+)' panicked at (\S+?):(\d+)/u;
-const FAILED_COUNT = /(\d+)\s+failed/u;
+const FAILED_COUNT = /(?<!\d)(\d+)\s+failed/u;
 
 /** The failed-test count a runner's own summary line states, or undefined. */
 export function summaryFailed(output: string): number | undefined {

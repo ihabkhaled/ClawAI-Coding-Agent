@@ -55,6 +55,18 @@ export default tseslint.config(
         },
       ],
       'no-console': 'error',
+      // Every security rule with nothing to report is on. Off, with the reason in the
+      // secure-every-change skill: object injection and file names (almost all noise),
+      // unsafe and built regular expressions and timing (guesses; timing is tested).
+      'security/detect-bidi-characters': 'error',
+      'security/detect-buffer-noassert': 'error',
+      'security/detect-child-process': 'error',
+      'security/detect-disable-mustache-escape': 'error',
+      'security/detect-eval-with-expression': 'error',
+      'security/detect-new-buffer': 'error',
+      'security/detect-no-csrf-before-method-override': 'error',
+      'security/detect-non-literal-require': 'error',
+      'security/detect-pseudoRandomBytes': 'error',
       'security/detect-object-injection': 'off',
       'security/detect-non-literal-fs-filename': 'off',
       complexity: ['error', 12],

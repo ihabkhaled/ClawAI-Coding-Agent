@@ -9,7 +9,8 @@ export function redactRemoteUrl(url: string): string {
 
 /** Redacts every URL-shaped token in free text. */
 export function redactRemoteUrls(text: string): string {
-  return text.replace(/[a-z][a-z0-9+.-]*:\/\/\S+/giu, (match) => redactRemoteUrl(match));
+  // A bounded scheme: unbounded, one long word made the search quadratic.
+  return text.replace(/[a-z][a-z0-9+.-]{0,63}:\/\/\S+/giu, (match) => redactRemoteUrl(match));
 }
 
 /** `git remote -v` as one entry per remote, credentials removed. */

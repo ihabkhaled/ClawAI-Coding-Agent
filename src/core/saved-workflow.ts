@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { subAgentGraphSchema } from './multi-agent-dag';
+import { trimEnds } from './trim-characters';
 
 import type { SubAgentGraph } from './multi-agent-dag';
 import type { ToolInvocation } from './runtime/runtime-tool-contracts';
@@ -26,11 +27,7 @@ export type SavedWorkflow = z.infer<typeof savedWorkflowSchema>;
  * file and not enough to leave the folder.
  */
 export function workflowFileName(name: string): string {
-  const slug = name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/gu, '-')
-    .replace(/^-+|-+$/gu, '')
-    .slice(0, 60);
+  const slug = trimEnds(name.toLowerCase().replace(/[^a-z0-9]+/gu, '-'), '-').slice(0, 60);
   return `${slug.length === 0 ? 'workflow' : slug}.json`;
 }
 

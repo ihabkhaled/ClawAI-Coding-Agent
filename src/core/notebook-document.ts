@@ -36,7 +36,7 @@ export function parseNotebook(text: string): ParsedNotebook {
 }
 
 function detectIndent(text: string): number {
-  const match = /\n(\s+)"/u.exec(text);
+  const match = /\n([ \t]+)"/u.exec(text);
   const indent = match?.[1]?.replaceAll('\t', '  ').length ?? 1;
   return indent > 0 && indent <= 8 ? indent : 1;
 }

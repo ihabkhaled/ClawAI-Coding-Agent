@@ -16,6 +16,7 @@ import {
   MAX_RUNTIME_JSON_STRING_LENGTH,
 } from '../core/runtime/runtime-json-value';
 import { runtimeToolInputSchemas } from '../core/runtime/runtime-tool-input-schemas';
+import { searchWith } from '../core/time-limited';
 import {
   isSafeRelativeWorkspacePath,
   isSafeWorkspaceDirectoryPath,
@@ -569,15 +570,12 @@ export class VscodeFilesystemToolExecutor implements RuntimeToolExecutorPort {
         continue;
       }
       scannedFiles += 1;
-      results.push(
-        ...fileMatches(
-          text,
-          matcher,
-          vscode.workspace.asRelativePath(uri, false),
-          input.multiline,
-          input.contextLines,
-        ).slice(0, input.maxResults - results.length),
+      const relative = vscode.workspace.asRelativePath(uri, false);
+      // The model wrote the pattern: without a limit it could freeze the whole editor.
+      const found = searchWith(input.regex, () =>
+        fileMatches(text, matcher, relative, input.multiline, input.contextLines),
       );
+      results.push(...found.slice(0, input.maxResults - results.length));
     }
     return {
       structured: {

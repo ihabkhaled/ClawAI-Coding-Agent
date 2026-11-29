@@ -1,6 +1,8 @@
 import * as vscode from 'vscode';
 import { z } from 'zod';
 
+import { trimEnds } from '../core/trim-characters';
+
 import type { ServiceDefinition } from '../core/development-service';
 import type { VscodeFileTransactionAdapter } from './vscode-file-transaction-adapter';
 
@@ -245,10 +247,7 @@ export class DevelopmentServiceDiscovery {
   }
 
   private identifier(value: string): string {
-    const normalized = value
-      .toLowerCase()
-      .replace(/[^a-z0-9_.-]+/gu, '-')
-      .replace(/^-+|-+$/gu, '');
+    const normalized = trimEnds(value.toLowerCase().replace(/[^a-z0-9_.-]+/gu, '-'), '-');
     return /^[a-z]/u.test(normalized)
       ? normalized.slice(0, 100)
       : `service-${normalized}`.slice(0, 100);

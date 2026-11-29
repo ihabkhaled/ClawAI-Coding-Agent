@@ -3,7 +3,7 @@
 Twelve pushes to `main` went red (rows 13 and 14 are false alarms found in the tool itself) between 1.79.0 and 1.84.0. Every one was
 preventable by running the same commands GitHub runs, on Linux, before pushing.
 This file records what failed, why, and what now stops it. The procedure is
-`skills/ship-to-main-safely/SKILL.md`; the rule is rule 14 in `docs/RULES.md`.
+`skills/ship-to-main-safely/SKILL.md`; the rule is rule 22 in `docs/RULES.md`.
 
 The common cause: **a green run on a developer machine (Windows, admin, dirty
 tree, files not yet added to git) is not evidence about a commit on GitHub

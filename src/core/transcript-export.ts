@@ -1,4 +1,5 @@
 import { redactText } from './redaction';
+import { trimEnds } from './trim-characters';
 
 export const TRANSCRIPT_EXPORT_FORMATS = ['markdown', 'json'] as const;
 
@@ -115,11 +116,8 @@ export function transcriptExportFilename(
   exportedAt: number,
 ): string {
   const slug =
-    title
-      .toLowerCase()
-      .replaceAll(/[^a-z0-9]+/gu, '-')
-      .replace(/^-+|-+$/gu, '')
-      .slice(0, 60) || 'clawai-chat';
+    trimEnds(title.toLowerCase().replaceAll(/[^a-z0-9]+/gu, '-'), '-').slice(0, 60) ||
+    'clawai-chat';
   const stamp = timestamp(exportedAt).replaceAll(/[:.]/gu, '-');
   return `${slug}-${stamp}.${format === 'json' ? 'json' : 'md'}`;
 }

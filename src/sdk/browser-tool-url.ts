@@ -1,3 +1,4 @@
+import { trimTrailing } from '../core/trim-characters';
 import { isPrivateAddress } from '../core/web-research';
 
 import { canonicalIp, classifyAddress } from './http-address';
@@ -9,11 +10,13 @@ const DEFAULT_PORTS: Readonly<Record<string, string>> = { 'http:': '80', 'https:
 
 /** A host as the allow list and the address check both spell it: lower case, no brackets, no trailing dot. */
 export function normalizedHost(value: string): string {
-  return value
-    .trim()
-    .toLowerCase()
-    .replace(/^\[|\]$/gu, '')
-    .replace(/\.+$/u, '');
+  return trimTrailing(
+    value
+      .trim()
+      .toLowerCase()
+      .replace(/^\[|\]$/gu, ''),
+    '.',
+  );
 }
 
 /** Whether a name stands for this machine or a private network rather than the public web. */

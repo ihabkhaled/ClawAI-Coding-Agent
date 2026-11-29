@@ -1,3 +1,4 @@
+import { trimTrailing } from './trim-characters';
 /**
  * Parses the `path:L` / `path:L-L` line-range reference syntax a user can
  * type directly into a prompt to pull an exact range of a workspace file
@@ -75,7 +76,7 @@ export function findMentionedPaths(promptText: string): string[] {
   for (const token of promptText.split(/\s+/u)) {
     if (paths.length >= MAX_REFERENCES_PER_PROMPT) break;
     if (!token.startsWith('@')) continue;
-    const path = token.slice(1).replace(/[.,;:!?)\]]+$/u, '');
+    const path = trimTrailing(token.slice(1), '.,;:!?)]');
     if (path.length === 0 || path.includes('://')) continue;
     if (parseFileRangeReference(token) !== undefined) continue;
     if (seen.has(path)) continue;

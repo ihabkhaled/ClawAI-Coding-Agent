@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { trimTrailing } from './trim-characters';
+
 const loopbackHosts = new Set(['localhost', '127.0.0.1', '[::1]', '::1', 'claw.local']);
 
 export const BACKEND_LOCAL_URL = 'https://claw.local';
@@ -123,7 +125,7 @@ function normalizeAppUrl(value: string, kind: 'backend' | 'frontend'): string {
     throw new Error(`Non-local ClawAI ${kind} URLs must use HTTPS.`);
   }
 
-  const path = url.pathname.replace(/\/+$/u, '').replace(/\/api\/v1$/u, '');
+  const path = trimTrailing(url.pathname, '/').replace(/\/api\/v1$/u, '');
   return `${url.origin}${path === '/' ? '' : path}`;
 }
 

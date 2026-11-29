@@ -129,8 +129,8 @@ scan of every commit found 29 secret-shaped values, all fake fixtures in
   the source text never holds a complete secret shape.
 - `.github/workflows/security-scan.yml` runs gitleaks (pinned release, checksum
   verified) over the pushed commits on every push and pull request, and over
-  the whole history weekly and on demand. `.gitleaks.toml` has no allowlist:
-  a finding is fixed in the code.
+  the whole history weekly and on demand. `.gitleaks.toml` allows one shape only (test idempotency
+  keys, which are request ids); every other finding is fixed in the code.
 - The pre-commit hook runs `gitleaks git --pre-commit --staged` when gitleaks
   is installed; `npm run ship` also refuses secret-shaped additions in the
   outgoing diff (`scripts/ship-lib.mjs`, `secretShapedAdditions`).
@@ -169,6 +169,19 @@ its answer afterwards.
 Code: `src/sdk/browser-egress-proxy.ts`, `browser-egress-policy.ts`, `src/infrastructure/browser-session-egress.ts`.
 Tests: `browser-egress-policy`, `browser-egress-proxy`, `editor-browser-network-guard`, and the headless
 `tests/integration/playwright-browser-driver-real.test.ts` (set `CLAW_REAL_BROWSER=1`; CI does not run it).
+
+## Text and patterns from outside never freeze the editor
+
+The extension host is one thread: a slow pattern stops every extension. Since 1.133.0:
+
+- Secret hiding, the commit scan and the parsers of repository, web and command text take time in proportion to the
+  text (`redaction-linear.ts`, `trim-characters.ts`, anchored patterns). Speed tests hold each fixed place under a
+  second at 200,000 characters (`tests/unit/hostile-text-speed.test.ts`).
+- A wildcard pattern (project policy, hooks, MCP and trust rules, write scopes, file globs) is matched by an
+  automaton, never turned into a regular expression (`wildcard-matcher.ts`).
+- A regular expression the model writes runs under a 2 second per-file limit (`time-limited.ts`).
+- Limits: a search regex can still cost up to 2 s per file until the first file that exceeds it ends the search;
+  Redaction cannot hide a private key whose end line was cut off, as before.
 
 ## Hidden text in external content
 

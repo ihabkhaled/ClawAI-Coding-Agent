@@ -14,19 +14,19 @@
 - Who: developers and agents changing the extension; the release owner.
 - How it shows up: npm scripts and a generated ledger.
 
-| Lane                 | Command                                                | What it proves                                                                                                                 |
-| -------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| Unit and integration | `npm test` (`vitest run --coverage`)                   | Pure modules and `BackendClient` against mocked fetch; 85% line, statement, function and 80% branch floor on the covered scope |
-| Deterministic gate   | `npm run check`                                        | format, l10n, lint, typecheck, path scan, inventory, coverage scope, tests, build, package audit                               |
-| Extension host       | `npm run test:host`, `test:host:installed <dir>`       | Activation of the bundle or of an installed VSIX, commands exist, activation budget                                            |
-| Webview Playwright   | `npm run test:playwright`                              | Production markup with a deterministic VS Code bridge, themes, RTL, narrow widths                                              |
-| Real VS Code         | `npm run test:vscode`                                  | Playwright against real VS Code: every command, every keybinding, every view                                                   |
-| Hidden editor lanes  | `npm run test:host:container`, `test:vscode:container` | The two lanes above in Linux on a virtual display: no window on the desktop (RULES 19)                                         |
-| Live agent check     | `npm run check:live`                                   | Real backend, real model: the agent can code                                                                                   |
-| Live rounds          | `node scripts/live-rounds.mjs`                         | A scenario by model matrix, assertions read the workspace                                                                      |
-| Live API             | `npm run test:live-api`                                | Backend routes the client calls                                                                                                |
-| Labs                 | `npm run test:labs`, `lab:score`, `lab:release-parity` | Release evidence scripts and the readiness score                                                                               |
-| Surface ledger       | `npm run inventory:surface`                            | One row per command, setting, view, keybinding and tool                                                                        |
+| Lane                 | Command                                                | What it proves                                                                                                             |
+| -------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| Unit and integration | `npm test` (`vitest run --coverage`)                   | Pure modules and `BackendClient` against mocked fetch; 85% line, statement, function and branch floor on the covered scope |
+| Deterministic gate   | `npm run check`                                        | format, l10n, lint, typecheck, path scan, inventory, coverage scope, tests, build, package audit                           |
+| Extension host       | `npm run test:host`, `test:host:installed <dir>`       | Activation of the bundle or of an installed VSIX, commands exist, activation budget                                        |
+| Webview Playwright   | `npm run test:playwright`                              | Production markup with a deterministic VS Code bridge, themes, RTL, narrow widths                                          |
+| Real VS Code         | `npm run test:vscode`                                  | Playwright against real VS Code: every command, every keybinding, every view                                               |
+| Hidden editor lanes  | `npm run test:host:container`, `test:vscode:container` | The two lanes above in Linux on a virtual display: no window on the desktop (RULES 19)                                     |
+| Live agent check     | `npm run check:live`                                   | Real backend, real model: the agent can code                                                                               |
+| Live rounds          | `node scripts/live-rounds.mjs`                         | A scenario by model matrix, assertions read the workspace                                                                  |
+| Live API             | `npm run test:live-api`                                | Backend routes the client calls                                                                                            |
+| Labs                 | `npm run test:labs`, `lab:score`, `lab:release-parity` | Release evidence scripts and the readiness score                                                                           |
+| Surface ledger       | `npm run inventory:surface`                            | One row per command, setting, view, keybinding and tool                                                                    |
 
 ## How it works
 
@@ -35,7 +35,7 @@
 - Playwright: `tests/playwright/*.e2e.ts` with `playwright.config.ts`; real editor `tests/vscode-e2e/*` with `playwright.vscode.config.ts`.
 - Hidden runs: `scripts/host-tests-container.mjs [vscode]` sends the committed tree (`git archive HEAD`) to Docker and runs the lane under `xvfb-run`. Uncommitted work is not included.
 - Live: `tests/live/*.live.test.ts` through `vitest.live.config.ts`; `scripts/live-agent-check.mjs`, `live-agent-session.mjs`, `live-rounds.mjs`, `live-rounds.scenarios.mjs`, `live-goal-stages.mjs`. Credentials come from `CLAW_LIVE_EMAIL` and `CLAW_LIVE_PASSWORD`; the default provider for live and headless lanes is the Ollama connector so they cost no paid credit (1.56.0).
-- Rounds: by default the "core eight" scenarios, not all fifteen; each round runs in a fresh workspace and thread; the harness waits up to 180 s for a restarting backend and does not record a restart as a model failure; per-command timeout 30 s ([skill run-live-rounds](../../../skills/run-live-rounds/SKILL.md)).
+- Rounds: by default the "core eight" scenarios, not all sixteen; each round runs in a fresh workspace and thread; the harness waits up to 180 s for a restarting backend and does not record a restart as a model failure; per-command timeout 30 s ([skill run-live-rounds](../../../skills/run-live-rounds/SKILL.md)).
 - Real-editor live scenarios (`tests/vscode-e2e/live-tool-scenarios.ts`): `server-browser`, `plan-gates`, `approval-cards`; stop after two 429, 402 or credit-exhausted answers ([LIVE_TOOL_SCENARIOS](../../LIVE_TOOL_SCENARIOS.md)).
 - Lab: `docs/labs/*` and `scripts/labs/*` compute a weighted readiness score from `READINESS_INPUT.json`; each experiment is recorded with an id.
 - Gotchas that failed real runs are in [TESTING](../../TESTING.md): `coverage:scope` reads git-tracked files; `l10n:verify` diffs against git; `package:audit` searches for registration; counts move with the surface.

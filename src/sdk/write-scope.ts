@@ -2,6 +2,8 @@ import { lstatSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { platform as hostPlatform } from 'node:process';
 
+import { wildcardMatcher } from '../core/wildcard-matcher';
+
 import { GIT_MATCH_EVERYTHING_PATTERN } from './git-tools.constants';
 import { stagedPaths } from './write-scope-git';
 import { modifiedUnder, normalizeScopedPath, protectedDirectories } from './write-scope-path';
@@ -16,10 +18,9 @@ import {
   WRITE_SCOPE_MESSAGE_GLOBS,
 } from './write-scope.constants';
 
+import type { WildcardAtom, WildcardMatcher } from '../core/wildcard-matcher.types';
 import type { AgentToolCall } from './agent-sdk.types';
 import type { WriteScope, WriteScopeConfig, WriteScopeOptions } from './write-scope.types';
-
-const REGEX_SPECIALS = /[.*+?^${}()|[\]\\]/gu;
 
 /** A glob as the scope stores it: forward slashes, no leading `./`, a trailing `/` meaning "everything below". */
 export function normalizeGlob(pattern: string): string {
@@ -60,32 +61,31 @@ export function writeScopeProblem(
   return undefined;
 }
 
-function globToken(glob: string, index: number): { source: string; next: number } {
-  const char = glob.charAt(index);
-  if (char === '?') return { source: '[^/]', next: index + 1 };
-  if (char !== '*')
-    return { source: char.replaceAll(REGEX_SPECIALS, String.raw`\$&`), next: index + 1 };
-  if (glob.charAt(index + 1) !== '*') return { source: '[^/]*', next: index + 1 };
+function scopeAtom(glob: string, index: number): { atom: WildcardAtom; next: number } {
+  const text = String.fromCodePoint(glob.codePointAt(index) ?? 0);
+  if (text === '?') return { atom: { kind: 'one' }, next: index + 1 };
+  if (text !== '*') return { atom: { kind: 'literal', text }, next: index + text.length };
+  if (glob.charAt(index + 1) !== '*') return { atom: { kind: 'segment' }, next: index + 1 };
   // `**/` is any number of directories, including none; a bare `**` is anything.
   return glob.charAt(index + 2) === '/'
-    ? { source: '(?:[^/]+/)*', next: index + 3 }
-    : { source: '.*', next: index + 2 };
+    ? { atom: { kind: 'directories' }, next: index + 3 }
+    : { atom: { kind: 'any', acrossLines: false }, next: index + 2 };
 }
 
 /**
- * A workspace-relative, forward-slash glob as an anchored matcher: `*` and `?`
- * stay inside one path segment, `**` crosses them. Every other character is
- * escaped, so a pattern is never a regular expression of the operator's making.
+ * A workspace-relative, forward-slash glob as a matcher of the whole path: `*`
+ * and `?` stay inside one path segment, `**` crosses them. Every other character
+ * means itself.
  */
-export function compileGlob(pattern: string, caseInsensitive: boolean): RegExp {
+export function compileGlob(pattern: string, caseInsensitive: boolean): WildcardMatcher {
   const glob = normalizeGlob(pattern);
-  let source = '';
+  const atoms: WildcardAtom[] = [];
   for (let index = 0; index < glob.length;) {
-    const token = globToken(glob, index);
-    source += token.source;
-    index = token.next;
+    const { atom, next } = scopeAtom(glob, index);
+    atoms.push(atom);
+    index = next;
   }
-  return new RegExp(`^${source}$`, caseInsensitive ? 'iu' : 'u');
+  return wildcardMatcher(atoms, caseInsensitive);
 }
 
 function compileScope(

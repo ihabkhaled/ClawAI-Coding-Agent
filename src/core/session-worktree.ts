@@ -1,3 +1,5 @@
+import { trimEnds, trimTrailing } from './trim-characters';
+
 import type { SessionWorktree } from './session-worktree.types';
 
 const WORKTREE_FOLDER = '.clawai/worktrees';
@@ -5,12 +7,8 @@ const MAX_SLUG_LENGTH = 40;
 
 /** A branch name reduced to what is safe as a folder and a root key. */
 export function worktreeSlug(branch: string): string {
-  const slug = branch
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/gu, '-')
-    .replace(/^-+|-+$/gu, '')
-    .slice(0, MAX_SLUG_LENGTH)
-    .replace(/-+$/gu, '');
+  const dashed = branch.toLowerCase().replace(/[^a-z0-9]+/gu, '-');
+  const slug = trimTrailing(trimEnds(dashed, '-').slice(0, MAX_SLUG_LENGTH), '-');
   return slug.length === 0 ? 'session' : slug;
 }
 
