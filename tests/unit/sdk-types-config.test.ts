@@ -21,6 +21,8 @@ const HOST_FREE_ROOTS = [
   'src/headless/',
   'src/infrastructure/mcp/',
   'src/infrastructure/process-terminator',
+  // The one launcher: Node and cross-spawn only.
+  'src/infrastructure/spawn-from-path',
   'src/infrastructure/hardened-git',
   'src/services/mcp-server-registry',
   // Only zod: the research routes the web tool calls.

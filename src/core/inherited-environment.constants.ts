@@ -1,3 +1,5 @@
+import { NO_CURRENT_DIRECTORY_LOOKUP_VARIABLE } from './executable-lookup.constants';
+
 /**
  * Environment variables a spawned command is allowed to see.
  *
@@ -12,8 +14,13 @@
  * variable at a time; APPDATA alone made it succeed. LOCALAPPDATA and the XDG_*
  * directories are here for the same class of config, data and cache locations,
  * and none of these carry credentials.
+ *
+ * The first entry carries no value anyone reads: its presence is what stops the
+ * Windows command interpreter in a child (a `.cmd` shim calling `node`) from
+ * looking for programs in the project folder.
  */
 export const INHERITED_ENVIRONMENT_KEYS = [
+  NO_CURRENT_DIRECTORY_LOOKUP_VARIABLE,
   'PATH',
   'Path',
   'SystemRoot',

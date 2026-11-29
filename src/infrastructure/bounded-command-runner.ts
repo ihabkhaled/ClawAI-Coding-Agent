@@ -3,8 +3,6 @@ import { constants } from 'node:fs';
 import { access, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 
-import spawn from 'cross-spawn';
-
 import { BoundedOutputBuffer } from '../core/bounded-output';
 import { commandSpecSchema, type CommandResult, type CommandSpec } from '../core/command-spec';
 import { executableCandidates } from '../core/executable-candidates';
@@ -15,6 +13,7 @@ import { redactText } from '../core/redaction';
 import { planCommandLaunch } from './command-launch-plan';
 import { prepareGitSpawn } from './hardened-git';
 import { terminateProcess } from './process-terminator';
+import { spawnFromPath } from './spawn-from-path';
 
 import type { CommandExecutionResult } from '../services/agent-run-service.types';
 import type { CommandSandboxBinding } from './command-launch-plan.types';
@@ -42,7 +41,7 @@ export function runBoundedCommand(
   const outputLimit = 1024 * 1024;
   return new Promise((resolve, reject) => {
     const prepared = prepareGitSpawn(executable, arguments_, cwd, process.env);
-    const child = spawn(executable, prepared.arguments, {
+    const child = spawnFromPath(executable, prepared.arguments, {
       cwd,
       env: prepared.environment,
       shell: false,
@@ -200,7 +199,7 @@ export async function runCommandSpec(
   const startedAtMs = Date.now();
   const startedAt = new Date(startedAtMs).toISOString();
   return new Promise((resolve, reject) => {
-    const child = spawn(launch.spawnPath, [...launch.spawnArguments], {
+    const child = spawnFromPath(launch.spawnPath, launch.spawnArguments, {
       cwd,
       env: environment,
       shell: false,

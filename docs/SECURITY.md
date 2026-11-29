@@ -170,6 +170,26 @@ Code: `src/sdk/browser-egress-proxy.ts`, `browser-egress-policy.ts`, `src/infras
 Tests: `browser-egress-policy`, `browser-egress-proxy`, `editor-browser-network-guard`, and the headless
 `tests/integration/playwright-browser-driver-real.test.ts` (set `CLAW_REAL_BROWSER=1`; CI does not run it).
 
+## A project never supplies the programs the agent runs
+
+On Windows, a program named without a folder is looked for in the working folder first, and the agent runs tools
+with the project as that folder, so a planted `git.exe` or `npx.cmd` was run (fixed in 1.134.0).
+
+- `core/executable-lookup-guard.ts` is the first import of every entry point (extension, command line, SDK). It sets
+  `NoDefaultCurrentDirectoryInExePath`, which Node's launcher and `cmd.exe` both honour. Child environments keep it
+  (`INHERITED_ENVIRONMENT_KEYS`), so a `.cmd` shim calling `node` does not search the project either. VS Code tasks
+  get it too.
+- Only absolute PATH entries are searched (`core/executable-candidates.ts`), and a child's PATH keeps only those
+  (`core/inherited-environment.ts`, all systems).
+- Only `infrastructure/spawn-from-path.ts` imports `cross-spawn`, and it gives it a full path.
+- Shared process: setting it in the extension host also affects programs other extensions start there. Accepted: it
+  removes the same hazard for them. A tool run from a project folder needs `.\name`.
+- Limits: a path the model or a configuration spells out (`.\tool.exe`) still runs, through the usual approval. A
+  few helpers started with the user's unchanged environment (`taskkill` after a git timeout, opening a sign-in URL
+  from the command line) still follow a relative entry in the user's own PATH.
+
+Tests: `tests/unit/planted-program.test.ts` (the Windows cases run on Windows only; CI runs Linux).
+
 ## Text and patterns from outside never freeze the editor
 
 The extension host is one thread: a slow pattern stops every extension. Since 1.133.0:

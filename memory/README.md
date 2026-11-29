@@ -3,6 +3,12 @@
 Dated lessons: what happened, why a rule exists, what to do next time. Rules say what must be done
 (`docs/RULES.md`); skills say how (`skills/`); memory says why and what bit us. Newest first.
 
+### A project folder supplied the programs we ran (2026-11-29)
+
+**What happened.** On Windows the released SDK ran a repository's own `git.exe` for `git status`. The command tool already resolved full paths, so it looked safe; other launches did not. The first checks passed because this machine's agent shell had `NoDefaultCurrentDirectoryInExePath=1` set, which users do not have.
+**Lesson.** A Windows security check run from an environment that already sets a protection proves nothing. And `cross-spawn` looks a name up itself, working folder first, then passes the bare name to `cmd.exe`.
+**Next time.** Run the probe with `env -u NoDefaultCurrentDirectoryInExePath`; `docs/RULES.md` rule 23; `tests/unit/planted-program.test.ts`.
+
 ### A moved view is only proven in a real editor (2026-11-28)
 
 **What happened.** Unit tests, lint and the extension-host lane were green for the Secondary Side Bar move before

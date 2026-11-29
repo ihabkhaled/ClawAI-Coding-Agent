@@ -8,6 +8,9 @@
  * Nothing reachable from here imports `vscode`; a test builds this graph and
  * fails if one ever does.
  */
+// First: on Windows, programs are never looked for in the working folder.
+import '../core/executable-lookup-guard';
+
 export { createAgent } from './create-agent';
 export { orchestrate } from './orchestrate';
 export { validatePlan } from './orchestrate-validate';

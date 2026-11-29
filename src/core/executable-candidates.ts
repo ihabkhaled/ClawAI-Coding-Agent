@@ -31,8 +31,9 @@ function candidateNames(
  *
  * Windows needs a suffix from PATHEXT (npm and gh are `.cmd` shims) but also
  * accepts a name that already has one, and its PATH entries may be quoted.
- * An empty PATH entry is skipped: it would resolve against the working
- * directory, which is where a hostile repository puts its own `git`.
+ * Only absolute PATH entries are searched: an empty one, `.` or any relative
+ * one resolves against the working directory, which is where a hostile
+ * repository puts its own `git`.
  */
 export function executableCandidates(
   executable: string,
@@ -48,6 +49,6 @@ export function executableCandidates(
   const directories = (environmentValue(environment, 'PATH') ?? '')
     .split(paths.delimiter)
     .map((directory) => (windows ? directory.replace(/^"(.*)"$/u, '$1') : directory))
-    .filter((directory) => directory.length > 0);
+    .filter((directory) => paths.isAbsolute(directory));
   return directories.flatMap((directory) => names.map((name) => paths.join(directory, name)));
 }

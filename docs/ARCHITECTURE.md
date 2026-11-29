@@ -301,6 +301,12 @@ failure is never shown unless it is the last one. Like the model fallback, it re
 repeat finished steps: a provider fails during a model turn, when no tool is running. The CLI and SDK do not do this
 (`agent-run-fallback.ts` promises no waiting there).
 
+### Starting programs
+
+Every entry point locks Windows program lookup first; `cross-spawn` is reached only through
+`infrastructure/spawn-from-path.ts`. See [SECURITY](SECURITY.md), "A project never supplies the programs the agent
+runs".
+
 ### Patterns and untrusted text
 
 Nothing from outside becomes a regular expression except the model's search pattern, which runs under a time limit.

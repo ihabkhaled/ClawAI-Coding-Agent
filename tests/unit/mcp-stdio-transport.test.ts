@@ -81,14 +81,18 @@ describe('MCP over stdio, end to end against a real child process', () => {
     client.dispose();
   });
 
-  it('fails the handshake when the command does not exist', async () => {
-    const transport = McpStdioTransport.start({
-      command: 'clawai-no-such-mcp-command',
-      args: [],
-      env: {},
-      cwd: root,
-    });
-    await expect(McpClient.connect(transport, 'test')).rejects.toThrow();
+  it('fails the connection when the command does not exist', async () => {
+    const connecting = connectMcpServer(
+      { ...server, command: 'clawai-no-such-mcp-command' },
+      {
+        clientVersion: '0.0.0-test',
+        workspaceRoot: () => root,
+        tokens: () => {
+          throw new Error('stdio needs no tokens');
+        },
+      },
+    );
+    await expect(connecting).rejects.toThrow('was not found on PATH');
   });
 
   it('fails pending requests with the stderr tail when the server exits', async () => {

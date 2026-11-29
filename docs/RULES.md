@@ -45,6 +45,10 @@ These rules supplement `AGENTS.md` and `CLAUDE.md`. Each says where it is enforc
 
 20. A setting that widens what the agent may reach, run or trust (an allow list of hosts or origins, a server, a key, a switch that turns a guard off) is read from the user's own settings only (`inspect(...).globalValue`), never with `get`, which merges the workspace's files. A cloned repository is attacker input. `restrictedConfigurations` is not enough: it covers only an untrusted workspace. A workspace value may narrow, or be asked about. Added 2026-11-29 after a review found that a project's `clawAI.browserOrigins` could open the user's private network. Enforced by: for the browser, `tests/unit/editor-browser-network-guard.test.ts` ("reads the user value only" and "asks once before opening a local address only the workspace named"); for other settings, review in `skills/secure-every-change/SKILL.md` step 2.
 
+## Starting programs
+
+23. A project folder never supplies a program. Every entry point imports `core/executable-lookup-guard` first; a new entry point does the same. `cross-spawn` is imported only by `infrastructure/spawn-from-path.ts`, which finds the program on absolute PATH entries and passes the full path. A child environment built here keeps `NoDefaultCurrentDirectoryInExePath`, and a shell the agent starts through VS Code gets it. A new launch of a program also goes on the allow list of the git-spawn guard. Added 2026-11-29 after the released SDK ran a project's own `git.exe` on Windows. Enforced by: `tests/unit/planted-program.test.ts`, the guard in `tests/unit/git-hardening.test.ts` and `tests/unit/vscode-workspace-edit-adapter-commands.test.ts`.
+
 ## Enforcement
 
 Use `skills/verify-coding-agent-readiness/SKILL.md`, installed-host tests, runtime-resume tests, Playwright suites, package audit, release-parity checks and the release workflow. Update this file and the readiness pack when a repeatable constraint is discovered.

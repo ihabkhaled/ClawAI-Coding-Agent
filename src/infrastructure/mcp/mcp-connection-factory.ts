@@ -32,7 +32,8 @@ export function resolveStdioCwd(
   return resolved;
 }
 
-export function connectMcpServer(
+/** Async, so a server that cannot be started is a rejection like any other failure. */
+export async function connectMcpServer(
   server: McpServerConfig,
   deps: McpConnectionDependencies,
   signal?: AbortSignal,

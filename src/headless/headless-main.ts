@@ -1,3 +1,5 @@
+import '../core/executable-lookup-guard';
+
 import { argv, cwd, env, exit, stderr, stdin, stdout } from 'node:process';
 import { createInterface } from 'node:readline/promises';
 

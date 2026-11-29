@@ -46,6 +46,10 @@ mandatory; `npm run security:check` runs the automatic part.
    characters, encoded text), path traversal and symlinks, command and argument
    injection, SSRF and private addresses, oversized and malformed input, ReDoS,
    replay and duplicates, secret leakage into logs, prompts, receipts and errors.
+   For anything that starts a program: plant `git.exe`, `npx.cmd` or `node.cmd` (harmless
+   copies) in the project folder and prove they never run, with the Windows variable unset
+   in your own shell (`env -u NoDefaultCurrentDirectoryInExePath`), or the shell hides the
+   hole (`docs/RULES.md` rule 23).
    Fake secrets come from `tests/helpers/fake-secrets.ts` only (rule 14a).
 4. **Penetration-style trial.** Run the feature the way an attacker would, through
    its real entry point (headless CLI, the panel, the SDK), with the hostile inputs

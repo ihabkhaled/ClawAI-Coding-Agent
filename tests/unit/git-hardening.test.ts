@@ -155,6 +155,8 @@ const SPAWNERS_NEVER_GIT = new Set([
   'infrastructure/mcp/mcp-stdio-transport.ts',
   'infrastructure/native-elevation-adapter.ts',
   'infrastructure/process-terminator.ts',
+  // The launcher itself. It names no program; every caller is checked as a spawner of its own.
+  'infrastructure/spawn-from-path.ts',
   'headless/mcp/mcp-open-url.ts',
   'infrastructure/vscode-sandbox-probe.ts',
   // taskkill on Windows; the process tree it ends is the watched process's, never a git command of ours.
@@ -165,8 +167,10 @@ const SPAWNERS_NEVER_GIT = new Set([
 ]);
 
 describe('every git spawn is hardened (guard)', () => {
-  const spawnPattern = /\b(?:spawn|spawnSync|execFile|execFileSync|exec|execSync|fork)\(/u;
-  const importsSpawner = /from 'node:child_process'|from 'cross-spawn'|node-pty|import spawn from/u;
+  const spawnPattern =
+    /\b(?:spawn|spawnSync|spawnFromPath|execFile|execFileSync|exec|execSync|fork)\(/u;
+  const importsSpawner =
+    /from 'node:child_process'|from 'cross-spawn'|\/spawn-from-path'|node-pty|import spawn from/u;
 
   it('only allow-listed files spawn processes, and git spawners use prepareGitSpawn', () => {
     const spawners = sourceFiles(SRC)

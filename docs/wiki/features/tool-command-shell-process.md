@@ -53,6 +53,8 @@
 - 2026-09-30: long commands return partial output early (1.83.0); CLI long commands (1.86.0).
 - 2026-10-02: process.watch, gate runner, shell (1.96.0); security hardening (1.99.0).
 
+- 2026-11-29 (1.134.0): before, a project could supply `git.exe` or a `.cmd` tool that the agent ran on Windows; found while preparing the read-only SSH tool (owner: security first). Now lookup of the working folder is off in all three surfaces and their children ([SECURITY](../../SECURITY.md)). Rejected: resolving every call site alone, which misses programs started by dependencies and by `.cmd` shims.
+
 ## Tests and evidence
 
 - `tests/unit/sdk-command-tool*.test.ts` (background, platform), `structured-command-*`, `bounded-command-runner.*` (background, env, sandbox, spawn, termination), `process-termination`, `command-tool-hints`, `command-context`, `command-launch-plan`.

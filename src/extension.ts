@@ -1,3 +1,5 @@
+import './core/executable-lookup-guard';
+
 import * as vscode from 'vscode';
 
 import extensionPackage from '../package.json';
@@ -41,6 +43,7 @@ import {
 import { registerChatParticipant } from './services/register-chat-participant';
 import { registerChatViewPlacementCommands } from './services/register-chat-view-placement-commands';
 import { registerConnectedCommands } from './services/register-connected-commands';
+import { registerReopenClosedChatCommand } from './services/register-reopen-closed-chat-command';
 import { registerRemoteChannelCommands } from './services/remote-channel-commands';
 import { registerRemoteSessionCommands } from './services/remote-session-commands';
 import { ThreadGroupStore } from './services/thread-group-store';
@@ -494,14 +497,7 @@ export function activate(context: vscode.ExtensionContext): ClawTestApi | undefi
       ),
     ),
     ...registerChatViewPlacementCommands(),
-    vscode.commands.registerCommand('clawAI.reopenClosedChat', async () => {
-      const sessionId = await chatView.reopenClosedSession();
-      if (sessionId === undefined) {
-        await vscode.window.showInformationMessage(
-          vscode.l10n.t('No recently closed ClawAI chat to reopen.'),
-        );
-      }
-    }),
+    registerReopenClosedChatCommand(chatView),
   );
   registerCommands(context, coordinator, logger, globalContext);
   registerConnectedCommands({

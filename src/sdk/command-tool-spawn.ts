@@ -1,11 +1,10 @@
-import spawn from 'cross-spawn';
-
 import { executableCandidates } from '../core/executable-candidates';
 import { gitCommandFlagProblem, isGitExecutable } from '../core/git-hardening';
 import { inheritedEnvironment } from '../core/inherited-environment';
 import { PROCESS_TERMINATION_GRACE_MS } from '../core/process-termination.constants';
 import { prepareGitSpawn } from '../infrastructure/hardened-git';
 import { terminateProcess } from '../infrastructure/process-terminator';
+import { spawnFromPath } from '../infrastructure/spawn-from-path';
 
 import {
   COMMAND_EXTRA_ENVIRONMENT_KEYS,
@@ -38,7 +37,7 @@ export function commandEnvironment(
     const value = source[key];
     if (value !== undefined) extra[key] = value;
   }
-  const merged = { ...inheritedEnvironment(source), ...extra, ...secrets };
+  const merged = { ...inheritedEnvironment(source, {}, platform), ...extra, ...secrets };
   const environment = platform === 'win32' ? withoutCaseDuplicates(merged) : merged;
   return { ...environment, ...COMMAND_FIXED_ENVIRONMENT };
 }
@@ -89,7 +88,7 @@ export function startCommand(
   options: { cwd: string; environment: Record<string, string>; platform: NodeJS.Platform },
 ): ChildProcess {
   const prepared = prepareGitSpawn(executable, argumentList, options.cwd, options.environment);
-  return spawn(executable, prepared.arguments, {
+  return spawnFromPath(executable, prepared.arguments, {
     cwd: options.cwd,
     env: prepared.environment,
     shell: false,

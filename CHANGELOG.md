@@ -2,6 +2,14 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.134.0
+
+- **Security (Windows): a project folder could run its own program on your computer. Please update.** Windows looks for a program in the working folder before the PATH, and the agent starts tools with your project as that folder. A repository carrying its own `git.exe` had it run, with your rights, as soon as the agent asked git anything, even a read such as `git status`. The same held for `gh`, `taskkill`, `.cmd` tools such as `npx` (an MCP server started by name), and for a task in a `cmd.exe` shell. On any system, a PATH holding `.`, an empty entry (a trailing `:` is common on Linux) or another relative folder let the project supply programs too.
+- Now the extension, the command line and the SDK turn that lookup off before anything else runs (`NoDefaultCurrentDirectoryInExePath`, also passed to the programs they start, including VS Code tasks), give the programs they start a PATH with absolute folders only, look programs up only there, and give the Windows `.cmd` launcher full paths only.
+- What changes for you: a project script must be written with its folder (`.\gradlew`, not `gradlew`), as PowerShell already requires; a relative PATH entry you added on purpose no longer reaches the agent's programs. In VS Code other extensions run in the same process as ours, so programs they start no longer search the working folder either.
+- An MCP server whose command is not on PATH now fails with "was not found on PATH".
+- Tested, 2026-11-29, on Windows: with harmless copies as the planted programs, the released 1.133.0 SDK ran the project's `git.exe` and the old launcher ran a planted `npm.cmd`; after the change the rebuilt SDK ran the real git. New tests cover direct launches, the launcher, a `.cmd` shim that calls `node`, a name that exists only in the project, and the startup order in all three bundles; all unit tests, type check, lint, and the full Linux gate and GitHub CI run before and after the push. The editor shares this code but was not run in a real editor window.
+
 ## 1.133.0
 
 - **Security: text from a file, a web page or a repository can no longer freeze the editor.** 22 places took time that grew with the square of the text length: secret hiding (it runs on every tool result), the commit secret scan, reading `.git/config`, remote listings, notebooks, project knowledge, host names, prompts and path handling. At 200,000 characters some took 7 to 35 seconds with the whole editor stuck; each now takes milliseconds.

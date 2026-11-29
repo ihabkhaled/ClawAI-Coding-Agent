@@ -3,6 +3,7 @@ import path from 'node:path';
 import * as vscode from 'vscode';
 
 import { tokenizeWorkspaceCommand } from '../core/command-tokenizer';
+import { NO_CURRENT_DIRECTORY_LOOKUP_VARIABLE } from '../core/executable-lookup.constants';
 import {
   isRealPathInsideWorkspace,
   resolveCanonicalWorkspacePath,
@@ -187,7 +188,11 @@ export class VscodeWorkspaceEditAdapter implements WorkspaceEditPort {
       vscode.TaskScope.Workspace,
       `ClawAI: ${command.purpose}`,
       'ClawAI',
-      new vscode.ShellExecution(command.command, { cwd }),
+      // Tasks run in the user's shell; `cmd.exe` would look for `npm` in the project first.
+      new vscode.ShellExecution(command.command, {
+        cwd,
+        env: { [NO_CURRENT_DIRECTORY_LOOKUP_VARIABLE]: '1' },
+      }),
     );
     const execution = await vscode.tasks.executeTask(task);
     return new Promise((resolve, reject) => {

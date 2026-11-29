@@ -1,6 +1,6 @@
-import spawn from 'cross-spawn';
-
 import { terminationSteps, treeKillArguments } from '../core/process-termination';
+
+import { spawnFromPath } from './spawn-from-path';
 
 import type { ProcessTerminationHandle } from './process-terminator.types';
 import type { ChildProcess } from 'node:child_process';
@@ -54,7 +54,7 @@ export function terminateProcess(child: ChildProcess): ProcessTerminationHandle 
 function killTree(child: ChildProcess): void {
   if (child.pid === undefined) return;
   try {
-    const killer = spawn('taskkill', [...treeKillArguments(child.pid)], { windowsHide: true });
+    const killer = spawnFromPath('taskkill', treeKillArguments(child.pid), { windowsHide: true });
     killer.on('error', () => undefined);
   } catch {
     child.kill();

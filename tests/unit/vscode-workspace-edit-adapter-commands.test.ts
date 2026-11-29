@@ -229,6 +229,14 @@ describe('VscodeWorkspaceEditAdapter workspace scope', () => {
     vscodeEnvironment.taskEndListener?.({ execution, exitCode: 7 });
     await expect(running).resolves.toEqual({ exitCode: 7 });
     expect(execution.terminate).not.toHaveBeenCalled();
+    // A task in `cmd.exe` would otherwise run the project's own `npm.cmd` for `npm`.
+    const task = vi.mocked(vscode.tasks.executeTask).mock.calls[0]?.[0] as unknown as {
+      arguments: readonly { arguments: readonly unknown[] }[];
+    };
+    expect(task.arguments[4]?.arguments[1]).toEqual({
+      cwd: '/workspace/web',
+      env: { NoDefaultCurrentDirectoryInExePath: '1' },
+    });
   });
 
   it('allows non-file workspace schemes without applying filesystem realpath policy', async () => {

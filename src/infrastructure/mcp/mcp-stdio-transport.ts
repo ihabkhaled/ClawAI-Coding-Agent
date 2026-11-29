@@ -1,5 +1,3 @@
-import spawn from 'cross-spawn';
-
 import { inheritedEnvironment } from '../../core/inherited-environment';
 import {
   classifyJsonRpc,
@@ -17,6 +15,7 @@ import {
 } from '../../core/mcp/mcp.constants';
 import { redactText } from '../../core/redaction';
 import { terminateProcess } from '../process-terminator';
+import { spawnFromPath } from '../spawn-from-path';
 
 import { McpPendingRequests } from './mcp-pending-requests';
 
@@ -55,7 +54,7 @@ export class McpStdioTransport implements McpTransport {
   }
 
   static start(launch: McpStdioLaunch): McpStdioTransport {
-    const child = spawn(launch.command, [...launch.args], {
+    const child = spawnFromPath(launch.command, launch.args, {
       cwd: launch.cwd,
       env: inheritedEnvironment(process.env, launch.env),
       shell: false,
