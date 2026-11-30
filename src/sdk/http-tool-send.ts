@@ -1,9 +1,16 @@
 import { HttpTransportError } from './http-tool-failure';
 import { HTTP_RESPONSE_MAX_BYTES } from './http-tool.constants';
-import { decodedBody, isApprovedPeer, loadTransport, pinnedLookup } from './pinned-connection';
+import {
+  decodedBody,
+  holdToApprovedPeer,
+  isApprovedPeer,
+  loadTransport,
+  pinnedLookup,
+} from './pinned-connection';
+import { PINNED_POOL_KEY } from './pinned-connection.constants';
 
 import type { HttpHopRequest, HttpHopResponse, HttpHopSender } from './http-tool.types';
-import type { RequestOptions } from 'node:http';
+import type { RequestOptions } from 'node:https';
 
 function requestOptions(request: HttpHopRequest): RequestOptions {
   const { url, address } = request.target;
@@ -12,6 +19,8 @@ function requestOptions(request: HttpHopRequest): RequestOptions {
     'accept-encoding': 'identity',
     'user-agent': 'clawai-coding-agent',
     ...request.headers,
+    // Never left in a pool for a request that was not judged.
+    connection: 'close',
   };
   if (request.body !== undefined)
     headers['content-length'] = String(Buffer.byteLength(request.body));
@@ -23,7 +32,10 @@ function requestOptions(request: HttpHopRequest): RequestOptions {
     headers,
     lookup: pinnedLookup([address]),
     signal: request.signal,
+    // Under the editor's `http.proxySupport: on` this keeps the request direct.
+    // Under `override` and `fallback` the editor replaces it and applies its proxy.
     agent: false,
+    ...(url.protocol === 'https:' ? { sessionIdContext: PINNED_POOL_KEY } : {}),
   };
 }
 
@@ -31,8 +43,13 @@ function requestOptions(request: HttpHopRequest): RequestOptions {
  * Sends one hop to the address already approved for it.
  *
  * The connection goes to that address through a fixed lookup, so a second DNS
- * answer never gets a say, and the peer that actually answered is compared
- * with it. TLS verification stays on (the platform's CA store, plus
+ * answer never gets a say. The peer is compared with it before the first byte is
+ * written, and again when the answer arrives. When the editor's proxy carries
+ * the request it announces that first: the peer is then the proxy, which
+ * resolves the name itself, so nothing is pinned or compared. The caller's
+ * checks of the host and of this machine's answers have already run.
+ *
+ * TLS verification stays on (the platform's CA store, plus
  * NODE_EXTRA_CA_CERTS and `--use-system-ca` when the process has them). The
  * body is read only up to the cap; past it the connection is closed.
  */
@@ -45,9 +62,10 @@ export const sendHop: HttpHopSender = async (request) => {
       settled = true;
       action();
     };
+    const approved = [request.target.address.address];
     const outgoing = transport.request(requestOptions(request), (response) => {
       const peer = response.socket.remoteAddress;
-      if (!isApprovedPeer(peer, [request.target.address.address])) {
+      if (!proxied() && !isApprovedPeer(peer, approved)) {
         response.destroy();
         finish(() => {
           reject(
@@ -90,6 +108,7 @@ export const sendHop: HttpHopSender = async (request) => {
         });
       });
     });
+    const proxied = holdToApprovedPeer(outgoing, approved);
     outgoing.on('error', (error: Error) => {
       finish(() => {
         reject(error);

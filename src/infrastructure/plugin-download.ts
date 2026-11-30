@@ -43,6 +43,10 @@ export async function downloadBytes(
  * first: https (a plain-http hop would let the bytes be swapped in transit),
  * no credentials, and, unless the user opted in, a public address that the
  * hop's connection is then pinned to.
+ *
+ * `request` is the shared pinned transport, which also carries plain http for
+ * other callers. No download uses that: what it is given here is only ever what
+ * `httpsAddress` returned. `url` stays the text as written, for messages.
  */
 async function fetchChecked(
   first: string,
@@ -51,17 +55,18 @@ async function fetchChecked(
 ): Promise<Response> {
   let url = first;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
-    if (!url.startsWith('https://') || hasCredentials(url)) {
+    const address = httpsAddress(url);
+    if (address === undefined) {
       throw new PluginFailure('invalid-source', hop === 0 ? 'not a plain https URL' : url);
     }
-    const pin = await approvePublicUrl(url, network);
+    const pin = await approvePublicUrl(address, network);
     let response: Response;
     try {
       const init: RequestInit = {
         redirect: 'manual',
         signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
       };
-      response = await request(url, init, pin);
+      response = await request(address, init, pin);
     } catch {
       throw new PluginFailure('unreachable', url);
     }
@@ -69,16 +74,22 @@ async function fetchChecked(
     const location = redirected ? response.headers.get('location') : null;
     if (location === null) return response;
     await response.body?.cancel();
-    url = URL.canParse(location, url) ? new URL(location, url).href : location;
+    url = URL.canParse(location, address) ? new URL(location, address).href : location;
   }
   throw new PluginFailure('unreachable', 'too many redirects');
 }
 
-/** A user name or password in a URL ends up in logs, settings sync and referrers. */
-function hasCredentials(url: string): boolean {
-  if (!URL.canParse(url)) return true;
-  const parsed = new URL(url);
-  return parsed.username !== '' || parsed.password !== '';
+/**
+ * The only form an address is downloaded from: written as https, parsed, still
+ * https, and rebuilt from that parse. Undefined for anything else, whatever
+ * `allowPrivatePluginSources` says. A user name or password in a URL ends up in
+ * logs, settings sync and referrers, so one is refused too.
+ */
+function httpsAddress(candidate: string): string | undefined {
+  if (!candidate.startsWith('https://') || !URL.canParse(candidate)) return undefined;
+  const parsed = new URL(candidate);
+  const plain = parsed.protocol === 'https:' && parsed.username === '' && parsed.password === '';
+  return plain ? parsed.href : undefined;
 }
 
 /**

@@ -3,6 +3,21 @@
 Dated lessons: what happened, why a rule exists, what to do next time. Rules say what must be done
 (`docs/RULES.md`); skills say how (`skills/`); memory says why and what bit us. Newest first.
 
+### The tool sent the request, then refused it (2026-11-30)
+
+**What happened.** From 1.96.0 `http.request` compared the peer in the response callback. The editor's proxy carried
+the request, over HTTPS all the way to the server, and the tool then reported "The peer is not the approved address".
+1.137.0 moved the other senders to a check before the first byte and left this one. The same trial showed VS Code
+1.106.0 putting a proxy password into the error the model reads.
+**Lesson.** A check that refuses must run before the write; test it by what the other side received, not by what the
+caller returned. When one sender gets a rule, look for every other sender. A hand trial under the editor's real code
+shows what a stand-in assumes away: it also showed the HTTPS delivery and the password.
+**Next time.** `holdToApprovedPeer` (`docs/RULES.md` 26). Stand-in: `tests/helpers/editor-proxy.ts`. Real code, no
+window: bundle the sender with esbuild, require
+`.vscode-test/<build>/resources/app/node_modules/@vscode/proxy-agent`, assign `createHttpPatch(...)` onto `node:http`
+and `node:https`, and run it in plain Node against a loopback proxy that records and also answers `CONNECT` (trust the
+test CA with `NODE_EXTRA_CA_CERTS`).
+
 ### The check and the connection each resolved the name (2026-11-30)
 
 **What happened.** Four paths judged a name's addresses and then called `fetch` or `git`, which resolved it again;
@@ -10,8 +25,8 @@ the MCP transport judged nothing. One check also asked "is the server inside?" w
 **Lesson.** Judge once and hand the answer to the connection. In the editor, `agent: false` does not mean "this
 agent": VS Code swaps in its proxy agent. It keeps a custom `lookup` on a direct connection, uses `agent: false` to
 switch the proxy off under `http.proxySupport: on`, and behind a proxy the peer is the proxy, so a peer comparison
-must listen for its `proxy` event. `http.request` still compares always, so in 1.136.0 it refuses behind
-`http.proxy` (seen under VS Code 1.106.0's proxy module in plain Node; not fixed yet).
+must listen for its `proxy` event. `http.request` compared always, so behind a proxy it refused (fixed in 1.138.0,
+see the lesson above).
 **Next time.** `pinnedFetch` (`docs/RULES.md` 25). To prove a rebinding without leaving the machine: two loopback
 servers, the address table mocked so 127.0.0.2 is public (`tests/helpers/rebinding.ts`); for real git, curl answers
 `*.localhost` with 127.0.0.1 without DNS. The editor's proxy code can be run in plain Node from

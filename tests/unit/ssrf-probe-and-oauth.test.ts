@@ -4,6 +4,7 @@ vi.mock('vscode', () => ({}));
 
 import { isAdmissibleMcpUrl } from '../../src/core/mcp/mcp-config';
 import { McpHttpTransport } from '../../src/infrastructure/mcp/mcp-http-transport';
+import { approveConfiguredMcpUrl } from '../../src/infrastructure/mcp/mcp-oauth-endpoint-guard';
 import { McpOAuthService } from '../../src/services/mcp-oauth-service';
 import { ServerReadinessService } from '../../src/services/server-readiness-service';
 
@@ -46,6 +47,28 @@ function readiness(workspace: readonly string[], user: readonly string[] = []) {
   const probe = (url: string) => service.wait({ url, attempts: 1 }, 'runtime:ssrf-0001');
   return { probe, request };
 }
+
+describe('MCP plain http stays on this machine', () => {
+  // With no answer there is no pinned address, so only a proxy could carry the
+  // request, and the proxy would take the token to whatever the name means there.
+  it('refuses plain http to a name this machine cannot resolve', async () => {
+    await expect(approveConfiguredMcpUrl('http://tools.example.org/mcp', resolve)).rejects.toThrow(
+      'plain http',
+    );
+  });
+
+  it('still admits an unresolved https name, which only a proxy can carry', async () => {
+    await expect(
+      approveConfiguredMcpUrl('https://tools.example.org/mcp', resolve),
+    ).resolves.toMatchObject({ pin: { addresses: [] } });
+  });
+
+  it('admits plain http where every answer is loopback', async () => {
+    await expect(
+      approveConfiguredMcpUrl('http://localhost:3000/mcp', resolve),
+    ).resolves.toMatchObject({ pin: { addresses: ['127.0.0.1', '::1'] } });
+  });
+});
 
 describe('readiness probe: a workspace origin never reaches inside', () => {
   it.each([

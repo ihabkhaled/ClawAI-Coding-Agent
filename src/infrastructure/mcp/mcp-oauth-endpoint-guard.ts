@@ -38,8 +38,9 @@ function reachOf(host: string, literal: boolean, addresses: readonly string[]): 
  * It may never be a metadata endpoint, whatever its name resolves to, and plain
  * http must stay on this machine, because the bearer token travels with it.
  *
- * The request must connect to the pin returned here. A name that did not resolve
- * has an empty one, so only a proxy can carry the request.
+ * The request must connect to the pin returned here. An https name that did not
+ * resolve has an empty one, so only a proxy can carry the request; plain http
+ * to such a name is refused.
  */
 export async function approveConfiguredMcpUrl(
   value: string,
@@ -50,9 +51,10 @@ export async function approveConfiguredMcpUrl(
   if (approval.reach === 'metadata') {
     throw new Error(`MCP address ${hostname} is a cloud metadata endpoint, so it was refused`);
   }
-  const loopback = approval.pin.addresses.every(
-    (address) => classifyAddress(address) === 'loopback',
-  );
+  // No answer is not loopback: with nothing to pin, a proxy would take the token elsewhere.
+  const { addresses } = approval.pin;
+  const loopback =
+    addresses.length > 0 && addresses.every((address) => classifyAddress(address) === 'loopback');
   if (protocol === 'http:' && !loopback) {
     throw new Error(
       `MCP address ${hostname} is plain http but does not resolve to the loopback interface only, so it was refused`,

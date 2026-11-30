@@ -54,3 +54,7 @@ request.
   to the checked addresses on every hop, and git goes through the egress proxy, which
   judges and dials; a clone that cannot be held to it does not run. What a proxy
   carries is not pinned (see [SECURITY](../SECURITY.md#how-a-connection-is-pinned)).
+- Update, 2026-11-30 (1.138.0): a download address is now requested only as the https
+  URL rebuilt from its parse. `http.request` follows the same proxy rule as the other
+  requests and compares the peer before it writes (see
+  [SECURITY](../SECURITY.md#behind-a-proxy)).

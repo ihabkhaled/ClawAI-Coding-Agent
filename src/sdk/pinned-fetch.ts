@@ -178,6 +178,16 @@ async function send(url: URL, init: RequestInit, pin: ConnectionPin): Promise<Re
  * No redirect is followed: `manual` returns it for the caller to judge and pin
  * again, anything else is an error. Built on node:http so the editor's proxy
  * settings still apply; behind a proxy the proxy resolves the name.
+ *
+ * It carries plain http as well as https, so each caller decides which it may
+ * send. Nothing is downloaded over plain http:
+ * - plugin and catalog downloads pass only an https address they parsed, on
+ *   every hop (`downloadBytes`);
+ * - MCP and MCP OAuth allow plain http on loopback only (`isAdmissibleMcpUrl`,
+ *   and `approveConfiguredMcpUrl` for the judged addresses);
+ * - the dev-server readiness probe may use http to an origin the browser's rule
+ *   allows. It sends a GET with no credentials, cancels the body and keeps the
+ *   status.
  */
 export const pinnedFetch: PinnedFetch = (input, init, pin) => {
   if (pin === undefined) return fetch(input, init);

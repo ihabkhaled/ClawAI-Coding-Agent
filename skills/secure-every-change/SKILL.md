@@ -54,7 +54,10 @@ mandatory; `npm run security:check` runs the automatic part.
 4. **Penetration-style trial.** Run the feature the way an attacker would, through
    its real entry point (headless CLI, the panel, the SDK), with the hostile inputs
    from step 3. Any unauthorised side effect is a blocking failure, even when the UI
-   says it was refused.
+   says it was refused. Judge a refusal by what the other side received, not by what
+   the caller returned. For a change to how the extension connects, also run the
+   built code under the editor's own proxy module in plain Node (`memory/README.md`,
+   "The tool sent the request, then refused it"); that opens no window.
 5. **Stress and performance.** Any new pattern or loop that reads text from a file,
    a page, a model or a command gets a case in `tests/unit/hostile-text-speed.test.ts`
    (200,000 characters, under a second). A trailing `x+$`, a leading unbounded class

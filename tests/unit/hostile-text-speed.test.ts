@@ -66,6 +66,8 @@ describe('text written by someone else cannot freeze the editor', () => {
     ['key headers with no end', repeat(`${keyLine('BEGIN', 'PRIVATE KEY')}\n`)],
     ['scheme separators', repeat('://')],
     ['a long scheme', `${repeat('a')}://x`],
+    ['proxy errors repeated on one line', repeat('socket connection to proxies: ')],
+    ['proxy errors that name nothing', repeat('socket connection to proxies: \n')],
   ])('hides secrets in %s quickly', (_label, text) => {
     expect(took(() => redactText(text))).toBeLessThan(BUDGET_MS);
   });

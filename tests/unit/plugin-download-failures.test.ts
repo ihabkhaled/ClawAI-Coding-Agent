@@ -25,6 +25,23 @@ describe('downloadBytes failure paths', () => {
     expect(request).not.toHaveBeenCalled();
   });
 
+  it('stays https only when the user allowed private plugin sources', async () => {
+    const request = vi.fn<typeof fetch>();
+    await expect(
+      downloadBytes('http://10.0.0.1/plugin', request, { allowPrivate: true }),
+    ).rejects.toMatchObject({ code: 'invalid-source' });
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['the first hop', 'https://X.Example:443/a/../p.zip', 'https://x.example/p.zip'],
+    ['a path written with a backslash', 'https://x.example\\p.zip', 'https://x.example/p.zip'],
+  ])('requests the address it parsed and checked, not the text: %s', async (_case, text, sent) => {
+    const request = vi.fn<typeof fetch>().mockResolvedValue(reply(200, new Uint8Array([1])));
+    await downloadBytes(text, request, network);
+    expect(request.mock.calls.map((call) => call[0])).toEqual([sent]);
+  });
+
   it('refuses a URL that carries credentials', async () => {
     const request = vi.fn<typeof fetch>();
     await expect(

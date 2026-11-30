@@ -3,6 +3,12 @@ import { redactPrivateKeys, redactWebTokens } from './redaction-linear';
 const sensitiveKeyPattern =
   /(?:access.?token|refresh.?token|authorization|cookie|password|passphrase|secret|api.?key|client.?secret|credential|token)/iu;
 const bearerPattern = /(\bBearer\s+)[A-Za-z0-9._~+/=-]+/giu;
+/**
+ * The editor's proxy support names the proxies it could not reach as
+ * `PROXY user:password@host`, with no `://` for the URL rule below to find
+ * (VS Code 1.106.0; newer builds clean it themselves). The rest of the line goes.
+ */
+const proxyListPattern = /(socket connection to proxies: )[^\r\n]+/gu;
 /** `Authorization: Basic …` carries a reusable password in base64. */
 const authorizationSchemePattern =
   /(\bAuthorization\s*[:=]\s*(?:Basic|Digest|Token)\s+)[^\s"',}]+/giu;
@@ -75,6 +81,7 @@ export function redactValue(value: unknown): unknown {
 
 export function redactText(value: string): string {
   return redactWebTokens(redactPrivateKeys(value))
+    .replace(proxyListPattern, '$1[REDACTED]')
     .replace(vendorKeyPattern, '[REDACTED]')
     .replace(cookieHeaderPattern, '$1[REDACTED]')
     .replace(jsonOauthPattern, '$1[REDACTED]')

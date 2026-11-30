@@ -56,6 +56,7 @@ These rules supplement `AGENTS.md` and `CLAUDE.md`. Each says where it is enforc
 ## Outbound connections
 
 25. A check on where a request goes is only worth the connection that follows it. A guard that resolves a name returns the addresses it judged, and the request connects only to them: `pinnedFetch` for HTTP, the egress proxy for another program (git, a browser). The global `fetch` after an address check is a defect. A new proof lets the guard's resolver and the connection's resolver disagree and shows the second address receives nothing. Added 2026-11-30 after the readiness probe, MCP, OAuth and plugin sources resolved each name twice. Enforced by: `tests/unit/dns-rebinding.test.ts`, `tests/unit/dns-rebinding-git.test.ts`, `tests/unit/pinned-fetch.test.ts`, review.
+26. A request is refused before its first byte or not at all. A peer check that runs only when the answer arrives has already sent the request, so every sender holds the socket with `holdToApprovedPeer` (`src/sdk/pinned-connection.ts`). A request a proxy carries cannot be pinned: only the request's own `proxy` event, never a setting a repository can write or anything a server sends, lifts the comparison, and the checks still run first. Added 2026-11-30 after `http.request` let the editor's proxy deliver a write and then reported it refused, from 1.96.0 to 1.137.0. Enforced by: `tests/unit/http-tool-proxy.test.ts`, `tests/unit/pinned-fetch.test.ts`, review.
 
 ## Enforcement
 

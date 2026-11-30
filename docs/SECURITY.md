@@ -205,6 +205,8 @@ that connects now uses only the addresses its guard judged (the last three kinds
   a redirect; MCP and OAuth refuse it.
 - The peer is compared before the first byte is written, so a pooled socket, or a patch that drops the `lookup`,
   sends nothing. Pinned requests ask to close the connection and, for https, use their own pool key.
+  `http.request` does the same since 1.138.0; before, it compared only when the answer arrived, so the request
+  had already been written.
 - **git** goes through the same egress proxy as the browsers, judged by the plugin source rule
   (`src/infrastructure/plugin-git-pinning.ts`). git asks for a tunnel by name, the proxy resolves, judges and dials,
   and TLS runs end to end. `http.proxy`, `http.<url>.proxy` and `remote.origin.proxy` are set with `-c` and then
@@ -217,16 +219,48 @@ that connects now uses only the addresses its guard judged (the last three kinds
 ### Behind a proxy
 
 A proxy resolves names itself, so **a request a proxy carries is not pinned**: the proxy is the place that has to
-refuse inside addresses. The checks above still run first, on this machine's answers, and still refuse.
+refuse inside addresses. The checks above still run first, on this machine's answers, and still refuse. A refusal
+comes before anything is sent; a request is never delivered and then refused.
 
-| Where                                 | When a proxy carries a request                                                                                                                                                                                                               | Otherwise                                              |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| Editor (probe, MCP, OAuth, downloads) | The editor's proxy support covers `node:http`: its `http.proxy` setting, `HTTP(S)_PROXY` or the system proxy, with `http.noProxy`, under `http.proxySupport`. The request goes through as before; TLS is still checked against the host name | pinned                                                 |
-| Command line and SDK                  | Only when Node itself is told to (`NODE_USE_ENV_PROXY=1` or `--use-env-proxy`) and `HTTP(S)_PROXY` covers the URL; Node's own `fetch` is then used                                                                                           | pinned (a plain `HTTP(S)_PROXY` is ignored, as before) |
-| git clone                             | Only a proxy in your git configuration (`http.proxy`, `http.<url>.proxy`, `remote.origin.proxy`). git keeps using it, https only, no redirects. The editor's setting and `HTTP(S)_PROXY` never reached this clone and still do not           | pinned                                                 |
+| Where                                                 | When a proxy carries a request                                                                                                                                                                                                               | Otherwise                                              |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Editor (`http.request`, probe, MCP, OAuth, downloads) | The editor's proxy support covers `node:http`: its `http.proxy` setting, `HTTP(S)_PROXY` or the system proxy, with `http.noProxy`, under `http.proxySupport`. The request goes through as before; TLS is still checked against the host name | pinned                                                 |
+| Command line and SDK, all but `http.request`          | Only when Node itself is told to (`NODE_USE_ENV_PROXY=1` or `--use-env-proxy`) and `HTTP(S)_PROXY` covers the URL; Node's own `fetch` is then used                                                                                           | pinned (a plain `HTTP(S)_PROXY` is ignored, as before) |
+| git clone                                             | Only a proxy in your git configuration (`http.proxy`, `http.<url>.proxy`, `remote.origin.proxy`). git keeps using it, https only, no redirects. The editor's setting and `HTTP(S)_PROXY` never reached this clone and still do not           | pinned                                                 |
 
-For MCP and OAuth, a name this machine cannot resolve can only go through a proxy: a direct connection has no
-approved address and fails. Plugin sources and the probe need the name to resolve here, as before.
+For MCP and OAuth, an https name this machine cannot resolve can only go through a proxy: a direct connection has
+no approved address and fails (plain http to such a name is refused, since 1.138.0). Plugin sources, the probe and
+`http.request` need the name to resolve here, as before.
+
+**`http.request` behind a proxy** (since 1.138.0; from 1.96.0 to 1.137.0 the proxy delivered the request and the
+tool then reported "The peer is not the approved address", so a write could happen and be reported as failed):
+
+- The tool names its own agent (`agent: false`). The editor replaces it under `http.proxySupport` `override` (the
+  default) and `fallback`, where the proxy applies. Under `on` the tool stays direct and pinned; the other editor
+  requests name no agent, so there they use the proxy.
+- Only the request's own `proxy` event, raised by the editor's agent before the request gets its socket, lifts the
+  peer comparison. A server or a response cannot raise it.
+- The host rules, the address checks and the check of every redirect hop run first, as on a direct connection.
+- A listed private address or local name goes to the proxy too unless the editor bypasses it: it does for
+  `localhost`, `127.0.0.1`, `::1` and `http.noProxy` entries. Add a name there to keep it direct and pinned.
+- On the command line and in the SDK under plain Node it connects directly and stays pinned, with
+  `NODE_USE_ENV_PROXY` too.
+
+**Who can set the editor's proxy:** you, not a repository. The editor declares `http.proxy`, `http.proxySupport`
+and `http.noProxy` with application scope (machine scope in a remote window) and as restricted, and in a local
+window its proxy code reads only the user value (read in the 1.106.0 and 1.148.0 builds). The extension adds no
+proxy setting and reads none. VS Code 1.106.0 puts a proxy's user name and password into the error for an
+unreachable proxy; redaction removes that line's proxy list.
+
+### Plain http
+
+`pinnedFetch` carries http as well as https. Nothing is downloaded over plain http.
+
+| Caller                       | Plain http                                                                                                            |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Plugin and catalog downloads | never, `allowPrivatePluginSources` included: every hop gets only the https address `downloadBytes` parsed and checked |
+| MCP, MCP OAuth               | loopback only: the URL must name `localhost`, `127.0.0.1` or `[::1]`, and there must be answers, all of them loopback |
+| Readiness probe              | an origin the browser's rule allows: a GET with no credentials, the body cancelled, only the status kept              |
 
 ### What stays open
 
@@ -238,9 +272,11 @@ approved address and fails. Plugin sources and the probe need the name to resolv
 - A program that passes its own transport to the SDK's MCP connection replaces the address check with it.
 
 Tests: `dns-rebinding`, `dns-rebinding-git` (real git), `pinned-fetch`, `ssrf-address-hardening`,
-`ssrf-probe-and-oauth`, `ssrf-entry-points` (real egress proxy and HTTP sender on loopback), `private-address`, and
-a long-input case in `hostile-text-speed`. The editor's proxy behaviour was tried once by hand under the proxy
-module of VS Code 1.106.0 in plain Node (2026-11-30); no test in the repository runs that module.
+`ssrf-probe-and-oauth`, `ssrf-entry-points` (real egress proxy and HTTP sender on loopback), `private-address`,
+`http-tool-proxy` (a stand-in for the editor's proxy patch, `tests/helpers/editor-proxy.ts`),
+`plugin-download-failures`, and long-input cases in `hostile-text-speed`. The editor's proxy behaviour was tried by
+hand under the proxy module of VS Code 1.106.0 in plain Node (2026-11-30); no test in the repository runs that
+module.
 
 ## A project never supplies the programs the agent runs
 
