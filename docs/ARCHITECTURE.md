@@ -324,7 +324,9 @@ A guard returns the addresses it judged (`ConnectionPin`) and the request connec
 `sdk/pinned-fetch.ts` (`node:http`, so the editor's proxy support applies); `http.request` sends through
 `sdk/http-tool-send.ts` with the same lookup and peer check (`sdk/pinned-connection.ts`); `git` goes through the
 egress proxy (`infrastructure/plugin-git-pinning.ts`). Both HTTP senders compare the peer before the first byte,
-and skip the comparison only when the request's `proxy` event says a proxy carries it. See
+and skip the comparison only when a proxy carries the request: the editor's `proxy` event says so, or the request was
+sent to Node's environment proxy on purpose (`sdk/node-env-proxy.ts` decides that route once; nothing predicts what
+the runtime would choose, and a pinned request never reaches `fetch`). See
 [SECURITY](SECURITY.md#how-a-connection-is-pinned).
 
 ### A read that never answers

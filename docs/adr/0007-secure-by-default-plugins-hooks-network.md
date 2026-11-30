@@ -58,3 +58,7 @@ request.
   URL rebuilt from its parse. `http.request` follows the same proxy rule as the other
   requests and compares the peer before it writes (see
   [SECURITY](../SECURITY.md#behind-a-proxy)).
+- Correction, 2026-11-30 (1.139.0): under Node's environment proxy the connection was
+  not always pinned, because a pinned request was handed to `fetch` on a guess about
+  `NO_PROXY`. The route is now decided and carried out by the extension (see
+  [SECURITY](../SECURITY.md#nodes-environment-proxy)).

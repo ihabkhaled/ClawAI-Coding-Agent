@@ -2,6 +2,12 @@ import { Readable } from 'node:stream';
 
 import { canonicalIp } from './http-address';
 import {
+  envProxyAgent,
+  envProxyRoute,
+  proxyFailure,
+  runtimeProxyEnvironment,
+} from './node-env-proxy';
+import {
   decodedBody,
   holdToApprovedPeer,
   isApprovedPeer,
@@ -16,56 +22,10 @@ import {
   PINNED_WRONG_PEER_MESSAGE,
 } from './pinned-connection.constants';
 
-import type { ConnectionPin, NodeProxyRuntime, PinnedFetch } from './pinned-connection.types';
-import type { ClientRequest, IncomingMessage } from 'node:http';
+import type { EnvProxyAgent } from './node-env-proxy.types';
+import type { ConnectionPin, PinnedFetch } from './pinned-connection.types';
+import type { Agent, ClientRequest, IncomingMessage } from 'node:http';
 import type { RequestOptions } from 'node:https';
-
-function currentRuntime(): NodeProxyRuntime {
-  return {
-    environment: process.env,
-    execArgv: process.execArgv,
-    supported: process.allowedNodeEnvironmentFlags.has('--use-env-proxy'),
-  };
-}
-
-function usesEnvironmentProxy(runtime: NodeProxyRuntime): boolean {
-  if (!runtime.supported) return false;
-  const { environment, execArgv } = runtime;
-  return (
-    environment.NODE_USE_ENV_PROXY === '1' ||
-    execArgv.includes('--use-env-proxy') ||
-    (environment.NODE_OPTIONS ?? '').split(/\s+/u).includes('--use-env-proxy')
-  );
-}
-
-function bypassesProxy(host: string, noProxy: string): boolean {
-  return noProxy.split(',').some((raw) => {
-    const entry = raw
-      .trim()
-      .toLowerCase()
-      .replace(/:\d+$/u, '')
-      .replace(/^\*(?=\.)/u, '');
-    if (entry === '*') return true;
-    return entry.startsWith('.') ? host.endsWith(entry) : host === entry;
-  });
-}
-
-/**
- * Whether plain Node was told to send this URL through an environment proxy
- * (`NODE_USE_ENV_PROXY`). The proxy resolves the name then, so there is nothing
- * to pin, and only the platform's fetch is sure to use it.
- */
-export function nodeEnvProxyCarries(
-  url: URL,
-  runtime: NodeProxyRuntime = currentRuntime(),
-): boolean {
-  if (!usesEnvironmentProxy(runtime)) return false;
-  const name = url.protocol === 'https:' ? 'https_proxy' : 'http_proxy';
-  const { environment } = runtime;
-  const proxy = environment[name] ?? environment[name.toUpperCase()] ?? '';
-  const noProxy = environment.no_proxy ?? environment.NO_PROXY ?? '';
-  return proxy !== '' && !bypassesProxy(url.hostname, noProxy);
-}
 
 function bodyOf(init: RequestInit): string | Uint8Array | undefined {
   const { body } = init;
@@ -79,6 +39,7 @@ function requestOptions(
   init: RequestInit,
   pin: ConnectionPin,
   body: string | Uint8Array | undefined,
+  agent: Agent | false | undefined,
 ): RequestOptions {
   const headers: Record<string, string> = {
     accept: '*/*',
@@ -97,8 +58,10 @@ function requestOptions(
     path: `${url.pathname}${url.search}`,
     headers,
     lookup: pinnedLookup(resolvedAddresses(pin.addresses)),
-    // No `agent`: the editor's proxy support replaces it, and `agent: false`
-    // switches the proxy off under `http.proxySupport: on`.
+    // Usually no `agent`: the editor's proxy support replaces it, and `agent:
+    // false` switches the proxy off under `http.proxySupport: on`. One is set
+    // only while Node's own environment proxy is on, see `routeOf`.
+    ...(agent === undefined ? {} : { agent }),
     ...(url.protocol === 'https:' ? { sessionIdContext: PINNED_POOL_KEY } : {}),
     ...(init.signal ? { signal: init.signal } : {}),
   };
@@ -139,11 +102,27 @@ function toResponse(
   });
 }
 
+/**
+ * While Node's environment proxy is on, its global agent must not choose: the
+ * request gets the proxy's own agent, or `false`, which is an agent with none.
+ */
+function routeOf(
+  url: URL,
+  transport: Awaited<ReturnType<typeof loadTransport>>,
+): { readonly agent: Agent | false | undefined; readonly proxy: EnvProxyAgent | undefined } {
+  const environment = runtimeProxyEnvironment(transport);
+  const chosen = envProxyRoute(url, environment);
+  const proxy = chosen === undefined ? undefined : envProxyAgent(transport, url.protocol, chosen);
+  const direct = environment === undefined ? undefined : false;
+  return { agent: proxy?.agent ?? direct, proxy };
+}
+
 async function send(url: URL, init: RequestInit, pin: ConnectionPin): Promise<Response> {
   const body = bodyOf(init);
-  const options = requestOptions(url, init, pin, body);
   const transport = await loadTransport(url.protocol);
   init.signal?.throwIfAborted();
+  const { agent, proxy } = routeOf(url, transport);
+  const options = requestOptions(url, init, pin, body, agent);
   // A literal address is dialled without any lookup, so it is held to the pin here.
   const literal = canonicalIp(url.hostname);
   if (literal !== undefined && !isApprovedPeer(literal, pin.addresses)) {
@@ -161,12 +140,37 @@ async function send(url: URL, init: RequestInit, pin: ConnectionPin): Promise<Re
         reject(error instanceof Error ? error : new Error('The response could not be read'));
       }
     });
-    const proxied = holdToApprovedPeer(request, pin.addresses);
-    request.on('error', (error: Error) => {
+    const proxied = holdToApprovedPeer(request, pin.addresses, proxy?.carries);
+    const failed = (error: Error): void => {
       const reason: unknown = init.signal?.aborted === true ? init.signal.reason : undefined;
-      reject(reason instanceof Error ? reason : error);
-    });
+      const told = proxy === undefined ? error : proxyFailure(error);
+      reject(reason instanceof Error ? reason : told);
+    };
+    request.on('error', failed);
+    if (proxy !== undefined) stopTunnelOnAbort(request, proxy, init.signal, failed);
     request.end(body);
+  });
+}
+
+/**
+ * A request has no socket until the proxy answers `CONNECT`, and until then an
+ * abort raises nothing: a silent proxy would hold the caller for ever.
+ */
+function stopTunnelOnAbort(
+  request: ClientRequest,
+  proxy: EnvProxyAgent,
+  signal: AbortSignal | null | undefined,
+  failed: (error: Error) => void,
+): void {
+  if (!signal) return;
+  const stop = (): void => {
+    proxy.destroy();
+    failed(new Error('The request was aborted'));
+  };
+  signal.addEventListener('abort', stop, { once: true });
+  // A caller may use one signal for many requests.
+  request.once('close', () => {
+    signal.removeEventListener('abort', stop);
   });
 }
 
@@ -177,7 +181,9 @@ async function send(url: URL, init: RequestInit, pin: ConnectionPin): Promise<Re
  * name and the `Host` header is unchanged; only where the socket goes is fixed.
  * No redirect is followed: `manual` returns it for the caller to judge and pin
  * again, anything else is an error. Built on node:http so the editor's proxy
- * settings still apply; behind a proxy the proxy resolves the name.
+ * settings still apply, and so does Node's environment proxy when it is on
+ * (`node-env-proxy.ts`); behind a proxy the proxy resolves the name. A pinned
+ * request is never given to the platform's `fetch`.
  *
  * It carries plain http as well as https, so each caller decides which it may
  * send. Nothing is downloaded over plain http:
@@ -189,8 +195,5 @@ async function send(url: URL, init: RequestInit, pin: ConnectionPin): Promise<Re
  *   allows. It sends a GET with no credentials, cancels the body and keeps the
  *   status.
  */
-export const pinnedFetch: PinnedFetch = (input, init, pin) => {
-  if (pin === undefined) return fetch(input, init);
-  const url = new URL(input);
-  return nodeEnvProxyCarries(url) ? fetch(input, init) : send(url, init, pin);
-};
+export const pinnedFetch: PinnedFetch = (input, init, pin) =>
+  pin === undefined ? fetch(input, init) : send(new URL(input), init, pin);

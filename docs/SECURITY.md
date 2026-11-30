@@ -225,7 +225,7 @@ comes before anything is sent; a request is never delivered and then refused.
 | Where                                                 | When a proxy carries a request                                                                                                                                                                                                               | Otherwise                                              |
 | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
 | Editor (`http.request`, probe, MCP, OAuth, downloads) | The editor's proxy support covers `node:http`: its `http.proxy` setting, `HTTP(S)_PROXY` or the system proxy, with `http.noProxy`, under `http.proxySupport`. The request goes through as before; TLS is still checked against the host name | pinned                                                 |
-| Command line and SDK, all but `http.request`          | Only when Node itself is told to (`NODE_USE_ENV_PROXY=1` or `--use-env-proxy`) and `HTTP(S)_PROXY` covers the URL; Node's own `fetch` is then used                                                                                           | pinned (a plain `HTTP(S)_PROXY` is ignored, as before) |
+| Command line and SDK, all but `http.request`          | Only when Node has its own environment proxy on (`NODE_USE_ENV_PROXY=1` or `--use-env-proxy`) and the rules in [Node's environment proxy](#nodes-environment-proxy) choose it                                                                | pinned (a plain `HTTP(S)_PROXY` is ignored, as before) |
 | git clone                                             | Only a proxy in your git configuration (`http.proxy`, `http.<url>.proxy`, `remote.origin.proxy`). git keeps using it, https only, no redirects. The editor's setting and `HTTP(S)_PROXY` never reached this clone and still do not           | pinned                                                 |
 
 For MCP and OAuth, an https name this machine cannot resolve can only go through a proxy: a direct connection has
@@ -245,6 +245,37 @@ tool then reported "The peer is not the approved address", so a write could happ
   `localhost`, `127.0.0.1`, `::1` and `http.noProxy` entries. Add a name there to keep it direct and pinned.
 - On the command line and in the SDK under plain Node it connects directly and stays pinned, with
   `NODE_USE_ENV_PROXY` too.
+
+#### Node's environment proxy
+
+Until 1.138.0 the extension's own copy of the `NO_PROXY` rules said whether the proxy would carry a request, and if
+so the request went to the platform's `fetch` without its pin. Node reads the list one way in `fetch` and another in
+`node:http`, and both change between versions, so `fetch` often connected directly to whatever the name resolved to
+by then. **Nothing predicts the runtime now.** Since 1.139.0 the route is decided once and carried out
+(`src/sdk/node-env-proxy.ts`); a pinned request is never given to `fetch`.
+
+- **Is it on?** Node's own answer: the proxy variables it gave its global agent. Off means a direct, pinned request:
+  no switch, `--no-use-env-proxy`, and a Node that cannot proxy `node:http` (of those tested, 22.13.0 and 24.4.0;
+  22.21.0 and 24.5.0 can).
+- **Through the proxy:** an agent made for that one request, holding that proxy and no bypass list, so Node has
+  nothing left to decide. Node builds the tunnel, signs in with the URL's credentials and checks the certificate
+  against the host name. The proxy resolves the name, so nothing is pinned.
+- **Otherwise:** direct and pinned, with an agent that has no proxy.
+- Either way the request keeps its pinned lookup, which Node does not use to reach the proxy. A wrong route decision
+  therefore changes which of the two happens. It cannot unpin a direct connection.
+
+A request is **direct** when any of these holds:
+
+- the host is this machine: `localhost`, a `.localhost` name, `127.0.0.0/8` or `::1`;
+- either `NO_PROXY` spelling matches under any Node reading: entries split at commas or white space; a lone `*`
+  anywhere; a name with or without a leading `.` or `*.` covers itself and every name under it; trailing dots and
+  case are ignored; `host:port` (the default port counts); IPv6 in any spelling; an IPv4 range `a-b`;
+- the variable for the protocol is missing (`HTTP_PROXY` is not used for https), its two spellings read differently
+  (`node:http` skips an empty lower-case value, `fetch` takes it), or it is not an `http://` or `https://` URL.
+
+No Node reads CIDR blocks or lists split by `;` in `NO_PROXY`, and neither does the extension: such a request goes
+through the proxy. A tunnel the proxy refuses is reported without its URL (Node 22.21.0 and 24.5.0 put the password
+in their own message), and an abort also closes a tunnel the proxy never answers.
 
 **Who can set the editor's proxy:** you, not a repository. The editor declares `http.proxy`, `http.proxySupport`
 and `http.noProxy` with application scope (machine scope in a remote window) and as restricted, and in a local
@@ -274,7 +305,9 @@ unreachable proxy; redaction removes that line's proxy list.
 Tests: `dns-rebinding`, `dns-rebinding-git` (real git), `pinned-fetch`, `ssrf-address-hardening`,
 `ssrf-probe-and-oauth`, `ssrf-entry-points` (real egress proxy and HTTP sender on loopback), `private-address`,
 `http-tool-proxy` (a stand-in for the editor's proxy patch, `tests/helpers/editor-proxy.ts`),
-`plugin-download-failures`, and long-input cases in `hostile-text-speed`. The editor's proxy behaviour was tried by
+`plugin-download-failures`, `env-proxy-rebinding` (the built request in real Node processes under the environment
+proxy, with a name that answers differently afterwards), `node-env-proxy`, and long-input cases in
+`hostile-text-speed`. The editor's proxy behaviour was tried by
 hand under the proxy module of VS Code 1.106.0 in plain Node (2026-11-30); no test in the repository runs that
 module.
 

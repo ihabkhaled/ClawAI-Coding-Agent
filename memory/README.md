@@ -3,6 +3,23 @@
 Dated lessons: what happened, why a rule exists, what to do next time. Rules say what must be done
 (`docs/RULES.md`); skills say how (`skills/`); memory says why and what bit us. Newest first.
 
+### A copy of the runtime's proxy rules dropped the pin (2026-11-30)
+
+**What happened.** With Node's environment proxy on, `pinnedFetch` asked its own `NO_PROXY` matcher whether the proxy
+would take the request and, if so, called `fetch` without the pin. `fetch` bypassed the proxy for spellings the copy
+did not know and dialled the rebound address. A probe on six Node versions showed `fetch` and `node:http` disagreeing
+with each other and with themselves across versions (`NO_PROXY=.rebind.test` for `rebind.test` goes to the proxy
+under `fetch` in 22.23.3 and 24.5.0, and direct in 24.18.0 on Windows and 26.13.0).
+**Lesson.** A copy of someone else's rules cannot be made right. Make the decision yours and remove theirs: an agent
+that holds only the proxy, or one that holds none. Ask the runtime only for facts it states
+(`globalAgent.options.proxyEnv`). Taking over a job also takes over its failures: Node's own tunnel error printed the
+proxy password on 22.21.0 and 24.5.0, and an abort raised nothing while a tunnel was pending. Only the older
+versions' test runs showed the first.
+**Next time.** `docs/RULES.md` 27. To test real routing without the network: bundle with esbuild, run in a child
+with `NODE_USE_ENV_PROXY=1`, replace `dns.lookup` in the child, and listen on 127.0.0.1 and 127.0.0.2
+(`tests/unit/env-proxy-rebinding.test.ts`). Other Node versions: a container with `--network none` over a copy with
+its own `npm ci`; use an image that has `openssl`, or the tunnel case is skipped.
+
 ### The tool sent the request, then refused it (2026-11-30)
 
 **What happened.** From 1.96.0 `http.request` compared the peer in the response callback. The editor's proxy carried

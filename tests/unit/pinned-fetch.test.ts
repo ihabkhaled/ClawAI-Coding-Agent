@@ -6,7 +6,7 @@ import zlib from 'node:zlib';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { pinnedLookup, resolvedAddresses } from '../../src/sdk/pinned-connection';
-import { nodeEnvProxyCarries, pinnedFetch } from '../../src/sdk/pinned-fetch';
+import { pinnedFetch } from '../../src/sdk/pinned-fetch';
 import { selfSignedPair, startTlsServer, type TestServer } from '../helpers/http-test-server';
 
 const LOOPBACK = { addresses: ['127.0.0.1'] };
@@ -280,34 +280,5 @@ describe('TLS', () => {
     await expect(
       pinnedFetch(`https://localhost:${String(server?.port ?? 0)}/status/200`, {}, LOOPBACK),
     ).rejects.toMatchObject({ code: 'DEPTH_ZERO_SELF_SIGNED_CERT' });
-  });
-});
-
-describe('plain Node told to use an environment proxy', () => {
-  const runtime = (
-    environment: Record<string, string>,
-    supported = true,
-    execArgv: string[] = [],
-  ) => ({ environment, supported, execArgv }) as const;
-  const url = new URL('https://api.example.com/x');
-  const proxied = { NODE_USE_ENV_PROXY: '1', HTTPS_PROXY: 'http://proxy:3128' };
-
-  it.each([
-    ['the variable', runtime(proxied), true],
-    ['the flag', runtime({ https_proxy: 'http://p:1' }, true, ['--use-env-proxy']), true],
-    [
-      'NODE_OPTIONS',
-      runtime({ NODE_OPTIONS: '--no-warnings --use-env-proxy', https_proxy: 'http://p:1' }),
-      true,
-    ],
-    ['a proxy variable alone, which Node ignores', runtime({ HTTPS_PROXY: 'http://p:1' }), false],
-    ['a Node without the feature', runtime(proxied, false), false],
-    ['no proxy for https', runtime({ NODE_USE_ENV_PROXY: '1', HTTP_PROXY: 'http://p:1' }), false],
-    ['NO_PROXY naming the host', runtime({ ...proxied, NO_PROXY: 'api.example.com:443' }), false],
-    ['NO_PROXY naming the domain', runtime({ ...proxied, NO_PROXY: 'a, *.example.com' }), false],
-    ['NO_PROXY for everything', runtime({ ...proxied, no_proxy: '*' }), false],
-    ['NO_PROXY for another host', runtime({ ...proxied, NO_PROXY: 'example.org' }), true],
-  ])('is decided by %s', (_why, value, carried) => {
-    expect(nodeEnvProxyCarries(url, value)).toBe(carried);
   });
 });

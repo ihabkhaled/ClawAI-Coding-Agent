@@ -63,7 +63,8 @@ export function isApprovedPeer(peer: string | undefined, approved: readonly stri
 
 /**
  * Checks the peer before a byte of the request is written, and tells whether a
- * proxy carries it.
+ * proxy carries it: the editor's, or the one `carriedByCaller` says the request
+ * was deliberately sent to.
  *
  * The editor replaces the request's agent. Direct, it keeps the pinned lookup;
  * through a proxy it says so with a `proxy` event, the peer is then the proxy,
@@ -73,13 +74,15 @@ export function isApprovedPeer(peer: string | undefined, approved: readonly stri
 export function holdToApprovedPeer(
   request: ClientRequest,
   approved: readonly string[],
+  carriedByCaller: () => boolean = () => false,
 ): () => boolean {
-  let proxied = false;
+  let announced = false;
   request.on('proxy', (event: { readonly proxy?: unknown }) => {
-    proxied = typeof event.proxy === 'string' && event.proxy !== 'DIRECT';
+    announced = typeof event.proxy === 'string' && event.proxy !== 'DIRECT';
   });
+  const proxied = (): boolean => announced || carriedByCaller();
   const check = (socket: Socket): void => {
-    if (!proxied && !isApprovedPeer(socket.remoteAddress, approved)) {
+    if (!proxied() && !isApprovedPeer(socket.remoteAddress, approved)) {
       request.destroy(new Error(PINNED_WRONG_PEER_MESSAGE));
     }
   };
@@ -91,7 +94,7 @@ export function holdToApprovedPeer(
       });
     else check(socket);
   });
-  return () => proxied;
+  return proxied;
 }
 
 /** The body as the server meant it. */

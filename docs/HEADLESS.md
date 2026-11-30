@@ -466,7 +466,7 @@ operations: `servers`, `tools`, `call`.
 - Results are marked `untrusted: true`; tool descriptions and output are server text, not instructions.
 - Servers configured with `oauth` need a token first: sign in once with `clawai --mcp-login <server>` ([MCP sign-in](#mcp-sign-in)). A run never opens a browser; it uses the stored token, refreshes it when it expires, and otherwise fails naming `--mcp-login`. SDK: pass `mcp.tokens`, otherwise an OAuth server is refused as before.
 - Server processes are closed when the run ends.
-- An HTTP server's name is resolved and judged before each request, and the request connects only to those addresses: a cloud metadata answer is refused, and `http://localhost` must resolve to loopback. Sign-in and token requests are pinned the same way. Node uses no proxy unless it is told to (`NODE_USE_ENV_PROXY=1` or `--use-env-proxy`); then the proxy resolves the name ([pinning](SECURITY.md#how-a-connection-is-pinned)). A transport you pass to the SDK replaces this check.
+- An HTTP server's name is resolved and judged before each request, and the request connects only to those addresses: a cloud metadata answer is refused, and `http://localhost` must resolve to loopback. Sign-in and token requests are pinned the same way. Node uses no proxy unless it is told to (`NODE_USE_ENV_PROXY=1` or `--use-env-proxy`). Then a request goes through the proxy, which resolves the name, or directly and pinned: always directly to this machine, for a host your `NO_PROXY` covers, and when the proxy variables are in doubt ([Node's environment proxy](SECURITY.md#nodes-environment-proxy)). A transport you pass to the SDK replaces this check.
 
 ## MCP sign-in
 

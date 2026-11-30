@@ -220,8 +220,10 @@ export async function startTestServer(): Promise<TestServer> {
   };
 }
 
-/** A self-signed certificate for localhost, made with openssl; undefined when openssl is not there. */
-export function selfSignedPair(): { key: string; cert: string; dispose: () => void } | undefined {
+/** A self-signed certificate (for localhost unless told), made with openssl; undefined when openssl is not there. */
+export function selfSignedPair(
+  altNames = 'DNS:localhost,IP:127.0.0.1',
+): { key: string; cert: string; dispose: () => void } | undefined {
   const directory = mkdtempSync(path.join(tmpdir(), 'http-tls-'));
   const keyFile = path.join(directory, 'key.pem');
   const certFile = path.join(directory, 'cert.pem');
@@ -242,7 +244,7 @@ export function selfSignedPair(): { key: string; cert: string; dispose: () => vo
       '-subj',
       '/CN=localhost',
       '-addext',
-      'subjectAltName=DNS:localhost,IP:127.0.0.1',
+      `subjectAltName=${altNames}`,
     ],
     { encoding: 'utf8' },
   );

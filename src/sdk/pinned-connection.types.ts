@@ -12,11 +12,3 @@ export type PinnedFetch = (
   init: RequestInit,
   pin?: ConnectionPin,
 ) => Promise<Response>;
-
-/** What decides whether plain Node sends a request through an environment proxy. */
-export interface NodeProxyRuntime {
-  readonly environment: Readonly<Record<string, string | undefined>>;
-  readonly execArgv: readonly string[];
-  /** Whether this Node has the feature at all; older ones ignore the variable. */
-  readonly supported: boolean;
-}
