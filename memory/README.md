@@ -3,6 +3,16 @@
 Dated lessons: what happened, why a rule exists, what to do next time. Rules say what must be done
 (`docs/RULES.md`); skills say how (`skills/`); memory says why and what bit us. Newest first.
 
+### Each guard kept its own list of private addresses, and each list had holes (2026-11-30)
+
+**What happened.** Four copies of "is this private" disagreed: one knew almost no IPv6, one failed open on an answer
+that was not an address, and the readiness probe trusted a workspace's origin list with no address check at all. An
+old test asserted that `not-an-ip` was allowed.
+**Lesson.** Refuse everything outside public space instead of listing bad ranges, judge IPv6 on bytes, and fail
+closed. An allow list a repository can write needs a second check at every consumer, not only the browser.
+**Next time.** Use `src/core/network-address.ts`; never write a range elsewhere. The table of guards, allowances and
+rebinding gaps is in `docs/SECURITY.md`, "Which addresses count as inside".
+
 ### The redactor ate every error code, and an unlisted ending looped forever (2026-11-30)
 
 **What happened.** `redactText` hides every JSON `"code"` (it may be an OAuth code), and the editor client redacted

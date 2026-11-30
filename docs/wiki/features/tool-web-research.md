@@ -24,7 +24,7 @@
 - Routes: `POST /research/search`, `POST /research/fetch` (cleaned text, links, final URL; timeout 500 to 60,000 ms). Files: `src/backend/research-client.ts`, `src/core/web-research.ts`, `src/core/web-research-operations.ts`, `src/core/web-crawl.ts`, `src/core/web-page-digest.ts`, `src/infrastructure/web-research-tool-executor.ts`, `src/sdk/web-research-http.ts`.
 - `search` offers search; `search-fetch` adds `fetch` and `crawl`; `search-extract` adds `extract`. A call the mode does not offer is refused.
 - Crawl (`../../TOOLS.md`): same host only, 10 pages by default (30 at most), 2 link hops (3 at most). The 1.87.0 audit describes it as breadth first, one page at a time, 120,000 characters in all and 12,000 per page, with the same limits.
-- URL rail, applied to every start URL and followed link: http and https only, no embedded credentials, no loopback, private or link-local address; the answering address is checked again (`assertFetchableUrl`). The server has its own domain policy; "this is the cheap half of the defence" (F005).
+- URL rail, applied to every start URL and followed link: http and https only, no embedded credentials, no address or name that [counts as inside](../../SECURITY.md#which-addresses-count-as-inside); the final address is checked again for crawl and, since 2026-11-30, for fetch and extract, which withhold the page (`assertFetchableUrl`). The server has its own domain policy; "this is the cheap half of the defence" (F005).
 - A fetched page over 65,536 characters is cut with a notice and a `truncated` flag, because the Runtime V2 JSON contract caps any string at that length (1.76.0).
 - Fetch timeout is capped at 60,000 ms, because the service rejects more (1.87.0).
 - Everything returned is marked untrusted.
@@ -44,6 +44,8 @@
 - 2026-09-20: a web page longer than 65,536 characters no longer ends the run (1.76.0); live proof that the agent found the VS Code docs URL and listed three activation events (1.76.0).
 - 2026-10-01: crawl and extract; fetch timeout fixed; headless `--research` (1.87.0 part 2).
 - 2026-10-01: parity page records which abilities need a server change.
+
+- 2026-11-30: SSRF hardening. Before: the check knew only a few IPv4 ranges and `[::1]`, so other IPv6 literals (mapped loopback, unique-local, link-local, metadata) passed to the research service, and fetch and extract did not check the final address. `tests/unit/ssrf-address-hardening.test.ts`.
 
 ## Tests and evidence
 

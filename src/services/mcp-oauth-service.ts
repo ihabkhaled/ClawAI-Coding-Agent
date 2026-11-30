@@ -12,8 +12,15 @@ import {
 } from '../core/mcp/mcp-oauth';
 import { MCP_OAUTH_TIMEOUT_MS } from '../core/mcp/mcp.constants';
 import { createVscodeAuthorizationRequest } from '../core/vscode-authorization';
+import { assertDiscoveredEndpoint } from '../infrastructure/mcp/mcp-oauth-endpoint-guard';
+import { systemHostLookup } from '../infrastructure/plugin-network-guard';
 
-import type { McpHttpServerConfig, McpOAuthConfig, McpTokenSet } from '../core/mcp/mcp.types';
+import type {
+  McpAuthorizationEndpoints,
+  McpHttpServerConfig,
+  McpOAuthConfig,
+  McpTokenSet,
+} from '../core/mcp/mcp.types';
 import type { McpTokenProvider } from '../infrastructure/mcp/mcp-transport.types';
 import type { McpOAuthDependencies } from './mcp-oauth-service.types';
 
@@ -145,7 +152,7 @@ export class McpOAuthService {
     server: McpHttpServerConfig,
     oauth: McpOAuthConfig,
     signal?: AbortSignal,
-  ): Promise<{ authorizationEndpoint: string; tokenEndpoint: string }> {
+  ): Promise<McpAuthorizationEndpoints> {
     if (!needsDiscovery(oauth)) return resolveAuthorizationEndpoints(oauth, undefined);
     const response = await this.deps.fetch(authorizationMetadataUrl(server.url), {
       method: 'GET',
@@ -155,7 +162,24 @@ export class McpOAuthService {
     });
     if (!response.ok) throw new Error('MCP authorization server metadata is unavailable');
     const metadata: unknown = await response.json();
-    return resolveAuthorizationEndpoints(oauth, metadata);
+    const resolved = resolveAuthorizationEndpoints(oauth, metadata);
+    await this.assertDiscovered(server, oauth, resolved);
+    return resolved;
+  }
+
+  /** Only what discovery filled in is judged; configured endpoints are the configuration's. */
+  private async assertDiscovered(
+    server: McpHttpServerConfig,
+    oauth: McpOAuthConfig,
+    resolved: McpAuthorizationEndpoints,
+  ): Promise<void> {
+    const discovered = [
+      ...(oauth.authorizationEndpoint === undefined ? [resolved.authorizationEndpoint] : []),
+      ...(oauth.tokenEndpoint === undefined ? [resolved.tokenEndpoint] : []),
+    ];
+    for (const endpoint of discovered) {
+      await assertDiscoveredEndpoint(server.url, endpoint, this.deps.resolve ?? systemHostLookup);
+    }
   }
 
   private async exchange(

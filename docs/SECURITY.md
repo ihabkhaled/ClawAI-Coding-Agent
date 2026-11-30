@@ -170,6 +170,35 @@ Code: `src/sdk/browser-egress-proxy.ts`, `browser-egress-policy.ts`, `src/infras
 Tests: `browser-egress-policy`, `browser-egress-proxy`, `editor-browser-network-guard`, and the headless
 `tests/integration/playwright-browser-driver-real.test.ts` (set `CLAW_REAL_BROWSER=1`; CI does not run it).
 
+## Which addresses count as inside
+
+One table, `src/core/network-address.constants.ts` (a copy of the ClawAI monorepo's: a range added in one belongs
+in the other), answers for every guard. Not public: every special-purpose IPv4 range (loopback, private, 100.64/10,
+link-local, the documentation, protocol and benchmarking blocks, multicast, reserved); all IPv6 outside `2000::/3`
+(so `::/96`, `fec0::/10`, `fc00::/7`, `64:ff9b:1::/48`) and, inside it, `2001::/23`, `2001:db8::/32`, 6to4 and
+`3fff::/20`. Only IPv4-mapped and `64:ff9b::/96` addresses are judged by the IPv4 they carry. A resolver answer that
+is not an address is not public. As names: `localhost` and its aliases, single labels, and `.localhost`, `.local`,
+`.localdomain`, `.internal`, `.intranet`, `.lan`, `.home.arpa`, with or without trailing dots. Cloud metadata and
+workload credential endpoints (by address, by any IPv6 form that carries one, or by name) open for no allow rule in
+the HTTP tool, either browser, the readiness probe or discovered MCP OAuth endpoints, and are no admissible MCP URL.
+
+| Guard                                      | Judges                                | Deliberately allowed, and who can write it                                                                                                                                                                                            | Connects to the judged address      |
+| ------------------------------------------ | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| Browsers (editor, `browser.page`)          | names and every resolved address      | Backend and frontend (machine scope), user-level `clawAI.browserOrigins`, an address the user approved for the session; `--browser-allow-host` / SDK `allowHosts` (operator)                                                          | yes (egress proxy)                  |
+| `http.request`                             | names and every resolved address      | Only listed hosts (`clawAI.tools.httpAllowHosts`, user value only; `--http-allow-host`). Inside it: a listed IP, a literal IP URL, or a local name (`.local`, `.localhost`, `.internal`, `.test`, `.lan`, `.home.arpa`, single label) | yes (pinned, peer compared)         |
+| Readiness probe (`workspace.browser` wait) | the browser's rule                    | The same private origins as the browser. Per-session browser approvals do not apply to it. A workspace entry opens nothing inside                                                                                                     | **no**                              |
+| Plugin downloads and git clones            | names and every resolved address      | `clawAI.allowPrivatePluginSources` (machine scope): turns the whole check off, as its description says, link-local included                                                                                                           | **no**                              |
+| `workspace.web`                            | the URL as written, and the final URL | None. The research service fetches, and resolves on its side                                                                                                                                                                          | not applicable                      |
+| MCP OAuth discovery                        | endpoints the server's metadata names | A server that is itself inside (local name or address, or every answer private) may name endpoints inside. Endpoints written in configuration are not judged                                                                          | **no**                              |
+| MCP server URL                             | the URL as written                    | `https` to any host but a metadata one, private included; `http` only on `localhost`, `127.0.0.1`, `[::1]`. Redirects are refused                                                                                                     | **no** (no resolution check at all) |
+
+**DNS rebinding** is open wherever the last column says no: the address is checked, then the request resolves the
+name again, so a name that changes its answer in between gets through. TLS limits what an `https` target can be made
+to accept; a plain `http` readiness probe has no such limit. Pinning is the fix, as the HTTP tool does it.
+
+Tests: `ssrf-address-hardening`, `ssrf-probe-and-oauth`, `ssrf-entry-points` (real egress proxy and HTTP sender on
+loopback), `private-address`, and a long-input case in `hostile-text-speed`.
+
 ## A project never supplies the programs the agent runs
 
 On Windows, a program named without a folder is looked for in the working folder first, and the agent runs tools

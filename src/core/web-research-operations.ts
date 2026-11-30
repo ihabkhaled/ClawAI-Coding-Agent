@@ -84,6 +84,8 @@ export class WebResearchOperations {
     // in front of it.
     const url = assertFetchableUrl(input.url);
     const page = await this.research.fetch({ ...input, url: url.toString() }, signal);
+    // A redirect that ended inside a network is withheld, as a crawl withholds it.
+    assertFetchableUrl(page.finalUrl);
     const bounded = boundPageContent(page.content);
     return {
       structured: {
@@ -102,6 +104,7 @@ export class WebResearchOperations {
     const input = webFetchSchema.parse(args);
     const url = assertFetchableUrl(input.url).toString();
     const page = await this.research.fetch({ ...input, url }, signal);
+    assertFetchableUrl(page.finalUrl);
     const bounded = boundPageContent(page.content);
     return {
       structured: {

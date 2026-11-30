@@ -2,6 +2,14 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.136.0
+
+- **Security: the agent can no longer be steered into your own network or your cloud credentials.** The check that waits for a dev server runs without asking in most modes, and it accepted any address a project listed in `clawAI.browserOrigins`, local and cloud metadata ones included. It now follows the browser's rule. **What changes for you:** a local dev server needs its origin in your **user** settings (`clawAI.browserOrigins`), not only the project's.
+- **Security: more addresses count as inside.** Every network guard now uses one list. Before, some reserved IPv4 blocks, many IPv6 forms, names such as `.lan` and several cloud metadata spellings passed one guard or another. Cloud metadata opens for no allow list in the HTTP tool or the browsers. `clawAI.allowPrivatePluginSources` works as before.
+- **Security: MCP sign-in.** A public MCP server can no longer name a local or private address as its sign-in or token endpoint (write both endpoints in `oauth` if yours really are inside), a cloud metadata address is refused as a server URL, and closing a session no longer follows redirects.
+- `workspace.web` fetch and extract now withhold a page that was redirected to a local or private address.
+- Tested, 2026-11-30: failing tests first (213 failed before the fix); unit and integration tests, type check, lint and build on Windows. Not run in a real editor window or a real browser. Known gap: plugin downloads, git clones, the dev server check and MCP requests do not yet connect to the exact address they checked, so a name that changes its answer in between is not caught.
+
 ## 1.135.0
 
 - **One meter with the web app.** What you use in the editor or the CLI counts against the same limits as the web chat, and the web app can now tell that you are here. **Show Usage**, the status bar tooltip and the model route panel show the same numbers as the web billing page: tokens today, this week and this month, your connector credit and your free requests. They are refreshed after every run and when you come back to the window. In the CLI: `clawai --usage`.

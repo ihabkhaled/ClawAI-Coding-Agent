@@ -2,6 +2,12 @@ import { z } from 'zod';
 
 import { browserOrigin, isOriginAllowed, type BrowserScope } from '../core/browser-operation';
 import { redactText } from '../core/redaction';
+import { allowedHostEntries } from '../infrastructure/browser-session-egress';
+import { egressDecision, systemBrowserResolver } from '../sdk/browser-egress-policy';
+
+import { READINESS_ALLOW_HINT } from './server-readiness-service.constants';
+
+import type { BrowserResolver } from '../sdk/browser-egress.types';
 
 const readinessRequestSchema = z
   .object({
@@ -39,6 +45,7 @@ export class ServerReadinessService {
     private readonly scope: () => BrowserScope,
     private readonly processes: ReadinessProcessPort,
     private readonly request: typeof fetch = fetch,
+    private readonly resolve: BrowserResolver = systemBrowserResolver,
   ) {}
 
   async wait(
@@ -54,6 +61,13 @@ export class ServerReadinessService {
     let lastStatus: number | undefined;
     for (let attempt = 1; attempt <= input.attempts; attempt += 1) {
       signal?.throwIfAborted();
+      const refusal = await this.refusal(input.url);
+      if (refusal !== undefined) {
+        // Judged again on the next attempt, so a name that did not resolve yet can.
+        lastError = refusal;
+        if (attempt < input.attempts) await this.delay(input.intervalMs, signal);
+        continue;
+      }
       const controller = new AbortController();
       const timeout = setTimeout(() => {
         controller.abort(new Error('Readiness request timed out'));
@@ -83,6 +97,26 @@ export class ServerReadinessService {
       if (attempt < input.attempts) await this.delay(input.intervalMs, signal);
     }
     return this.receipt(input, runId, input.attempts, false, lastStatus, lastError);
+  }
+
+  /**
+   * Why nothing may be sent to this address, or undefined. The browser's own
+   * rule: a workspace value never opens a private address, whether it is written
+   * as one or a public-looking name resolves to one, and a metadata endpoint
+   * never opens. The request resolves the name again, so a name that changes its
+   * answer in between is not caught.
+   */
+  private async refusal(value: string): Promise<string | undefined> {
+    const url = new URL(value);
+    const port = url.port === '' ? (url.protocol === 'https:' ? 443 : 80) : Number(url.port);
+    const decision = await egressDecision(
+      { host: url.hostname, port },
+      allowedHostEntries(this.scope().privateOrigins),
+      this.resolve,
+    );
+    if (!('refused' in decision)) return undefined;
+    const [what = decision.refused] = decision.refused.split('. The operator');
+    return redactText(`Readiness request refused: ${what}${READINESS_ALLOW_HINT}`);
   }
 
   private receipt(

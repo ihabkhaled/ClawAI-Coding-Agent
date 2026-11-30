@@ -1,7 +1,5 @@
+import { isPublicUrlHost } from '../core/network-address';
 import { trimTrailing } from '../core/trim-characters';
-import { isPrivateAddress } from '../core/web-research';
-
-import { canonicalIp, classifyAddress } from './http-address';
 
 const WEB_PROTOCOLS = new Set(['http:', 'https:']);
 /** Schemes a page may use for its own resources; never as a place to navigate to. */
@@ -22,11 +20,8 @@ export function normalizedHost(value: string): string {
 /** Whether a name stands for this machine or a private network rather than the public web. */
 export function isLocalHost(hostname: string): boolean {
   const host = normalizedHost(hostname);
-  if (isPrivateAddress(host) || isPrivateAddress(`[${host}]`)) return true;
-  if (host.includes(':')) return true;
-  if (host.endsWith('.local') || host.endsWith('.localhost')) return true;
-  if (!host.includes('.')) return true;
-  return canonicalIp(host) !== undefined && classifyAddress(host) !== 'public';
+  // Every IPv6 literal needs listing, a public one included.
+  return host.includes(':') || !isPublicUrlHost(host);
 }
 
 /**

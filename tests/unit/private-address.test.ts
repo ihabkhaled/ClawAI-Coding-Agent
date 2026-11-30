@@ -45,14 +45,18 @@ describe('isPrivateAddress', () => {
     '1.1.1.1',
     '2606:4700:4700::1111',
     '::ffff:8.8.8.8',
-    '2002:0808:0808::1',
-    'not-an-ip',
-    '1.2.3',
-    '999.1.1.1',
-    '1:2:3',
   ])('allows %s', (address) => {
     expect(isPrivateAddress(address)).toBe(false);
   });
+
+  // A resolver answer that cannot be read is not a public address, and 6to4 is
+  // not a public destination whatever it carries.
+  it.each(['2002:0808:0808::1', 'not-an-ip', '1.2.3', '999.1.1.1', '1:2:3'])(
+    'fails closed on %s',
+    (address) => {
+      expect(isPrivateAddress(address)).toBe(true);
+    },
+  );
 });
 
 describe('isPrivateHostLiteral', () => {

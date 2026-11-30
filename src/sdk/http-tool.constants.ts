@@ -110,15 +110,6 @@ export const HTTP_LOCAL_SUFFIXES: readonly string[] = [
   '.home.arpa',
 ];
 
-/** Cloud metadata endpoints; refused even when listed. */
-export const HTTP_METADATA_ADDRESSES: readonly string[] = [
-  '169.254.169.254',
-  '169.254.170.2',
-  '100.100.100.200',
-  'fd00:ec2::254',
-  'fd00:ec2:0:0:0:0:0:254',
-];
-
 /** Content types read as text. */
 export const HTTP_TEXT_TYPE_PATTERN =
   /^(?:text\/|application\/(?:json|xml|javascript|x-www-form-urlencoded|x-ndjson|graphql|problem\+json)|[^;]*\+(?:json|xml))/iu;

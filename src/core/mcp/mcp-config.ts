@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { isCloudMetadataHost } from '../network-address';
+
 import { MAX_MCP_SERVER_NAME_LENGTH, MAX_MCP_SERVERS, MCP_LOOPBACK_HOSTS } from './mcp.constants';
 
 import type { McpConfigLoad, McpServerConfig, McpServerOrigin } from './mcp.types';
@@ -7,7 +9,9 @@ import type { McpConfigLoad, McpServerConfig, McpServerOrigin } from './mcp.type
 /**
  * A URL an MCP connection or OAuth exchange may use: `https:` anywhere, `http:`
  * only on the loopback interface. A bearer token sent over plain HTTP to a
- * remote host is a token handed to every hop on the way.
+ * remote host is a token handed to every hop on the way. A cloud metadata
+ * endpoint is never admitted. A private https address is: it is a server the
+ * configuration names.
  */
 export function isAdmissibleMcpUrl(candidate: string): boolean {
   let url: URL;
@@ -17,6 +21,7 @@ export function isAdmissibleMcpUrl(candidate: string): boolean {
     return false;
   }
   if (url.username !== '' || url.password !== '') return false;
+  if (isCloudMetadataHost(url.hostname)) return false;
   if (url.protocol === 'https:') return true;
   return (
     url.protocol === 'http:' && (MCP_LOOPBACK_HOSTS as readonly string[]).includes(url.hostname)

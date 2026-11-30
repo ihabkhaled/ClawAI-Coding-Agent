@@ -1,5 +1,7 @@
 import dns from 'node:dns';
 
+import { isCloudMetadataHost } from '../core/network-address';
+
 import { canonicalIp } from './http-address';
 import { addressProblem, matchingRule, portHint, urlPort } from './http-host-rules';
 
@@ -58,6 +60,9 @@ export async function approveTarget(
   }
   if (url.username !== '' || url.password !== '') {
     throw new HttpRefusal('A URL with credentials is refused.');
+  }
+  if (isCloudMetadataHost(url.hostname)) {
+    throw new HttpRefusal(`${url.hostname} is a cloud metadata endpoint that is never reachable.`);
   }
   if (matchingRule(url, rules) === undefined) {
     throw new HttpRefusal(

@@ -1,5 +1,7 @@
 import dns from 'node:dns';
 
+import { isCloudMetadataHost } from '../core/network-address';
+
 import { isListedHost, isLocalHost, normalizedHost } from './browser-tool-url';
 import { canonicalIp, classifyAddress } from './http-address';
 
@@ -28,6 +30,9 @@ export async function egressDecision(
   resolve: BrowserResolver,
 ): Promise<BrowserEgressDecision> {
   const host = normalizedHost(target.host);
+  if (isCloudMetadataHost(host)) {
+    return { refused: `${host} is a cloud metadata endpoint, which no setting can open` };
+  }
   const listed = isListedHost(host, String(target.port), allowHosts);
   if (!listed && isLocalHost(host)) {
     return { refused: `${host} is a private or local host that the operator has not allowed` };

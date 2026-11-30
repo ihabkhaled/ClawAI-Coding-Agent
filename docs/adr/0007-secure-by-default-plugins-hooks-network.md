@@ -45,3 +45,8 @@ request.
   separately.
 - DNS rebinding between check and connect is narrowed by re-checking the
   connected address, not eliminated. This is recorded as a residual risk.
+- Correction, 2026-11-30: plugin downloads and git clones do not re-check the
+  connected address. Each hop is resolved and checked before it is requested,
+  and the request resolves the name again. The ranges now live in
+  `src/core/network-address.constants.ts` (see
+  [SECURITY](../SECURITY.md#which-addresses-count-as-inside)).

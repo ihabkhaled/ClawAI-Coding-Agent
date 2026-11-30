@@ -46,7 +46,7 @@ Marketplace rules:
 - Every catalog entry pins a `sha256`; a mismatch refuses the install.
 - Sources: an https `.zip`, a catalog-relative path, a local folder, or `git+https://...#ref` (shallow clone through the bounded runner, no shell, `GIT_TERMINAL_PROMPT=0`, 120 s timeout, 64 KB output cap, fresh on every open).
 - Signature: detached Ed25519 over the canonical JSON of `name`, `publisher`, `sha256`, `source`, `version`. Verdicts `signed`, `unsigned`, `unknown-publisher`, `invalid`. Default policy is `warn`.
-- Private, loopback, link-local and metadata addresses are refused, including after a redirect, unless `allowPrivatePluginSources` is on.
+- Private, loopback, link-local and metadata addresses are refused, including after a redirect, unless `allowPrivatePluginSources` is on. The list is [one table](../../SECURITY.md#which-addresses-count-as-inside); the connection is not pinned to the checked address.
 
 Hooks:
 
@@ -71,6 +71,8 @@ Hooks:
 - 2026-10-01: the ClawAI server starts serving `allowedPluginMarketplaces`, with only a length check.
 - 2026-11-29: ClawAI 1.252.0 is deployed with validation (ADR-235: allowed URL forms, no credentials or hidden
   characters, at most 20 entries). Checked on the local stack, not in production. F081 is SHIPPED. No extension change.
+
+- 2026-11-30: SSRF hardening. Before: reserved IPv4 blocks, much of IPv6 (documentation, `2001::/23`, local-use NAT64, `fec0::/10`, translated), names such as `.lan` and `metadata.goog`, and a resolver answer that was not an address all passed. After: all refused. `tests/unit/ssrf-address-hardening.test.ts`.
 
 ## Tests and evidence
 

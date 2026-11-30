@@ -83,6 +83,8 @@ function harness(overrides: Partial<McpOAuthDependencies> = {}) {
     resolveCallbackUri: (url) => Promise.resolve(url),
     fetch,
     now: () => NOW,
+    // Every name in these tests is a public one; nothing is looked up for real.
+    resolve: () => Promise.resolve(['93.184.216.34']),
     ...overrides,
   };
   return { service: new McpOAuthService(deps), store, callback, opened, fetch };

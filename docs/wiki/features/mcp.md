@@ -61,6 +61,7 @@ Security boundaries:
 - Tokens live only in SecretStorage under the prefix `clawai.mcp.oauth.`, keyed by server name plus a hash of the server URL, so renaming a URL never sends the old token to a new host.
 - Policy: deny wins, a non-empty allow list admits only matches, a malformed block means deny everything. Project policy and organization policy both apply ([THREAT_MODEL_RUNTIME_V2](../../THREAT_MODEL_RUNTIME_V2.md)).
 - The client advertises no capabilities, so servers can offer tools only.
+- Network rules (2026-11-30): a metadata endpoint is no admissible URL; redirects are refused, the session `DELETE` included; OAuth endpoints that a public server's metadata names must be public ([table](../../SECURITY.md#which-addresses-count-as-inside)). A server whose sign-in lives inside the network while the server itself is public needs both endpoints written in its `oauth` configuration.
 
 ## Decisions
 
@@ -78,6 +79,8 @@ Security boundaries:
 - 2026-09-30: 1.85.0 CLI can sign in to OAuth MCP servers.
 - 2026-10-01: 1.91.0 sign-in and MCP OAuth work on Remote SSH and other remote hosts through managed forwarding (commit "forward remote loopback callbacks through VS Code").
 - Version 1.99.0 (date _Unknown - ask the owner and record the answer._): everything that can reach a website, run a script or start another agent is asked about in every approval mode (changelog 1.99.0).
+
+- 2026-11-30: SSRF hardening. Before: a public server's metadata could name `http://127.0.0.1:<port>` or a private `https` address as the token endpoint, and the extension posted to it; the session `DELETE` followed redirects. `tests/unit/ssrf-probe-and-oauth.test.ts`.
 
 ## Tests and evidence
 

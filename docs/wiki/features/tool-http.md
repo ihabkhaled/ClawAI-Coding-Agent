@@ -23,7 +23,7 @@
 
 - Single operation `request {method, url, headers?, json? | body?, timeoutMs?, followRedirects?, expectStatus?, save?, maxBodyChars?}`.
 - Grants: GET and HEAD are `http`; POST, PUT, PATCH, DELETE are `http-write`.
-- Host rules (`src/sdk/http-host-rules.ts`): nothing reachable by default; no port means 80 and 443; `*.example.com` matches subdomains only; a bare `*` is refused; private addresses only when named; link-local and cloud-metadata addresses never reachable; every redirect hop re-checked (5 at most).
+- Host rules (`src/sdk/http-host-rules.ts`): nothing reachable by default; no port means 80 and 443; `*.example.com` matches subdomains only; a bare `*` is refused; private addresses only when named; link-local and cloud-metadata addresses and names never reachable; reserved and other [non-public addresses](../../SECURITY.md#which-addresses-count-as-inside) count as private; every redirect hop re-checked (5 at most).
 - Limits: request body 256 KB; response read up to 256 KB; `bodyText` cut at 8,000 characters (HTML 1,500; `maxBodyChars` up to 24,000); default timeout 15 s, maximum 60 s.
 - Secrets: `Authorization`, `Cookie` and token-shaped values show as `[REDACTED]`. `save {"tok": "accessToken"}` keeps a token the model can spend as `{{tok}}` but never read (`src/sdk/http-tool-vault.ts`). No cookies kept. TLS verification always on; a local CA needs `NODE_EXTRA_CA_CERTS` or `node --use-system-ca`.
 - A URL with embedded credentials is refused.
@@ -44,6 +44,8 @@
 - 2026-10-02: HTTP requests added to the CLI and SDK (1.96.0): `feat(sdk): browser, http, plan, watch, shell, gates, knowledge, vision and agent tools`.
 - 2026-10-02: security hardening of tool guards (1.99.0); permission table and tool profiles.
 - 2026-10-02: VS Code setting `clawAI.tools.httpAllowHosts` (1.99.0).
+
+- 2026-11-30: SSRF hardening. Before: documentation, protocol, local-use NAT64, translated and unassigned IPv6 answers counted as public; Oracle, EKS, Google IPv6 metadata and Alibaba carried in IPv6 could open for a listed host. After: one range table, and metadata names refused before resolving. `tests/unit/ssrf-address-hardening.test.ts`.
 
 ## Tests and evidence
 

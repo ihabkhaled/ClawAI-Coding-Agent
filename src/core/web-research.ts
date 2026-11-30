@@ -1,10 +1,9 @@
 import { z } from 'zod';
 
+import { isPublicUrlHost } from './network-address';
+
 /** Schemes a fetch may use. Everything else is a way to reach something that is not the web. */
 const ALLOWED_PROTOCOLS = new Set(['http:', 'https:']);
-
-/** Hosts that name the machine running the request rather than somewhere on the web. */
-const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '0.0.0.0', '::1', '[::1]']);
 
 export const webSearchSchema = z
   .object({
@@ -23,27 +22,6 @@ export const webFetchSchema = z
   .strict();
 
 /**
- * Whether a private network address is hiding behind a hostname.
- *
- * Only literal addresses are judged here. A name that resolves to a private
- * address still gets through, and it has to: resolution happens on the server
- * that performs the fetch, and re-resolving it here would be a different
- * answer to a different question at a different time. This check is the cheap
- * half of the defence — it stops the direct, obvious attempt.
- */
-export function isPrivateAddress(hostname: string): boolean {
-  if (LOOPBACK_HOSTS.has(hostname)) return true;
-  const octets = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.\d{1,3}$/u.exec(hostname);
-  if (octets === null) return hostname.endsWith('.localhost') || hostname.endsWith('.internal');
-  const [first, second] = [Number(octets[1]), Number(octets[2])];
-  if (first === 10 || first === 127) return true;
-  if (first === 192 && second === 168) return true;
-  if (first === 172 && second >= 16 && second <= 31) return true;
-  // Link-local, which is where cloud instance metadata lives.
-  return first === 169 && second === 254;
-}
-
-/**
  * The URL a fetch may be given, or a refusal saying why not.
  *
  * The fetch itself happens on the server, which is exactly why this check
@@ -51,6 +29,11 @@ export function isPrivateAddress(hostname: string): boolean {
  * will dutifully retrieve it, is a request-forgery primitive unless something
  * decides what counts as the web. A workspace file or a web page can put a URL
  * in front of the model, so the model's choice of URL is untrusted input.
+ *
+ * Only the host as written is judged. A name that resolves to a private address
+ * still gets through, and it has to: resolution happens on the server that
+ * performs the fetch, and resolving it here would answer a different question at
+ * a different time. This is the cheap half of the defence.
  *
  * Credentials embedded in a URL are refused rather than stripped. Stripping
  * would silently send an unauthenticated request the caller did not intend,
@@ -69,7 +52,7 @@ export function assertFetchableUrl(raw: string): URL {
   if (url.username.length > 0 || url.password.length > 0) {
     throw new Error('A URL carrying credentials will not be fetched');
   }
-  if (isPrivateAddress(url.hostname.toLowerCase())) {
+  if (!isPublicUrlHost(url.hostname)) {
     throw new Error(`Refusing to fetch a private address: ${url.hostname}`);
   }
   return url;

@@ -21,7 +21,8 @@ every script is denied.
 
 ## 3. The browser says a host is "a private or local host". What do I do?
 
-Local and private hosts (`localhost`, `127.0.0.1`, `10.x`, `*.local`, single-label names) are refused unless you list them. The
+Local, private and reserved hosts (`localhost`, `127.0.0.1`, `10.x`, `*.local`, `*.lan`, single-label names; the full list is in
+[SECURITY](SECURITY.md#which-addresses-count-as-inside)) are refused unless you list them. Cloud metadata endpoints never open. The
 message names the flag:
 
 ```sh

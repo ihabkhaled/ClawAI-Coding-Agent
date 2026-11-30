@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { parseDeepLink } from '../../src/core/deep-link';
 import { findMentionedPaths } from '../../src/core/file-range-reference';
+import { isCloudMetadataHost, isPublicUrlHost } from '../../src/core/network-address';
 import { parseNotebook } from '../../src/core/notebook-document';
 import { redactText } from '../../src/core/redaction';
 import { worktreeSlug } from '../../src/core/session-worktree';
@@ -165,4 +166,15 @@ describe('secret hiding finds the same secrets as before', () => {
 
     expect(redactText(`${name}=abc123def456`)).toBe(`${name}=[REDACTED]`);
   });
+});
+
+describe('a very long host name cannot freeze the address check', () => {
+  it.each([`a${repeat('.')}`, repeat('a.'), `[${repeat(':')}]`, `fe80::1%${repeat('a')}`])(
+    'judges %#',
+    (host) => {
+      expect(took(() => [isPublicUrlHost(host), isCloudMetadataHost(host)])).toBeLessThan(
+        BUDGET_MS,
+      );
+    },
+  );
 });

@@ -21,6 +21,7 @@ describe('ServerReadinessService process evidence', () => {
       }),
       { evidence: processEvidence },
       vi.fn(async () => new Response('', { status: 200 })),
+      async () => ['127.0.0.1'],
     );
 
     await expect(
@@ -48,6 +49,7 @@ describe('ServerReadinessService process evidence', () => {
       }),
       { evidence: processEvidence },
       vi.fn(async () => new Response('', { status: 200 })),
+      async () => ['127.0.0.1'],
     );
     const adapter = new VscodeDevelopmentServiceReadiness(readiness);
 

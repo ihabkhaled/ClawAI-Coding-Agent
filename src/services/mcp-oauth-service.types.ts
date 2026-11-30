@@ -1,4 +1,5 @@
 import type { McpFetch } from '../infrastructure/mcp/mcp-transport.types';
+import type { HostLookup } from '../infrastructure/plugin-network-guard.types';
 
 /** SecretStorage, narrowed to what the OAuth flow needs. */
 export interface McpSecretStore {
@@ -23,4 +24,6 @@ export interface McpOAuthDependencies {
   readonly resolveCallbackUri?: ((url: string) => Promise<string>) | undefined;
   readonly fetch: McpFetch;
   readonly now: () => number;
+  /** Checks discovered endpoints; the system resolver when left out. */
+  readonly resolve?: HostLookup | undefined;
 }

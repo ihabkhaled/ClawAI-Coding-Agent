@@ -109,6 +109,7 @@ export class McpHttpTransport implements McpTransport {
     void this.fetchImpl(this.endpoint.url, {
       method: 'DELETE',
       headers: this.headers(undefined),
+      redirect: 'error',
       signal: AbortSignal.timeout(5_000),
     }).catch(() => undefined);
   }
