@@ -3,7 +3,10 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 
 import { ExtensionState, type ExtensionSnapshot } from '../../src/core/extension-state';
-import { createRuntimeSnapshot } from '../../src/core/runtime/runtime-event-reducer';
+import {
+  createRuntimeSnapshot,
+  type RuntimeRunSnapshot,
+} from '../../src/core/runtime/runtime-event-reducer';
 import { RuntimeRunStateShadow } from '../../src/core/runtime/runtime-run-state-shadow';
 import {
   RUNTIME_SHADOW_LOG_MESSAGE,
@@ -77,7 +80,6 @@ const legalRun: readonly Step[] = [
   ['run.phase', { phase: 'executing' }],
   completed('second'),
   ['run.steering.received', { steeringId: 'steering:shadow', sequence: 0 }],
-  ['run.paused'],
   claimed,
   turn('turn:shadow-2'),
   ['run.something-new', { note: PAYLOAD_TEXT }],
@@ -154,7 +156,16 @@ describe('run-state shadow on admission', () => {
       ],
     ],
     ['blocked after a tool', [created, turn('turn:shadow-1'), requested('a'), ['run.blocked']]],
-    ['paused then failed', [created, claimed, ['run.paused'], ['run.failed']]],
+    [
+      'ended paused by a credit refusal',
+      [
+        created,
+        claimed,
+        requested('first'),
+        started('first'),
+        ['run.paused', { reason: { code: 'PAYG_CREDIT_EXHAUSTED', message: 'spent' } }],
+      ],
+    ],
   ] as const)('accepts a run %s', (_label, steps) => {
     const { state, record } = shadowed();
 
@@ -262,13 +273,25 @@ describe('run-state shadow on admission', () => {
   });
 
   it('goes quiet after the per-run bound', () => {
-    const { state, record } = shadowed();
-    // Every second pause arrives while the table already has the run paused.
-    const pauses = Array.from({ length: 4 * RUNTIME_SHADOW_MAX_RECORDS_PER_RUN }, (): Step => [
-      'run.paused',
-    ]);
+    const record = vi.fn<(entry: RuntimeRunStateDisagreement) => void>();
+    const shadow = new RuntimeRunStateShadow(record);
+    // A completion while a call is still out is illegal every time. The reducer
+    // refuses a second completion, so the shadow is fed its projections directly.
+    const waiting = (): RuntimeRunSnapshot =>
+      ({
+        status: 'running',
+        invocations: { 'invocation:a': { status: 'running' } },
+      }) as unknown as RuntimeRunSnapshot;
+    const [illegal] = events([['run.completed']]);
+    if (illegal === undefined) throw new Error('missing event');
+    let previous = waiting();
+    shadow.observe(undefined, previous, illegal);
 
-    expectSameBehaviour(events([created, claimed, ...pauses]), state);
+    for (let index = 0; index < 4 * RUNTIME_SHADOW_MAX_RECORDS_PER_RUN; index += 1) {
+      const next = waiting();
+      shadow.observe(previous, next, illegal);
+      previous = next;
+    }
 
     expect(record).toHaveBeenCalledTimes(RUNTIME_SHADOW_MAX_RECORDS_PER_RUN);
   });

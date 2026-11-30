@@ -2,15 +2,14 @@ import path from 'node:path';
 import { env } from 'node:process';
 
 import { effortBudget } from '../core/effort-mode';
-import { headlessExitCode, outcomeFromError } from '../core/headless-outcome';
+import { headlessExitCode } from '../core/headless-outcome';
 import { redactText } from '../core/redaction';
 import { headlessStateDirectory } from '../headless/headless-session-store';
 import { HeadlessTransport } from '../headless/headless-transport';
-import { RuntimeHttpError } from '../headless/runtime-http-error';
 
 import { contextProblem, promptWithContext } from './agent-context';
 import { agentEventFrom } from './agent-events';
-import { assertAgentInputs, promptWithInstructions, withoutInstructions } from './agent-inputs';
+import { assertAgentInputs, promptWithInstructions } from './agent-inputs';
 import { runAgent } from './agent-sdk';
 import { AGENT_SDK_DEFAULTS } from './agent-sdk.constants';
 import { createTeam } from './agent-team';
@@ -19,8 +18,10 @@ import { teamBinding } from './agent-team-binding';
 import { agentToolkit } from './agent-toolkit';
 import { runWithContinuations } from './auto-continue';
 import { resolveRunBudget, resultByteLimit } from './budget-profiles';
+import { failedResult, redactedFailure, withDenials } from './create-agent-failure';
 import { doneCheckRunner, doneChecksProblem } from './done-checks';
 import { promptWithKnowledge } from './knowledge-preamble';
+import { limitFailureOfEvent } from './limit-failure';
 import { createNotesStore } from './notes-store';
 import { promptWithNotes } from './notes-tool';
 import { observedToolkit } from './observed-toolkit';
@@ -28,9 +29,9 @@ import { loadPromptImages } from './prompt-images';
 import { createRepetitionGuard } from './repetition-guard';
 import { guardedOutcome, stuckEvent, stuckFields } from './repetition-guard-result';
 import { assertRunLimits, createRunGuard, describeBudgetTrip } from './run-budget';
-import { isRunLostError } from './run-lost';
-import { failureFields, runtimeFailureReason } from './runtime-failure';
-import { isServerBudgetError, isServerBudgetEvent, withResultBudgetNotes } from './server-budget';
+import { runPresenceFor } from './run-presence';
+import { failureFields, isFailureEnding, runtimeFailureReason } from './runtime-failure';
+import { isServerBudgetEvent, withResultBudgetNotes } from './server-budget';
 import { adoptRefreshableSession, liveTokenOf } from './session-credentials';
 import { openPlan } from './task-plan-agent';
 import { planGateReport, promptWithPlan } from './task-plan-prompt';
@@ -39,10 +40,10 @@ import { describeTools } from './tool-alias';
 import { spentToolAllowance } from './tool-allowance';
 import { toolsProfileProblem } from './tools-profile';
 
-import type { HeadlessOutcome } from '../core/headless-outcome.types';
 import type { StuckInfo } from '../core/repetition-guard.types';
-import type { AgentBudgetField, AgentRunResult } from './agent-sdk.types';
+import type { AgentBudgetField, AgentRunResult, RuntimeTransportPort } from './agent-sdk.types';
 import type { AgentTeam } from './agent-team-tool.types';
+import type { RunTally } from './create-agent-failure.types';
 import type {
   Agent,
   AgentConfig,
@@ -52,6 +53,7 @@ import type {
 } from './create-agent.types';
 import type { NotesStore } from './notes-tool.types';
 import type { RunBudgetTrip } from './run-budget.types';
+import type { RunPresence } from './run-presence.types';
 import type { PlanStore } from './task-plan-tool.types';
 import type { VisionImage } from './vision-tool.types';
 
@@ -124,6 +126,7 @@ export function createAgent(config: AgentConfig): Agent {
       preloaded = false;
       // The team lives for this run: its children are cancelled when the run is over.
       const team = createTeam(config, createAgent);
+      const presence = runPresenceFor(config);
       try {
         return await runWithContinuations({
           prompt: first,
@@ -134,9 +137,10 @@ export function createAgent(config: AgentConfig): Agent {
           toolList: () => session.tools,
           checkDone,
           runOne: (text, callOptions) =>
-            runOnce({ config, session, notes, plan, team }, text, callOptions),
+            runOnce({ config, session, notes, plan, team, presence }, text, callOptions),
         });
       } finally {
+        presence?.close();
         await team?.close();
       }
     },
@@ -171,11 +175,12 @@ async function runOnce(
     notes: NotesStore;
     plan: PlanStore;
     team: AgentTeam | undefined;
+    presence: RunPresence | undefined;
   },
   prompt: string,
   options: AgentRunCallOptions,
 ): Promise<AgentResult> {
-  const { config, session, notes, plan, team } = agent;
+  const { config, session, notes, plan, team, presence } = agent;
   assertRunLimits(options);
   const emit = (event: AgentEvent): void => options.onEvent?.(event);
   const guard = createRunGuard(options, options.signal, () => team?.callsHeld() ?? 0);
@@ -187,6 +192,7 @@ async function runOnce(
     runId: '',
     serverBudget: false,
     failure: '',
+    limitCode: undefined as string | undefined,
   };
   // Calls wait out a runtime that is briefly away, and stop when the guard's
   // signal does, so a cancel or --max-duration ends a wait as well as a run.
@@ -256,6 +262,7 @@ async function runOnce(
     const token = 'token' in config.auth ? config.auth.token : await transport.signIn(config.auth);
     tally.signingIn = false;
     credential.token = token;
+    reportSignedIn(presence, transport, liveToken);
     const report = await runAgent({
       prompt: promptWithInstructions(prompt, config.systemPrompt),
       toolkit,
@@ -291,8 +298,10 @@ async function runOnce(
       },
       onEvent: (raw) => {
         if (isServerBudgetEvent(raw)) tally.serverBudget = true;
-        if (raw.type === 'run.failed') {
-          tally.failure = redacted(runtimeFailureReason(raw), config);
+        if (isFailureEnding(raw.type)) {
+          const limit = limitFailureOfEvent(raw, config.backendUrl);
+          tally.failure = redactedFailure(limit?.error ?? runtimeFailureReason(raw), config);
+          tally.limitCode = limit?.limitCode;
         }
         const event = agentEventFrom(raw);
         if (event?.type === 'text') tally.text += event.text;
@@ -318,11 +327,22 @@ async function runOnce(
   }
 }
 
+/** Presence starts at the first sign-in, with the token as it is at each beat. */
+function reportSignedIn(
+  presence: RunPresence | undefined,
+  transport: RuntimeTransportPort,
+  liveToken: () => string | undefined,
+): void {
+  const heartbeat = transport.heartbeat?.bind(transport);
+  if (presence === undefined || heartbeat === undefined) return;
+  presence.signedIn((signal) => heartbeat(liveToken() ?? '', signal));
+}
+
 /** Ends a run the loop reported: a guard trip wins, then a stuck loop, then a spent tool allowance. */
 function finishReport(
   emit: (event: AgentEvent) => void,
   report: AgentRunResult,
-  tally: FailureContext['tally'],
+  tally: RunTally,
   seen: {
     trip: RunBudgetTrip | undefined;
     stuck: StuckInfo | undefined;
@@ -349,7 +369,7 @@ function spentAllowance(
 /** The result of a run that ended on its own or on a guard, from the loop's report. */
 function reportedResult(
   report: AgentRunResult,
-  tally: FailureContext['tally'],
+  tally: RunTally,
   guards: {
     trip: RunBudgetTrip | undefined;
     stuck: StuckInfo | undefined;
@@ -368,88 +388,15 @@ function reportedResult(
     deniedCalls: tally.denied,
     text: tally.text,
     ...failureFields(report, tally.failure),
+    ...(tally.limitCode !== undefined && isFailureEnding(report.terminalEvent)
+      ? { limitCode: tally.limitCode }
+      : {}),
     ...tripFields(trip, report.toolCalls),
     ...(spent === undefined ? {} : { error: describeBudgetTrip(spent) }),
     ...stuckFields(stuck),
     ...((tally.serverBudget || spent !== undefined) && trip === undefined && stuck === undefined
       ? { budgetExhausted: true as const }
       : {}),
-  };
-}
-
-interface FailureContext {
-  readonly trip: RunBudgetTrip | undefined;
-  readonly aborted: boolean;
-  readonly tally: {
-    denied: number;
-    calls: number;
-    text: string;
-    signingIn: boolean;
-    runId: string;
-    serverBudget: boolean;
-    failure: string;
-  };
-  readonly session: { threadId: string | undefined };
-  readonly config: AgentConfig;
-  readonly stuck: StuckInfo | undefined;
-}
-
-/** The result of a run that threw: an exhausted guard, a cancel, a stuck loop, or a failure with a redacted reason. */
-function failedResult(error: unknown, context: FailureContext): AgentResult {
-  const { trip, tally, session } = context;
-  const stuck = context.aborted ? undefined : context.stuck;
-  const outcome = guardedOutcome(
-    trip === undefined
-      ? withDenials(
-          outcomeFromError(error, { aborted: context.aborted, signingIn: tally.signingIn }),
-          tally.denied,
-        )
-      : 'exhausted',
-    { trip, stuck },
-  );
-  const reason = error instanceof Error ? error.message : 'Agent run failed';
-  const plain = trip === undefined && stuck === undefined;
-  return {
-    outcome,
-    exitCode: headlessExitCode(outcome),
-    toolCalls: tally.calls,
-    deniedCalls: tally.denied,
-    text: tally.text,
-    ...(tally.runId.length === 0 ? {} : { runId: tally.runId }),
-    ...(session.threadId === undefined ? {} : { threadId: session.threadId }),
-    error: trip === undefined ? redacted(reason, context.config) : describeBudgetTrip(trip),
-    ...(plain ? endedFlags(error, tally.serverBudget) : {}),
-    ...(plain && expiredSession(error, outcome, context) ? { sessionExpired: true as const } : {}),
-    ...stuckFields(stuck),
-  };
-}
-
-/**
- * A 401 after the run started, with a password to sign in again: the access
- * token simply outlived a long run, so a continuation can renew it.
- */
-function expiredSession(
-  error: unknown,
-  outcome: HeadlessOutcome,
-  context: FailureContext,
-): boolean {
-  return (
-    outcome === 'unauthenticated' &&
-    !context.tally.signingIn &&
-    'password' in context.config.auth &&
-    error instanceof RuntimeHttpError &&
-    error.status === 401
-  );
-}
-
-/** Flags for a run that threw on the runtime's own budget, or that the runtime lost. */
-function endedFlags(
-  error: unknown,
-  serverBudget: boolean,
-): { budgetExhausted?: true; runLost?: true } {
-  return {
-    ...(serverBudget || isServerBudgetError(error) ? { budgetExhausted: true as const } : {}),
-    ...(isRunLostError(error) ? { runLost: true as const } : {}),
   };
 }
 
@@ -474,21 +421,6 @@ function finish(
   if (trip !== undefined) emit({ type: 'budget.exhausted', ...trip });
   emit({ type: 'run.finished', result });
   return result;
-}
-
-/**
- * A run that failed after a tool was refused failed because of the refusal, and
- * the remedy is a permission, not a retry — so it is reported as blocked.
- */
-function withDenials(outcome: HeadlessOutcome, denied: number): HeadlessOutcome {
-  return outcome === 'failed' && denied > 0 ? 'blocked' : outcome;
-}
-
-/** An error message with the credential and the operator instructions removed. */
-function redacted(message: string, config: AgentConfig): string {
-  const secret = 'token' in config.auth ? config.auth.token : config.auth.password;
-  const withoutSecret = secret.length === 0 ? message : message.split(secret).join('[redacted]');
-  return redactText(withoutInstructions(withoutSecret, config.systemPrompt));
 }
 
 /** The wall clock the effort table gives, when an effort was named and no deadline was. */

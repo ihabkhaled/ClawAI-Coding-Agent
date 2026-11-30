@@ -86,7 +86,11 @@ export class CompareLaneAccumulator {
     if (event.type === 'DONE') {
       this.done = this.lanes.size > 0 || this.done;
     } else if (event.type === 'ERROR' && this.lanes.size > 0) {
-      throw new Error(text(event.description) ?? text(event.error) ?? 'Compare run failed');
+      const failure = new Error(
+        text(event.description) ?? text(event.error) ?? 'Compare run failed',
+      );
+      // A quota or credit code travels with the error, so it reads as a limit message.
+      throw Object.assign(failure, { refusalCode: text(event.errorCode) ?? text(event.code) });
     }
     return this.judgeChange(event);
   }

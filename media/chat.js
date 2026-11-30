@@ -2415,6 +2415,20 @@ document.addEventListener('keydown', (event) => {
   }
 });
 
+// Tokens, connector credit and free requests, already translated by the host.
+function renderAccountUsage(rows) {
+  elements.routeRail.querySelectorAll('[data-usage-row]').forEach((node) => node.remove());
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const line = document.createElement('div');
+    line.dataset.usageRow = '';
+    line.append(
+      textElement('dt', '', String(row.label ?? '')),
+      textElement('dd', '', String(row.value ?? '')),
+    );
+    elements.routeRail.append(line);
+  }
+}
+
 function renderState(state) {
   const previousState = currentState;
   currentState = state;
@@ -2469,6 +2483,7 @@ function renderState(state) {
     (pendingAgentMode ?? state.agentMode) === 'PLAN'
       ? labels.agentBehaviorPlanning
       : labels.agentBehaviorCoding;
+  renderAccountUsage(state.accountUsage);
   elements.sessionButton.textContent = state.connected ? labels.logout : labels.connect;
   syncSendAvailability();
   const activeRequests = state.generationQueue?.active ?? [];

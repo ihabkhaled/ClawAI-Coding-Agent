@@ -10,6 +10,9 @@ for the fields consumed by the extension.
 | POST     | `/auth/vscode/authorize/exchange`             | Exchange the completed one-shot request for tokens                                                                                                            |
 | POST     | `/auth/refresh`                               | Rotate the refresh-token session                                                                                                                              |
 | POST     | `/auth/logout`                                | Revoke the current session                                                                                                                                    |
+| POST     | `/auth/login`                                 | CLI password step only: `clientKind` `CLI`, then `VSCODE`, then none (see Shared meter)                                                                       |
+| POST     | `/users/me/heartbeat`                         | Presence, `204`, no body (see Shared meter)                                                                                                                   |
+| GET      | `/credit/me`                                  | Connector credit wallet and free allowance, as the web billing page reads it                                                                                  |
 | GET      | `/auth/me`                                    | Current user profile                                                                                                                                          |
 | GET      | `/auth/me/entitlements`                       | Plan, model/provider grants, quota                                                                                                                            |
 | GET      | `/auth/me/usage`                              | Day/week/month and feature usage                                                                                                                              |
@@ -40,6 +43,35 @@ snapshots, terminal `DONE`, and `ERROR`. Unknown event fields are tolerated;
 the extension acts only on known fields. Individual events are size-bounded.
 The extension uses `replay=false` for active runs so older buffered model,
 failure, and completion events cannot enter a new request on a reused thread.
+
+## Shared meter (2026-11-30)
+
+The extension, CLI and web app share one meter. What this client relies on:
+
+- **Presence.** `POST /users/me/heartbeat` with the access token, no body, `204`. Sent every 60 s while signed in and
+  the editor runs (one window per account), and during an interactive CLI run. `404`/`405`/`501` (older server): at
+  most every 15 minutes. `401`: stops until a new sign-in. Other failures double the wait up to 15 minutes and obey
+  `Retry-After`.
+- **CLI sign-in.** `POST /auth/login` with `clientKind: "CLI"`; a `400 VALIDATION_FAILED` (or one naming
+  `clientKind`) is retried as `VSCODE`, then without a label. Then `authorize/init`, `approve`, `exchange`, then
+  `POST /auth/logout` with the login's token. **Gap on the server:** the exchanged session is created with the
+  `VSCODE` kind, so the server cannot yet tell a CLI session from the extension's.
+- **Run start refusals** (`POST /chat-messages/runtime/runs`): `429` `QUOTA_DAILY_EXCEEDED`,
+  `QUOTA_WEEKLY_EXCEEDED`, `QUOTA_MONTHLY_EXCEEDED`, `PLAN_DAILY_MESSAGE_LIMIT_EXCEEDED` (no run is created); `403`
+  `PLAN_TRIAL_EXPIRED` or `RUNTIME_ADMISSION_DENIED`; `429 RUNTIME_QUOTA_EXCEEDED` from an older server. None of
+  the limit codes is retried. A retried start an older server refuses (`409`) is reported as
+  `START_REPLAY_CONFLICT`. The editor retries a start only after a non-limit `429` or a connection that never
+  opened.
+- **Mid-run.** The last event carries `payload.reason {code, message}`. `run.paused` is any `402` credit refusal
+  and **ends** the run (no resume route); `run.failed` carries the `QUOTA_*` codes, `PLAN_TRIAL_EXPIRED`,
+  `MODEL_NOT_ALLOWED_FOR_PLAN`, `MODEL_NOT_EXPOSED`, `ENTITLEMENTS_UNAVAILABLE` and faults. A refused continuation
+  also answers `POST .../results` with that status and code. Every later command gets `409` `RUN_TERMINAL`: the
+  client then reads the ending from the stream.
+- **Codes and actions** are one table, `src/core/limit-refusal.constants.ts`. Only a limit that buying clears gets
+  an upgrade or top-up link (`<frontend>/billing`); `PAYG_MODEL_UNPRICED`, `PAYG_PRICING_UNAVAILABLE` and
+  `PAYG_CAP_TOO_LOW` get none, and an unknown `402` code is shown with the server's words and its code.
+- **Usage.** `GET /auth/me/usage` (day, week, month) and `GET /credit/me` (`PaygWalletSnapshot`; `freeAllowance`
+  and its `meterUsedPercent` optional). A server without `/credit/me` shows the token windows only.
 
 ## Compare: what the server sends and what a card shows
 

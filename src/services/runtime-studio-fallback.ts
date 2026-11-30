@@ -4,9 +4,10 @@ import {
   FALLBACK_CONTINUATION_PROMPT,
   RATE_LIMIT_FAILURE_PATTERN,
 } from '../sdk/agent-sdk.constants';
-import { failurePayloadCode } from '../sdk/runtime-failure';
+import { isAccountWideLimit } from '../sdk/model-fallback';
+import { failurePayloadCode, isFailureEnding } from '../sdk/runtime-failure';
 
-import { fallbackReasonFor, isFallbackText } from './runtime-studio-fallback-notice';
+import { codeOf, fallbackReasonFor, isFallbackText } from './runtime-studio-fallback-notice';
 import { executeWithProviderRetry } from './runtime-studio-retry';
 
 import type { RuntimeEvent } from '../core/runtime/runtime-protocol.schemas';
@@ -42,16 +43,18 @@ export function isStudioRateLimit(error: unknown): boolean {
   return (
     error instanceof Error &&
     error.name === 'BackendRequestError' &&
+    !isAccountWideLimit(codeOf(error.message)) &&
     ((error as { status?: unknown }).status === 429 || isFallbackText(error.message))
   );
 }
 
-/** A `run.failed` whose reason says the model was rate limited, or whose code is a credit refusal. */
+/** A failed or credit-paused run whose reason says the model was rate limited, or whose code is a credit refusal. */
 export function isRateLimitedFailure(event: RuntimeEvent): boolean {
+  const code = failurePayloadCode(event.payload);
   return (
-    event.type === 'run.failed' &&
-    (RATE_LIMIT_FAILURE_PATTERN.test(JSON.stringify(event.payload)) ||
-      isFallbackText(failurePayloadCode(event.payload) ?? ''))
+    isFailureEnding(event.type) &&
+    !isAccountWideLimit(code) &&
+    (RATE_LIMIT_FAILURE_PATTERN.test(JSON.stringify(event.payload)) || isFallbackText(code ?? ''))
   );
 }
 

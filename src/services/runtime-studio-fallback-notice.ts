@@ -1,4 +1,4 @@
-import { PLAN_LIMIT_CODE_PATTERN } from '../core/retry-classifier.constants';
+import { limitRefusal } from '../core/limit-refusal';
 import {
   CREDIT_FAILURE_CODE_PATTERN,
   PROVIDER_UNAVAILABLE_CODE_PATTERN,
@@ -10,7 +10,7 @@ import type { ModelFallbackReason } from './runtime-studio.types';
 const TRAILING_CODE_PATTERN = /\(([A-Z0-9_]+)\)\s*$/u;
 
 /** The code a bare code or a message ending in `(CODE)` carries. */
-function codeOf(text: string): string {
+export function codeOf(text: string): string {
   return TRAILING_CODE_PATTERN.exec(text)?.[1] ?? text.trim();
 }
 
@@ -34,5 +34,5 @@ export function isFallbackText(text: string): boolean {
  */
 export function fallbackReasonFor(text: string): ModelFallbackReason {
   if (isCreditText(text)) return 'credit';
-  return PLAN_LIMIT_CODE_PATTERN.test(codeOf(text)) ? 'plan' : 'rate-limit';
+  return limitRefusal(codeOf(text))?.kind === 'plan' ? 'plan' : 'rate-limit';
 }

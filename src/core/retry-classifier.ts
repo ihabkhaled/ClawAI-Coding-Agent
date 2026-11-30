@@ -1,3 +1,5 @@
+import { limitRefusal } from './limit-refusal';
+import { LIMIT_REFUSAL_STATUSES } from './limit-refusal.constants';
 import {
   BUSY_BODY_PATTERN,
   CAUSE_DEPTH,
@@ -7,9 +9,6 @@ import {
   TRANSIENT_NETWORK_MESSAGE,
   TRANSIENT_STATUSES,
   UNAVAILABLE_BODY_PATTERN,
-  CREDIT_LIMIT_CODE_PATTERN,
-  PLAN_LIMIT_CODE_PATTERN,
-  RATE_LIMIT_STATUS,
 } from './retry-classifier.constants';
 
 import type {
@@ -40,13 +39,13 @@ export function classifyHttpFailure(failure: HttpFailureShape): RetryVerdict {
 }
 
 /**
- * Which allowance a 429 says is used up. A plan or credit code is an answer about
- * the account, not a busy model, so it is never retried and never a model problem.
+ * Which allowance a refusal says is used up. A quota, plan or credit code (429,
+ * 402, or 403 for an ended trial) is an answer about the account, not a busy
+ * model, so it is never retried and never a model problem.
  */
 export function limitKind(status: number, code: string | undefined): LimitKind | undefined {
-  if (status !== RATE_LIMIT_STATUS || code === undefined) return undefined;
-  if (PLAN_LIMIT_CODE_PATTERN.test(code)) return 'plan';
-  return CREDIT_LIMIT_CODE_PATTERN.test(code) ? 'credit' : undefined;
+  if (!LIMIT_REFUSAL_STATUSES.includes(status)) return undefined;
+  return limitRefusal(code)?.kind;
 }
 
 /** The transport code of a dropped connection, looking through `cause` wrappers. */

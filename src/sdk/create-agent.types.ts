@@ -32,6 +32,12 @@ export type AgentAuth =
   | { readonly email: string; readonly password: string };
 
 export interface AgentConfig {
+  /**
+   * Show the signed-in person online while a run lasts. Set it only when a person
+   * is at the keyboard: the CLI does for an interactive run, and nothing
+   * unattended (CI, a runner, a routine) should. Default: off.
+   */
+  readonly reportPresence?: boolean | undefined;
   readonly auth: AgentAuth;
   /** Every file, command and git call is contained in this directory. */
   readonly workspaceRoot: string;
@@ -382,6 +388,11 @@ export interface AgentResult {
   readonly continuations?: number;
   /** Why the run could not proceed, when it threw rather than ended. Never a secret. */
   readonly error?: string;
+  /**
+   * The platform code when the account's quota, plan or credit refused the run
+   * (`QUOTA_WEEKLY_EXCEEDED`, `PAYG_CREDIT_EXHAUSTED`, ...). `error` then says what ran out.
+   */
+  readonly limitCode?: string;
   /** `DONE_CHECKS_FAILED`: the run completed but the orchestrator's checks still fail. The outcome is `failed`. */
   readonly errorCode?: 'DONE_CHECKS_FAILED' | 'PLAN_INCOMPLETE';
   /** The last completion checks that ran; absent when none were configured or the run never completed. */

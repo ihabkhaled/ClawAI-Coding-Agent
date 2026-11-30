@@ -13,7 +13,7 @@ _Budget: standard tier, 12,000 tokens. Anything that did not fit is listed as a 
 
 ClawAI Coding Agent puts a chat and a coding agent in your editor. Ask a question, fix a bug, write tests, or hand over a bigger task. It reads your project, proposes changes, and waits for your OK before it touches a file.
 
-Current version: `1.116.0`. A shipped change bumps it in every manifest (`akinator_version.py`).
+Current version: `1.134.0`. A shipped change bumps it in every manifest (`akinator_version.py`).
 
 ## Constraints that must not break
 

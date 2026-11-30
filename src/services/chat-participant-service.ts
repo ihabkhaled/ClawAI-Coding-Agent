@@ -2,10 +2,15 @@ import { randomUUID } from 'node:crypto';
 
 import * as vscode from 'vscode';
 
-import { sessionBoundaryMessage } from '../backend/backend-error-message';
+import {
+  agentOperationErrorMessage,
+  sessionBoundaryMessage,
+} from '../backend/backend-error-message';
 import { isBackendSessionBoundaryError } from '../backend/backend-errors';
+import { refusalCodeOf } from '../core/limit-refusal';
 
 import { currentModelSelection, modelSelectionLabel } from './agent-coordinator-prompts';
+import { limitBillingLink } from './limit-refusal-notice';
 
 import type { ExtensionState } from '../core/extension-state';
 import type { OutputLogger } from '../infrastructure/output-logger';
@@ -101,9 +106,7 @@ export class ChatParticipantService {
         },
       );
     } catch (error: unknown) {
-      const message =
-        error instanceof Error ? error.message : vscode.l10n.t('ClawAI request failed.');
-      response.markdown(vscode.l10n.t('ClawAI could not complete the request: {0}', message));
+      this.reportFailure(error, response, requestFailureMessage(error));
     } finally {
       cancellation.dispose();
     }
@@ -175,9 +178,32 @@ export class ChatParticipantService {
         'ClawAI request was cancelled because the account or workspace changed.',
       );
     } else {
-      message = error instanceof Error ? error.message : vscode.l10n.t('ClawAI request failed.');
+      message = requestFailureMessage(error);
     }
     this.logger.error('ClawAI chat participant failed.', error);
-    response.markdown(vscode.l10n.t('ClawAI could not complete the request: {0}', message));
+    this.reportFailure(error, response, message);
   }
+
+  /** A limit refusal also links the billing page, where upgrading and topping up happen. */
+  private reportFailure(
+    error: unknown,
+    response: vscode.ChatResponseStream,
+    message: string,
+  ): void {
+    const link = limitBillingLink(refusalCodeOf(error), this.configuration.read().frontendUrl);
+    const text = vscode.l10n.t('ClawAI could not complete the request: {0}', message);
+    response.markdown(
+      link === undefined
+        ? text
+        : `${text}
+
+${link}`,
+    );
+  }
+}
+
+/** A limit is worded as a limit; any other failure keeps its own message. */
+function requestFailureMessage(error: unknown): string {
+  if (refusalCodeOf(error) !== undefined) return agentOperationErrorMessage(error);
+  return error instanceof Error ? error.message : vscode.l10n.t('ClawAI request failed.');
 }

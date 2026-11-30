@@ -64,12 +64,9 @@ function sideCommandFrom(
   flags: ReadonlySet<string>,
   cwd: string,
 ): HeadlessParse | undefined {
-  if (flags.has('--list-models')) {
-    return {
-      kind: 'list-models',
-      request: { backendUrl: values.get('backendUrl')?.at(-1), json: flags.has('--json') },
-    };
-  }
+  const account = { backendUrl: values.get('backendUrl')?.at(-1), json: flags.has('--json') };
+  if (flags.has('--list-models')) return { kind: 'list-models', request: account };
+  if (flags.has('--usage')) return { kind: 'account-usage', request: account };
   return values.has('mcpLogin') ? loginFrom(values, cwd) : undefined;
 }
 

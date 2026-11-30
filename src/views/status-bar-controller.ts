@@ -6,20 +6,17 @@ import {
   type ZeroRetentionPostureStore,
 } from '../core/zero-retention-posture';
 import { ZERO_RETENTION_OFF } from '../core/zero-retention.constants';
+import { editorAccountUsageRows } from '../services/account-usage-wording';
 
 import type { ExtensionSnapshot, ExtensionState } from '../core/extension-state';
 import type { StatusLineActivity } from '../core/status-line.types';
 import type { ZeroRetentionPosture } from '../core/zero-retention.types';
 
-function usageLabel(snapshot: ExtensionSnapshot): string {
-  const day = snapshot.usage?.day;
-  if (day === undefined) {
-    return '';
-  }
-  if (day.limit === null) {
-    return vscode.l10n.t('{0} tokens', day.used);
-  }
-  return vscode.l10n.t('{0}/{1} tokens', day.used, day.limit);
+/** The web billing page's numbers, one line each. */
+export function accountUsageTooltip(snapshot: ExtensionSnapshot): string {
+  return editorAccountUsageRows(snapshot)
+    .map((row) => `${row.label}: ${row.value}`)
+    .join('\n');
 }
 
 const ACTIVITY_ICONS: Readonly<Record<StatusLineActivity, string>> = {
@@ -107,7 +104,7 @@ export class StatusBarController implements vscode.Disposable {
     this.item.tooltip = [
       `Backend: ${snapshot.backendUrl}`,
       `Status: ${snapshot.backendStatus}`,
-      usageLabel(snapshot),
+      accountUsageTooltip(snapshot),
       retentionTooltip(posture),
     ]
       .filter((part) => part.length > 0)

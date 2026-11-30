@@ -15,6 +15,7 @@ gets a new ADR that says what it supersedes; the old one keeps its text.
 | [0008](0008-ship-gate-ci-parity.md)                            | `npm run ship` is the only way to main and its gate mirrors CI         | accepted, 2026-09-30  |
 | [0009](0009-akinator-runs-on-every-change.md)                  | Akinator is vendored and runs on every change, with no command         | accepted, 2026-11-28  |
 | [0010](0010-desktop-computer-use.md)                           | Desktop computer use is an opt-in tool in an isolated container        | accepted, not built   |
+| [0011](0011-one-meter-with-the-web-app.md)                     | Presence, limits and sign-in follow the web app's one meter            | accepted, 2026-11-30  |
 
 Write a new ADR when a change fixes a boundary, a protocol, a security
 posture or a deliberate trade-off that a later reader would otherwise undo.

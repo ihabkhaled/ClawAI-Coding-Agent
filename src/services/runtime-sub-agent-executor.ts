@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { acknowledge, inboxFor, registerAddress, retireAddress } from '../core/agent-mailbox';
 import { fileTransactionSchema } from '../core/file-transaction';
 import { findingsSchema, type Finding } from '../core/findings';
+import { describeLimitRefusal, refusalCodeOf } from '../core/limit-refusal';
 import { subAgentGraphSchema } from '../core/multi-agent-dag';
 import { resolveSubAgentDefinition } from '../core/sub-agent-definitions';
 import { buildInheritedContext } from '../core/sub-agent-inheritance';
@@ -19,8 +20,10 @@ import {
   AgentMailboxToolExecutor,
   agentMailboxToolDefinition,
 } from '../infrastructure/agent-mailbox-tool-executor';
+import { isFailureEnding } from '../sdk/runtime-failure';
 
 import { RuntimeRunService } from './runtime-run-service';
+import { subAgentEndStatus } from './sub-agent-limit';
 
 import type { BackendClient } from '../backend/backend-client';
 import type { AgentBoard } from '../core/agent-board.types';
@@ -148,6 +151,11 @@ export class RuntimeSubAgentExecutor implements SubAgentExecutionPort {
     mailbox.write(registerAddress(mailbox.read(), task.taskId));
     try {
       return await this.executeTask(task, steering, signal);
+    } catch (error: unknown) {
+      // A refused start (quota, plan or credit) cannot succeed on a retry.
+      const code = refusalCodeOf(error);
+      if (code === undefined) throw error;
+      return this.blocked(task, describeLimitRefusal(code));
     } finally {
       mailbox.write(retireAddress(mailbox.read(), task.taskId));
     }
@@ -372,8 +380,8 @@ export class RuntimeSubAgentExecutor implements SubAgentExecutionPort {
     }
     if (event.type === 'run.completed') telemetry.status = 'succeeded';
     if (event.type === 'run.cancelled') telemetry.status = 'cancelled';
-    if (event.type === 'run.failed') {
-      telemetry.status = 'failed';
+    if (isFailureEnding(event.type)) {
+      telemetry.status = subAgentEndStatus(event.payload);
       telemetry.blocker = describeSubAgentFailure(event.payload);
     }
   }

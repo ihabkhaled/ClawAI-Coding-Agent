@@ -67,7 +67,8 @@ function transitionFor(
   if (RUNTIME_SHADOW_WORK_EVENT_TYPES.some((type) => type === event.type)) {
     return workTransition(state);
   }
-  if (event.type === 'run.failed') {
+  // The backend's `run.paused` is a credit refusal that ends the run: no resume exists.
+  if (event.type === 'run.failed' || event.type === 'run.paused') {
     return failureCode(event) === RUNTIME_BUDGET_EXHAUSTED_CODE ? 'budget.exhausted' : 'run.failed';
   }
   if (event.type === 'tool.requested') {

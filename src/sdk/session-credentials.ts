@@ -7,7 +7,8 @@ import type { AgentAuth } from './create-agent.types';
 export function adoptRefreshableSession(transport: RuntimeTransportPort, auth: AgentAuth): void {
   if (!(transport instanceof HeadlessTransport) || !('token' in auth)) return;
   if (auth.refreshToken === undefined || auth.refreshToken.length === 0) return;
-  transport.adoptSession({ accessToken: auth.token, refreshToken: auth.refreshToken });
+  // Shared per auth object: a continuation must not present a rotated refresh token again.
+  transport.adoptSharedSession(auth, { accessToken: auth.token, refreshToken: auth.refreshToken });
 }
 
 /**

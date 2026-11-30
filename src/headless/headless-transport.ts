@@ -1,12 +1,22 @@
 import { createHash, randomUUID } from 'node:crypto';
 
+import {
+  PRESENCE_HEARTBEAT_PATH,
+  PRESENCE_REQUEST_TIMEOUT_MS,
+} from '../core/presence-heartbeat.constants';
 import { threadOriginForSource } from '../core/thread-source';
 import { LEGACY_CLI_THREAD_ORIGIN } from '../core/thread-source.constants';
 
-import { HEADLESS_CALLBACK_URI, HEADLESS_CLIENT_NAME } from './headless-session.constants';
+import { authorizeHeadless } from './headless-sign-in';
+import { BOOTSTRAP_LOGOUT_TIMEOUT_MS, LOGOUT_PATH } from './headless-sign-in.constants';
 import { withRetries } from './retry-policy';
 import { readRuntimeEvents } from './runtime-event-stream';
 import { RuntimeHttpError } from './runtime-http-error';
+import {
+  START_REPLAY_CONFLICT_MESSAGE,
+  START_REPLAY_CONFLICT_PATTERN,
+} from './runtime-start-conflict.constants';
+import { sharedAdoption, sharedSignIn } from './shared-sessions';
 import { TokenSession } from './token-session';
 
 import type { VisionImage } from '../sdk/vision-tool.types';
@@ -68,44 +78,52 @@ export class HeadlessTransport {
   ) {}
 
   /**
-   * Completes the VS Code authorization without a browser.
-   *
-   * The approval step is an ordinary authenticated call. The page a person sees
-   * in the product is a client for it, not a gate in front of it — which is the
-   * only reason a headless run can authenticate at all.
+   * Signs in without a browser (see `authorizeHeadless`), once per credential:
+   * every transport of this process given the same object shares the session.
    */
   async signIn(credentials: HeadlessCredentials): Promise<string> {
-    const verifier = Buffer.from(`${randomUUID()}${randomUUID()}`)
-      .subarray(0, 32)
-      .toString('base64url');
-    const challenge = createHash('sha256').update(verifier).digest('base64url');
-    const state = Buffer.from(`${randomUUID()}${randomUUID()}`)
-      .subarray(0, 32)
-      .toString('base64url');
-
-    const login = await this.json<{ tokens: { accessToken: string } }>('/auth/login', {
-      body: { email: credentials.email, password: credentials.password },
-    });
-    const init = await this.json<{ requestId: string }>('/auth/vscode/authorize/init', {
-      body: {
-        callbackUri: HEADLESS_CALLBACK_URI,
-        state,
-        codeChallenge: challenge,
-        clientName: HEADLESS_CLIENT_NAME,
-      },
-    });
-    const approval = await this.json<{ redirectUri: string }>('/auth/vscode/authorize/approve', {
-      body: { requestId: init.requestId },
-      token: login.tokens.accessToken,
-    });
-    const code = new URL(approval.redirectUri).searchParams.get('code');
-    if (code === null) throw new Error('Authorization approval returned no code');
-    const exchanged = await this.json<{ tokens: SessionTokens }>(
-      '/auth/vscode/authorize/exchange',
-      { body: { code, codeVerifier: verifier } },
+    const session = await sharedSignIn(credentials, this.baseUrl, async () =>
+      this.sessionFor(
+        await authorizeHeadless(
+          {
+            // No session yet: each step carries exactly the token it names.
+            post: <T>(path: string, body: unknown, token?: string): Promise<T> =>
+              this.send<T>(path, {}, JSON.stringify(body), token),
+            endSession: (token) => this.endSession(token),
+          },
+          credentials,
+        ),
+      ),
     );
-    this.adoptSession(exchanged.tokens);
-    return exchanged.tokens.accessToken;
+    this.session = session;
+    return session.fresh();
+  }
+
+  /** Ends the bootstrap session; best effort, tried once, and never a reason to fail. */
+  private async endSession(token: string): Promise<void> {
+    try {
+      await fetch(this.baseUrl + LOGOUT_PATH, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(BOOTSTRAP_LOGOUT_TIMEOUT_MS),
+      });
+    } catch {
+      // The short-lived bootstrap session expires by itself.
+    }
+  }
+
+  /** Marks the person online (`204`): one attempt, no body, so nothing of the run travels. */
+  async heartbeat(token: string, signal: AbortSignal): Promise<void> {
+    const bearer = (await this.bearer(token)) ?? token;
+    const response = await fetch(this.baseUrl + PRESENCE_HEARTBEAT_PATH, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${bearer}` },
+      signal: AbortSignal.any([signal, AbortSignal.timeout(PRESENCE_REQUEST_TIMEOUT_MS)]),
+    });
+    const text = await response.text();
+    if (!response.ok) {
+      throw RuntimeHttpError.fromResponse(PRESENCE_HEARTBEAT_PATH, response, text);
+    }
   }
 
   /**
@@ -117,6 +135,25 @@ export class HeadlessTransport {
    */
   adoptSession(tokens: SessionTokens): void {
     this.session = new TokenSession({ baseUrl: this.baseUrl, tokens, retry: this.retry });
+  }
+
+  /** Like `adoptSession`, but one session per `credential`, so its refresh token is used once. */
+  adoptSharedSession(credential: object, tokens: SessionTokens): void {
+    this.session = sharedAdoption(credential, this.baseUrl, () => this.sessionFor(tokens));
+  }
+
+  /** Renews after the backend rejected `rejected`; nothing happens without a session. */
+  async renewSession(rejected: string): Promise<void> {
+    await this.session?.renewAfterRejection(rejected);
+  }
+
+  /**
+   * A session that outlives the run that opened it: it must not stop renewing
+   * because that run was cancelled, nor report its retries into it.
+   */
+  private sessionFor(tokens: SessionTokens): TokenSession {
+    const retry: RetryContext = { ...this.retry, signal: undefined, onRetry: undefined };
+    return new TokenSession({ baseUrl: this.baseUrl, tokens, retry });
   }
 
   /** The access token as it is now, or undefined before any session was adopted. */
@@ -171,6 +208,11 @@ export class HeadlessTransport {
     return connectorModelsFrom(body);
   }
 
+  /** A signed-in GET: the account reads `--usage` prints. */
+  accountRead(token: string, path: string): Promise<unknown> {
+    return this.json<unknown>(path, { method: 'GET', token });
+  }
+
   /** Uploads one image through the ordinary file API and returns its id (`POST /files/upload`). */
   async uploadImage(token: string, image: VisionImage): Promise<string> {
     const file = await this.json<{ id?: string }>('/files/upload', {
@@ -206,14 +248,18 @@ export class HeadlessTransport {
     return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : [];
   }
 
-  startRun(
+  async startRun(
     token: string,
     request: HeadlessRunRequest,
   ): Promise<{ runId: string; generation: string }> {
-    return this.json<{ runId: string; generation: string }>('/chat-messages/runtime/runs', {
-      body: request,
-      token,
-    });
+    try {
+      return await this.json<{ runId: string; generation: string }>('/chat-messages/runtime/runs', {
+        body: request,
+        token,
+      });
+    } catch (error: unknown) {
+      throw explainedStartConflict(error);
+    }
   }
 
   submitResult(
@@ -332,6 +378,23 @@ export class HeadlessTransport {
       return (text.length === 0 ? {} : JSON.parse(text)) as T;
     });
   }
+}
+
+/**
+ * A start is retried through an outage with the same idempotency key, which a
+ * current server answers with the first run. An older one refuses the repeat
+ * (409), and the bare refusal would not say that a run may already exist.
+ */
+function explainedStartConflict(error: unknown): unknown {
+  if (!(error instanceof RuntimeHttpError) || error.status !== 409) return error;
+  if (!START_REPLAY_CONFLICT_PATTERN.test(error.detail)) return error;
+  return new RuntimeHttpError(
+    error.path,
+    409,
+    START_REPLAY_CONFLICT_MESSAGE,
+    undefined,
+    error.code,
+  );
 }
 
 /** The models in a `/connectors/available-models` body; anything that is not a model entry is skipped. */

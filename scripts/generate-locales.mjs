@@ -33,6 +33,7 @@ import { modelCostTranslations } from './model-cost-translations.mjs';
 import { optInToolTranslations } from './opt-in-tool-translations.mjs';
 import { usageBreakdownTranslations } from './usage-breakdown-translations.mjs';
 import { sideBarPlacementTranslations } from './side-bar-placement-translations.mjs';
+import { sharedMeterTranslations } from './shared-meter-translations.mjs';
 
 const root = cwd();
 const localeNames = {
@@ -4826,6 +4827,7 @@ const marketplaceDescriptionTranslations = {
 
 function translate(locale, message) {
   return (
+    sharedMeterTranslations[locale][message] ??
     compareLiveTranslations[locale][message] ??
     compactionOfferTranslations[locale][message] ??
     loadKnowledgeTranslations[locale][message] ??

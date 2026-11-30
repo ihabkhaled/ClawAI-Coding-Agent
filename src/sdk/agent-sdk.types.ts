@@ -79,6 +79,11 @@ export interface RuntimeTransportPort {
     signal?: AbortSignal,
   ) => AsyncIterable<HeadlessStreamEvent>;
   /**
+   * Optional: marks the signed-in person online (`POST users/me/heartbeat`, no
+   * body). Used only when the config asks with `reportPresence`.
+   */
+  readonly heartbeat?: (token: string, signal: AbortSignal) => Promise<void>;
+  /**
    * Optional: supplies full definitions for tools the run declared deferred at start
    * (`POST chat-messages/runtime/runs/:runId/tools`). Without it `deferTools` is ignored.
    */

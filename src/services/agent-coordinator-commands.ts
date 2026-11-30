@@ -7,6 +7,7 @@ import { toggleViewDensity } from '../core/view-density';
 import { pickModelKey } from './agent-coordinator-prompts';
 import { applyModelSelection } from './agent-coordinator-runtime';
 import { createCheckpoint, restoreCheckpoint } from './checkpoint-command';
+import { withLimitNotice } from './command-failure-notice';
 import { compactConversation } from './compact-conversation-command';
 import {
   captureConversationAnchor,
@@ -146,30 +147,36 @@ export function coordinatorCommands(parts: CommandCollaborators): CoordinatorCom
     rewindConversation: (request) =>
       rewindConversation(rewindParts(parts), parseRewindRequest(request)),
     askSideQuestion: () =>
-      askSideQuestion({
-        scratchThreadId: () => parts.sideQuestions().id(),
-        ask: (threadId, question) => parts.summarize()(threadId, question),
-        openAnswer: async (markdown) => {
-          const document = await vscode.workspace.openTextDocument({
-            content: markdown,
-            language: 'markdown',
-          });
-          await vscode.window.showTextDocument(document, { preview: false });
-        },
-      }),
+      withLimitNotice(() =>
+        askSideQuestion({
+          scratchThreadId: () => parts.sideQuestions().id(),
+          ask: (threadId, question) => parts.summarize()(threadId, question),
+          openAnswer: async (markdown) => {
+            const document = await vscode.workspace.openTextDocument({
+              content: markdown,
+              language: 'markdown',
+            });
+            await vscode.window.showTextDocument(document, { preview: false });
+          },
+        }),
+      ),
     compactConversation: () =>
-      compactConversation({
-        activeThreadId: () => parts.view()?.activeThreadId(),
-        summarize: (threadId, instruction) => parts.summarize()(threadId, instruction),
-        startContinuation: (seed) => parts.startContinuation()(seed),
-      }),
+      withLimitNotice(() =>
+        compactConversation({
+          activeThreadId: () => parts.view()?.activeThreadId(),
+          summarize: (threadId, instruction) => parts.summarize()(threadId, instruction),
+          startContinuation: (seed) => parts.startContinuation()(seed),
+        }),
+      ),
     compactConversationUnattended: (threadId) =>
-      compactConversation({
-        activeThreadId: () => threadId ?? parts.view()?.activeThreadId(),
-        summarize: (threadId, instruction) => parts.summarize()(threadId, instruction),
-        startContinuation: (seed) => parts.startContinuation()(seed),
-        unattended: true,
-      }),
+      withLimitNotice(() =>
+        compactConversation({
+          activeThreadId: () => threadId ?? parts.view()?.activeThreadId(),
+          summarize: (threadId, instruction) => parts.summarize()(threadId, instruction),
+          startContinuation: (seed) => parts.startContinuation()(seed),
+          unattended: true,
+        }),
+      ),
     selectOutputStyle: () =>
       selectOutputStyle({
         styles: parts.outputStyles(),

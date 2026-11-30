@@ -15,6 +15,8 @@ export function agentConfigFor(input: {
   readonly environment: HeadlessEnvironment;
   readonly io: HeadlessIo;
   readonly transport: RuntimeTransportPort | undefined;
+  /** A person is at the keyboard, so the run shows them online. */
+  readonly interactive?: boolean | undefined;
 }): AgentConfig {
   const { invocation, inputs } = input;
   return {
@@ -65,5 +67,6 @@ export function agentConfigFor(input: {
         ? undefined
         : withMcpTokens(inputs.mcp, invocation, input.environment),
     transport: input.transport,
+    ...(input.interactive === true ? { reportPresence: true } : {}),
   };
 }

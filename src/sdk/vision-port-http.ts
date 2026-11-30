@@ -1,5 +1,7 @@
+import { limitKind } from '../core/retry-classifier';
 import { threadOriginForSource } from '../core/thread-source';
 import { RuntimeHttpError } from '../headless/runtime-http-error';
+import { RuntimeLimitReachedError } from '../headless/runtime-limit-reached-error';
 
 import { VisionModelError } from './vision-errors';
 import {
@@ -56,7 +58,7 @@ export function httpVision(
       signal: options.signal === undefined ? signal : AbortSignal.any([signal, options.signal]),
     });
     const text = await response.text();
-    if (!response.ok) throw RuntimeHttpError.fromResponse(path, response, text);
+    if (!response.ok) throw refusalOf(RuntimeHttpError.fromResponse(path, response, text));
     return text.length === 0 ? {} : (JSON.parse(text) as Json);
   };
   return {
@@ -66,6 +68,14 @@ export function httpVision(
 }
 
 type Caller = (path: string, options?: Call) => Promise<Json>;
+
+/** A quota, plan or credit refusal says what ran out instead of the raw HTTP body. */
+function refusalOf(error: RuntimeHttpError): Error {
+  const kind = limitKind(error.status, error.code);
+  return kind === undefined || error.code === undefined
+    ? error
+    : new RuntimeLimitReachedError(kind, error.code, error);
+}
 
 async function callList(call: Caller, signal: AbortSignal | undefined): Promise<unknown> {
   // The catalog is a bare array, which `call` types as an object on purpose: it is only read here.

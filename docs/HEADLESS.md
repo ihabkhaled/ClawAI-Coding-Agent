@@ -28,8 +28,42 @@ is refused the run ends with exit 3 and the reason (sign in again); with email a
 signs in again and continues. Without `CLAW_REFRESH_TOKEN` a static token is used as given and
 a run longer than its life ends with exit 3.
 
+**The password sign-in (since the shared meter, 2026-11-30).** The CLI signs in **once** per process for one
+credential: continuations, `--auto-continue` runs and orchestrated agents share that session (the SDK keys it by the
+`auth` object, so two separate objects sign in separately). The password step exists only to approve the
+authorization, so it names itself `clientKind: "CLI"` (a server that does not know it yet is asked again as
+`VSCODE`, then without a label; never as `WEB`) and **its session is ended** (`POST /auth/logout`, one attempt) as
+soon as the code is exchanged, or the exchange fails. Only the exchanged session stays. A server that rejects the
+renewal signs in again on the next continuation. A `CLAW_REFRESH_TOKEN` is likewise adopted once per process, so a
+continuation never presents an already rotated token.
+
 Other environment: `CLAW_MODEL`, `CLAW_PROVIDER`, `CLAW_BACKEND_URL` (default
 `https://claw-ai.co/api/v1`, ClawAI Cloud, since 1.119.0; set `https://claw.local/api/v1` for a local stack), `CLAW_STATE_DIR` (default `~/.clawai`, see `--continue`).
+
+## Account usage, limits and presence
+
+The CLI and the web app share one meter, so a run counts against the same day, week and month tokens, daily message
+limit, connector credit and free requests as the web chat.
+
+- **`clawai --usage`** prints what the web billing page shows: tokens today, this week and this month, the connector
+  credit, the free requests and the billing page address (`--json` for `{usage, wallet?}`). It starts no run. A server
+  with no wallet route (`GET /credit/me`) shows the token windows only. The CLI is in English.
+- **A refused run** says what ran out and keeps the platform code in `result.limitCode` and in `error` (with the
+  billing address when buying would clear it; a hosted server only, never guessed for a `localhost` port). Quota
+  windows, the daily message limit and an ended trial are account wide: no `--fallback-model` is tried. A credit
+  refusal still hands over to a fallback model. Any other refusal keeps the server's code and message
+  (`MODEL_NOT_ALLOWED_FOR_PLAN`, `ENTITLEMENTS_UNAVAILABLE`, ...).
+- **How a run ends.** `run.paused` is an **end**: the backend's credit refusal (HTTP 402). There is no resume, no
+  reconnect and no continuation; the outcome is `failed` (exit 1) and `terminalEvent` is `run.paused`. A used-up
+  quota window or an ended trial ends with `run.failed`. At start they are a plain refusal (429 or 403) and no run
+  exists.
+- **Presence.** While an **interactive** run lasts (`clawai -p` or `clawai orchestrate` with a terminal on both
+  stdin and stderr, and no CI variable such as `CI`, `GITHUB_ACTIONS`, `GITLAB_CI`, `TF_BUILD`, `JENKINS_URL` or
+  `BUILDKITE`), the CLI sends `POST /users/me/heartbeat` at sign-in and every 60 s, so the web app shows you online.
+  **The request has no body:** nothing about the workspace, its files or your prompt is sent. It is never retried at
+  once, backs off while it fails, prints nothing and cannot fail a run. A pipe, cron, CI, a runner or a routine is
+  unattended and sends nothing; when it cannot be told apart, nothing is sent. The SDK sends nothing unless the
+  embedder sets `reportPresence: true` (only for a person at the keyboard).
 
 ## Flags
 
@@ -86,6 +120,7 @@ Other environment: `CLAW_MODEL`, `CLAW_PROVIDER`, `CLAW_BACKEND_URL` (default
 | `--mcp-config <file>`                          | MCP servers. See [MCP](#mcp).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `--mcp-login <server>`                         | Sign in to an OAuth MCP server named in `--mcp-config`. No `-p`. See [MCP sign-in](#mcp-sign-in).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `--list-models`                                | Print the connector models the signed-in account can use (`provider/modelKey`, name, `tools`/`no-tools`; JSON array with `--json`) and exit 0. No `-p`, no run.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `--usage`                                      | Print the account usage the web billing page shows (tokens today, this week and this month, connector credit, free requests; `--json`) and exit 0. No `-p`, no run. See [Account usage, limits and presence](#account-usage-limits-and-presence).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `--mcp-token-file <file>`                      | Token file: `--mcp-login` writes it; a run reads it and keeps refreshed tokens in memory only.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `-h`, `--help`                                 | Usage.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
@@ -618,7 +653,7 @@ up`, `fetch failed`, a stream cut off by the server), HTTP 408, 429, 502, 503, 5
   5 minutes per call. A call that keeps failing ends the run as exit 1 with
   `The ClawAI runtime stayed unavailable: gave up after N attempts...`. Ctrl-C, an aborted signal and
   `--max-duration` all end a wait at once.
-- **Plan and credit limits (not retried).** A 429 that carries a plan or credit code (the daily chat limit, other plan limits, `RUNTIME_QUOTA_EXCEEDED`, spent credit) is raised as `RuntimeLimitReachedError` and stops on the first attempt with a message that says what happened and what helps (English only). Retrying cannot help, so there are no 4 tries. `fallbackModels` is not used for a plan limit, since another model hits the same limit; it is still used when credit is used up. The headless token session keeps the error code so the classifier (`src/core/retry-classifier.ts`, `src/headless/retry-policy.ts`) can see it.
+- **Quota, plan and credit limits (not retried).** A refusal with a quota, plan or credit code (HTTP 429, 402, or 403 for an ended trial) is raised as `RuntimeLimitReachedError` and stops on the first attempt with a message that says what ran out and what helps (English only; the code stays in `error` and `limitCode`). Retrying cannot help. `fallbackModels` is not used for an account-wide limit (the quota windows, the daily message limit, an ended trial), since another model hits the same one; it is still used when credit is used up. The table of codes is `src/core/limit-refusal.constants.ts`.
 - **Rate limits (429).** A 429 is cut off sooner: after 4 tries in a row the call fails with
   `The selected model is rate limited ... Choose another model or try again later.` (exit 1, never a
   minutes-long wait). With `--fallback-model <PROVIDER/model|model>` (repeatable or comma separated; env
@@ -636,8 +671,10 @@ up`, `fetch failed`, a stream cut off by the server), HTTP 408, 429, 502, 503, 5
   acknowledgement (`replayed: true`) instead of recording it twice. A run start is keyed the same
   way. The event stream reconnects from the last sequence number seen, so a `tool.requested` is
   never delivered, or run, twice.
+- **A run that already ended.** After the runtime ends a run, every command on it is refused (409 `RUN_TERMINAL`). The runner then runs no further tool and reads the stream to its end, so the result carries the real reason (a quota, for one). Only a stream that never reports an ending makes the run lost.
+- **A repeated start.** A start is retried with the same idempotency key. A server that refuses the repeat (409, older servers) ends the run with `START_REPLAY_CONFLICT`: a run may already exist on the thread, so nothing more is repeated.
 - **Lost run:** if the runtime then answers that it does not know the run (404
-  `RUNTIME_RUN_NOT_FOUND`, or a 409 `RUN_TERMINAL`, `NOT_CLAIMED` or `STALE_CLAIM`), the run is
+  `RUNTIME_RUN_NOT_FOUND`, or a 409 `NOT_CLAIMED` or `STALE_CLAIM`), the run is
   continued like a spent budget: a new run on the same thread, counted in `continuations`, with
   `run.continued {reason: "run-lost"}` and a prompt telling the model to check `git status` and
   its changed files first. This needs `--auto-continue` above 0; otherwise the result has
@@ -701,7 +738,7 @@ and `tests/unit/headless-event-schema.test.ts` validates real runs against it.
 
 `result`: `outcome`, `exitCode`, `toolCalls`, `deniedCalls`, `text`, and when known
 `runId`, `threadId`, `terminalEvent`, `error`, `stuck`, `budgetExhausted` (the last run ended on the
-runtime's budget), `runLost`, `errorCode` (`DONE_CHECKS_FAILED` or `PLAN_INCOMPLETE`), `unknownTool`, `checks` (the last completion checks, without output) and `continuations` (follow-up runs started). With continuations,
+runtime's budget), `runLost`, `limitCode` (the platform code when a quota, plan or credit refused the run), `errorCode` (`DONE_CHECKS_FAILED` or `PLAN_INCOMPLETE`), `unknownTool`, `checks` (the last completion checks, without output) and `continuations` (follow-up runs started). With continuations,
 `toolCalls`, `deniedCalls` and `text` are totals over every run.
 
 ```jsonl
@@ -807,7 +844,7 @@ const result = await agent.run('summarise the repo', { onEvent: (event) => log(e
 console.log(result.exitCode, agent.threadId);
 ```
 
-`run` never throws for a run that went wrong; branch on `result.outcome`. The composer controls are config fields:
+`run` never throws for a run that went wrong; branch on `result.outcome`. `reportPresence: true` shows the signed-in person online while a run lasts (see [Account usage, limits and presence](#account-usage-limits-and-presence)); leave it off for anything unattended. The composer controls are config fields:
 `effort: 'HIGH'`, `speed: '2X'`, `context: { mode: 'smart', file: 'src/a.ts' }`, `research: 'SEARCH_FETCH'`
 (the editor's `ResearchMode` names; `webResearch` replaces the research calls in a test). Also exported:
 `mcpToolkit`, `combineToolkits`, `restrictToolkit`, `permissionsForMode`, `toolPermitted`.

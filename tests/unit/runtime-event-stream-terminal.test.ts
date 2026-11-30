@@ -117,6 +117,7 @@ describe('the run ends only on a terminal event', () => {
       'run.cancelled',
       'run.completed',
       'run.failed',
+      'run.paused',
     ]);
     expect([...HEADLESS_TERMINAL_EVENTS].sort()).toEqual([...RUNTIME_TERMINAL_EVENT_TYPES].sort());
     for (const type of RUNTIME_TERMINAL_EVENT_TYPES) {

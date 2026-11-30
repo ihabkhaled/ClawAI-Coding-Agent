@@ -23,6 +23,14 @@ const WATCHDOG_GRACE_MS = 20_000;
 /** The longest error text kept for a child. */
 const ERROR_CHARS = 400;
 
+/**
+ * An orchestrated agent shares the operator's sign-in and so its one heartbeat;
+ * a sub-agent given a live token belongs to a run that already reports presence.
+ */
+function childPresence(parent: AgentConfig, auth: AgentConfig['auth']): Partial<AgentConfig> {
+  return auth === parent.auth && parent.reportPresence === true ? { reportPresence: true } : {};
+}
+
 /** The configuration of a child: the parent's, narrowed. It can only have less, never more. */
 export function childConfig(input: {
   readonly parent: AgentConfig;
@@ -67,6 +75,7 @@ export function childConfig(input: {
     research: parent.research,
     webResearch: parent.webResearch,
     teamLink: input.link,
+    ...childPresence(parent, auth),
   };
 }
 

@@ -1,5 +1,9 @@
 import * as vscode from 'vscode';
 
+import { limitRefusalMessage } from '../backend/limit-refusal-messages';
+import { refusalCodeOf } from '../core/limit-refusal';
+
+import type { AgentRunSnapshot } from '../core/agent-run';
 import type { ExtensionState } from '../core/extension-state';
 import type { ChatViewProvider } from '../webview/chat-view-provider';
 import type { AgentRunService } from './agent-run-service';
@@ -40,7 +44,47 @@ export class AgentExecutionPresenter {
     signal: AbortSignal,
     requestId: string,
   ): Promise<void> {
-    const result = await this.runs.run(
+    const result = await this.runLimitAware(input, signal, requestId);
+    if (signal.aborted && result.status !== 'applied') {
+      signal.throwIfAborted();
+    }
+    if (!signal.aborted) {
+      this.state.update({ contextReceipt: result.context.receipt });
+    }
+    await this.postRunResult(result, requestId);
+  }
+
+  /** A run refused for a limit says so in the run's summary too, in the editor's language. */
+  private async runLimitAware(
+    input: Omit<AgentRunInput, 'signal'>,
+    signal: AbortSignal,
+    requestId: string,
+  ): Promise<AgentRunResult> {
+    try {
+      return await this.runForPanel(input, signal, requestId);
+    } catch (error: unknown) {
+      const summary = limitRefusalMessage(refusalCodeOf(error));
+      const run = this.state.snapshot.agentRuns[requestId];
+      if (summary !== undefined && run !== undefined && !signal.aborted) {
+        this.publishRun({ ...run, summary }, requestId);
+      }
+      throw error;
+    }
+  }
+
+  private publishRun(agentRun: AgentRunSnapshot, requestId: string): void {
+    this.state.update({
+      agentRun,
+      agentRuns: { ...this.state.snapshot.agentRuns, [requestId]: agentRun },
+    });
+  }
+
+  private runForPanel(
+    input: Omit<AgentRunInput, 'signal'>,
+    signal: AbortSignal,
+    requestId: string,
+  ): Promise<AgentRunResult> {
+    return this.runs.run(
       {
         ...input,
         signal,
@@ -53,13 +97,7 @@ export class AgentExecutionPresenter {
         },
         onPhase: (agentRun) => {
           if (!signal.aborted) {
-            this.state.update({
-              agentRun,
-              agentRuns: {
-                ...this.state.snapshot.agentRuns,
-                [requestId]: agentRun,
-              },
-            });
+            this.publishRun(agentRun, requestId);
           }
         },
         onThread: (threadId) => {
@@ -69,13 +107,6 @@ export class AgentExecutionPresenter {
         },
       },
     );
-    if (signal.aborted && result.status !== 'applied') {
-      signal.throwIfAborted();
-    }
-    if (!signal.aborted) {
-      this.state.update({ contextReceipt: result.context.receipt });
-    }
-    await this.postRunResult(result, requestId);
   }
 
   private async postRunResult(result: AgentRunResult, requestId: string): Promise<void> {

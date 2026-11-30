@@ -2,6 +2,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 
 import { TRANSCRIBE_MAX_BYTES } from '../core/document-read-format.constants';
+import { describeLimitRefusal, refusalCodeOf } from '../core/limit-refusal';
 import { containedPath } from '../core/workspace-containment';
 import { abortableSleep } from '../headless/retry-policy';
 import { RuntimeHttpError } from '../headless/runtime-http-error';
@@ -81,6 +82,12 @@ function transcribeFailure(relative: string, cause: unknown): Error {
   if (status === undefined) {
     return new Error(
       `Could not transcribe ${relative}: the backend could not be reached. Try again, or ask the user to attach the file to the message.`,
+    );
+  }
+  const limit = refusalCodeOf(cause);
+  if (limit !== undefined) {
+    return new Error(
+      `Could not transcribe ${relative}. Nothing was billed. ${describeLimitRefusal(limit)} Do not retry.`,
     );
   }
   const raw = cause instanceof RuntimeHttpError ? cause.detail : (cause as Error).message;

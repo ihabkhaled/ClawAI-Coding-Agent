@@ -120,6 +120,7 @@ export class AgentConnectionService {
             modelWarnings: [],
             models: [],
             usage: undefined,
+            wallet: undefined,
             user: undefined,
           }
         : {}),
@@ -271,6 +272,7 @@ export class AgentConnectionService {
       models: [],
       selectedModel: '',
       usage: undefined,
+      wallet: undefined,
       user: undefined,
       lastError: undefined,
     });

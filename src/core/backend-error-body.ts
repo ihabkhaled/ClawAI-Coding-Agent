@@ -1,3 +1,5 @@
+const PLATFORM_CODE_PATTERN = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+$/u;
+
 /**
  * The reason inside a platform error body, or nothing when it is not one.
  *
@@ -7,7 +9,38 @@
  * OLLAMA returned no message content","timestamp":"…","code":"…"}`. The reason
  * was in there, buried in JSON nobody should have to read.
  */
-export function backendErrorReason(body: string): string | undefined {
+export function backendErrorReason(body: string, platformCode?: string): string | undefined {
+  const record = errorRecord(body);
+  if (record === undefined) {
+    return undefined;
+  }
+  const message = typeof record.message === 'string' ? record.message.trim() : '';
+  if (message.length === 0) {
+    return undefined;
+  }
+  const code = platformCode ?? backendErrorCode(body);
+  return code === undefined ? message : `${message} (${code})`;
+}
+
+/**
+ * The platform `code` of an unredacted body. Log redaction treats every JSON
+ * `"code"` as a possible OAuth code, so the platform's own code is read first
+ * and kept only in its shape (`QUOTA_WEEKLY_EXCEEDED`): a random authorization
+ * code is mixed case and never matches.
+ */
+export function platformErrorCode(body: string): string | undefined {
+  const code = backendErrorCode(body);
+  return code !== undefined && PLATFORM_CODE_PATTERN.test(code) ? code : undefined;
+}
+
+/** The `code` member of a JSON error body, when it has one. */
+export function backendErrorCode(body: string): string | undefined {
+  const value = errorRecord(body)?.code;
+  const code = typeof value === 'string' ? value.trim() : '';
+  return code.length === 0 ? undefined : code;
+}
+
+function errorRecord(body: string): Record<string, unknown> | undefined {
   const trimmed = body.trim();
   if (!trimmed.startsWith('{')) {
     return undefined;
@@ -18,16 +51,9 @@ export function backendErrorReason(body: string): string | undefined {
   } catch {
     return undefined;
   }
-  if (parsed === null || typeof parsed !== 'object') {
-    return undefined;
-  }
-  const record = parsed as Record<string, unknown>;
-  const message = typeof record.message === 'string' ? record.message.trim() : '';
-  if (message.length === 0) {
-    return undefined;
-  }
-  const code = typeof record.code === 'string' ? record.code.trim() : '';
-  return code.length === 0 ? message : `${message} (${code})`;
+  return parsed !== null && typeof parsed === 'object'
+    ? (parsed as Record<string, unknown>)
+    : undefined;
 }
 
 const GATEWAY_STATUSES: ReadonlySet<number> = new Set([502, 503, 504]);

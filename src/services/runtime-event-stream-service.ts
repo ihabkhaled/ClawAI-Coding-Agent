@@ -16,6 +16,7 @@ import {
 import { RUNTIME_STREAM_IDLE_MS } from '../core/runtime/runtime-stream-idle.constants';
 import {
   asStreamTransportFailure,
+  createCleanCloseAllowance,
   isResumableStreamFailure,
   streamResumeDelayMs,
   waitBeforeStreamResume,
@@ -76,8 +77,12 @@ export class RuntimeEventStreamService {
       dispatchState.failureController.signal,
     );
     let attempt = 0;
+    const cleanCloses = createCleanCloseAllowance();
+    const now = this.idleOptions.now ?? Date.now;
     try {
       while (!signal.aborted) {
+        const openedAt = now();
+        const cursorBefore = progress.cursor;
         try {
           const response = await interruptRuntimeStreamOperation(
             () =>
@@ -97,6 +102,15 @@ export class RuntimeEventStreamService {
           );
           attempt = 0;
           if (terminal) return;
+          await this.pause(
+            cleanCloses.delayBeforeReopen({
+              progressed: progress.cursor > cursorBefore,
+              openMs: now() - openedAt,
+              pendingToolCalls: dispatchState.pendingDispatches.size,
+            }),
+            dispatchState,
+            signal,
+          );
         } catch (error: unknown) {
           // The server closing the stream cleanly was already survivable: the
           // loop reopened from the cursor. The connection breaking was not,
@@ -113,6 +127,16 @@ export class RuntimeEventStreamService {
       unlinkTransportSignal();
       transportController.abort();
     }
+  }
+
+  /** Waits before reopening; a cancel or a failed tool ends the wait at once. */
+  private pause(
+    delayMs: number,
+    dispatchState: RuntimeDispatchState,
+    signal: AbortSignal,
+  ): Promise<void> {
+    const wait = this.idleOptions.wait ?? waitBeforeStreamResume;
+    return interruptRuntimeStreamOperation(() => wait(delayMs, signal), dispatchState, signal);
   }
 
   private transportBackendStream(

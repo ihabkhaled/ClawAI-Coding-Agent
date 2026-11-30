@@ -1,5 +1,6 @@
 import { agentOperationErrorMessage } from '../backend/backend-error-message';
 import { isBackendSessionBoundaryError } from '../backend/backend-errors';
+import { refusalCodeOf } from '../core/limit-refusal';
 import { cancelRunBoundary, transitionRunBoundary } from '../core/run-boundary';
 
 import {
@@ -7,6 +8,7 @@ import {
   cancelRemoteGenerations,
   resetAccountScopedState,
 } from './agent-coordinator-runtime';
+import { offerLimitAction } from './limit-refusal-notice';
 
 import type { BackendClient } from '../backend/backend-client';
 import type { AccountEpoch } from '../core/account-epoch';
@@ -50,6 +52,7 @@ export class AgentCoordinatorBoundaries {
       lastError: message,
     });
     await this.view()?.postError(message, requestId);
+    offerLimitAction(refusalCodeOf(error));
   }
 
   async account(): Promise<void> {

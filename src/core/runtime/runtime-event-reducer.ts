@@ -485,6 +485,7 @@ const knownPayloadSchemas: Readonly<Record<string, z.ZodType>> = {
   'run.completed': terminalPayloadSchema,
   'run.created': emptyPayloadSchema,
   'run.failed': terminalPayloadSchema,
+  'run.paused': terminalPayloadSchema,
   'run.phase': phasePayloadSchema,
   'run.steering.applied': steeringPayloadSchema,
   'run.steering.received': steeringPayloadSchema,

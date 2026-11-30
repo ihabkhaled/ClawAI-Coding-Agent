@@ -23,6 +23,7 @@
 
 ## How it works
 
+- **One meter (2026-11-30).** Day, week and month tokens (`GET /auth/me/usage`) and the connector wallet with the free allowance (`GET /credit/me`) are shown in Show Usage, the status bar tooltip, the model route panel and `clawai --usage`, and refreshed after each run and on window focus (`src/services/account-usage-wording.ts`, `usage-refresher.ts`, `src/headless/headless-account-usage.ts`). Every quota, plan and credit refusal code is one table (`src/core/limit-refusal.constants.ts`) that decides retry, fallback, the translated sentence and the upgrade or top-up button (`src/services/limit-refusal-notice.ts`). `run.paused` (credit) ends a run. Decision: [ADR 0011](../../adr/0011-one-meter-with-the-web-app.md).
 - Routes (`../../API_CONTRACTS.md`, `../../BILLING_ENTITLEMENT_INTEGRATION_STATUS.md`): `GET /auth/me/entitlements`, `GET /auth/me/usage`, `GET /auth/me/usage/breakdown`, `POST /chat-messages/model-access`, `POST /files/transcribe-text`.
 - Local pieces:
   - `src/core/token-telemetry.ts`: local token estimate for UX.
@@ -46,6 +47,7 @@
 
 ## History
 
+- 2026-11-30: one meter with the web app (1.135.0). Before: the editor showed only the day's tokens, no credit; platform codes were redacted from editor errors; `run.paused` did not end a run. After: see How it works.
 - 2026-08-07: billing and entitlement baseline recorded as discovery only; "No extension code has been changed" at that date.
 - 2026-09-09: usage dialog from data the client already had (F107).
 - 2026-09-10: cached prompt tokens counted as cached in the meter (1.39.0, F093 narrowed).
@@ -58,6 +60,7 @@
 
 ## Tests and evidence
 
+- 2026-11-30: `limit-refusal`, `limit-refusal-surfaces`, `run-paused-terminal`, `runtime-stream-clean-close`, `shared-meter-contract`, `account-usage` unit tests (fake server). No live server with the new limits and no real editor window yet.
 - `tests/unit/token-telemetry.test.ts`, `cached-tokens`, `usage-report`, `usage-attribution`, `usage-breakdown`, `run-cost-disclosure`: token and usage math and what is disclosed to the user.
 - `tests/unit/credit-fallback.test.ts`, `retry-policy`, `retry-backend`, `retry-backend-client`, `studio-fallback-reason`: credit and plan-limit behaviour and retry rules.
 - `tests/unit/model-cost-marks.test.ts`: cost bands.

@@ -54,6 +54,7 @@
 
 ## History
 
+- 2026-11-30 (1.135.0): `clawai --usage`; limit refusals with `limitCode`; `run.paused` ends a run; presence only for interactive runs; a replayed start on an older server reads as `START_REPLAY_CONFLICT`. Reference: [HEADLESS.md](../../HEADLESS.md#account-usage-limits-and-presence). Tests: `headless-presence`, `shared-meter-contract`, `account-usage`.
 - 2026-09-11: headless mode ships (1.44.0): `npm run headless`, exit codes 0 to 5, mode "with no host and a real exit contract". Same day a fix stops handing the runner's own secrets to spawned commands (1.45.0), with a symlink escape refused.
 - 2026-09-30: 1.84.0 adds `--resume`, `--continue`, `--append-system-prompt`, `--mcp-config`, `--permission-mode`, `--allowed-tools`, `--disallowed-tools`, and exit codes change to the 0, 1, 2, 3, 4, 5, 130 contract (1.82.0). Feature commit "completion checks, sign-in renewal, file/command/git/notes toolkit for the headless agent" the same day (1.86.0).
 - 2026-10-01: 1.87.0 composer controls become flags (`--effort`, `--context-mode`, `--speed`, `--research`); 1.88.0 bare tool names match every operation; 1.89.0 a run that used up its tool allowance exits 5 and "no tools" is a usage error (exit 2); 1.92.0 `--list-models`.

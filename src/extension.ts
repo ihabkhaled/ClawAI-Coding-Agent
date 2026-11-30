@@ -40,6 +40,7 @@ import {
   claimPendingWindowHandoff,
   openConversationInNewWindow,
 } from './services/open-in-new-window-command';
+import { registerAccountPresence } from './services/register-account-presence';
 import { registerChatParticipant } from './services/register-chat-participant';
 import { registerChatViewPlacementCommands } from './services/register-chat-view-placement-commands';
 import { registerConnectedCommands } from './services/register-connected-commands';
@@ -442,6 +443,7 @@ export function activate(context: vscode.ExtensionContext): ClawTestApi | undefi
     }),
   );
   context.subscriptions.push(
+    registerAccountPresence({ context, state, coordinator, logger }),
     terminals,
     ...registerComposerReferenceCommands(() => state.snapshot, chatView, terminals),
     ...registerRemoteSessionCommands(() => coordinator.currentBackend(), state, chatView),

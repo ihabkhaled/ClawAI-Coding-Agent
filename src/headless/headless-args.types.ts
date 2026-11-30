@@ -106,6 +106,8 @@ export type HeadlessParse =
   | { readonly kind: 'run'; readonly invocation: HeadlessInvocation }
   | { readonly kind: 'login'; readonly login: HeadlessLogin }
   | { readonly kind: 'list-models'; readonly request: HeadlessListModels }
+  /** `--usage`: print the account's usage; asked with the same fields as `--list-models`. */
+  | { readonly kind: 'account-usage'; readonly request: HeadlessListModels }
   | { readonly kind: 'help' }
   | { readonly kind: 'usage'; readonly message: string };
 

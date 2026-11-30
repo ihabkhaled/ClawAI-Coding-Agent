@@ -6,6 +6,7 @@ import {
   searchDeferredTools,
   withoutSearch,
 } from '../core/runtime/runtime-deferred-tools';
+import { isRunEndedRefusal } from '../core/runtime/runtime-run-ended';
 
 import type { BackendClient } from '../backend/backend-client';
 import type {
@@ -100,12 +101,17 @@ export class BackendRuntimeTransport implements RuntimeRunTransportPort {
 
   async submitResult(runId: string, result: ToolResult, signal: AbortSignal): Promise<void> {
     const binding = await this.requireBinding(runId);
-    await this.backend().submitRuntimeResult(
-      binding,
-      `${result.receipt.receiptId}:result`,
-      result,
-      signal,
-    );
+    try {
+      await this.backend().submitRuntimeResult(
+        binding,
+        `${result.receipt.receiptId}:result`,
+        result,
+        signal,
+      );
+    } catch (error: unknown) {
+      // The backend already ended the run (a refusal, for one): the stream's last event says why.
+      if (!isRunEndedRefusal(error)) throw error;
+    }
   }
 
   async steer(runId: string, steering: SteeringMessage, signal: AbortSignal): Promise<void> {

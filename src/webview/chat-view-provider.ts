@@ -10,6 +10,7 @@ import {
 import { rememberClosedSession, takeClosedSession } from '../core/closed-session-stack';
 import { resolvePlacementColumn } from '../core/panel-placement';
 import { redactReasoningEvent } from '../core/reasoning-visibility';
+import { editorAccountUsageRows } from '../services/account-usage-wording';
 
 import { CompactionOfferHost } from './chat-compaction-offer-host';
 import { toCompareLiveMessage } from './chat-compare-message';
@@ -34,7 +35,7 @@ import type { ChatMessage } from '../backend/contracts';
 import type { BrowserScreenshotAttachment } from '../core/browser-reference.types';
 import type { ClosedSession } from '../core/closed-session-stack.types';
 import type { CompareLiveChange } from '../core/compare-lane-accumulator.types';
-import type { ExtensionState } from '../core/extension-state';
+import type { ExtensionSnapshot, ExtensionState } from '../core/extension-state';
 import type { CompactionOfferMessage } from './chat-compaction-offer.types';
 import type { PlacementMemory } from './chat-placement.types';
 import type { ChatViewActions } from './chat-view-actions';
@@ -42,6 +43,11 @@ import type { ChatViewActions } from './chat-view-actions';
 const SIDEBAR_SESSION_ID = 'sidebar';
 
 class RequestBindingError extends Error {}
+
+/** The public state plus the account usage rows, translated here where the editor's language is known. */
+function panelState(snapshot: ExtensionSnapshot) {
+  return { ...toPublicChatState(snapshot), accountUsage: editorAccountUsageRows(snapshot) };
+}
 
 function isPromptMessage(request: InboundMessage): request is PromptMessage {
   return request.type === 'agent' || request.type === 'compare' || request.type === 'send';
@@ -70,7 +76,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
       syncSessions(this.sessions, snapshot);
       void this.broadcast({
         type: 'state',
-        state: toPublicChatState(snapshot),
+        state: panelState(snapshot),
       });
     });
   }
@@ -528,14 +534,14 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
   private async postState(): Promise<void> {
     await this.broadcast({
       type: 'state',
-      state: toPublicChatState(this.state.snapshot),
+      state: panelState(this.state.snapshot),
     });
   }
 
   private async postStateTo(webview: vscode.Webview): Promise<void> {
     await webview.postMessage({
       type: 'state',
-      state: toPublicChatState(this.state.snapshot),
+      state: panelState(this.state.snapshot),
     });
   }
 

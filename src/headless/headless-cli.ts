@@ -2,6 +2,7 @@ import { headlessExitCode } from '../core/headless-outcome';
 import { AGENT_SDK_DEFAULTS } from '../sdk/agent-sdk.constants';
 import { createAgent } from '../sdk/create-agent';
 
+import { runShowAccountUsage } from './headless-account-usage';
 import { agentConfigFor } from './headless-agent-config';
 import { authFromEnvironment, parseHeadlessArgs } from './headless-args';
 import { HEADLESS_USAGE } from './headless-args.constants';
@@ -25,6 +26,11 @@ interface HeadlessContext {
   readonly cwd: string;
   readonly signal?: AbortSignal;
   readonly transport?: RuntimeTransportPort;
+  /**
+   * A person is at the keyboard (see `isInteractiveInvocation`): only then does
+   * the run report presence. Absent means unattended.
+   */
+  readonly interactive?: boolean;
   /** Where `--continue` finds the last thread; defaults to a file under the state directory. */
   readonly sessions?: HeadlessSessionStore;
   /** Opens a URL in a browser; supplied by the process only when a terminal is attached. */
@@ -78,6 +84,7 @@ export async function runHeadlessCli(
       environment,
       io,
       transport: context.transport,
+      interactive: context.interactive,
     }),
   );
   if (typeof agent === 'string') return usageError(io, agent);
@@ -101,15 +108,18 @@ export async function runHeadlessCli(
   return result.exitCode;
 }
 
-/** `--mcp-login` and `--list-models`: commands that start no run. */
+/** `--mcp-login`, `--list-models` and `--usage`: commands that start no run. */
 async function sideCommand(
-  parsed: Extract<HeadlessParse, { kind: 'login' | 'list-models' }>,
+  parsed: Extract<HeadlessParse, { kind: 'login' | 'list-models' | 'account-usage' }>,
   environment: HeadlessEnvironment,
   io: HeadlessIo,
   context: HeadlessContext,
 ): Promise<number> {
   if (parsed.kind === 'list-models') {
     return runListModels(parsed.request, authFromEnvironment(environment), io, environment);
+  }
+  if (parsed.kind === 'account-usage') {
+    return runShowAccountUsage(parsed.request, authFromEnvironment(environment), io, environment);
   }
   return runMcpLogin(parsed.login, environment, io, {
     cwd: context.cwd,

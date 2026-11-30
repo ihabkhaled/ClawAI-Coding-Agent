@@ -24,6 +24,8 @@ export interface OrchestrateContext {
   readonly cwd: string;
   readonly signal?: AbortSignal | undefined;
   readonly transport?: RuntimeTransportPort | undefined;
+  /** A person is at the keyboard: the plan's agents report presence, once between them. */
+  readonly interactive?: boolean | undefined;
   readonly factory?: AgentFactory | undefined;
   readonly stateDirectory?: string | undefined;
 }
@@ -111,6 +113,7 @@ function optionsFor(
       },
       permissionMode: invocation.permissionMode,
       transport: context.transport,
+      ...(context.interactive === true ? { reportPresence: true } : {}),
     },
     ceiling: ceilingOf(invocation),
     cwd: context.cwd,

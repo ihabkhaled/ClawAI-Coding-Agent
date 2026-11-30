@@ -4,6 +4,8 @@ import { sessionUsageAttribution } from '../core/usage-attribution';
 import { buildUsageReport } from '../core/usage-report';
 import { zeroRetentionPosture } from '../core/zero-retention-posture';
 
+import { editorAccountUsageRows } from './account-usage-wording';
+import { TOKEN_WINDOW_ROWS } from './account-usage-wording.constants';
 import { accountUsageLines } from './show-usage-account';
 import { usageAttributionLines } from './show-usage-attribution';
 import { zeroRetentionUsageLines } from './show-usage-retention';
@@ -38,6 +40,13 @@ function featureRow(line: UsageFeatureLine): string {
   return `| ${line.feature} | ${String(line.used)} | ${
     line.limit === null ? vscode.l10n.t('unlimited') : String(line.limit)
   } | ${line.allowed ? vscode.l10n.t('yes') : vscode.l10n.t('no')} |`;
+}
+
+/** The connector credit and free requests, as the web billing page shows them. */
+function creditLines(snapshot: ExtensionState['snapshot']): string[] {
+  if (snapshot.wallet === undefined) return [];
+  const rows = editorAccountUsageRows(snapshot).slice(TOKEN_WINDOW_ROWS);
+  return ['', ...rows.map((row) => `- ${row.label}: ${row.value}`)];
 }
 
 /**
@@ -78,6 +87,7 @@ export async function showUsage(dependencies: UsageDependencies): Promise<void> 
       ...report.features.map(featureRow),
     );
   }
+  lines.push(...creditLines(dependencies.state.snapshot));
   lines.push(
     ...usageAttributionLines((dependencies.attribution ?? sessionUsageAttribution).summary()),
   );

@@ -252,7 +252,10 @@ describe('plan and credit wording', () => {
 
   it('words a plan limit, a credit limit and a stuck run, and leaves other failures alone', () => {
     expect(localizedFailure('PLAN_DAILY_CHAT_LIMIT_EXCEEDED', 'x')).toContain(
-      'plan limit is reached (PLAN_DAILY_CHAT_LIMIT_EXCEEDED)',
+      'as many chats as your plan allows today (PLAN_DAILY_CHAT_LIMIT_EXCEEDED)',
+    );
+    expect(localizedFailure('QUOTA_EXCEEDED', 'x')).toContain(
+      'plan limit is reached (QUOTA_EXCEEDED)',
     );
     expect(localizedFailure('INSUFFICIENT_CREDIT', 'x')).toContain('credit is used up');
     expect(

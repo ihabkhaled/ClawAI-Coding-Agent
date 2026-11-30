@@ -1,3 +1,5 @@
+import { fetchCreditWallet } from '../backend/credit-wallet-client';
+
 import type { BackendClient } from '../backend/backend-client';
 import type { AccountEpoch } from '../core/account-epoch';
 import type { ExtensionState } from '../core/extension-state';
@@ -23,9 +25,10 @@ export async function refreshConversationData(
 ): Promise<void> {
   const epoch = accountEpoch.capture();
   const refresh = beginRefresh(refreshEpoch);
-  const [history, usage] = await Promise.all([
+  const [history, usage, wallet] = await Promise.all([
     backend.listThreads(historyLimit),
     backend.getUsage(),
+    fetchCreditWallet(backend.usageRequest),
   ]);
   if (
     signal?.aborted === true ||
@@ -35,7 +38,29 @@ export async function refreshConversationData(
   ) {
     return;
   }
-  state.update({ history, usage });
+  state.update({ history, usage, wallet });
+}
+
+/** Which account the numbers belong to; nothing while signed out. */
+function usageAccount(state: ExtensionState): string | undefined {
+  const { connected, backendUrl, user } = state.snapshot;
+  return connected ? `${backendUrl}|${user?.id ?? ''}` : undefined;
+}
+
+/** The usage and wallet alone: after a run, and when the window gets focus. */
+export async function refreshAccountUsage(
+  backend: BackendClient,
+  state: ExtensionState,
+): Promise<void> {
+  const account = usageAccount(state);
+  if (account === undefined) return;
+  const [usage, wallet] = await Promise.all([
+    backend.getUsage(),
+    fetchCreditWallet(backend.usageRequest),
+  ]);
+  // Another account, server or a sign-out meanwhile: these numbers are not theirs.
+  if (usageAccount(state) !== account) return;
+  state.update({ usage, wallet });
 }
 
 export async function refreshAgentData(
@@ -49,7 +74,7 @@ export async function refreshAgentData(
   const epoch = accountEpoch.capture();
   const refresh = beginRefresh(refreshEpoch);
   const settings = configuration.read();
-  const [models, usage, history, organizationPolicy] = await Promise.all([
+  const [models, usage, history, organizationPolicy, wallet] = await Promise.all([
     modelService.refresh(),
     backend.getUsage(),
     backend.listThreads(settings.historyLimit),
@@ -57,6 +82,7 @@ export async function refreshAgentData(
     // consulted lazily is a policy that has not applied yet the first time it
     // matters.
     backend.getOrganizationPolicy(),
+    fetchCreditWallet(backend.usageRequest),
   ]);
   if (
     !accountEpoch.isCurrent(epoch) ||
@@ -82,6 +108,7 @@ export async function refreshAgentData(
     routingMode: useAuto ? 'AUTO' : current.routingMode,
     selectedModel: useAuto ? '' : current.selectedModel,
     usage,
+    wallet,
   });
 }
 

@@ -49,6 +49,10 @@ These rules supplement `AGENTS.md` and `CLAUDE.md`. Each says where it is enforc
 
 23. A project folder never supplies a program. Every entry point imports `core/executable-lookup-guard` first; a new entry point does the same. `cross-spawn` is imported only by `infrastructure/spawn-from-path.ts`, which finds the program on absolute PATH entries and passes the full path. A child environment built here keeps `NoDefaultCurrentDirectoryInExePath`, and a shell the agent starts through VS Code gets it. A new launch of a program also goes on the allow list of the git-spawn guard. Added 2026-11-29 after the released SDK ran a project's own `git.exe` on Windows. Enforced by: `tests/unit/planted-program.test.ts`, the guard in `tests/unit/git-hardening.test.ts` and `tests/unit/vscode-workspace-edit-adapter-commands.test.ts`.
 
+## Runs that end, and loops that reconnect
+
+24. Every event the backend ends a run with is in the one terminal list (`src/core/runtime/runtime-terminal-events.constants.ts`), and every reconnect or retry loop has a wait and a bound that do not depend on receiving data. A refusal code is read from the structured field, never from message text, and every quota, plan and credit code is one row of `src/core/limit-refusal.constants.ts` with its translated sentence. Added 2026-11-30 after `run.paused` was in no list and the editor reopened a closed stream without pause or limit. Enforced by: `tests/unit/runtime-event-stream-terminal.test.ts`, `tests/unit/runtime-stream-clean-close.test.ts`, `tests/unit/run-paused-terminal.test.ts`, `tests/unit/limit-refusal.test.ts`.
+
 ## Enforcement
 
 Use `skills/verify-coding-agent-readiness/SKILL.md`, installed-host tests, runtime-resume tests, Playwright suites, package audit, release-parity checks and the release workflow. Update this file and the readiness pack when a repeatable constraint is discovered.

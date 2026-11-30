@@ -48,6 +48,7 @@ export default defineConfig({
         'src/core/runtime/runtime-tool-time-limit.constants.ts',
         'src/core/runtime/runtime-tool-time-limit.ts',
         'src/core/runtime/runtime-resumed-run.ts',
+        'src/core/runtime/runtime-run-ended.ts',
         'src/core/runtime/runtime-resumed-run.types.ts',
         'src/core/runtime/runtime-run-state.constants.ts',
         'src/core/runtime/runtime-run-state.ts',

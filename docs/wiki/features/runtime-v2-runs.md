@@ -61,6 +61,7 @@
 
 ## History
 
+- 2026-11-30 (1.135.0): `run.paused` joined the one terminal list (before: the editor reopened the cleanly closed stream with no delay or bound). A clean close now waits and is bounded; after `RUN_TERMINAL` the stream's ending is reported. Tests: `run-paused-terminal`, `runtime-stream-clean-close`, `shared-meter-contract`.
 - 2026-08-02: Runtime Protocol V2 contracts, ordered event reducer, execution host description, negotiation with V1 fallback (0.18.0); model-neutral tool contracts and replay-safe dispatch; 0.40.0 delivery with durable tool execution, bounded sub-agent DAGs and flagship deliveries; 0.40.1 hardening.
 - 2026-08-04: truthful target execution and bounded repair context.
 - 2026-08-06: always tell the panel how a run ended; show the work; a second prompt waits its turn.

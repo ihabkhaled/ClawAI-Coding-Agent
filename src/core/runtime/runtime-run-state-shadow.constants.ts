@@ -14,7 +14,6 @@ export const RUNTIME_SHADOW_NAMED_EVENT_TYPES = [
   'run.completed',
   'run.cancelled',
   'run.blocked',
-  'run.paused',
 ] as const;
 
 /** An invocation in one of these is still being waited for. */

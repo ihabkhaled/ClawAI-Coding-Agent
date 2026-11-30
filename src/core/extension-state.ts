@@ -4,6 +4,7 @@ import { reduceResumableRuntimeEvent, seedResumedRuntimeRun } from './runtime/ru
 
 import type { OrganizationPolicy } from '../backend/contracts';
 import type { AuthUser, ChatThread, Entitlements, Usage } from '../backend/contracts';
+import type { CreditWallet } from '../backend/credit-wallet.types';
 import type { AgentMode } from './agent-mode.types';
 import type { AgentRunSnapshot } from './agent-run';
 import type { AgentTask } from './agent-tasks';
@@ -62,6 +63,8 @@ export interface ExtensionSnapshot {
   user: AuthUser | undefined;
   entitlements: Entitlements | undefined;
   usage: Usage | undefined;
+  /** The connector credit and free allowance, when the server reports them. */
+  wallet?: CreditWallet | undefined;
   contextReceipt: ContextReceipt | undefined;
   workspaceReadiness: WorkspaceReadiness | undefined;
   workspaceScope: WorkspaceScopeSnapshot;

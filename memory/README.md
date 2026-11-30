@@ -3,6 +3,18 @@
 Dated lessons: what happened, why a rule exists, what to do next time. Rules say what must be done
 (`docs/RULES.md`); skills say how (`skills/`); memory says why and what bit us. Newest first.
 
+### The redactor ate every error code, and an unlisted ending looped forever (2026-11-30)
+
+**What happened.** `redactText` hides every JSON `"code"` (it may be an OAuth code), and the editor client redacted
+an error body before reading it, so each platform code reached the panel as `([REDACTED])` and code-based rules
+never matched in the editor. Separately, the server's `run.paused` was in no terminal list; the follow loop
+reopened a cleanly closed stream at once and forever, and the idle watchdog never ran because it needs a chunk.
+**Lesson.** Read structured fields from the raw body before redacting, keeping only a known shape. Every loop that
+reconnects needs a delay and a bound that do not depend on receiving data. Test a refusal through the real client,
+not with a hand-built error.
+**Next time.** `platformErrorCode` in `src/core/backend-error-body.ts`; the one terminal list in
+`src/core/runtime/runtime-terminal-events.constants.ts`; `tests/unit/runtime-stream-clean-close.test.ts`.
+
 ### A project folder supplied the programs we ran (2026-11-29)
 
 **What happened.** On Windows the released SDK ran a repository's own `git.exe` for `git status`. The command tool already resolved full paths, so it looked safe; other launches did not. The first checks passed because this machine's agent shell had `NoDefaultCurrentDirectoryInExePath=1` set, which users do not have.

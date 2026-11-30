@@ -7,6 +7,14 @@ Each entry: area, before, after, why, who decided, date, impact, and the documen
 
 ## Direction changes
 
+### 2026-11-30 - The extension and CLI share one meter with the web app (product, business)
+
+- **Before:** the extension showed only the day's tokens; it sent no presence; a credit refusal did not end a run; the CLI left a web session behind.
+- **After:** one meter: the same limits, numbers and online status as the web app ([ADR 0011](../../adr/0011-one-meter-with-the-web-app.md)).
+- **Why:** the owner's order that both sides share tokens, requests, limits, credit and online status.
+- **Who:** the owner (Ihab), 2026-11-30. **Impact:** 1.135.0.
+- **Docs:** `CHANGELOG.md`, `README.md`, `docs/API_CONTRACTS.md`, `docs/HEADLESS.md`, `docs/SECURITY.md`, `docs/wiki/features/billing-usage-receipts.md`.
+
 ### 2026-11-28 - The VS Code floor rises from 1.98 to 1.106 (platform, product)
 
 - **Before:** `engines.vscode` was `^1.98.0` and `@types/vscode` `^1.98.0` (locked at 1.125.0, newer than the floor). Row F067

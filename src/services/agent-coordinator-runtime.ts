@@ -64,6 +64,7 @@ export function resetAccountScopedState(state: ExtensionState): void {
     routingMode: 'AUTO',
     selectedModel: '',
     usage: undefined,
+    wallet: undefined,
     user: undefined,
   });
 }

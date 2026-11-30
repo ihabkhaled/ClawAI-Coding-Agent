@@ -16,6 +16,7 @@ import {
   startWithModelFallback,
 } from './model-fallback';
 import { reportUndeliveredImages, uploadPromptImages } from './prompt-images';
+import { runEndedWatch } from './run-ended-watch';
 import { openThread } from './thread-memory';
 import { describeTools } from './tool-alias';
 
@@ -137,17 +138,19 @@ export async function runAgent(options: AgentRunOptions): Promise<AgentRunResult
       ...(memory === undefined ? {} : { memory }),
     });
     let swallowed = false;
+    const ended = runEndedWatch();
     const report = await runHeadlessSession({
       events: () => transport.events(token, run, options.signal),
-      answerTool: async (event) => {
-        const denial = await deniedReason(event, toolkit);
-        await transport.submitResult(
-          token,
-          run,
-          epochs,
-          await toolResultFor(event, toolkit, denial, options.signal),
-        );
-      },
+      answerTool: (event) =>
+        ended.unlessEnded(async () => {
+          const denial = await deniedReason(event, toolkit);
+          await transport.submitResult(
+            token,
+            run,
+            epochs,
+            await toolResultFor(event, toolkit, denial, options.signal),
+          );
+        }),
       now,
       deadlineMs: input.timeLeftMs(),
       onEvent: (event) => {
@@ -165,6 +168,7 @@ export async function runAgent(options: AgentRunOptions): Promise<AgentRunResult
       },
       ...(options.signal === undefined ? {} : { signal: options.signal }),
     });
+    ended.assertExplained(report.terminalEvent, options.signal);
     return { report, runId: run.runId, threadId, swallowed };
   };
 

@@ -9,7 +9,7 @@ project, proposes changes, and waits for your OK before it touches a file.
 It connects to your ClawAI account, so you can use many AI models from one
 place: hosted models, or models running on your own machine.
 
-Version 1.134.0 delivers a more capable agent that can plan, edit files, run
+Version 1.135.0 delivers a more capable agent that can plan, edit files, run
 commands, use git, and drive a browser, all with your approval, and it keeps
 working with the classic chat-and-review flow if a newer feature is not
 available on your ClawAI server. The approval choices now mean what they say
@@ -101,7 +101,22 @@ choice for that trusted workspace.
 - Search your run history, export a transcript, and see a session recap.
 - Resume a conversation that started somewhere else, such as the ClawAI web app.
 - Long chats can be summarized (compacted) so they can keep going.
-- See how much you have used with **ClawAI: Show Usage**.
+- See how much you have used with **ClawAI: Show Usage**. It shows the same numbers
+  as the ClawAI web billing page: tokens today, this week and this month, your
+  connector credit and your free requests. The status bar tooltip and the model
+  panel show them too, and they refresh after each run and when you come back to
+  VS Code.
+
+### One meter with the web app
+
+The extension, the command line and the web app use **one allowance**. Tokens,
+daily messages, credit and free requests used in one are used in all of them.
+
+- When something runs out, ClawAI says which limit it is and when it comes back,
+  with a button to **upgrade your plan** or **add credit** (the web billing page).
+  When the problem is on our side (for example a model with no price yet), no
+  purchase is offered.
+- In the terminal, `clawai --usage` prints the same numbers.
 
 ### Attachments: images, PDF and voice
 
@@ -184,6 +199,13 @@ in [docs/FAQ-AGENT-TOOLS.md](docs/FAQ-AGENT-TOOLS.md); all options are in [docs/
 - Turn on **Zero data retention** to keep run history in memory only, ask the
   server not to keep your content, and block uploads and sharing.
 - Nothing is sent to a telemetry service unless you set one up yourself.
+- **Online status.** While you are signed in and VS Code is open (even in the
+  background), the extension tells ClawAI once a minute that you are online, so
+  the web app shows it. The message is empty: **nothing about your project, your
+  files, your code or your prompts is sent with it.** It stops when you sign out
+  or close VS Code, and several windows send only one. The command line does this
+  only while a run you started at a terminal is going; scripts, CI and scheduled
+  jobs never do.
 
 ## Documentation and wiki
 

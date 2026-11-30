@@ -4,6 +4,7 @@ import { argv, cwd, env, exit, stderr, stdin, stdout } from 'node:process';
 import { createInterface } from 'node:readline/promises';
 
 import { headlessExitCode } from '../core/headless-outcome';
+import { isInteractiveInvocation } from '../core/interactive-invocation';
 
 import { HEADLESS_EXIT_GRACE_MS } from './headless-args.constants';
 import { runHeadlessCli } from './headless-cli';
@@ -63,6 +64,11 @@ try {
       {
         cwd: cwd(),
         signal: controller.signal,
+        // Presence is reported only while a person is at the keyboard.
+        interactive: isInteractiveInvocation(
+          { stdinTty: stdin.isTTY, stderrTty: stderr.isTTY },
+          env,
+        ),
         // A browser is opened only for a person at a terminal; the URL is always printed.
         ...(stdin.isTTY && stdout.isTTY
           ? {

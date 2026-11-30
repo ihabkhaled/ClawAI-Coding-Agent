@@ -1,9 +1,15 @@
 import {
+  RUNTIME_STREAM_CLOSED_MESSAGE,
+  RUNTIME_STREAM_EMPTY_CLOSE_LIMIT,
+  RUNTIME_STREAM_STABLE_CONNECTION_MS,
   RUNTIME_STREAM_TRANSPORT_ATTEMPTS,
   RUNTIME_STREAM_TRANSPORT_BACKOFF_MS,
 } from './runtime-stream-resume.constants';
 
-import type { RuntimeDispatchState } from './runtime-event-stream.types';
+import type {
+  RuntimeCleanCloseAllowance,
+  RuntimeDispatchState,
+} from './runtime-event-stream.types';
 
 /**
  * Wraps a failure that came from the connection rather than from the run.
@@ -71,4 +77,31 @@ export function waitBeforeStreamResume(delayMs: number, signal: AbortSignal): Pr
     }
     signal.addEventListener('abort', onAbort, { once: true });
   });
+}
+
+/** The server kept closing the stream cleanly without ever ending the run. */
+export class RuntimeStreamClosedError extends Error {
+  constructor() {
+    super(RUNTIME_STREAM_CLOSED_MESSAGE);
+    this.name = 'RuntimeStreamClosedError';
+  }
+}
+
+/**
+ * Paces and bounds reopening a stream the server closed without an error.
+ *
+ * Every reopen waits, and consecutive closes that brought nothing new count
+ * toward a limit, growing the wait. New events, a connection that stayed open a
+ * while, or a tool still running start the allowance again.
+ */
+export function createCleanCloseAllowance(): RuntimeCleanCloseAllowance {
+  let empty = 0;
+  return {
+    delayBeforeReopen({ progressed, openMs, pendingToolCalls }) {
+      const real = progressed || openMs >= RUNTIME_STREAM_STABLE_CONNECTION_MS;
+      empty = real || pendingToolCalls > 0 ? 0 : empty + 1;
+      if (empty > RUNTIME_STREAM_EMPTY_CLOSE_LIMIT) throw new RuntimeStreamClosedError();
+      return streamResumeDelayMs(Math.max(empty, 1));
+    },
+  };
 }

@@ -45,6 +45,7 @@
 
 ## History
 
+- 2026-11-30 (1.135.0): the headless password sign-in runs once per credential, labels itself `CLI` (falling back to `VSCODE`, then no label) and ends that session after the exchange; before, every continuation signed in again and each run left a `WEB` session behind. Signed in and running, the extension now reports presence (`POST /users/me/heartbeat`, [ADR 0011](../../adr/0011-one-meter-with-the-web-app.md)). Tests: `headless-sign-in`, `presence-heartbeat`.
 - 2026-07-27 and 2026-07-28: secure browser sign-in in 0.1; "fix: complete browser authorization after callback" (0.4.x).
 - 2026-08-01: harden authorization (0.13.0); recover cleanly from expired extension sessions; separate backend and frontend environments.
 - 2026-08-07: Cloud becomes a destination instead of a placeholder.

@@ -1,5 +1,10 @@
-import { backendErrorReason, gatewayErrorReason } from '../core/backend-error-body';
+import {
+  backendErrorReason,
+  gatewayErrorReason,
+  platformErrorCode,
+} from '../core/backend-error-body';
 import { redactText } from '../core/redaction';
+import { limitKind } from '../core/retry-classifier';
 
 import { BackendRequestError } from './backend-errors';
 import {
@@ -35,13 +40,21 @@ export async function throwBackendResponseError(lease: ResponseLease): Promise<n
   const statusMessage = `ClawAI request failed (${String(lease.response.status)}).`;
   // A platform error carries its own reason and code; showing the raw JSON
   // envelope around them made every backend failure unreadable in the panel.
+  const code = platformErrorCode(body.trim());
   const reason =
-    backendErrorReason(safeBody) ?? gatewayErrorReason(lease.response.status, safeBody);
+    backendErrorReason(safeBody, code) ?? gatewayErrorReason(lease.response.status, safeBody);
+  // A quota, plan or credit refusal is an answer about the account: never retried.
+  const limited = limitKind(lease.response.status, code) !== undefined;
   throw new BackendRequestError(
     reason ?? (safeBody.length === 0 ? statusMessage : `${statusMessage} ${safeBody}`),
     lease.response.status,
-    lease.response.status === 408 || lease.response.status === 429 || lease.response.status >= 500,
+    !limited && isRetryableStatus(lease.response.status),
+    limited ? { refusalCode: code } : {},
   );
+}
+
+function isRetryableStatus(status: number): boolean {
+  return status === 408 || status === 429 || status >= 500;
 }
 
 /** Read a bounded backend response and validate it against `schema`. */

@@ -300,10 +300,8 @@
   "{0} of {1} commands completed before the failure.",
   "{0} running",
   "{0} runs matched",
-  "{0} tokens",
   "{0} tool calls did not finish, and may or may not have taken effect.",
   "{0} tool calls failed.",
   "{0} waiting",
-  "{0}/10 attachments · {1}/50 MiB",
-  "{0}/{1} tokens"
+  "{0}/10 attachments · {1}/50 MiB"
 ]

@@ -1,3 +1,4 @@
+import { limitRefusal } from '../core/limit-refusal';
 import { RuntimeHttpError } from '../headless/runtime-http-error';
 import { RuntimeLimitReachedError } from '../headless/runtime-limit-reached-error';
 import { RuntimeRateLimitedError } from '../headless/runtime-rate-limited-error';
@@ -8,7 +9,7 @@ import {
   PROVIDER_UNAVAILABLE_CODE_PATTERN,
   RATE_LIMIT_FAILURE_PATTERN,
 } from './agent-sdk.constants';
-import { failurePayloadCode, runtimeFailureReason } from './runtime-failure';
+import { failurePayloadCode, isFailureEnding, runtimeFailureReason } from './runtime-failure';
 
 import type { HeadlessStreamEvent } from '../headless/headless-session.types';
 import type { AgentModelChoice } from './agent-sdk.types';
@@ -69,6 +70,11 @@ function isCreditCode(code: string | undefined): boolean {
   );
 }
 
+/** A limit no other model can answer: the account's own windows, messages, chats or trial. */
+export function isAccountWideLimit(code: string | undefined): boolean {
+  return limitRefusal(code)?.accountWide === true;
+}
+
 /**
  * A 429 that outlasted the bounded retries, one the retry budget cut short, or a
  * refusal carrying a credit-gate code: another model can still answer.
@@ -77,16 +83,19 @@ export function isRateLimitFailure(error: unknown): boolean {
   return (
     error instanceof RuntimeRateLimitedError ||
     (error instanceof RuntimeLimitReachedError && error.kind === 'credit') ||
-    (error instanceof RuntimeHttpError && (error.status === 429 || isCreditCode(error.code)))
+    (error instanceof RuntimeHttpError &&
+      !isAccountWideLimit(error.code) &&
+      (error.status === 429 || isCreditCode(error.code)))
   );
 }
 
-/** A `run.failed` whose reason says the model was rate limited, or whose code is a credit refusal. */
+/** A failed or credit-paused run whose reason says the model was rate limited, or whose code is a credit refusal. */
 export function isRateLimitedTerminal(event: HeadlessStreamEvent): boolean {
+  const code = failurePayloadCode(event.payload);
   return (
-    event.type === 'run.failed' &&
-    (RATE_LIMIT_FAILURE_PATTERN.test(runtimeFailureReason(event)) ||
-      isCreditCode(failurePayloadCode(event.payload)))
+    isFailureEnding(event.type) &&
+    !isAccountWideLimit(code) &&
+    (RATE_LIMIT_FAILURE_PATTERN.test(runtimeFailureReason(event)) || isCreditCode(code))
   );
 }
 

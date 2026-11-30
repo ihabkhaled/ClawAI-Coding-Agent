@@ -3,6 +3,7 @@ import * as vscode from 'vscode';
 import { type RuntimeEvent } from '../core/runtime/runtime-protocol.schemas';
 import { toolActivity } from '../core/tool-activity';
 
+import { offerLimitAction } from './limit-refusal-notice';
 import { localizedFailure } from './runtime-failure-wording';
 import { type ModelFallbackReason, type RuntimeApprovalPhase } from './runtime-studio.types';
 import { RUNTIME_PHASE_EVENTS } from './runtime-ui-projection.constants';
@@ -26,6 +27,8 @@ const TERMINAL_KINDS: Readonly<Record<string, TerminalKind>> = {
   'run.blocked': 'blocked',
   'run.completed': 'completed',
   'run.failed': 'failed',
+  // The backend's credit refusal: it ends the run, with the reason to show.
+  'run.paused': 'failed',
   'run.cancelled': 'cancelled',
 };
 
@@ -155,6 +158,8 @@ export class RuntimeUiProjector {
     private readonly view: () => ChatViewProvider | null,
     private readonly logger: OutputLogger,
     private readonly requestId: string,
+    /** Offers the upgrade or top-up button when a limit ended the run. */
+    private readonly offerAction: (code: string) => unknown = offerLimitAction,
   ) {}
 
   /** The run is blocked on a human, or has just been answered by one. */
@@ -292,6 +297,7 @@ export class RuntimeUiProjector {
     });
     if (this.terminal === 'failed') {
       await this.view()?.postError(describe(this.reason), this.requestId);
+      if (this.reason !== undefined) this.offerAction(this.reason.code);
       return;
     }
     if (this.terminal === undefined) {

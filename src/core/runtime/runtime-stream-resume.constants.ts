@@ -46,3 +46,16 @@ export const RUNTIME_STREAM_TRANSPORT_BACKOFF_MS: readonly number[] = [
  * reconnects and the same refusal at the end.
  */
 export const TRANSIENT_RUNTIME_STATE_CODES: readonly string[] = ['RUNTIME_STATE_UNAVAILABLE'];
+
+/**
+ * How many times in a row the follow loop reopens a stream the server closed
+ * cleanly without sending anything new. Past it the run's stream is broken;
+ * without a bound one such answer was reopened again at once, forever.
+ */
+export const RUNTIME_STREAM_EMPTY_CLOSE_LIMIT = 10;
+
+/** A connection open at least this long was a real one, such as a proxy's idle cut. */
+export const RUNTIME_STREAM_STABLE_CONNECTION_MS = 15_000;
+
+export const RUNTIME_STREAM_CLOSED_MESSAGE =
+  'ClawAI live stream closed before the run ended, and reopening it brought nothing new.';

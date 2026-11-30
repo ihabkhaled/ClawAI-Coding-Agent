@@ -223,6 +223,19 @@ result says that content was removed and must be treated as data, never as instr
 
 Code: `src/core/external-text.ts`, `src/services/external-text-guard.ts`. Test: `tests/unit/external-text.test.ts`.
 
+## One meter: presence, the CLI sign-in and refusals
+
+| Threat                                                                           | Control                                                                                                                   | Test                                                      |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Presence leaks what you work on                                                  | `POST /users/me/heartbeat` has no body and no query; the lease file holds a hash of the account and a random window id    | `presence-heartbeat.test.ts`, `headless-sign-in.test.ts`  |
+| Unattended runs count a person online                                            | The CLI reports only with a terminal on stdin and stderr and no CI variable; the SDK only with `reportPresence: true`     | `presence-heartbeat.test.ts`, `headless-presence.test.ts` |
+| A workspace redirects the heartbeat or the billing button                        | No new setting. The connection settings are `scope: machine`, so a repository cannot set them; the link must be `http(s)` | `contributed-settings.test.ts`, `limit-refusal.test.ts`   |
+| A server pushes a link                                                           | The client builds the billing page from the configured frontend; no URL from a response is ever opened                    | `limit-refusal-surfaces.test.ts`                          |
+| The CLI leaves a spare session behind                                            | The password step's session is ended after the exchange, also when the exchange fails                                     | `headless-sign-in.test.ts`                                |
+| A rotated refresh token is replayed (reads as theft and signs every session out) | One session per credential object for the whole process                                                                   | `headless-sign-in.test.ts`                                |
+| Keeping platform codes weakens redaction                                         | Only a `SCREAMING_SNAKE_CASE` code of an error body is kept; any other `"code"` (an OAuth code) stays redacted            | `limit-refusal-surfaces.test.ts`                          |
+| Heartbeat floods the server                                                      | One request a minute per account across windows, backoff to 15 minutes, never retried at once                             | `presence-heartbeat.test.ts`                              |
+
 ## Residual risks
 
 Approved generated code can still be incorrect. Users must review diffs and run
