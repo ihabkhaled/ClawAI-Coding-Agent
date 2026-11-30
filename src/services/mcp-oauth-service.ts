@@ -12,7 +12,10 @@ import {
 } from '../core/mcp/mcp-oauth';
 import { MCP_OAUTH_TIMEOUT_MS } from '../core/mcp/mcp.constants';
 import { createVscodeAuthorizationRequest } from '../core/vscode-authorization';
-import { assertDiscoveredEndpoint } from '../infrastructure/mcp/mcp-oauth-endpoint-guard';
+import {
+  approveConfiguredMcpUrl,
+  assertDiscoveredEndpoint,
+} from '../infrastructure/mcp/mcp-oauth-endpoint-guard';
 import { systemHostLookup } from '../infrastructure/plugin-network-guard';
 
 import type {
@@ -21,8 +24,11 @@ import type {
   McpOAuthConfig,
   McpTokenSet,
 } from '../core/mcp/mcp.types';
+import type { McpEndpointReach } from '../infrastructure/mcp/mcp-oauth-endpoint-guard.types';
 import type { McpTokenProvider } from '../infrastructure/mcp/mcp-transport.types';
-import type { McpOAuthDependencies } from './mcp-oauth-service.types';
+import type { HostLookup } from '../infrastructure/plugin-network-guard.types';
+import type { ConnectionPin } from '../sdk/pinned-connection.types';
+import type { McpOAuthDependencies, McpResolvedEndpoints } from './mcp-oauth-service.types';
 
 const EXCHANGE_TIMEOUT_MS = 30_000;
 
@@ -85,7 +91,7 @@ export class McpOAuthService {
     try {
       const endpoints = await this.endpoints(server, oauth, signal);
       const tokens = await this.exchange(
-        endpoints.tokenEndpoint,
+        endpoints,
         refreshTokenBody(stored.refreshToken, server, oauth),
         stored.refreshToken,
         signal,
@@ -126,7 +132,7 @@ export class McpOAuthService {
       }
       const code = await withDeadline(callback.waitForCallback(), MCP_OAUTH_TIMEOUT_MS, signal);
       const tokens = await this.exchange(
-        endpoints.tokenEndpoint,
+        endpoints,
         authorizationCodeBody({
           code,
           codeVerifier: request.codeVerifier,
@@ -152,43 +158,46 @@ export class McpOAuthService {
     server: McpHttpServerConfig,
     oauth: McpOAuthConfig,
     signal?: AbortSignal,
-  ): Promise<McpAuthorizationEndpoints> {
-    if (!needsDiscovery(oauth)) return resolveAuthorizationEndpoints(oauth, undefined);
-    const response = await this.deps.fetch(authorizationMetadataUrl(server.url), {
+  ): Promise<McpResolvedEndpoints> {
+    const lookup = this.deps.resolve ?? systemHostLookup;
+    if (!needsDiscovery(oauth)) {
+      const configured = resolveAuthorizationEndpoints(oauth, undefined);
+      return {
+        ...configured,
+        approveToken: () => configuredPin(configured.tokenEndpoint, lookup),
+      };
+    }
+    const metadataUrl = authorizationMetadataUrl(server.url);
+    const origin = await approveConfiguredMcpUrl(metadataUrl, lookup);
+    const init: RequestInit = {
       method: 'GET',
       headers: { Accept: 'application/json' },
       redirect: 'error',
       signal: deadline(signal),
-    });
+    };
+    const response = await this.deps.fetch(metadataUrl, init, origin.pin);
     if (!response.ok) throw new Error('MCP authorization server metadata is unavailable');
     const metadata: unknown = await response.json();
     const resolved = resolveAuthorizationEndpoints(oauth, metadata);
-    await this.assertDiscovered(server, oauth, resolved);
-    return resolved;
-  }
-
-  /** Only what discovery filled in is judged; configured endpoints are the configuration's. */
-  private async assertDiscovered(
-    server: McpHttpServerConfig,
-    oauth: McpOAuthConfig,
-    resolved: McpAuthorizationEndpoints,
-  ): Promise<void> {
-    const discovered = [
-      ...(oauth.authorizationEndpoint === undefined ? [resolved.authorizationEndpoint] : []),
-      ...(oauth.tokenEndpoint === undefined ? [resolved.tokenEndpoint] : []),
-    ];
-    for (const endpoint of discovered) {
-      await assertDiscoveredEndpoint(server.url, endpoint, this.deps.resolve ?? systemHostLookup);
-    }
+    await assertDiscovered(oauth, resolved, origin.reach, lookup);
+    return {
+      ...resolved,
+      // Judged again when it is used: the browser sign-in in between takes minutes.
+      approveToken: () =>
+        oauth.tokenEndpoint === undefined
+          ? assertDiscoveredEndpoint(origin.reach, resolved.tokenEndpoint, lookup)
+          : configuredPin(resolved.tokenEndpoint, lookup),
+    };
   }
 
   private async exchange(
-    tokenEndpoint: string,
+    endpoints: McpResolvedEndpoints,
     body: string,
     previousRefreshToken: string | undefined,
     signal?: AbortSignal,
   ): Promise<McpTokenSet> {
-    const response = await this.deps.fetch(tokenEndpoint, {
+    const pin = await endpoints.approveToken();
+    const init: RequestInit = {
       method: 'POST',
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
@@ -197,7 +206,8 @@ export class McpOAuthService {
       body,
       redirect: 'error',
       signal: deadline(signal),
-    });
+    };
+    const response = await this.deps.fetch(endpoints.tokenEndpoint, init, pin);
     // The body of a failed exchange is not read into the error: token
     // endpoints echo request parameters, and the request carried a secret.
     if (!response.ok) {
@@ -233,6 +243,24 @@ export class McpOAuthService {
     this.inFlight.set(key, running);
     return running;
   }
+}
+
+async function configuredPin(endpoint: string, lookup: HostLookup): Promise<ConnectionPin> {
+  return (await approveConfiguredMcpUrl(endpoint, lookup)).pin;
+}
+
+/** Only what discovery filled in is judged; configured endpoints are the configuration's. */
+async function assertDiscovered(
+  oauth: McpOAuthConfig,
+  resolved: McpAuthorizationEndpoints,
+  serverReach: McpEndpointReach,
+  lookup: HostLookup,
+): Promise<void> {
+  const discovered = [
+    ...(oauth.authorizationEndpoint === undefined ? [resolved.authorizationEndpoint] : []),
+    ...(oauth.tokenEndpoint === undefined ? [resolved.tokenEndpoint] : []),
+  ];
+  for (const endpoint of discovered) await assertDiscoveredEndpoint(serverReach, endpoint, lookup);
 }
 
 function deadline(signal?: AbortSignal): AbortSignal {

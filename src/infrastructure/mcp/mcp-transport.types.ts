@@ -1,3 +1,5 @@
+import type { PinnedFetch } from '../../sdk/pinned-connection.types';
+
 export interface McpStdioLaunch {
   readonly command: string;
   readonly args: readonly string[];
@@ -15,7 +17,8 @@ export interface McpTokenProvider {
   renew(signal?: AbortSignal): Promise<string | undefined>;
 }
 
-export type McpFetch = (input: string, init: RequestInit) => Promise<Response>;
+/** The network under MCP: `fetch`, told which addresses a request may connect to. */
+export type McpFetch = PinnedFetch;
 
 export interface McpHttpEndpoint {
   readonly url: string;

@@ -2,6 +2,14 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.137.0
+
+- **Security: the address that is checked is now the address that is contacted.** A web address can point at a harmless computer while it is checked and at your own network a moment later (DNS rebinding). The browsers and the HTTP tool already guarded against this; now the check that waits for a dev server, MCP servers and their sign-in, plugin downloads and plugin git clones do too. Certificates are still checked against the name, and every redirect that is followed is checked again.
+- **Remote MCP servers are now checked by address, not only by what is written.** A server whose name resolves to a cloud metadata address is refused, and `http://localhost` must really mean this machine. Your own servers, inside your network too, work as before. A public MCP server can no longer pass as an internal one to send your sign-in inside your network.
+- **Behind a proxy** nothing changes in how you connect: the editor's proxy settings still apply, and so does a proxy in your git configuration. The proxy then looks the name up itself, so the address cannot be pinned there; the checks still run first.
+- What changes for you: a plugin git clone is refused when your git configuration rewrites it to something other than https, and large-file (LFS) content is not downloaded by a clone without a proxy of your own. `clawAI.allowPrivatePluginSources` works as before.
+- Tested, 2026-11-30, on Windows: for each path a failing test first, in which the check is told one address and the connection another, against loopback servers (real git for the clone); the whole unit suite with coverage, type check, lint, format, build, path scan, inventory, coverage scope and package audit. The network tests also ran on Linux with Node 22 and git 2.39 in a container. The editor's proxy behaviour was tried once under the proxy module of VS Code 1.106.0 in plain Node. Not run in a real editor window, on macOS, or against a real company proxy.
+
 ## 1.136.0
 
 - **Security: the agent can no longer be steered into your own network or your cloud credentials.** The check that waits for a dev server runs without asking in most modes, and it accepted any address a project listed in `clawAI.browserOrigins`, local and cloud metadata ones included. It now follows the browser's rule. **What changes for you:** a local dev server needs its origin in your **user** settings (`clawAI.browserOrigins`), not only the project's.

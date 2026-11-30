@@ -318,6 +318,12 @@ The editor and command-line browsers start behind one egress proxy; the editor a
 is replaced on every call (`browser-session-egress.ts`). See [SECURITY](SECURITY.md), "The agent browser and your
 network".
 
+### Connections that follow a check
+
+A guard returns the addresses it judged (`ConnectionPin`) and the request connects only to them. HTTP goes through
+`sdk/pinned-fetch.ts` (`node:http`, so the editor's proxy support applies); `git` goes through the egress proxy
+(`infrastructure/plugin-git-pinning.ts`). See [SECURITY](SECURITY.md#how-a-connection-is-pinned).
+
 ### A read that never answers
 
 Tool calls were bounded only by the whole run budget (5 minutes to 2 hours). A read of `workspace.files`,

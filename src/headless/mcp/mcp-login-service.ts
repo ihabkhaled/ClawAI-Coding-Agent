@@ -1,5 +1,6 @@
 import { homedir } from 'node:os';
 
+import { pinnedFetch } from '../../sdk/pinned-fetch';
 import { McpOAuthService } from '../../services/mcp-oauth-service';
 
 import { MCP_LOGIN_REQUIRED_MESSAGE } from './mcp-login.constants';
@@ -7,11 +8,10 @@ import { openLoopbackCallback } from './mcp-loopback';
 import { defaultTokenFile, fileTokenStore, memoryTokenStore } from './mcp-token-file';
 
 import type { McpFetch } from '../../infrastructure/mcp/mcp-transport.types';
+import type { HostLookup } from '../../infrastructure/plugin-network-guard.types';
 import type { AgentMcpOptions } from '../../sdk/mcp-toolkit.types';
 import type { McpSecretStore } from '../../services/mcp-oauth-service.types';
 import type { HeadlessEnvironment, HeadlessInvocation } from '../headless-args.types';
-
-const globalFetch: McpFetch = (input, init) => fetch(input, init);
 
 /** The interactive half of a sign-in: where the URL goes, and how long to wait. */
 export interface McpLoginPrompt {
@@ -22,6 +22,8 @@ export interface McpLoginPrompt {
 export interface McpOAuthOptions {
   readonly store: McpSecretStore;
   readonly fetch?: McpFetch | undefined;
+  /** Resolves a name for the address check; the system resolver when left out. */
+  readonly resolve?: HostLookup | undefined;
   readonly now?: (() => number) | undefined;
   /** Absent for a run: a run refreshes a token but never opens a browser. */
   readonly prompt?: McpLoginPrompt | undefined;
@@ -46,7 +48,8 @@ export function createMcpOAuth(options: McpOAuthOptions): McpOAuthService {
       prompt?.show(url);
       return Promise.resolve(true);
     },
-    fetch: options.fetch ?? globalFetch,
+    fetch: options.fetch ?? pinnedFetch,
+    resolve: options.resolve,
     now: options.now ?? ((): number => Date.now()),
   });
 }

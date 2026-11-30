@@ -2,6 +2,7 @@ import path from 'node:path';
 
 import { McpClient } from './mcp-client';
 import { McpHttpTransport } from './mcp-http-transport';
+import { guardedMcpFetch } from './mcp-pinned-fetch';
 import { McpStdioTransport } from './mcp-stdio-transport';
 
 import type { McpServerConfig, McpStdioServerConfig } from '../../core/mcp/mcp.types';
@@ -51,7 +52,7 @@ export async function connectMcpServer(
   const transport = new McpHttpTransport(
     { url: server.url, headers: server.headers },
     tokens,
-    deps.fetch,
+    deps.fetch ?? guardedMcpFetch(deps.lookup),
   );
   return McpClient.connect(transport, deps.clientVersion, signal);
 }

@@ -5,6 +5,7 @@ import { LoopbackAuthorizationServer } from '../core/loopback-authorization';
 import { MAX_MCP_CONFIG_BYTES, MCP_WORKSPACE_CONFIG_SEGMENTS } from '../core/mcp/mcp.constants';
 import { connectMcpServer } from '../infrastructure/mcp/mcp-connection-factory';
 import { McpToolExecutor, mcpToolDefinition } from '../infrastructure/mcp-tool-executor';
+import { pinnedFetch } from '../sdk/pinned-fetch';
 
 import { ConfigurationService } from './configuration-service';
 import { McpOAuthService } from './mcp-oauth-service';
@@ -62,7 +63,7 @@ export function mcpToolRegistration(
     openBrowser: async (url) => vscode.env.openExternal(vscode.Uri.parse(url, true)),
     resolveCallbackUri: async (url) =>
       (await vscode.env.asExternalUri(vscode.Uri.parse(url, true))).toString(true),
-    fetch: (input, init) => fetch(input, init),
+    fetch: pinnedFetch,
     now: () => Date.now(),
   });
   const policies = new ProjectPolicyService(scope);

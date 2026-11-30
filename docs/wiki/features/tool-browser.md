@@ -32,7 +32,7 @@
 - Screenshots are uploaded and named in the tool result `fileIds` (covered by the receipt hash); chat-service checks ownership and attaches them to the next turn for a vision model, or adds a text note for models without vision (F030).
 
 - Which addresses count as inside is [one table](../../SECURITY.md#which-addresses-count-as-inside), shared with every other guard.
-- The dev-server readiness probe (`wait-ready`) follows the browser's rule since 2026-11-30: a local address needs the user-level `clawAI.browserOrigins`.
+- The dev-server readiness probe (`wait-ready`) follows the browser's rule since 2026-11-30: a local address needs the user-level `clawAI.browserOrigins`. Since 1.137.0 it connects only to the addresses it judged, and releases the answer once it has the status. Unlike the panel browser, it goes through the editor's proxy when one applies ([pinning](../../SECURITY.md#how-a-connection-is-pinned)).
 
 ## Decisions
 
@@ -56,6 +56,7 @@
 - 2026-11-29 (1.129.0): the panel browser had no network guard beyond the address the agent asked for, and an allow-listed host could reach cloud metadata. Both closed. Found while auditing the program's browser SSRF requirement (owner: security first, 2026-11-28). An automated review of the first version (1.128.0, never published) then found that workspace entries and listed public names could point inside, and that an IPv6 entry also matched another address; both fixed. The real-browser test now runs headless, because the owner's rule forbids opening windows.
 
 - 2026-11-30: SSRF hardening, requested by the owner after an earlier review found IPv6 gaps. Business why: the agent must not be usable to read a user's network or cloud credentials. Before: the readiness probe, which most modes run without asking, accepted any address a workspace listed in `clawAI.browserOrigins`, private and metadata ones included; names resolving to several reserved IPv6 and IPv4 ranges counted as public; several metadata spellings opened for a listed host. After: the probe uses the browser's rule, and one range table answers for every guard. Cost accepted: a local dev server listed only by a workspace now needs the origin in user settings (a browser approval does not carry to the probe). Rejected: keeping a loopback exception for the probe, as a repository could then probe local services.
+- 2026-11-30 (1.137.0): the probe is pinned. Before: it checked the name and `fetch` resolved it again, with no TLS to limit a plain `http` target. After: `pinnedFetch`, every judged address offered. Tests: `dns-rebinding`, `server-readiness-service`.
 
 ## Tests and evidence
 

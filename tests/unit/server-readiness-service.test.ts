@@ -1,3 +1,5 @@
+import http from 'node:http';
+
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('vscode', () => ({}));
@@ -94,4 +96,38 @@ describe('ServerReadinessService process evidence', () => {
     ).resolves.toBe(true);
     expect(processEvidence).toHaveBeenCalledWith('process:owned-0001', 'runtime:owned-0001');
   });
+});
+
+describe('ServerReadinessService connections', () => {
+  it('lets go of an answer that never ends, as a live-reload stream does', async () => {
+    let released: (() => void) | undefined;
+    const closed = new Promise<void>((resolve) => (released = resolve));
+    const server = http.createServer((_request, response) => {
+      response.writeHead(200, { 'content-type': 'text/event-stream' });
+      response.write('data: ready\n\n');
+      response.once('close', () => released?.());
+    });
+    await new Promise<void>((done) => {
+      server.listen(0, '127.0.0.1', done);
+    });
+    const address = server.address();
+    const origin = `http://127.0.0.1:${String(typeof address === 'object' ? address?.port : 0)}`;
+    const service = new ServerReadinessService(
+      () => ({
+        allowedOrigins: [origin],
+        privateOrigins: [origin],
+        allowExternalNavigationWithApproval: false,
+        allowDownloads: false,
+        maxDownloadBytes: 1024,
+      }),
+      { evidence: () => ({ running: true, logs: '' }) },
+    );
+
+    await expect(
+      service.wait({ url: `${origin}/events`, attempts: 1 }, 'runtime:owned-0001'),
+    ).resolves.toMatchObject({ ready: true });
+    await expect(closed).resolves.toBeUndefined();
+    server.closeAllConnections();
+    server.close();
+  }, 5_000);
 });

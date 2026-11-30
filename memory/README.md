@@ -3,6 +3,20 @@
 Dated lessons: what happened, why a rule exists, what to do next time. Rules say what must be done
 (`docs/RULES.md`); skills say how (`skills/`); memory says why and what bit us. Newest first.
 
+### The check and the connection each resolved the name (2026-11-30)
+
+**What happened.** Four paths judged a name's addresses and then called `fetch` or `git`, which resolved it again;
+the MCP transport judged nothing. One check also asked "is the server inside?" with a second lookup of its own.
+**Lesson.** Judge once and hand the answer to the connection. In the editor, `agent: false` does not mean "this
+agent": VS Code swaps in its proxy agent. It keeps a custom `lookup` on a direct connection, uses `agent: false` to
+switch the proxy off under `http.proxySupport: on`, and behind a proxy the peer is the proxy, so a peer comparison
+must listen for its `proxy` event. `http.request` still compares always, so in 1.136.0 it refuses behind
+`http.proxy` (seen under VS Code 1.106.0's proxy module in plain Node; not fixed yet).
+**Next time.** `pinnedFetch` (`docs/RULES.md` 25). To prove a rebinding without leaving the machine: two loopback
+servers, the address table mocked so 127.0.0.2 is public (`tests/helpers/rebinding.ts`); for real git, curl answers
+`*.localhost` with 127.0.0.1 without DNS. The editor's proxy code can be run in plain Node from
+`.vscode-test/<build>/resources/app/node_modules/@vscode/proxy-agent` (`createProxyResolver`, `createHttpPatch`).
+
 ### Each guard kept its own list of private addresses, and each list had holes (2026-11-30)
 
 **What happened.** Four copies of "is this private" disagreed: one knew almost no IPv6, one failed open on an answer

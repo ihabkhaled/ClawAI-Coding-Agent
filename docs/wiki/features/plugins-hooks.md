@@ -29,7 +29,7 @@ Key files:
 - Manifest and paths: `src/core/plugin-manifest.ts`, `plugin-manifest.schema.ts`, `plugin-manifest.constants.ts`, `plugin-path.ts`.
 - Marketplaces: `src/core/plugin-marketplace.ts`, `plugin-marketplace-policy.ts`, `plugin-git-marketplace.ts`, `src/services/plugin-marketplace-service.ts`.
 - Signatures: `src/core/plugin-signature.ts`, `plugin-signature-policy.ts`, `scripts/sign-plugin-catalog.mjs`.
-- Install and network: `src/services/plugin-store.ts`, `src/infrastructure/plugin-download.ts`, `plugin-archive.ts`, `plugin-git-clone.ts`, `plugin-network-guard.ts`, `src/core/private-address.ts`, `src/core/git-hardening.ts`.
+- Install and network: `src/services/plugin-store.ts`, `src/infrastructure/plugin-download.ts`, `plugin-archive.ts`, `plugin-git-clone.ts`, `plugin-git-pinning.ts`, `plugin-git-command.ts`, `plugin-network-guard.ts`, `src/core/private-address.ts`, `src/core/git-hardening.ts`.
 - Plugin contributions: `src/core/plugin-mcp.ts` (servers), `plugin-agents.ts` (sub-agent presets), `src/services/plugin-skill-source.ts`.
 - Hooks: `src/core/lifecycle-hook.ts`, `src/services/lifecycle-hook-service.ts`, `src/infrastructure/vscode-hook-runner.ts`, `src/core/plugin-hook-approval.ts`.
 - UI: `src/views/plugin-tree-provider.ts`, `src/services/register-plugin-commands.ts`.
@@ -46,7 +46,7 @@ Marketplace rules:
 - Every catalog entry pins a `sha256`; a mismatch refuses the install.
 - Sources: an https `.zip`, a catalog-relative path, a local folder, or `git+https://...#ref` (shallow clone through the bounded runner, no shell, `GIT_TERMINAL_PROMPT=0`, 120 s timeout, 64 KB output cap, fresh on every open).
 - Signature: detached Ed25519 over the canonical JSON of `name`, `publisher`, `sha256`, `source`, `version`. Verdicts `signed`, `unsigned`, `unknown-publisher`, `invalid`. Default policy is `warn`.
-- Private, loopback, link-local and metadata addresses are refused, including after a redirect, unless `allowPrivatePluginSources` is on. The list is [one table](../../SECURITY.md#which-addresses-count-as-inside); the connection is not pinned to the checked address.
+- Private, loopback, link-local and metadata addresses are refused, including after a redirect, unless `allowPrivatePluginSources` is on. The list is [one table](../../SECURITY.md#which-addresses-count-as-inside). Downloads and git clones connect only to a checked address ([pinning, and behind a proxy](../../SECURITY.md#how-a-connection-is-pinned)).
 
 Hooks:
 
@@ -73,10 +73,11 @@ Hooks:
   characters, at most 20 entries). Checked on the local stack, not in production. F081 is SHIPPED. No extension change.
 
 - 2026-11-30: SSRF hardening. Before: reserved IPv4 blocks, much of IPv6 (documentation, `2001::/23`, local-use NAT64, `fec0::/10`, translated), names such as `.lan` and `metadata.goog`, and a resolver answer that was not an address all passed. After: all refused. `tests/unit/ssrf-address-hardening.test.ts`.
+- 2026-11-30 (1.137.0), requested by the owner after the review recorded the gap. Business why: installing a plugin must not be a way to read a user's network. Product why: the private-source refusal should hold against a hostile DNS server. Technical why: the check resolved a name and the request resolved it again. Before: downloads and clones could be steered inside by changing the answer in between. After: downloads are pinned on every hop; git goes through the browsers' egress proxy and is not run when it cannot be held to it; LFS downloads are skipped for a pinned clone. A proxy from the user's git configuration is kept, unpinned. Rejected: `http.curloptResolve` (git 2.37, one host and port, misses rewrites); chaining our proxy to a company proxy (it would have to speak the company's authentication). Tests: `dns-rebinding`, `dns-rebinding-git` (real git), `plugin-git-clone`.
 
 ## Tests and evidence
 
-Unit tests: `plugin-manifest.test.ts`, `plugin-marketplace.test.ts`, `plugin-marketplace-service.test.ts`, `organization-marketplace-allowlist.test.ts`, `plugin-signature.test.ts`, `plugin-signature-install.test.ts`, `plugin-store.test.ts`, `plugin-commands.test.ts`, `plugin-download-failures.test.ts`, `plugin-git-clone.test.ts`, `plugin-network-guard.test.ts`, `plugin-hook-approval.test.ts`, `lifecycle-hook.test.ts`, `lifecycle-hook-service.test.ts`, `mcp-registration-plugins.test.ts`. A fixture plugin lives in `tests/fixtures/workspace/.clawai/plugins/qa-fixture/`.
+Unit tests: `plugin-manifest.test.ts`, `plugin-marketplace.test.ts`, `plugin-marketplace-service.test.ts`, `organization-marketplace-allowlist.test.ts`, `plugin-signature.test.ts`, `plugin-signature-install.test.ts`, `plugin-store.test.ts`, `plugin-commands.test.ts`, `plugin-download-failures.test.ts`, `plugin-git-clone.test.ts`, `dns-rebinding.test.ts`, `dns-rebinding-git.test.ts`, `plugin-network-guard.test.ts`, `plugin-hook-approval.test.ts`, `lifecycle-hook.test.ts`, `lifecycle-hook-service.test.ts`, `mcp-registration-plugins.test.ts`. A fixture plugin lives in `tests/fixtures/workspace/.clawai/plugins/qa-fixture/`.
 
 Host proof: 1.79.0 records that hooks are asserted to be parsed (a valid one survives, a malformed one is refused) in the real extension host ([CHANGELOG](../../../CHANGELOG.md), 1.79.0).
 

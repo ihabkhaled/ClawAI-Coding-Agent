@@ -2,9 +2,15 @@ import net from 'node:net';
 
 import { egressDecision, systemBrowserResolver } from './browser-egress-policy';
 import { BROWSER_EGRESS_HEADER } from './browser-tool.constants';
+import { pinnedLookup, resolvedAddresses } from './pinned-connection';
 
-import type { BrowserEgressOptions, BrowserEgressProxy } from './browser-egress.types';
+import type {
+  BrowserEgressOptions,
+  BrowserEgressProxy,
+  BrowserEgressTarget,
+} from './browser-egress.types';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { TcpNetConnectOpts } from 'node:net';
 import type { Duplex } from 'node:stream';
 
 const HOP_HEADERS = ['proxy-connection', 'proxy-authorization', 'connection', 'keep-alive'];
@@ -17,6 +23,21 @@ function split(authority: string): { host: string; port: number } | undefined {
   } catch {
     return undefined;
   }
+}
+
+/** Dials the judged address, or tries each judged one when there are several. */
+function tunnelOptions(
+  decision: { readonly address: string; readonly addresses?: readonly string[] },
+  target: BrowserEgressTarget,
+): TcpNetConnectOpts {
+  const judged = decision.addresses ?? [];
+  if (judged.length < 2) return { host: decision.address, port: target.port };
+  return {
+    host: target.host,
+    port: target.port,
+    lookup: pinnedLookup(resolvedAddresses(judged)),
+    autoSelectFamily: true,
+  };
 }
 
 /**
@@ -34,6 +55,9 @@ export async function startEgressProxy(options: BrowserEgressOptions): Promise<B
   // and most runs never open a browser.
   const { default: http } = await import('node:http');
   const resolve = options.resolve ?? systemBrowserResolver;
+  const decide =
+    options.decide ??
+    ((target: BrowserEgressTarget) => egressDecision(target, options.allowHosts, resolve));
   const sockets = new Set<Duplex>();
   const track = (socket: Duplex): void => {
     sockets.add(socket);
@@ -49,13 +73,13 @@ export async function startEgressProxy(options: BrowserEgressOptions): Promise<B
       client.end('HTTP/1.1 400 Bad Request\r\n\r\n');
       return;
     }
-    void egressDecision(target, options.allowHosts, resolve).then((decision) => {
+    void decide(target).then((decision) => {
       if ('refused' in decision) {
         options.onRefused(`${target.host}:${String(target.port)}: ${decision.refused}`);
         client.end('HTTP/1.1 403 Forbidden\r\n\r\n');
         return;
       }
-      const upstream = net.connect({ host: decision.address, port: target.port });
+      const upstream = net.connect(tunnelOptions(decision, target));
       track(upstream);
       upstream.once('connect', () => {
         client.write('HTTP/1.1 200 Connection Established\r\n\r\n');
@@ -81,7 +105,7 @@ export async function startEgressProxy(options: BrowserEgressOptions): Promise<B
       response.writeHead(400).end();
       return;
     }
-    void egressDecision(target, options.allowHosts, resolve).then((decision) => {
+    void decide(target).then((decision) => {
       if ('refused' in decision) {
         options.onRefused(`${target.host}:${String(target.port)}: ${decision.refused}`);
         response.writeHead(403, { [BROWSER_EGRESS_HEADER]: 'refused' }).end();

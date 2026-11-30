@@ -182,22 +182,65 @@ is not an address is not public. As names: `localhost` and its aliases, single l
 workload credential endpoints (by address, by any IPv6 form that carries one, or by name) open for no allow rule in
 the HTTP tool, either browser, the readiness probe or discovered MCP OAuth endpoints, and are no admissible MCP URL.
 
-| Guard                                      | Judges                                | Deliberately allowed, and who can write it                                                                                                                                                                                            | Connects to the judged address      |
-| ------------------------------------------ | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| Browsers (editor, `browser.page`)          | names and every resolved address      | Backend and frontend (machine scope), user-level `clawAI.browserOrigins`, an address the user approved for the session; `--browser-allow-host` / SDK `allowHosts` (operator)                                                          | yes (egress proxy)                  |
-| `http.request`                             | names and every resolved address      | Only listed hosts (`clawAI.tools.httpAllowHosts`, user value only; `--http-allow-host`). Inside it: a listed IP, a literal IP URL, or a local name (`.local`, `.localhost`, `.internal`, `.test`, `.lan`, `.home.arpa`, single label) | yes (pinned, peer compared)         |
-| Readiness probe (`workspace.browser` wait) | the browser's rule                    | The same private origins as the browser. Per-session browser approvals do not apply to it. A workspace entry opens nothing inside                                                                                                     | **no**                              |
-| Plugin downloads and git clones            | names and every resolved address      | `clawAI.allowPrivatePluginSources` (machine scope): turns the whole check off, as its description says, link-local included                                                                                                           | **no**                              |
-| `workspace.web`                            | the URL as written, and the final URL | None. The research service fetches, and resolves on its side                                                                                                                                                                          | not applicable                      |
-| MCP OAuth discovery                        | endpoints the server's metadata names | A server that is itself inside (local name or address, or every answer private) may name endpoints inside. Endpoints written in configuration are not judged                                                                          | **no**                              |
-| MCP server URL                             | the URL as written                    | `https` to any host but a metadata one, private included; `http` only on `localhost`, `127.0.0.1`, `[::1]`. Redirects are refused                                                                                                     | **no** (no resolution check at all) |
+| Guard                                                       | Judges                                                                        | Deliberately allowed, and who can write it                                                                                                                                                                                            | Connects to the judged address                                                     |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Browsers (editor, `browser.page`)                           | names and every resolved address                                              | Backend and frontend (machine scope), user-level `clawAI.browserOrigins`, an address the user approved for the session; `--browser-allow-host` / SDK `allowHosts` (operator)                                                          | yes (egress proxy)                                                                 |
+| `http.request`                                              | names and every resolved address                                              | Only listed hosts (`clawAI.tools.httpAllowHosts`, user value only; `--http-allow-host`). Inside it: a listed IP, a literal IP URL, or a local name (`.local`, `.localhost`, `.internal`, `.test`, `.lan`, `.home.arpa`, single label) | yes (pinned, peer compared)                                                        |
+| Readiness probe (`workspace.browser` wait)                  | the browser's rule                                                            | The same private origins as the browser. Per-session browser approvals do not apply to it. A workspace entry opens nothing inside                                                                                                     | yes (pinned)                                                                       |
+| Plugin downloads and git clones                             | names and every resolved address                                              | `clawAI.allowPrivatePluginSources` (machine scope): turns the whole check off, as its description says, link-local included, and with it the pinning                                                                                  | yes (downloads pinned on every hop; git through the egress proxy)                  |
+| `workspace.web`                                             | the URL as written, and the final URL                                         | None. The research service fetches, and resolves on its side                                                                                                                                                                          | not applicable                                                                     |
+| MCP OAuth metadata, discovered endpoints and token requests | the server's addresses (metadata only); endpoints the server's metadata names | A server that is itself inside (local name or address, or every answer private) may name endpoints inside. Endpoints written in configuration are not judged as public or private                                                     | yes (pinned); the sign-in page is opened by your browser, which resolves it itself |
+| MCP server URL                                              | the URL as written, and every resolved address before each request            | `https` to any host but a metadata one, private included; `http` only on `localhost`, `127.0.0.1`, `[::1]`, which must resolve to loopback only. A name that resolves to a metadata address is refused. Redirects are refused         | yes (pinned)                                                                       |
 
-**DNS rebinding** is open wherever the last column says no: the address is checked, then the request resolves the
-name again, so a name that changes its answer in between gets through. TLS limits what an `https` target can be made
-to accept; a plain `http` readiness probe has no such limit. Pinning is the fix, as the HTTP tool does it.
+### How a connection is pinned
 
-Tests: `ssrf-address-hardening`, `ssrf-probe-and-oauth`, `ssrf-entry-points` (real egress proxy and HTTP sender on
-loopback), `private-address`, and a long-input case in `hostile-text-speed`.
+**DNS rebinding** is a name that answers one address to the check and another to the connection. Every row above
+that connects now uses only the addresses its guard judged (the last three kinds since 1.137.0).
+
+- One mechanism (`src/sdk/pinned-connection.ts`): a `lookup` that answers only with the judged addresses, shared by
+  `http.request` and by `pinnedFetch` (`pinned-fetch.ts`), which the readiness probe, MCP, MCP OAuth and plugin
+  downloads use. Every judged address is offered, so `localhost` can fall back from `::1` to `127.0.0.1`.
+- The URL keeps the host name: TLS sends it and checks the certificate against it, and `Host` is unchanged.
+- `pinnedFetch` follows no redirect. Plugin downloads follow by hand and judge and pin every hop; the probe reports
+  a redirect; MCP and OAuth refuse it.
+- The peer is compared before the first byte is written, so a pooled socket, or a patch that drops the `lookup`,
+  sends nothing. Pinned requests ask to close the connection and, for https, use their own pool key.
+- **git** goes through the same egress proxy as the browsers, judged by the plugin source rule
+  (`src/infrastructure/plugin-git-pinning.ts`). git asks for a tunnel by name, the proxy resolves, judges and dials,
+  and TLS runs end to end. `http.proxy`, `http.<url>.proxy` and `remote.origin.proxy` are set with `-c` and then
+  **read back from git**. No clone happens when the URL after your `url.<base>.insteadOf` is not https, when git's
+  proxy configuration cannot be read, or when git would not use the proxy (a URL containing `=` cannot be written
+  as `-c`). Only https is allowed (`GIT_ALLOW_PROTOCOL`), redirects are off, and large-file (LFS) downloads are
+  skipped. Rejected: `http.curloptResolve`, which needs git 2.37, pins one host and port, and would not cover a
+  rewrite or a redirect to another host.
+
+### Behind a proxy
+
+A proxy resolves names itself, so **a request a proxy carries is not pinned**: the proxy is the place that has to
+refuse inside addresses. The checks above still run first, on this machine's answers, and still refuse.
+
+| Where                                 | When a proxy carries a request                                                                                                                                                                                                               | Otherwise                                              |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Editor (probe, MCP, OAuth, downloads) | The editor's proxy support covers `node:http`: its `http.proxy` setting, `HTTP(S)_PROXY` or the system proxy, with `http.noProxy`, under `http.proxySupport`. The request goes through as before; TLS is still checked against the host name | pinned                                                 |
+| Command line and SDK                  | Only when Node itself is told to (`NODE_USE_ENV_PROXY=1` or `--use-env-proxy`) and `HTTP(S)_PROXY` covers the URL; Node's own `fetch` is then used                                                                                           | pinned (a plain `HTTP(S)_PROXY` is ignored, as before) |
+| git clone                             | Only a proxy in your git configuration (`http.proxy`, `http.<url>.proxy`, `remote.origin.proxy`). git keeps using it, https only, no redirects. The editor's setting and `HTTP(S)_PROXY` never reached this clone and still do not           | pinned                                                 |
+
+For MCP and OAuth, a name this machine cannot resolve can only go through a proxy: a direct connection has no
+approved address and fails. Plugin sources and the probe need the name to resolve here, as before.
+
+### What stays open
+
+- Anything a proxy carries (above), and the OAuth sign-in page in your browser.
+- With `clawAI.allowPrivatePluginSources` on, plugin sources are neither checked nor pinned.
+- A configured MCP server may be inside the network, so its name may start pointing inside; what stops a public
+  `https` name from reaching an unrelated service there is its certificate.
+- The loopback proxy used for a clone accepts any local process while git runs; it opens public addresses only.
+- A program that passes its own transport to the SDK's MCP connection replaces the address check with it.
+
+Tests: `dns-rebinding`, `dns-rebinding-git` (real git), `pinned-fetch`, `ssrf-address-hardening`,
+`ssrf-probe-and-oauth`, `ssrf-entry-points` (real egress proxy and HTTP sender on loopback), `private-address`, and
+a long-input case in `hostile-text-speed`. The editor's proxy behaviour was tried once by hand under the proxy
+module of VS Code 1.106.0 in plain Node (2026-11-30); no test in the repository runs that module.
 
 ## A project never supplies the programs the agent runs
 

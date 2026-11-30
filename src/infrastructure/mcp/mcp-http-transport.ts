@@ -8,6 +8,8 @@ import {
 } from '../../core/mcp/json-rpc';
 import { MCP_MAX_MESSAGE_BYTES } from '../../core/mcp/mcp.constants';
 
+import { guardedMcpFetch } from './mcp-pinned-fetch';
+
 import type { McpTransport } from '../../core/mcp/mcp.types';
 import type { McpFetch, McpHttpEndpoint, McpTokenProvider } from './mcp-transport.types';
 
@@ -75,7 +77,7 @@ export class McpHttpTransport implements McpTransport {
   constructor(
     private readonly endpoint: McpHttpEndpoint,
     private readonly tokens: McpTokenProvider,
-    private readonly fetchImpl: McpFetch = (input, init) => fetch(input, init),
+    private readonly fetchImpl: McpFetch = guardedMcpFetch(),
   ) {}
 
   /** Sent as `MCP-Protocol-Version` once the handshake settled on one. */

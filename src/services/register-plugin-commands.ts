@@ -10,6 +10,7 @@ import { unzipPlugin } from '../infrastructure/plugin-archive';
 import { downloadBytes } from '../infrastructure/plugin-download';
 import { cloneGitMarketplace } from '../infrastructure/plugin-git-clone';
 import { VscodePluginFileSystem } from '../infrastructure/vscode-plugin-file-system';
+import { pinnedFetch } from '../sdk/pinned-fetch';
 
 import { ConfigurationService } from './configuration-service';
 import { managePlugins } from './plugin-commands';
@@ -88,7 +89,7 @@ export function registerPluginCommands(
     marketplace: new PluginMarketplaceService({
       store,
       files: new VscodePluginFileSystem(),
-      download: (url) => downloadBytes(url, fetch, network()),
+      download: (url) => downloadBytes(url, pinnedFetch, network()),
       unzip: unzipPlugin,
       cloneGit: (location) => cloneGitMarketplace(clones, location, network()),
       allowlist,

@@ -1,8 +1,10 @@
 import { PluginFailure } from '../core/plugin-failure';
 import { MAX_PLUGIN_BYTES } from '../core/plugin-manifest.constants';
+import { pinnedFetch } from '../sdk/pinned-fetch';
 
-import { assertPublicUrl } from './plugin-network-guard';
+import { approvePublicUrl } from './plugin-network-guard';
 
+import type { PinnedFetch } from '../sdk/pinned-connection.types';
 import type { PluginNetworkOptions } from './plugin-network-guard.types';
 
 /** How long one catalog or archive download may take. */
@@ -19,7 +21,7 @@ const MAX_REDIRECTS = 5;
  */
 export async function downloadBytes(
   url: string,
-  request: typeof fetch = fetch,
+  request: PinnedFetch = pinnedFetch,
   network: PluginNetworkOptions = {},
 ): Promise<Uint8Array> {
   const response = await fetchChecked(url, request, network);
@@ -27,7 +29,10 @@ export async function downloadBytes(
   if (response.url !== '' && !response.url.startsWith('https://')) {
     throw new PluginFailure('invalid-source', response.url);
   }
-  if (!response.ok) throw new PluginFailure('unreachable', `${url} (${String(response.status)})`);
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new PluginFailure('unreachable', `${url} (${String(response.status)})`);
+  }
   const declared = Number(response.headers.get('content-length') ?? '0');
   if (declared > MAX_PLUGIN_BYTES) throw new PluginFailure('too-large');
   return readBounded(response);
@@ -36,11 +41,12 @@ export async function downloadBytes(
 /**
  * Follows redirects by hand so every hop is held to the same rules as the
  * first: https (a plain-http hop would let the bytes be swapped in transit),
- * no credentials, and, unless the user opted in, a public address.
+ * no credentials, and, unless the user opted in, a public address that the
+ * hop's connection is then pinned to.
  */
 async function fetchChecked(
   first: string,
-  request: typeof fetch,
+  request: PinnedFetch,
   network: PluginNetworkOptions,
 ): Promise<Response> {
   let url = first;
@@ -48,19 +54,21 @@ async function fetchChecked(
     if (!url.startsWith('https://') || hasCredentials(url)) {
       throw new PluginFailure('invalid-source', hop === 0 ? 'not a plain https URL' : url);
     }
-    await assertPublicUrl(url, network);
+    const pin = await approvePublicUrl(url, network);
     let response: Response;
     try {
-      response = await request(url, {
+      const init: RequestInit = {
         redirect: 'manual',
         signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
-      });
+      };
+      response = await request(url, init, pin);
     } catch {
       throw new PluginFailure('unreachable', url);
     }
     const redirected = response.status >= 300 && response.status < 400;
     const location = redirected ? response.headers.get('location') : null;
     if (location === null) return response;
+    await response.body?.cancel();
     url = URL.canParse(location, url) ? new URL(location, url).href : location;
   }
   throw new PluginFailure('unreachable', 'too many redirects');

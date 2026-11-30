@@ -2,7 +2,19 @@
 export type BrowserResolver = (host: string) => Promise<readonly string[]>;
 
 /** The address a connection may go to, or why it may not. */
-export type BrowserEgressDecision = { readonly address: string } | { readonly refused: string };
+export type BrowserEgressDecision =
+  | {
+      readonly address: string;
+      /** Every address that was judged, when a tunnel may fall back between them. */
+      readonly addresses?: readonly string[];
+    }
+  | { readonly refused: string };
+
+/** Where the browser, or git, asked to connect. */
+export interface BrowserEgressTarget {
+  readonly host: string;
+  readonly port: number;
+}
 
 /** What the egress proxy runs with. */
 export interface BrowserEgressOptions {
@@ -10,6 +22,8 @@ export interface BrowserEgressOptions {
   /** Called with a sentence for every connection the policy refused. */
   readonly onRefused: (reason: string) => void;
   readonly resolve?: BrowserResolver | undefined;
+  /** Replaces the browser's rule: the plugin git clone judges by its own. */
+  readonly decide?: ((target: BrowserEgressTarget) => Promise<BrowserEgressDecision>) | undefined;
 }
 
 /** A running egress proxy. */

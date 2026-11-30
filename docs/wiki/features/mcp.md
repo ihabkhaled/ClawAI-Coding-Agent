@@ -31,7 +31,7 @@ Key files:
 - `src/core/mcp/mcp-config.ts`, `mcp-protocol.ts`, `json-rpc.ts`, `mcp-tool-definition.ts`: config schema, protocol, JSON-RPC framing.
 - `src/core/mcp/mcp-server-policy.ts`, `mcp-policy-classification.ts`: allow and deny globs by `name`, `command` and `url`.
 - `src/core/mcp/mcp-oauth.ts`, `src/services/mcp-oauth-service.ts`: OAuth with PKCE.
-- `src/infrastructure/mcp/mcp-client.ts`, `mcp-stdio-transport.ts`, `mcp-http-transport.ts`, `mcp-connection-factory.ts`: the client and its two transports.
+- `src/infrastructure/mcp/mcp-client.ts`, `mcp-stdio-transport.ts`, `mcp-http-transport.ts`, `mcp-pinned-fetch.ts`, `mcp-oauth-endpoint-guard.ts`, `mcp-connection-factory.ts`: the client and its two transports.
 - `src/services/mcp-server-registry.ts`, `mcp-registration.ts`: the registry that joins workspace, user and plugin servers.
 - `src/infrastructure/mcp-tool-executor.ts`: the runtime tool.
 - `src/headless/mcp/*`: CLI sign-in (`mcp-login-service.ts`, `mcp-loopback.ts`, `mcp-token-file.ts`).
@@ -62,6 +62,7 @@ Security boundaries:
 - Policy: deny wins, a non-empty allow list admits only matches, a malformed block means deny everything. Project policy and organization policy both apply ([THREAT_MODEL_RUNTIME_V2](../../THREAT_MODEL_RUNTIME_V2.md)).
 - The client advertises no capabilities, so servers can offer tools only.
 - Network rules (2026-11-30): a metadata endpoint is no admissible URL; redirects are refused, the session `DELETE` included; OAuth endpoints that a public server's metadata names must be public ([table](../../SECURITY.md#which-addresses-count-as-inside)). A server whose sign-in lives inside the network while the server itself is public needs both endpoints written in its `oauth` configuration.
+- Pinned connections (1.137.0): before every request the server's name is resolved, a metadata answer is refused, `http://localhost` must resolve to loopback only, and the request connects only to those answers (`mcp-pinned-fetch.ts`). Metadata and token requests are pinned the same way. Behind a proxy the proxy resolves the name ([pinning](../../SECURITY.md#how-a-connection-is-pinned)).
 
 ## Decisions
 
@@ -78,6 +79,7 @@ Security boundaries:
 - 2026-09-30: 1.84.0 CLI mode can load MCP servers (`--mcp-config`) and resume conversations.
 - 2026-09-30: 1.85.0 CLI can sign in to OAuth MCP servers.
 - 2026-10-01: 1.91.0 sign-in and MCP OAuth work on Remote SSH and other remote hosts through managed forwarding (commit "forward remote loopback callbacks through VS Code").
+- 2026-11-30: 1.137.0 pins MCP and OAuth connections, requested by the owner. Business why: a bearer or refresh token must only reach the server it was meant for. Product why: the user's own servers, inside the network too, keep working. Technical why: the HTTP transport resolved nothing, OAuth requests resolved a name again after judging it, and "is this server inside?" was answered by a second lookup, so a public server could look inside while its endpoints were judged. After: one lookup per request, judged and pinned; the server is judged by the lookup its metadata came from; the token endpoint is judged again before the secret is sent. Rejected: holding a server to its first answer for the whole session (a VPN that changes DNS would break a documented allowance). Tests: `dns-rebinding`, `pinned-fetch`.
 - Version 1.99.0 (date _Unknown - ask the owner and record the answer._): everything that can reach a website, run a script or start another agent is asked about in every approval mode (changelog 1.99.0).
 
 - 2026-11-30: SSRF hardening. Before: a public server's metadata could name `http://127.0.0.1:<port>` or a private `https` address as the token endpoint, and the extension posted to it; the session `DELETE` followed redirects. `tests/unit/ssrf-probe-and-oauth.test.ts`.

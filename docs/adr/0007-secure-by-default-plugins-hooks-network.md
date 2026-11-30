@@ -50,3 +50,7 @@ request.
   and the request resolves the name again. The ranges now live in
   `src/core/network-address.constants.ts` (see
   [SECURITY](../SECURITY.md#which-addresses-count-as-inside)).
+- Update, 2026-11-30 (1.137.0): the connection is now pinned. Downloads connect only
+  to the checked addresses on every hop, and git goes through the egress proxy, which
+  judges and dials; a clone that cannot be held to it does not run. What a proxy
+  carries is not pinned (see [SECURITY](../SECURITY.md#how-a-connection-is-pinned)).
