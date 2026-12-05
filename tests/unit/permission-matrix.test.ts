@@ -1,4 +1,5 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -54,6 +55,43 @@ describe('permission matrix: classification', () => {
     // A floor, so a scan that quietly stops finding definitions fails loudly.
     expect(operations.length).toBeGreaterThan(180);
     expect(new Set(operations.map((item) => item.tool)).size).toBeGreaterThan(35);
+  });
+
+  it('finds operations a definition names by constant or spreads from a table', () => {
+    const found = new Set(operations.map(({ tool, operation }) => `${tool}.${operation}`));
+
+    // `operations: [HOSTS, ...Object.keys(TABLE)]` and `[LIST, CHECK]`: no string literal in sight.
+    for (const expected of [
+      'ssh.read.hosts',
+      'ssh.read.uptime',
+      'ssh.read.service-logs',
+      'workspace.contract.list',
+      'workspace.contract.check',
+    ]) {
+      expect(found.has(expected), expected).toBe(true);
+    }
+  });
+
+  it('refuses a definition whose operations it cannot read, rather than leaving it out', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'claw-matrix-'));
+    try {
+      mkdirSync(join(folder, 'src/infrastructure'), { recursive: true });
+      mkdirSync(join(folder, 'src/core/mcp'), { recursive: true });
+      writeFileSync(join(folder, 'src/core/mcp/mcp-tool-definition.ts'), '');
+      writeFileSync(
+        join(folder, 'src/infrastructure/odd-tool-executor.ts'),
+        [
+          'export const oddToolDefinition: ToolDefinition = {',
+          "  name: 'odd.tool',",
+          '  operations: [...elsewhere()],',
+          '};',
+        ].join('\n'),
+      );
+
+      expect(() => discoverToolOperations(folder)).toThrow('odd.tool');
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
   });
 
   it('classifies every registered operation explicitly (present is not wired)', () => {

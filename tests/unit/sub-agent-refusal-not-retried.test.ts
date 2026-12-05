@@ -105,6 +105,7 @@ function executor(decision: 'allow' | 'deny', frames: (runId: string) => readonl
   let board = { notes: [], sequence: 0 };
   let mailbox = { addresses: [], messages: [], sequence: 0 };
   const service = new RuntimeSubAgentExecutor({
+    fileAgents: async () => ({ unreadable: false, agents: [], problems: [] }),
     backend: () =>
       ({ createThread: async () => ({ id: 'thread:subagent' }) }) as unknown as BackendClient,
     currentEpochs: () => subAgentEpochs,

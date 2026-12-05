@@ -64,6 +64,20 @@ export function clampToOrganizationFloor(
 }
 
 /**
+ * The least permissive of a mode and the limits put on it: a limit narrows,
+ * never widens. Used for the values a repository's settings files may name.
+ */
+export function narrowPermissionMode(
+  mode: PermissionMode,
+  limits: readonly PermissionMode[],
+): PermissionMode {
+  return limits.reduce(
+    (narrowest, limit) => (PERMISSIVENESS[limit] < PERMISSIVENESS[narrowest] ? limit : narrowest),
+    mode,
+  );
+}
+
+/**
  * The ceiling carried by an organization policy of unknown shape, if any.
  *
  * Unparseable input yields no ceiling rather than an error: the policy is

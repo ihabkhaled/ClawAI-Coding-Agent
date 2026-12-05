@@ -1,19 +1,21 @@
 import * as vscode from 'vscode';
 
+import { APPROVAL_PREVIEW_CHARACTERS } from '../core/process-tool.constants';
 import { redactText } from '../core/redaction';
 
 import type { ApprovalEffectSummary } from '../core/approval-broker';
 import type { PolicyRequest } from '../core/policy-v2';
 
-/** The panel cuts a preview at 4,096 characters; stop a little short so the cut is ours. */
-const PREVIEW_CHARACTERS = 4_000;
-
 const BROWSER_TOOL = 'workspace.browser';
 const SHELL_TOOL = 'workspace.shell';
 const HTTP_TOOL = 'http.request';
+const SSH_TOOL = 'ssh.read';
+const CONTRACT_TOOL = 'workspace.contract';
 
 /** What the person reads the effect as, one short line. */
 function purposeOf(tool: string, operation: string): string {
+  if (tool === SSH_TOOL) return vscode.l10n.t('Read a server over SSH');
+  if (tool === CONTRACT_TOOL) return vscode.l10n.t('Check an API against its contract file');
   if (tool === SHELL_TOOL) return vscode.l10n.t('Run a shell script');
   if (tool === HTTP_TOOL && operation === 'send') {
     return vscode.l10n.t('Send data to a web server');
@@ -34,14 +36,19 @@ function targetOf(request: PolicyRequest): string {
   return `${subject.tool} ${subject.operation}`;
 }
 
-/** The exact text to review: the script or command, with anything secret-shaped hidden. */
-function previewOf(request: PolicyRequest): string | undefined {
-  const command = request.subject?.command;
-  if (command === undefined || command.length === 0) return undefined;
+/**
+ * The exact text to review: the script or command, with anything secret-shaped
+ * hidden. A detail arrives already masked by whoever built it; redacting it
+ * again would hide whatever follows a marker on the same line.
+ */
+function previewOf(request: PolicyRequest, detail: string | undefined): string | undefined {
+  const command = request.subject?.command ?? '';
   const redacted = redactText(command);
-  return redacted.length > PREVIEW_CHARACTERS
-    ? `${redacted.slice(0, PREVIEW_CHARACTERS)}\n…`
-    : redacted;
+  const text = detail === undefined ? redacted : `${redacted}\n${detail}`;
+  if (text.length === 0) return undefined;
+  return text.length > APPROVAL_PREVIEW_CHARACTERS
+    ? `${text.slice(0, APPROVAL_PREVIEW_CHARACTERS)}\n…`
+    : text;
 }
 
 /**
@@ -54,9 +61,12 @@ function previewOf(request: PolicyRequest): string | undefined {
  * hosts and the command. Showing it costs nothing and is what makes an
  * approval an informed one.
  */
-export function describeRuntimeEffect(request: PolicyRequest): ApprovalEffectSummary {
+export function describeRuntimeEffect(
+  request: PolicyRequest,
+  detail?: string,
+): ApprovalEffectSummary {
   const subject = request.subject;
-  const preview = previewOf(request);
+  const preview = previewOf(request, detail);
   return {
     purpose: subject === undefined ? request.effect : purposeOf(subject.tool, subject.operation),
     target: targetOf(request),

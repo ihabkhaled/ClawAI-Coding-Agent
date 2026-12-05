@@ -35,3 +35,9 @@ Updated 2026-11-29: F081 is SHIPPED and leaves this list (nine rows remain).
 ## Backend finding: a run with memory off still read stored text (fixed and checked live 2026-10-01)
 
 Two server paths ignored the thread's memory-off flag. First, `ChatContextGatewayManager` never passed `useMemory` or `useContext` (ClawAI commit `b467fb257`). Second, cross-thread retrieval still read other threads' messages, because `useMemory: false` only cleared the memory block while `useCrossThreadContext` defaulted to on; that leaked a marker from other conversations on about one run in three (ClawAI commit `7cad90ffc`). Checked live after both fixes: six identical runs on a memory-off thread all answered `NO-MEMORY`, and the gateway log showed `memories=0 crossThread=0` for each. With `--use-memory` the stored marker is still returned.
+
+## 2026-12-05 wave (not parity rows)
+
+Built, wired in the editor only, unit tested, never run live: read-only SSH (`ssh.read`), contract checks
+(`workspace.contract`) and file-defined sub-agents. Parent ledger T-07, T-09 and T-10 stay short of VERIFIED. Open:
+command-line and SDK surfaces, live proof. The row counts above were not recounted.

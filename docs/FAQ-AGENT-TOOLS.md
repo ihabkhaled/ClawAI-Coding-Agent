@@ -116,3 +116,22 @@ Working notes (`workspace.notes`) and the task plan are saved outside the worksp
 workspace and thread, and come back with `--resume <threadId>` or `--continue`. Your account's personal memories are off for a
 new thread unless you pass `--use-memory`. Never rely on the agent's own statement that it is done: use `--done-check`,
 `--done-check-gates` or a `--plan-file` with checks, which run real commands and read their exit codes.
+
+## 16. Git was refused: "this untrusted workspace's git config sets ..."
+
+The repository's own config names a program git would run. In the editor, trust the workspace if you trust it. Headless
+runs are always untrusted: remove the named key from the repository config. git older than 2.26 cannot be checked and is
+refused.
+
+## 17. Why did my approval mode change after updating?
+
+'.vscode/settings.json' can now only make the mode stricter. Remove `clawAI.permissionMode` there, then choose again in the
+Approval selector.
+
+## 18. Why was my process or MCP call refused with `APPROVAL_NOT_SHOWABLE`?
+
+The card could not show all of it. Shorten the call, or pass long or secret values in a file.
+
+## 19. Can the agent use SSH or check an API contract from the command line?
+
+No. `ssh.read` and `workspace.contract` are editor only and off by default. See [the folder spec](CLAWAI_FOLDER_SPEC.md).

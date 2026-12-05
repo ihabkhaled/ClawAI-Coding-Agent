@@ -22,7 +22,7 @@ const jsonOauthPattern = /("(?:code|authorization_code|id_token)"\s*:\s*")[^"]+/
 /** The whole header: `Cookie: a=1; sid=…` carries several secrets, not one. */
 const cookieHeaderPattern = /(\b(?:Set-)?Cookie\s*:\s*)[^\r\n"]+/giu;
 /** Vendor key formats are a secret wherever they appear, named or not. */
-const vendorKeyPattern =
+export const vendorKeyPattern =
   /\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{12,}|xox[abprs]-[A-Za-z0-9-]{10,})/gu;
 
 /**
@@ -40,6 +40,13 @@ const vendorKeyPattern =
  */
 const sensitiveAssignmentPattern =
   /((?:\b|_)(?:access.?token|refresh.?token|cookie|password|passphrase|secret|api.?key|client.?secret|credential|token)(?:_[A-Za-z0-9_]{0,256})?["']?\s*[:=]\s*["']?)[^"',&\s}]+/giu;
+
+/** Database clients read these; the keyword rule misses them (`PG` is glued on). */
+const databasePasswordPattern =
+  /(\b(?:PGPASSWORD|MYSQL_PWD)\s*=\s*)(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\s"']+)/giu;
+/** A quoted value is secret to its closing quote, spaces included. */
+const quotedAssignmentPattern =
+  /((?:\b|_)(?:access.?token|refresh.?token|password|passphrase|client.?secret|secret|api.?key|credential|token)(?:_[A-Za-z0-9_]{0,256})?["']?\s*[:=]\s*)(["'])[^"'\r\n]*\2/giu;
 
 function redactRecord(
   value: Record<string, unknown>,
@@ -89,5 +96,7 @@ export function redactText(value: string): string {
     .replace(authorizationSchemePattern, '$1[REDACTED]')
     .replace(urlUserinfoPattern, '$1[REDACTED]@')
     .replace(sensitiveQueryPattern, '$1[REDACTED]')
+    .replace(databasePasswordPattern, '$1[REDACTED]')
+    .replace(quotedAssignmentPattern, '$1$2[REDACTED]$2')
     .replace(sensitiveAssignmentPattern, '$1[REDACTED]');
 }

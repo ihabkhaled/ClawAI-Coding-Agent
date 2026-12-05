@@ -3,6 +3,7 @@ import { join, relative } from 'node:path';
 import { cwd, stdout } from 'node:process';
 
 import { authorizationPageTranslations } from './authorization-page-translations.mjs';
+import { featureBacklogTranslations } from './feature-backlog-translations.mjs';
 import { conversationRewindTranslations } from './conversation-rewind-translations.mjs';
 import { integrationTranslations } from './integration-translations.mjs';
 import { pairingRetentionTranslations } from './pairing-retention-translations.mjs';
@@ -29,7 +30,9 @@ import { compareLiveTranslations } from './compare-live-translations.mjs';
 import { compactionOfferTranslations } from './compaction-offer-translations.mjs';
 import { loadKnowledgeTranslations } from './load-knowledge-translations.mjs';
 import { idleRunTranslations } from './idle-run-translations.mjs';
+import { mcpApprovalTranslations } from './mcp-approval-translations.mjs';
 import { modelCostTranslations } from './model-cost-translations.mjs';
+import { optInWaveTranslations } from './opt-in-wave-translations.mjs';
 import { optInToolTranslations } from './opt-in-tool-translations.mjs';
 import { usageBreakdownTranslations } from './usage-breakdown-translations.mjs';
 import { sideBarPlacementTranslations } from './side-bar-placement-translations.mjs';
@@ -4827,6 +4830,9 @@ const marketplaceDescriptionTranslations = {
 
 function translate(locale, message) {
   return (
+    featureBacklogTranslations[locale][message] ??
+    mcpApprovalTranslations[locale][message] ??
+    optInWaveTranslations[locale][message] ??
     sharedMeterTranslations[locale][message] ??
     compareLiveTranslations[locale][message] ??
     compactionOfferTranslations[locale][message] ??

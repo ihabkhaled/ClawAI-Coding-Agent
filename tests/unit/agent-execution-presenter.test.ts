@@ -17,6 +17,7 @@ import type { RuntimeConfiguration } from '../../src/services/configuration-serv
 
 const configuration: RuntimeConfiguration = {
   agentMode: 'AUTO',
+  codeLensEnabled: false,
   viewDensity: 'full' as const,
   outputStyle: 'default',
   autoCompact: 'prompt' as const,

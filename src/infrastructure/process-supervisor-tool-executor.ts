@@ -110,7 +110,11 @@ export class ProcessSupervisorToolExecutor implements RuntimeToolExecutorPort {
   }
 
   private async control(invocation: ToolInvocation): Promise<RuntimeToolExecutionOutput> {
-    const receipt = receiptInput.parse(invocation.arguments).receipt;
+    // Write and resize carry more than the receipt, and parse it strictly below.
+    const extended = invocation.operation === 'write' || invocation.operation === 'resize';
+    const { receipt } = (extended ? receiptInput.loose() : receiptInput).parse(
+      invocation.arguments,
+    );
     if (invocation.operation === 'inspect')
       return { structured: { process: this.supervisor.snapshot(receipt) } };
     if (invocation.operation === 'write') {

@@ -4,6 +4,7 @@ import extensionPackage from '../../package.json';
 import { LoopbackAuthorizationServer } from '../core/loopback-authorization';
 import { MAX_MCP_CONFIG_BYTES, MCP_WORKSPACE_CONFIG_SEGMENTS } from '../core/mcp/mcp.constants';
 import { connectMcpServer } from '../infrastructure/mcp/mcp-connection-factory';
+import { describeMcpLaunch } from '../infrastructure/mcp/mcp-launch-description';
 import { McpToolExecutor, mcpToolDefinition } from '../infrastructure/mcp-tool-executor';
 import { pinnedFetch } from '../sdk/pinned-fetch';
 
@@ -14,7 +15,9 @@ import { ProjectPolicyService } from './project-policy-service';
 import { pluginMcpConfig, workspacePluginStore } from './workspace-plugins';
 
 import type { ExtensionState } from '../core/extension-state';
-import type { RuntimeToolRegistration } from './runtime-tool-router';
+import type { McpServerOrigin } from '../core/mcp/mcp.types';
+import type { McpLaunchLabels } from '../infrastructure/mcp/mcp-launch-description.types';
+import type { McpToolRegistration } from './mcp-registration.types';
 import type { WorkspaceScopeService } from './workspace-scope-service';
 
 function workspaceRoot(scope: WorkspaceScopeService): vscode.Uri | undefined {
@@ -42,6 +45,25 @@ async function readWorkspaceConfig(scope: WorkspaceScopeService): Promise<unknow
   return parsed;
 }
 
+function originName(origin: McpServerOrigin): string {
+  if (origin === 'user') return vscode.l10n.t('your user settings');
+  if (origin === 'plugin') return vscode.l10n.t('a plugin');
+  return vscode.l10n.t('.clawai/mcp.json in this workspace');
+}
+
+function launchLabels(): McpLaunchLabels {
+  return {
+    origin: (origin) => vscode.l10n.t('Declared in: {0}', originName(origin)),
+    command: (value) => vscode.l10n.t('Command: {0}', value),
+    args: (value) => vscode.l10n.t('Arguments: {0}', value),
+    cwd: (value) => vscode.l10n.t('Working folder: {0}', value),
+    env: (names) => vscode.l10n.t('Environment variables (values hidden): {0}', names),
+    url: (value) => vscode.l10n.t('Address: {0}', value),
+    headers: (names) => vscode.l10n.t('Headers (values hidden): {0}', names),
+    unavailable: (reason) => vscode.l10n.t('This server cannot be started: {0}', reason),
+  };
+}
+
 /**
  * Builds the `runtime.mcp` tool and ties its connections to the extension's
  * lifetime: every server process is closed when the extension deactivates.
@@ -51,7 +73,7 @@ export function mcpToolRegistration(
   scope: WorkspaceScopeService,
   state: ExtensionState,
   configuration: ConfigurationService = new ConfigurationService(),
-): RuntimeToolRegistration {
+): McpToolRegistration {
   const oauth = new McpOAuthService({
     secrets: context.secrets,
     callbacks: {
@@ -91,5 +113,14 @@ export function mcpToolRegistration(
       registry.dispose();
     },
   });
-  return { definition: mcpToolDefinition, executor: new McpToolExecutor(registry) };
+  const executor = new McpToolExecutor(
+    registry,
+    (server) => describeMcpLaunch(server, workspaceRoot(scope)?.fsPath, launchLabels()),
+    (reason) => launchLabels().unavailable(reason),
+  );
+  return {
+    definition: mcpToolDefinition,
+    executor,
+    approvalDetail: (invocation) => executor.approvalDetail(invocation),
+  };
 }

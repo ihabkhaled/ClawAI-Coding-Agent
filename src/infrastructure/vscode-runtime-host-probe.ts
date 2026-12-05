@@ -1,5 +1,8 @@
+import { homedir } from 'node:os';
+
 import * as vscode from 'vscode';
 
+import { sshReadSwitchedOn } from './ssh-read-inventory-file';
 import { currentOptInToolValues } from './vscode-opt-in-tool-settings';
 import { detectRuntimePrerequisites } from './vscode-runtime-target-adapter';
 
@@ -48,6 +51,7 @@ export function probeRuntimeHost(
     })),
     workspaceTrusted: vscode.workspace.isTrusted,
     optInTools: currentOptInToolValues(),
+    sshReadEnabled: sshReadSwitchedOn(homedir()),
     prerequisites: detectRuntimePrerequisites(context.extensionUri.fsPath),
   };
 }

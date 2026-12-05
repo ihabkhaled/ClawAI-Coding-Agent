@@ -1,4 +1,5 @@
 import { mergeMcpConfigs, parseMcpConfig } from '../core/mcp/mcp-config';
+import { mcpServerFingerprint } from '../core/mcp/mcp-fingerprint';
 import { admitMcpServers, readMcpServerPolicy } from '../core/mcp/mcp-server-policy';
 import { redactText } from '../core/redaction';
 
@@ -47,8 +48,21 @@ export class McpServerRegistry {
     };
   }
 
-  async tools(name: string, signal?: AbortSignal): Promise<McpToolSummary[]> {
-    const client = await this.client(name, signal);
+  /** The admitted configuration of one server, read now. Starts nothing. */
+  async server(name: string): Promise<McpServerConfig> {
+    const { admission } = await this.evaluate();
+    const refused = admission.refused.find((refusal) => refusal.name === name);
+    if (refused !== undefined) {
+      throw new Error(`MCP server "${name}" is refused (${refused.code}): ${refused.reason}`);
+    }
+    const server = admission.admitted.find((candidate) => candidate.name === name);
+    if (server === undefined) throw new Error(`No MCP server named "${name}" is configured`);
+    return server;
+  }
+
+  /** `approved` is the fingerprint the user was shown; anything else is not started. */
+  async tools(name: string, signal?: AbortSignal, approved?: string): Promise<McpToolSummary[]> {
+    const client = await this.client(name, signal, approved);
     return client.listTools(signal);
   }
 
@@ -58,8 +72,9 @@ export class McpServerRegistry {
     args: Readonly<Record<string, unknown>>,
     timeoutMs: number,
     signal?: AbortSignal,
+    approved?: string,
   ): Promise<McpContentSummary> {
-    const client = await this.client(name, signal);
+    const client = await this.client(name, signal, approved);
     return client.callTool(tool, args, timeoutMs, signal);
   }
 
@@ -103,9 +118,18 @@ export class McpServerRegistry {
     }
   }
 
-  private async client(name: string, signal?: AbortSignal): Promise<McpSession> {
-    const server = await this.admitted(name);
-    const fingerprint = JSON.stringify(server);
+  private async client(
+    name: string,
+    signal: AbortSignal | undefined,
+    approved: string | undefined,
+  ): Promise<McpSession> {
+    const server = await this.server(name);
+    const fingerprint = mcpServerFingerprint(server);
+    if (approved !== undefined && approved !== fingerprint) {
+      throw new Error(
+        `MCP server "${name}" changed after it was approved, so it was not used. Ask again.`,
+      );
+    }
     const cached = this.connections.get(name);
     if (cached?.fingerprint === fingerprint) return cached.client;
     if (cached !== undefined) this.close(name);
@@ -116,17 +140,6 @@ export class McpServerRegistry {
       if (this.connections.get(name)?.client === client) this.connections.delete(name);
     });
     return client;
-  }
-
-  private async admitted(name: string): Promise<McpServerConfig> {
-    const { admission } = await this.evaluate();
-    const refused = admission.refused.find((refusal) => refusal.name === name);
-    if (refused !== undefined) {
-      throw new Error(`MCP server "${name}" is refused (${refused.code}): ${refused.reason}`);
-    }
-    const server = admission.admitted.find((candidate) => candidate.name === name);
-    if (server === undefined) throw new Error(`No MCP server named "${name}" is configured`);
-    return server;
   }
 
   private close(name: string): void {

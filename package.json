@@ -2,7 +2,7 @@
   "name": "clawai-coding-agent",
   "displayName": "%extension.displayName%",
   "description": "%extension.description%",
-  "version": "1.139.0",
+  "version": "1.140.0",
   "publisher": "clawai",
   "license": "MIT",
   "icon": "resources/icon.png",
@@ -57,7 +57,9 @@
       "supported": "limited",
       "description": "%capabilities.untrusted%",
       "restrictedConfigurations": [
-        "clawAI.browserOrigins"
+        "clawAI.browserOrigins",
+        "clawAI.hooks",
+        "clawAI.tools.contractChecksEnabled"
       ]
     },
     "virtualWorkspaces": {
@@ -547,6 +549,12 @@
           "scope": "machine",
           "description": "%config.tools.shellDeny%"
         },
+        "clawAI.tools.contractChecksEnabled": {
+          "type": "boolean",
+          "default": false,
+          "scope": "machine",
+          "description": "%config.tools.contractChecksEnabled%"
+        },
         "clawAI.autoCompact": {
           "type": "string",
           "enum": [
@@ -563,6 +571,12 @@
           "default": true,
           "scope": "resource",
           "description": "%config.loadKnowledge%"
+        },
+        "clawAI.codeLensEnabled": {
+          "type": "boolean",
+          "default": false,
+          "scope": "resource",
+          "description": "%config.codeLensEnabled%"
         },
         "clawAI.mcpServers": {
           "type": "object",
@@ -621,7 +635,7 @@
         "clawAI.hooks": {
           "type": "array",
           "default": [],
-          "scope": "resource",
+          "scope": "machine",
           "markdownDescription": "%config.hooks%",
           "items": {
             "type": "object",
@@ -1219,7 +1233,7 @@
   "dependencies": {
     "@homebridge/node-pty-prebuilt-multiarch": "^0.14.1",
     "chromium-bidi": "0.4.33",
-    "cross-spawn": "^7.0.6",
+    "cross-spawn": "^7.1.1",
     "jszip": "^3.10.1",
     "node-pty": "^1.1.0",
     "playwright-core": "^1.62.0",
@@ -1245,7 +1259,7 @@
   "overrides": {
     "@vscode/vsce": {
       "glob": "^14.0.6",
-      "minimatch": "^11.0.9"
+      "minimatch": "^11.0.10"
     }
   }
 }

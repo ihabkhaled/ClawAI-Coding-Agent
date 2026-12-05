@@ -4,7 +4,6 @@ import * as vscode from 'vscode';
 
 import extensionPackage from '../package.json';
 
-import { contextModeForCommand } from './core/command-context';
 import { ExtensionState } from './core/extension-state';
 import { ExternalOutputGrantStore } from './core/external-output-grants';
 import { sanitizeRememberedColumn } from './core/panel-placement';
@@ -13,7 +12,7 @@ import { SessionVault } from './core/session-vault';
 import { WorkspaceApprovalMemory } from './core/workspace-approval-memory';
 import { testApiFor } from './extension-test-api';
 import { openAgentTerminal } from './infrastructure/agent-terminal';
-import { createOutputLogger, logActivation, type OutputLogger } from './infrastructure/claw-logger';
+import { createOutputLogger, logActivation } from './infrastructure/claw-logger';
 import { setGitWorkspaceTrustProbe } from './infrastructure/hardened-git';
 import { logRunStateDisagreements } from './infrastructure/runtime-run-state-log';
 import { VscodeContextRangeReader } from './infrastructure/vscode-context-range-reader';
@@ -25,7 +24,7 @@ import { VscodeUserNotifier } from './infrastructure/vscode-user-notifier';
 import { VscodeWorkspaceEditAdapter } from './infrastructure/vscode-workspace-edit-adapter';
 import { AgentCoordinator } from './services/agent-coordinator';
 import { registerComposerReferenceCommands } from './services/composer-reference-commands';
-import { ConfigurationService } from './services/configuration-service';
+import { ConfigurationService, usePermissionChoiceStore } from './services/configuration-service';
 import { migrateConnectionDefault } from './services/connection-default-migration';
 import { ContextFreshnessTracker } from './services/context-freshness-tracker';
 import { ClawaiUriHandler } from './services/deep-link-handler';
@@ -43,7 +42,10 @@ import {
 import { registerAccountPresence } from './services/register-account-presence';
 import { registerChatParticipant } from './services/register-chat-participant';
 import { registerChatViewPlacementCommands } from './services/register-chat-view-placement-commands';
+import { registerCodeActions } from './services/register-code-actions';
+import { registerCodeLens } from './services/register-code-lens';
 import { registerConnectedCommands } from './services/register-connected-commands';
+import { registerCoreCommands } from './services/register-core-commands';
 import { registerReopenClosedChatCommand } from './services/register-reopen-closed-chat-command';
 import { registerRemoteChannelCommands } from './services/remote-channel-commands';
 import { registerRemoteSessionCommands } from './services/remote-session-commands';
@@ -66,95 +68,6 @@ import type { WindowHandoff } from './core/window-handoff.types';
 import type { ClawTestApi } from './extension-test-api.types';
 import type { NewWindowDependencies } from './services/open-in-new-window.types';
 
-function registerCommands(
-  context: vscode.ExtensionContext,
-  coordinator: AgentCoordinator,
-  logger: OutputLogger,
-  globalContext: GlobalContextService,
-): void {
-  const commands: [string, (...arguments_: unknown[]) => unknown][] = [
-    ['clawAI.connect', () => coordinator.openChat()],
-    ['clawAI.logout', () => coordinator.logout()],
-    [
-      'clawAI.openChat',
-      (threadId?: unknown) =>
-        coordinator.openChat(typeof threadId === 'string' ? threadId : undefined),
-    ],
-    ['clawAI.askSelection', () => coordinator.ask(contextModeForCommand('clawAI.askSelection'))],
-    ['clawAI.askFile', () => coordinator.ask(contextModeForCommand('clawAI.askFile'))],
-    ['clawAI.askWorkspace', () => coordinator.ask(contextModeForCommand('clawAI.askWorkspace'))],
-    ['clawAI.compareModels', () => coordinator.compareModels(false)],
-    ['clawAI.judgeResponses', () => coordinator.compareModels(true)],
-    [
-      'clawAI.generateCode',
-      () => coordinator.runEditWorkflow('generate', contextModeForCommand('clawAI.generateCode')),
-    ],
-    [
-      'clawAI.fixCode',
-      () => coordinator.runEditWorkflow('fix', contextModeForCommand('clawAI.fixCode')),
-    ],
-    [
-      'clawAI.reviewCode',
-      () => coordinator.runReadOnlyWorkflow('review', contextModeForCommand('clawAI.reviewCode')),
-    ],
-    [
-      'clawAI.generateTests',
-      () => coordinator.runEditWorkflow('tests', contextModeForCommand('clawAI.generateTests')),
-    ],
-    [
-      'clawAI.generatePlan',
-      () => coordinator.runReadOnlyWorkflow('plan', contextModeForCommand('clawAI.generatePlan')),
-    ],
-    [
-      'clawAI.generateDocs',
-      () => coordinator.runEditWorkflow('docs', contextModeForCommand('clawAI.generateDocs')),
-    ],
-    [
-      'clawAI.auditWorkspace',
-      () =>
-        coordinator.runReadOnlyWorkflow('audit', contextModeForCommand('clawAI.auditWorkspace')),
-    ],
-    ['clawAI.initializeWorkspace', () => coordinator.commands.initializeWorkspace()],
-    ['clawAI.openGlobalRules', () => globalContext.open('rules')],
-    ['clawAI.openGlobalSkills', () => globalContext.open('skills')],
-    ['clawAI.refreshModels', () => coordinator.commands.refreshModels()],
-    [
-      'clawAI.selectModel',
-      (modelKey?: unknown) =>
-        coordinator.commands.selectModel(typeof modelKey === 'string' ? modelKey : undefined),
-    ],
-    ['clawAI.cancel', () => coordinator.cancel()],
-    ['clawAI.undoLastEdit', () => coordinator.commands.undoLastEdit()],
-    ['clawAI.exportTranscript', () => coordinator.commands.exportTranscript()],
-    ['clawAI.showSessionRecap', () => coordinator.commands.showSessionRecap()],
-    ['clawAI.sendFeedback', () => coordinator.commands.sendFeedback()],
-    ['clawAI.searchRunHistory', () => coordinator.commands.searchRunHistory()],
-    ['clawAI.showUsage', () => coordinator.commands.showUsage()],
-    ['clawAI.manageScheduledTasks', () => coordinator.automation.manageScheduledTasks()],
-    ['clawAI.runSavedWorkflow', () => coordinator.automation.runSavedWorkflow()],
-    ['clawAI.createCheckpoint', () => coordinator.commands.createCheckpoint()],
-    ['clawAI.restoreCheckpoint', () => coordinator.commands.restoreCheckpoint()],
-    ['clawAI.rewindConversation', (arg?: unknown) => coordinator.commands.rewindConversation(arg)],
-    ['clawAI.askSideQuestion', () => coordinator.commands.askSideQuestion()],
-    ['clawAI.compactConversation', () => coordinator.commands.compactConversation()],
-    ['clawAI.selectOutputStyle', () => coordinator.commands.selectOutputStyle()],
-    ['clawAI.toggleFocusView', () => coordinator.commands.toggleFocusView()],
-    ['clawAI.renameChat', () => coordinator.commands.renameChat()],
-    ['clawAI.archiveChat', () => coordinator.commands.archiveChat()],
-    ['clawAI.browseArchivedChats', () => coordinator.commands.browseArchivedChats()],
-    [
-      'clawAI.showLogs',
-      () => {
-        logger.show();
-      },
-    ],
-  ];
-
-  context.subscriptions.push(
-    ...commands.map(([command, callback]) => vscode.commands.registerCommand(command, callback)),
-  );
-}
-
 /**
  * Where the pair Fast mode replaced is kept.
  *
@@ -168,6 +81,7 @@ const CHAT_COLUMN_KEY = 'clawAI.chatEditorColumn';
 
 export function activate(context: vscode.ExtensionContext): ClawTestApi | undefined {
   setGitWorkspaceTrustProbe(() => vscode.workspace.isTrusted);
+  usePermissionChoiceStore(context.workspaceState);
   const connectionConfiguration = new ConfigurationService();
   const configuration = connectionConfiguration.read();
   const workspaceScope = new WorkspaceScopeService();
@@ -501,7 +415,13 @@ export function activate(context: vscode.ExtensionContext): ClawTestApi | undefi
     ...registerChatViewPlacementCommands(),
     registerReopenClosedChatCommand(chatView),
   );
-  registerCommands(context, coordinator, logger, globalContext);
+  registerCoreCommands(context, coordinator, logger, globalContext);
+  context.subscriptions.push(
+    registerCodeActions(),
+    registerCodeLens({
+      isCodeLensEnabled: () => connectionConfiguration.read().codeLensEnabled,
+    }),
+  );
   registerConnectedCommands({
     context,
     state,

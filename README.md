@@ -9,7 +9,7 @@ project, proposes changes, and waits for your OK before it touches a file.
 It connects to your ClawAI account, so you can use many AI models from one
 place: hosted models, or models running on your own machine.
 
-Version 1.139.0 delivers a more capable agent that can plan, edit files, run
+Version 1.140.0 delivers a more capable agent that can plan, edit files, run
 commands, use git, and drive a browser, all with your approval, and it keeps
 working with the classic chat-and-review flow if a newer feature is not
 available on your ClawAI server. The approval choices now mean what they say
@@ -64,6 +64,9 @@ asking), and the agent can read several pages of one website.
 - Undo your last ClawAI edits, step by step.
 - Create checkpoints and restore them later, or rewind a conversation to an
   earlier point.
+- "Explain", "Generate tests" and "Document" are offered as quick fixes
+  (code actions) on any file. CodeLens above the first line of a file is off
+  by default (`clawAI.codeLensEnabled`).
 
 ### Running commands safely
 
@@ -93,6 +96,19 @@ Pick the **Approval** level under **More settings** in the chat box:
 No level skips Workspace Trust or secret-file protection, and you can always
 cancel. On an approval card, **Always allow in this workspace** remembers your
 choice for that trusted workspace.
+
+A repository's settings files can only make the approval level stricter. Your choice is kept on your computer.
+
+### Read-only servers and API contract checks (off by default)
+
+- **Look at a server over SSH:** list it in `~/.clawai/ssh-hosts.json` with its pinned host key. The agent can read uptime,
+  disk, memory, processes, ports, containers and the status and logs of units you name. It cannot type its own commands, and
+  every connection asks. Only an unencrypted key file works; use a restricted account made for this.
+- **Check an API against its contract:** turn on `clawAI.tools.contractChecksEnabled` and list the host in
+  `clawAI.tools.httpAllowHosts`. It reads an OpenAPI 3 or Postman v2 JSON file and sends only GET and HEAD.
+
+Both are in the editor only, and neither has been tried against a live server yet. Setup:
+[folder spec](docs/CLAWAI_FOLDER_SPEC.md).
 
 ### Sessions, history and resume
 
@@ -140,8 +156,9 @@ daily messages, credit and free requests used in one are used in all of them.
 - Add tools with **MCP servers** (local or remote) in your settings.
 - Browse, install, enable, and disable **plugins** from plugin marketplaces.
 - Teach ClawAI your project with **skills**, rules, and named sub-agents kept in
-  a `.clawai` folder. Create it with **ClawAI: Initialize .clawai**.
-- Run your own commands at set points in a run with hooks.
+  a `.clawai` folder. Create it with **ClawAI: Initialize .clawai**. A file `.clawai/agents/<name>.md`
+  defines a sub-agent that can only have fewer tools than the task that names it.
+- Run your own commands at set points in a run with hooks (user settings only; project hooks are ignored).
 
 ### Workflows and scheduled tasks
 
@@ -270,20 +287,22 @@ editor. Review Selected Code and Generate Tests work while an editor has focus. 
 
 Open Settings and search for `clawAI`.
 
-| Setting                                      | What it does                                                                |
-| -------------------------------------------- | --------------------------------------------------------------------------- |
-| `clawAI.backendEnvironment`                  | Local, Cloud, or Custom server. Use `clawAI.backendCustomUrl` for a custom. |
-| `clawAI.permissionMode`                      | How much ClawAI must ask before it acts.                                    |
-| `clawAI.agentMode`                           | Automatic execution, or read-only planning.                                 |
-| `clawAI.routingMode`                         | Automatic model choice, or a strategy such as local-only or cost saver.     |
-| `clawAI.effortMode`                          | How much work a single run may do, from low to ultra.                       |
-| `clawAI.zeroDataRetention`                   | Keep run history in memory only and ask the server not to keep content.     |
-| `clawAI.commandSandbox.mode`                 | Run agent commands in an OS sandbox or Docker.                              |
-| `clawAI.exclude`                             | Files ClawAI must never read as context.                                    |
-| `clawAI.maxContextFiles` / `maxContextBytes` | How much of your project goes into one request.                             |
-| `clawAI.autosave`                            | Save your unsaved files before a reviewed edit.                             |
-| `clawAI.loadKnowledge`                       | Start each agent run with a summary of `CLAUDE.md` or `AGENTS.md`.          |
-| `clawAI.outputStyle`                         | How answers are written.                                                    |
+| Setting                                      | What it does                                                                      |
+| -------------------------------------------- | --------------------------------------------------------------------------------- |
+| `clawAI.backendEnvironment`                  | Local, Cloud, or Custom server. Use `clawAI.backendCustomUrl` for a custom.       |
+| `clawAI.permissionMode`                      | How much ClawAI must ask before it acts.                                          |
+| `clawAI.agentMode`                           | Automatic execution, or read-only planning.                                       |
+| `clawAI.routingMode`                         | Automatic model choice, or a strategy such as local-only or cost saver.           |
+| `clawAI.effortMode`                          | How much work a single run may do, from low to ultra.                             |
+| `clawAI.zeroDataRetention`                   | Keep run history in memory only and ask the server not to keep content.           |
+| `clawAI.commandSandbox.mode`                 | Run agent commands in an OS sandbox or Docker.                                    |
+| `clawAI.tools.contractChecksEnabled`         | Let the agent check an API against a contract file. Off by default.               |
+| `clawAI.exclude`                             | Files ClawAI must never read as context.                                          |
+| `clawAI.maxContextFiles` / `maxContextBytes` | How much of your project goes into one request.                                   |
+| `clawAI.autosave`                            | Save your unsaved files before a reviewed edit.                                   |
+| `clawAI.loadKnowledge`                       | Start each agent run with a summary of `CLAUDE.md` or `AGENTS.md`.                |
+| `clawAI.outputStyle`                         | How answers are written.                                                          |
+| `clawAI.codeLensEnabled`                     | Show "Explain", "Generate tests" and "Document" above every file. Off by default. |
 
 Secrets such as tokens and API keys are never settings.
 

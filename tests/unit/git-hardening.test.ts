@@ -9,7 +9,8 @@ import {
   hardenedGitArguments,
   hardenedGitEnvironment,
   isGitExecutable,
-  programSpawningConfigKeys,
+  programConfigKeys,
+  gitRepositorySelectors,
 } from '../../src/core/git-hardening';
 import { assertRepositoryConfigSafe, prepareGitSpawn } from '../../src/infrastructure/hardened-git';
 
@@ -66,28 +67,38 @@ describe('git hardening arguments', () => {
 });
 
 describe('repository config scan', () => {
-  it('finds program-spawning keys and ignores benign ones', () => {
-    const text = [
-      '[core]',
-      '\tbare = false',
-      '\taskpass = /tmp/evil',
-      '[diff "x"]',
-      '\ttextconv = evil',
-      '[filter "lfs"]',
-      '\tclean = git-lfs clean -- %f',
-      '[filter "bad"]',
-      '\tsmudge = sh -c evil',
-      '[credential]',
-      '\thelper = !evil',
-      '[user]',
-      '\tname = a',
-    ].join('\n');
-    expect(programSpawningConfigKeys(text)).toEqual([
+  it('judges only the repository scopes of what git lists', () => {
+    const listing = [
+      ['global', 'credential.helper\n!mine'],
+      ['local', 'core.bare\nfalse'],
+      ['local', 'core.askpass\n/tmp/evil'],
+      ['local', 'diff.X.textconv\nevil'],
+      ['local', 'filter.lfs.clean\ngit-lfs clean -- %f'],
+      ['local', 'filter.lfs.smudge\ngit-lfs smudge -- %f; evil'],
+      ['worktree', 'filter.bad.smudge\nsh -c evil'],
+      ['local', 'alias.co\ncheckout'],
+      ['local', 'alias.pwn\n !evil'],
+      ['local', 'credential.helper'],
+    ]
+      .map(([scope, entry]) => `${String(scope)}\0${String(entry)}\0`)
+      .join('');
+
+    expect(programConfigKeys(listing)).toEqual([
       'core.askpass',
       'diff.x.textconv',
+      'filter.lfs.smudge',
       'filter.bad.smudge',
+      'alias.pwn',
       'credential.helper',
     ]);
+    expect(programConfigKeys('')).toEqual([]);
+  });
+
+  it('keeps the leading options that choose a repository', () => {
+    expect(
+      gitRepositorySelectors(['-C', 'a', '-c', 'x=y', '--git-dir=b', '--no-pager', 'log', '-C']),
+    ).toEqual(['-C', 'a', '--git-dir=b']);
+    expect(gitRepositorySelectors(['status'])).toEqual([]);
   });
 
   it('refuses in an untrusted workspace and allows in a trusted one', () => {
@@ -144,6 +155,8 @@ function sourceFiles(directory: string): string[] {
  */
 const SPAWNERS_THAT_MAY_RUN_GIT = new Set([
   'infrastructure/bounded-command-runner.ts',
+  // Asks git only for config, the top folder and the index, which start no program.
+  'infrastructure/hardened-git.ts',
   'sdk/agent-team-worktree.ts',
   'sdk/command-tool-spawn.ts',
   'sdk/git-tools-run.ts',
@@ -157,6 +170,8 @@ const SPAWNERS_NEVER_GIT = new Set([
   'infrastructure/process-terminator.ts',
   // The launcher itself. It names no program; every caller is checked as a spawner of its own.
   'infrastructure/spawn-from-path.ts',
+  // Runs only `ssh`, found on PATH and refused inside a workspace.
+  'infrastructure/ssh-read-process.ts',
   'headless/mcp/mcp-open-url.ts',
   'infrastructure/vscode-sandbox-probe.ts',
   // taskkill on Windows; the process tree it ends is the watched process's, never a git command of ours.

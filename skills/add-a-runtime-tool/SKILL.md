@@ -51,6 +51,11 @@ npm run coverage:scope
 
 ## Pitfalls
 
+- An opt-in tool also needs a row in `src/core/runtime/runtime-operation-classification.ts`, its id in
+  `src/core/external-text.constants.ts` when its output comes from outside, the registration in
+  `runtime-studio-opt-in-tools.ts`, the capability probe. `docs/PERMISSION_MATRIX.md` only lists operations written as string literals in the
+  definition; constants are silently left out (`ssh.read` and `workspace.contract`, 2026-12-05).
+
 - A tool defined but not registered is scaffolding; the model sees a tool that fails.
 - New user-facing strings need all locales (`skills/add-a-translated-string`).
 

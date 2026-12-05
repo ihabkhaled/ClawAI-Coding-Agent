@@ -1,9 +1,11 @@
 import * as vscode from 'vscode';
 
 import { mergeSubAgentDefinitions } from '../core/plugin-agents';
+import { VscodeFileAgentSource } from '../infrastructure/vscode-file-agent-source';
 import { VscodeSubAgentDiagnosticsSink } from '../infrastructure/vscode-sub-agent-diagnostics-sink';
 import { VscodeSubAgentWorktreeAdapter } from '../infrastructure/vscode-sub-agent-worktree-adapter';
 
+import { FileAgentCatalogService } from './file-agent-catalog-service';
 import { FileLeaseManager } from './file-lease-manager';
 import { RuntimeSubAgentExecutor } from './runtime-sub-agent-executor';
 import { SubAgentCoordinatorService } from './sub-agent-coordinator-service';
@@ -24,7 +26,7 @@ export interface SubAgentAssembly {
 }
 
 interface SubAgentAssemblyInput {
-  readonly runtime: Omit<RuntimeSubAgentDependencies, 'subAgentPresets'>;
+  readonly runtime: Omit<RuntimeSubAgentDependencies, 'subAgentPresets' | 'fileAgents'>;
   readonly files: RuntimeRootRegistry;
   readonly globalStorageUri: vscode.Uri;
   readonly selectedFolderKey: () => string;
@@ -64,12 +66,17 @@ export function assembleSubAgents(input: SubAgentAssemblyInput): SubAgentAssembl
   const plugins = workspacePluginStore(input.globalStorageUri, () =>
     selectedRoot(input.files, input.selectedFolderKey),
   );
+  const fileAgents = new FileAgentCatalogService(
+    new VscodeFileAgentSource(() => selectedRoot(input.files, input.selectedFolderKey)),
+    () => vscode.workspace.isTrusted,
+  );
   return {
     worktreeAdapter,
     worktrees,
     coordinator: new SubAgentCoordinatorService(
       new RuntimeSubAgentExecutor({
         ...input.runtime,
+        fileAgents: () => fileAgents.load(),
         // The project's own presets first; enabled plugins add the names left free.
         subAgentPresets: async () =>
           mergeSubAgentDefinitions(await subAgentDefinitions.load(), await pluginAgents(plugins)),

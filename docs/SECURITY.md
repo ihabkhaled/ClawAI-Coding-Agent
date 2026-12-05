@@ -316,16 +316,16 @@ module.
 On Windows, a program named without a folder is looked for in the working folder first, and the agent runs tools
 with the project as that folder, so a planted `git.exe` or `npx.cmd` was run (fixed in 1.134.0).
 
-- `core/executable-lookup-guard.ts` is the first import of every entry point (extension, command line, SDK). It sets
-  `NoDefaultCurrentDirectoryInExePath`, which Node's launcher and `cmd.exe` both honour. Child environments keep it
-  (`INHERITED_ENVIRONMENT_KEYS`), so a `.cmd` shim calling `node` does not search the project either. VS Code tasks
-  get it too.
-- Only absolute PATH entries are searched (`core/executable-candidates.ts`), and a child's PATH keeps only those
-  (`core/inherited-environment.ts`, all systems).
-- Only `infrastructure/spawn-from-path.ts` imports `cross-spawn`, and it gives it a full path.
+- `src/core/executable-lookup-guard.ts` is the first import of every entry point (extension, command line, SDK). It
+  sets `NoDefaultCurrentDirectoryInExePath`, which Node's launcher and `cmd.exe` both honour. Child environments keep
+  it (`INHERITED_ENVIRONMENT_KEYS`), so a `.cmd` shim calling `node` does not search the project either. VS Code
+  tasks get it too.
+- Only absolute PATH entries are searched (`src/core/executable-candidates.ts`), and a child's PATH keeps only those
+  (`src/core/inherited-environment.ts`, all systems).
+- Only `src/infrastructure/spawn-from-path.ts` imports `cross-spawn`, and it gives it a full path.
 - Shared process: setting it in the extension host also affects programs other extensions start there. Accepted: it
-  removes the same hazard for them. A tool run from a project folder needs `.\name`.
-- Limits: a path the model or a configuration spells out (`.\tool.exe`) still runs, through the usual approval. A
+  removes the same hazard for them. A tool run from a project folder needs a leading `./` or `.\`.
+- Limits: a path the model or a configuration spells out (such as '.\tool.exe') still runs, through the usual approval. A
   few helpers started with the user's unchanged environment (`taskkill` after a git timeout, opening a sign-in URL
   from the command line) still follow a relative entry in the user's own PATH.
 
@@ -376,6 +376,35 @@ Code: `src/core/external-text.ts`, `src/services/external-text-guard.ts`. Test: 
 | A rotated refresh token is replayed (reads as theft and signs every session out) | One session per credential object for the whole process                                                                   | `headless-sign-in.test.ts`                                |
 | Keeping platform codes weakens redaction                                         | Only a `SCREAMING_SNAKE_CASE` code of an error body is kept; any other `"code"` (an OAuth code) stays redacted            | `limit-refusal-surfaces.test.ts`                          |
 | Heartbeat floods the server                                                      | One request a minute per account across windows, backoff to 15 minutes, never retried at once                             | `presence-heartbeat.test.ts`                              |
+
+## What a repository's settings and files cannot do (2026-12-05)
+
+| Threat                                                 | Control                                                                                                                                                                       | Test                                                              |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `.vscode/settings.json` switches on an autonomous mode | Mode is the selector choice (`workspaceState`) or `globalValue`; workspace and folder values only narrow. Same for leaving Plan, local-only or privacy routing and exclusions | `repository-settings-boundary`, `review-fixes`                    |
+| Project hooks run programs                             | `clawAI.hooks`: `globalValue` only, machine scope, `restrictedConfigurations`                                                                                                 | `repository-settings-boundary`                                    |
+| A blind process approval                               | Card shows program, folder, environment, every argument or typed data; absolute program path; filtered environment; too long or redacted calls refused                        | `runtime-policy-v2-adapter.process`, `process-supervisor-service` |
+| MCP config swapped, or hidden behind a server name     | Card shows origin and launch; the approval is bound to a SHA-256 of the configuration                                                                                         | `mcp-approval-binding`, `mcp-registration-approval`               |
+| Git config hides a program in an untrusted workspace   | git lists local and worktree scope with includes; submodules and `.git/modules` too; unknown answer refuses; reads and writes                                                 | `git-hardening-config` (real git), `git-hardening`                |
+| Padding carries a command past a rule                  | `COMMAND_TOO_LONG_FOR_RULES` when any command rule exists                                                                                                                     | `review-fixes`                                                    |
+| `ssh.read` used to run commands or reach other hosts   | Fixed commands, user-owned inventory outside the workspace, pinned host keys, no config file, forwarding, proxy or agent; always asks                                         | `ssh-read-command`, `ssh-read-process`, `ssh-read-tool-executor`  |
+| A contract file steers requests or leaks credentials   | GET and HEAD only, HTTP allow list, only the given origin, only `accept` and `content-type` headers, no auth or scripts read                                                  | `contract-import`, `contract-runner`                              |
+| A repository sub-agent file widens a task              | Tools intersected, model only if already named, budget and scope untouched, text framed as repository text, broken file blocks                                                | `file-agent`, `sub-agent-file-agent`                              |
+
+Known gaps:
+
+- MCP: the fingerprint covers the declared configuration, not the contents of the program or script. The card shows
+  variable names, not values (`NODE_OPTIONS` included). SDK approval callbacks get no launch detail.
+- The shell and other cards are still cut at 4,000 characters.
+- Git: a caller environment that moves `HOME` is not judged; a nested repository that is not a submodule is checked only
+  when git runs in it; hooks run on granted headless writes.
+- `clawAI.pluginMarketplaces`, `allowPrivatePluginSources`, `zeroDataRetention`, `selectedModel` and the non-private
+  routing modes are still read as merged settings.
+- `.vscode`, `.husky`, `.github/workflows` and `.clawai` are not protected write paths (read from code, not reproduced;
+  see `plans/2026-12-05-feature-backlog.md`).
+- `ssh.read` is read-only by the client's commands only; `docker` access is root-equivalent on most hosts and logs can
+  carry secrets that redaction misses. Not tried against a live server.
+- Contract checks: a secret written literally in a URL path in the file is still sent to the allowed host.
 
 ## Residual risks
 

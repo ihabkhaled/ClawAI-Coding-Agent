@@ -13,7 +13,7 @@
 - User problem: a developer wants the agent to reach tools that live outside the editor (a database helper, an issue tracker, an internal API) without the extension shipping each integration.
 - Who: developers using the panel, developers using the headless CLI and the SDK, and organization admins who need a say.
 - How it shows up:
-  - `.clawai/mcp.json` in a project and the `clawAI.mcpServers` setting for user-level servers. A user server wins a name clash.
+  - '.clawai/mcp.json' in a project and the `clawAI.mcpServers` setting for user-level servers. A user server wins a name clash.
   - One runtime tool, `runtime.mcp`, with `servers`, `tools` and `call`.
   - Plugin-declared servers appear in the Plugins view ([plugins-hooks](plugins-hooks.md)).
   - CLI: `--mcp-config`, and a sign-in command for OAuth servers ([headless-cli](headless-cli.md)).
@@ -38,7 +38,7 @@ Key files:
 
 Flow:
 
-1. The registry reads `.clawai/mcp.json`, `clawAI.mcpServers` and plugin servers, then applies the policy. Refused servers are listed with their reason by `runtime.mcp servers` and are never started.
+1. The registry reads '.clawai/mcp.json', `clawAI.mcpServers` and plugin servers, then applies the policy. Refused servers are listed with their reason by `runtime.mcp servers` and are never started.
 2. The model calls `runtime.mcp tools` or `call`. The approval broker asks the user.
 3. The client connects over stdio or streamable HTTP, speaks protocol revision `2025-06-18` (it also accepts `2025-03-26` and `2024-11-05`), and lists or calls tools.
 4. On a 401 from a remote server, after the call was approved, the OAuth flow runs once (refresh, else full authorization). A second 401 is final.
@@ -68,13 +68,13 @@ Security boundaries:
 
 - OAuth uses the loopback callback, not the URI handler. Why: ADR 0001 forbids any code or token passing through `vscode://`. Rejected: the URI handler suggested by the parity pack. ([ADR 0002](../../adr/0002-mcp-oauth-uses-the-loopback-callback.md))
 - Every list and call asks (R3). Why: a server's tool result and tool list are untrusted. Rejected: per-server blanket allow. ([THREAT_MODEL_RUNTIME_V2](../../THREAT_MODEL_RUNTIME_V2.md))
-- No `Authorization` or `Cookie` in config. Why: a token in `.clawai/mcp.json` is a token in a repository. ([ADR 0002](../../adr/0002-mcp-oauth-uses-the-loopback-callback.md))
+- No `Authorization` or `Cookie` in config. Why: a token in '.clawai/mcp.json' is a token in a repository. ([ADR 0002](../../adr/0002-mcp-oauth-uses-the-loopback-callback.md))
 - The OAuth client id must be supplied. Why: dynamic client registration (RFC 7591) was not built. Rejected for now: dynamic registration.
 - Remote forwarding: the loopback callback is exposed through VS Code managed forwarding on remote hosts ([CHANGELOG](../../../CHANGELOG.md), 1.91.0).
 
 ## History
 
-- 2026-09-29: ADR 0002 accepted; MCP client with OAuth ships in 1.82.0 (commit "finish 33 parity features and release 1.82.0"). Before: no `mcp` code in `src/`. After: `runtime.mcp` over stdio and HTTP, config from `.clawai/mcp.json` and `clawAI.mcpServers`.
+- 2026-09-29: ADR 0002 accepted; MCP client with OAuth ships in 1.82.0 (commit "finish 33 parity features and release 1.82.0"). Before: no `mcp` code in `src/`. After: `runtime.mcp` over stdio and HTTP, config from '.clawai/mcp.json' and `clawAI.mcpServers`.
 - 2026-09-30: 1.83.0 adds organization allow and deny (`mcpServers`) and plugin servers join the registry under the same rules.
 - 2026-09-30: 1.84.0 CLI mode can load MCP servers (`--mcp-config`) and resume conversations.
 - 2026-09-30: 1.85.0 CLI can sign in to OAuth MCP servers.
@@ -85,6 +85,17 @@ Security boundaries:
 - Version 1.99.0 (date _Unknown - ask the owner and record the answer._): everything that can reach a website, run a script or start another agent is asked about in every approval mode (changelog 1.99.0).
 
 - 2026-11-30: SSRF hardening. Before: a public server's metadata could name `http://127.0.0.1:<port>` or a private `https` address as the token endpoint, and the extension posted to it; the session `DELETE` followed redirects. `tests/unit/ssrf-probe-and-oauth.test.ts`.
+
+## Change 2026-12-05: the card shows what starts
+
+- Why: the card showed only the server name, and the configuration was read again after approval.
+- After (`runtime.mcp` `tools` and `call`, editor): origin; for stdio the resolved command, folder, quoted arguments with
+  recognised secrets masked, and environment variable names; for HTTP the URL and header names. A SHA-256 of the
+  configuration binds the approval; after a change the server is not used. A description too long for the card refuses.
+- Not covered: edits to the program or script itself, variable values, SDK approval callbacks. Checked at adapter level,
+  not by opening a card.
+- Tests: `mcp-approval-binding`, `mcp-registration-approval`.
+- Requested by the owner (coding agent wave, 2026-12-05). Tested, 2026-12-05, on Windows, mocked or on temporary repositories: type check, the unit suite (9107 passed, 8 skipped) and the build. Not run: a real editor window, the extension-host and click-through lanes, a live ClawAI backend or model, a live SSH server, a live API for the contract checks, the Linux gate, macOS.
 
 ## Tests and evidence
 

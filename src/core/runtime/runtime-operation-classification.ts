@@ -227,6 +227,24 @@ const workspaceTools: Readonly<Record<string, ToolTable>> = {
   'http.request': merge(group(FETCH, ['request', 'get']), group(NETWORK, ['send'])),
   // A script can do anything the user can: an irreversible local mutation that every mode asks about.
   'workspace.shell': group(MUTATE, ['run']),
+  // `list` reads a workspace file; `check` only ever sends GET and HEAD to allowed hosts.
+  'workspace.contract': merge(group(READ, ['list']), group(FETCH, ['check'])),
+  // Everything that connects is classed as a network write: server logs and process lists
+  // leave a server, so it is never run unasked.
+  'ssh.read': merge(
+    group(READ, ['hosts']),
+    group(NETWORK, [
+      'uptime',
+      'disk',
+      'memory',
+      'processes',
+      'os',
+      'ports',
+      'containers',
+      'service-status',
+      'service-logs',
+    ]),
+  ),
   // Only starting a process changes anything; the rest watch or stop one the run started.
   'process.watch': merge(
     group(RUN, ['start']),

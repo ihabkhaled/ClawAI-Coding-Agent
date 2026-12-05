@@ -29,6 +29,7 @@ const MACHINE_SCOPED = new Set([
   'requestTimeoutMs',
   'telemetryEndpoint',
   'telemetryHeaders',
+  'hooks',
 ]);
 
 const targetFor = (key) =>

@@ -11,14 +11,23 @@ import {
 import {
   evaluatePolicyV2,
   OneShotCapabilityIssuer,
+  organizationPolicySchema,
   type PolicyRequest,
   type PolicySubject,
 } from '../core/policy-v2';
+import {
+  APPROVAL_INVISIBLE_CHARACTERS,
+  APPROVAL_PREVIEW_CHARACTERS,
+  POLICY_COMMAND_CHARACTERS,
+  PROCESS_TOOL_NAME,
+} from '../core/process-tool.constants';
+import { redactText } from '../core/redaction';
 import { APPROVAL_CAPABILITY_TTL_MS } from '../core/run-approval-receipt.constants';
 import {
   classifiedOperation,
   UNCLASSIFIED_OPERATION,
 } from '../core/runtime/runtime-operation-classification';
+import { SSH_READ_TOOL_NAME } from '../core/ssh-read.constants';
 
 import type { PermissionMode } from '../core/permission-policy.types';
 import type { ProjectPolicy } from '../core/policy-v2';
@@ -43,7 +52,13 @@ interface RuntimePolicyContext {
   readonly organizationPolicy: () => unknown;
   /** The workspace repository as `host/owner/name`, for organization trust lists. */
   readonly repository?: () => string | undefined;
-  readonly approve: (request: PolicyRequest, signal?: AbortSignal) => Promise<boolean>;
+  /** Extra text for the card only, such as what an MCP server would start. Rules never see it. */
+  readonly describeApproval?: (invocation: ToolInvocation) => Promise<string | undefined>;
+  readonly approve: (
+    request: PolicyRequest,
+    signal?: AbortSignal,
+    detail?: string,
+  ) => Promise<boolean>;
 }
 
 export interface RuntimeProjectPolicyPort {
@@ -103,8 +118,118 @@ const pathBearingArgumentsSchema = z
     url: z.string().min(1).max(4_096).optional(),
     script: z.string().min(1).max(32_768).optional(),
     method: z.string().min(1).max(16).optional(),
+    executablePath: z.string().min(1).max(4_096).optional(),
+    data: z.string().max(65_536).optional(),
+    lines: z.number().int().optional(),
+    host: z.string().max(255).optional(),
+    service: z.string().max(255).optional(),
   })
   .loose();
+
+/** What a `workspace.process` approval has to show beyond the command rules match on. */
+const processApprovalSchema = z.object({
+  executablePath: z.string().optional(),
+  arguments: z.array(z.string()).default([]),
+  cwdRootKey: z.string().default(''),
+  cwd: z.string().default('.'),
+  environment: z.record(z.string(), z.string()).default({}),
+  data: z.string().optional(),
+  receipt: z.object({ pid: z.number() }).optional(),
+});
+
+/**
+ * The text a person approves for `workspace.process`: the program, where it runs,
+ * the variables it is given (a value such as NODE_OPTIONS can be the whole
+ * program) and every argument, or what is typed into a running one. Quoted and
+ * escaped, so a value cannot pose as another line or reorder it.
+ */
+function processApprovalText(invocation: ToolInvocation): string | undefined {
+  if (invocation.toolName !== PROCESS_TOOL_NAME) return undefined;
+  const parsed = processApprovalSchema.safeParse(invocation.arguments);
+  if (!parsed.success) return undefined;
+  const input = parsed.data;
+  const quoted = (value: string): string =>
+    JSON.stringify(value).replace(
+      APPROVAL_INVISIBLE_CHARACTERS,
+      (character) => `\\u{${(character.codePointAt(0) ?? 0).toString(16)}}`,
+    );
+  if (invocation.operation === 'write' && input.data !== undefined) {
+    const target = input.receipt === undefined ? [] : [`pid: ${String(input.receipt.pid)}`];
+    return [...target, `data: ${quoted(input.data)}`].join('\n');
+  }
+  if (invocation.operation !== 'create' || input.executablePath === undefined) return undefined;
+  return [
+    `executablePath: ${quoted(input.executablePath)}`,
+    `cwd: ${quoted(input.cwdRootKey)} ${quoted(input.cwd)}`,
+    `environment: ${Object.entries(input.environment)
+      .map(([name, value]) => `${quoted(name)}=${quoted(value)}`)
+      .join(', ')}`,
+    `arguments (${String(input.arguments.length)}):`,
+    ...input.arguments.map(quoted),
+  ].join('\n');
+}
+
+/** How many log lines leave the server is part of what is approved. */
+function serverLogApprovalText(
+  invocation: ToolInvocation,
+  request: PolicyRequest,
+): string | undefined {
+  const command = request.subject?.command;
+  if (invocation.toolName !== SSH_READ_TOOL_NAME || invocation.operation !== 'service-logs') {
+    return undefined;
+  }
+  const lines = pathBearingArgumentsSchema.safeParse(invocation.arguments).data?.lines;
+  return command === undefined ? undefined : `${command} (lines: ${String(lines ?? 100)})`;
+}
+
+/**
+ * True when the card could not show all of what a process or MCP server would
+ * run: too long for it, or text the redactor would blank while the raw value
+ * is what runs. Such a call is refused rather than approved half seen.
+ */
+function cannotBeShown(
+  invocation: ToolInvocation,
+  card: PolicyRequest,
+  detail: string | undefined,
+): boolean {
+  const isProcess = invocation.toolName === PROCESS_TOOL_NAME;
+  if (!isProcess && invocation.toolName !== MCP_TOOL_NAME) return false;
+  const command = card.subject?.command ?? '';
+  const text = detail === undefined ? command : `${command}\n${detail}`;
+  if (text.length > APPROVAL_PREVIEW_CHARACTERS) return true;
+  return isProcess && redactText(command) !== command;
+}
+
+/**
+ * True when a command is too long to be matched whole and some rule matches on
+ * commands: padding must not carry a forbidden part past the rule.
+ */
+function outrunsCommandRules(
+  invocation: ToolInvocation,
+  project: ProjectPolicy,
+  organization: unknown,
+): boolean {
+  const parsed = pathBearingArgumentsSchema.safeParse(invocation.arguments);
+  if (!parsed.success) return false;
+  const command = subjectCommand(invocation.toolName, invocation.operation, parsed.data);
+  if ((command?.length ?? 0) <= POLICY_COMMAND_CHARACTERS) return false;
+  const imposed = organizationPolicySchema.safeParse(organization).data;
+  return (
+    (imposed?.trust.commands.length ?? 0) > 0 ||
+    [...project.rules, ...(imposed?.rules ?? [])].some((rule) => rule.commandGlob !== undefined)
+  );
+}
+
+function denied(code: string): RuntimeToolPolicyDecision {
+  return { decision: 'deny', code, message: 'Runtime policy denied this effect.' };
+}
+
+/** The request as the person sees it. Rules and the capability keep the original. */
+function approvalRequest(invocation: ToolInvocation, request: PolicyRequest): PolicyRequest {
+  const command = processApprovalText(invocation) ?? serverLogApprovalText(invocation, request);
+  if (command === undefined || request.subject === undefined) return request;
+  return { ...request, subject: { ...request.subject, command } };
+}
 
 /**
  * The hosts a call names, for domain rules to match against.
@@ -125,19 +250,25 @@ function subjectDomains(parsed: z.infer<typeof pathBearingArgumentsSchema>): str
 
 /**
  * The command a rule matches on. A shell script is the command itself, an HTTP
- * request is its method and URL, and for workspace.command it is the executable
- * and its arguments.
+ * request is its method and URL, for workspace.command and workspace.process it
+ * is the executable and its arguments, and for a process write it is the data.
  */
 function subjectCommand(
   tool: string,
+  operation: string,
   parsed: z.infer<typeof pathBearingArgumentsSchema>,
 ): string | undefined {
-  if (parsed.script !== undefined) return parsed.script.slice(0, 8_192);
-  if (tool === 'http.request' && parsed.method !== undefined && parsed.url !== undefined) {
-    return `${parsed.method.toUpperCase()} ${parsed.url}`.slice(0, 8_192);
+  if (tool === SSH_READ_TOOL_NAME) {
+    return ['ssh', parsed.host, operation, parsed.service].filter(Boolean).join(' ');
   }
-  if (parsed.executable === undefined) return undefined;
-  return [parsed.executable, ...(parsed.arguments ?? [])].join(' ').slice(0, 8_192);
+  if (parsed.script !== undefined) return parsed.script;
+  if (tool === 'http.request' && parsed.method !== undefined && parsed.url !== undefined) {
+    return `${parsed.method.toUpperCase()} ${parsed.url}`;
+  }
+  if (tool === PROCESS_TOOL_NAME && parsed.data !== undefined) return parsed.data;
+  const executable = tool === PROCESS_TOOL_NAME ? parsed.executablePath : parsed.executable;
+  if (executable === undefined) return undefined;
+  return [executable, ...(parsed.arguments ?? [])].join(' ');
 }
 
 function subjectPaths(parsed: z.infer<typeof pathBearingArgumentsSchema>): string[] {
@@ -166,12 +297,12 @@ function policySubject(invocation: ToolInvocation): PolicySubject {
   const parsed = pathBearingArgumentsSchema.safeParse(invocation.arguments);
   const base = { tool: invocation.toolName, operation: invocation.operation };
   if (!parsed.success) return { ...base, paths: [], domains: [] };
-  const command = subjectCommand(invocation.toolName, parsed.data);
+  const command = subjectCommand(invocation.toolName, invocation.operation, parsed.data);
   return {
     ...base,
     paths: subjectPaths(parsed.data),
     domains: subjectDomains(parsed.data),
-    ...(command === undefined ? {} : { command }),
+    ...(command === undefined ? {} : { command: command.slice(0, POLICY_COMMAND_CHARACTERS) }),
   };
 }
 
@@ -252,17 +383,12 @@ export class RuntimePolicyV2Adapter implements RuntimeToolPolicyPort {
       userPresent: this.context.userPresent(),
       subject: this.subject(invocation),
     };
-    const decision = evaluatePolicyV2(
-      request,
-      await this.projectPolicy.load(),
-      this.context.organizationPolicy(),
-    );
-    if (decision.outcome === 'deny') {
-      return {
-        decision: 'deny',
-        code: decision.code,
-        message: 'Runtime policy denied this effect.',
-      };
+    const project = await this.projectPolicy.load();
+    const organization = this.context.organizationPolicy();
+    const decision = evaluatePolicyV2(request, project, organization);
+    if (decision.outcome === 'deny') return denied(decision.code);
+    if (outrunsCommandRules(invocation, project, organization)) {
+      return denied('COMMAND_TOO_LONG_FOR_RULES');
     }
     if (decision.outcome === 'ask') {
       return this.askUser(invocation, request, decision.code, signal);
@@ -282,7 +408,21 @@ export class RuntimePolicyV2Adapter implements RuntimeToolPolicyPort {
     code: string,
     signal: AbortSignal | undefined,
   ): Promise<RuntimeToolPolicyDecision> {
-    const approved = await this.context.approve(request, signal);
+    const detail = await this.context.describeApproval?.(invocation);
+    signal?.throwIfAborted();
+    const card = approvalRequest(invocation, request);
+    if (cannotBeShown(invocation, card, detail)) {
+      return {
+        decision: 'deny',
+        code: 'APPROVAL_NOT_SHOWABLE',
+        message:
+          'The approval card cannot show all of this call. Make it shorter, or pass long or secret values in a file.',
+      };
+    }
+    const approved =
+      detail === undefined
+        ? await this.context.approve(card, signal)
+        : await this.context.approve(card, signal, detail);
     const decidedAt = Date.now();
     if (!approved) {
       // An aborted wait is a card withdrawn because the run stopped, not the user's answer.

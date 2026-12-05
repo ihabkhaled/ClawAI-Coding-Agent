@@ -3,6 +3,7 @@ export interface OptInToolValues {
   readonly httpAllowHosts: readonly string[];
   readonly shellEnabled: boolean;
   readonly shellDeny: readonly string[];
+  readonly contractChecksEnabled: boolean;
 }
 
 /** The most entries read from a list setting; a longer list is cut, not trusted. */
@@ -20,7 +21,7 @@ export function stringList(value: unknown): readonly string[] {
 }
 
 /**
- * Reads the three values through `userValue`, which returns the user-scope
+ * Reads the values through `userValue`, which returns the user-scope
  * value of a setting and never the workspace's.
  *
  * Why not the merged value: these settings let the agent reach a host or run a
@@ -32,5 +33,6 @@ export function readOptInToolValues(userValue: (key: string) => unknown): OptInT
     httpAllowHosts: stringList(userValue('tools.httpAllowHosts')),
     shellEnabled: userValue('tools.shellEnabled') === true,
     shellDeny: stringList(userValue('tools.shellDeny')),
+    contractChecksEnabled: userValue('tools.contractChecksEnabled') === true,
   };
 }

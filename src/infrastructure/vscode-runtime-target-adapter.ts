@@ -14,6 +14,7 @@ import { agentMailboxToolDefinition } from './agent-mailbox-tool-executor';
 import { askUserToolDefinition } from './ask-user-tool-executor';
 import { browserToolDefinition } from './browser-tool-executor';
 import { containerToolDefinition } from './container-tool-executor';
+import { contractToolDefinition } from './contract-tool-executor';
 import { databaseToolDefinition } from './database-tool-executor';
 import { developmentServiceToolDefinition } from './development-service-tool-executor';
 import { elevationToolDefinition } from './elevation-tool-executor';
@@ -31,6 +32,7 @@ import { processSupervisorToolDefinition } from './process-supervisor-tool-execu
 import { qualityToolDefinition } from './quality-tool-executor';
 import { runJournalToolDefinition } from './run-journal-tool-executor';
 import { shellScriptToolDefinition } from './shell-script-tool-executor';
+import { sshReadToolDefinition } from './ssh-read-tool-executor';
 import { structuredCommandToolDefinition } from './structured-command-tool-executor';
 import { subAgentToolDefinition } from './sub-agent-tool-executor';
 import { toolSearchToolDefinition } from './tool-search-tool-executor';
@@ -310,6 +312,19 @@ export function buildRuntimeCapabilityManifest(
   });
 }
 
+/** Contract checks need their switch and a host; SSH needs an enabled inventory. */
+function waveOptInDefinitions(probe: RuntimeHostProbe) {
+  const hosts = probe.optInTools?.httpAllowHosts.length ?? 0;
+  return [
+    ...(probe.optInTools?.contractChecksEnabled === true && hosts > 0
+      ? [contractToolDefinition]
+      : []),
+    ...(probe.sshReadEnabled === true && probe.prerequisites.process
+      ? [sshReadToolDefinition]
+      : []),
+  ];
+}
+
 function localToolDefinitions(probe: RuntimeHostProbe) {
   const definitions = [
     workspaceFilesystemToolDefinition,
@@ -357,5 +372,6 @@ function localToolDefinitions(probe: RuntimeHostProbe) {
   if (probe.optInTools?.shellEnabled === true && probe.prerequisites.process) {
     definitions.push(shellScriptToolDefinition);
   }
+  definitions.push(...waveOptInDefinitions(probe));
   return definitions;
 }

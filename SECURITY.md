@@ -32,6 +32,9 @@ upgrade.
   default and allows only nonce-bound local scripts.
 - Backend responses are runtime-validated before use.
 
+Since 2026-12-05 a repository's settings and files only narrow (approval mode, hooks, private routing,
+exclusions, sub-agent files), and process and MCP approvals show what will run or the call is refused.
+
 See [docs/SECURITY.md](docs/SECURITY.md) for the threat model.
 
 ## Controls added in 1.81.0 to 1.83.0

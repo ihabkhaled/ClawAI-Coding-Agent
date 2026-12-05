@@ -1,0 +1,138 @@
+# 2026-12-05: security findings fixed, three opt-in capabilities
+
+- **Who and when:** requested by the owner; built by Claude agents; 2026-12-05; release target 1.140.0 (version not bumped in this record).
+- **What:** audit findings A to F fixed; `ssh.read`, `workspace.contract` and `.clawai/agents/*.md` added (editor only); related redaction, policy and process fixes; a feature backlog written.
+- **Business why:** a repository must not take the user's rights; users can approve only what they see; the new tools extend delivery work without opening a free shell.
+- **Product why:** the selected mode is the running mode; cards show what runs; new reach is off by default.
+- **Technical why:** merged settings let workspace files write guard inputs; cards omitted arguments; a hand-written git config parser disagreed with git.
+- **Before:** 1.139.0 behaviour ([CHANGELOG](../../CHANGELOG.md)).
+- **Now:** the feature pages under [wiki/features](../wiki/features/README.md) and the table in [SECURITY](../SECURITY.md).
+- **Finding P** (`PROXY x; DIRECT` skipping the peer check): not real on the proxy modules of VS Code 1.106.0 to 1.148.0; probed on 1.106.0 in plain Node; no code change.
+- **Alternatives rejected:** migrating old workspace mode values; extending the git parser; free SSH commands; sending contract writes from the editor; letting a sub-agent file choose a model on AUTO.
+- **Consequences:** old selector values in '.vscode/settings.json' only limit; untrusted workspaces with program keys lose git; git 2.26 is needed there; relative process paths are refused. Rollback: revert the release.
+- **Verification (as reported by the building agents):** type check, unit suite 9107 passed and 8 skipped, build; the config bypasses reproduced with real git 2.53 before the fix.
+- **Not verified:** real editor, extension-host and click-through lanes, live backend and models, live SSH server, live API, Linux gate, coverage with the new files staged, `coverage:scope`, `l10n:verify`, package audit, security check, GitHub CI, macOS. The UAT plan was written, not run. Translations not reviewed by native speakers.
+- **Next (future, not done):** command-line and SDK surfaces; live proof; protected write paths; reliability gaps H-02 to H-04; the shell card.
+- **Known documentation gap:** `docs/PERMISSION_MATRIX.md` does not list `ssh.read` or `workspace.contract`: its scan reads literal operation names only. `docs/TOOLS.md` did not change on regeneration.
+- **Stale when:** any of these tools gains a surface, or a gap above closes.
+
+## Paths covered
+
+- `l10n/bundle.l10n.ar.json`
+- `l10n/bundle.l10n.de.json`
+- `l10n/bundle.l10n.es.json`
+- `l10n/bundle.l10n.fa.json`
+- `l10n/bundle.l10n.fr.json`
+- `l10n/bundle.l10n.hi.json`
+- `l10n/bundle.l10n.it.json`
+- `l10n/bundle.l10n.ja.json`
+- `l10n/bundle.l10n.json`
+- `l10n/bundle.l10n.pt.json`
+- `l10n/bundle.l10n.ru.json`
+- `l10n/bundle.l10n.th.json`
+- `l10n/bundle.l10n.zh.json`
+- `package.json`
+- `package.nls.ar.json`
+- `package.nls.de.json`
+- `package.nls.es.json`
+- `package.nls.fa.json`
+- `package.nls.fr.json`
+- `package.nls.hi.json`
+- `package.nls.it.json`
+- `package.nls.ja.json`
+- `package.nls.json`
+- `package.nls.pt.json`
+- `package.nls.ru.json`
+- `package.nls.th.json`
+- `package.nls.zh.json`
+- `scripts/generate-locales.mjs`
+- `scripts/mcp-approval-translations.mjs`
+- `scripts/opt-in-wave-translations.mjs`
+- `src/core/external-text.constants.ts`
+- `src/core/file-agent.constants.ts`
+- `src/core/file-agent.ts`
+- `src/core/file-agent.types.ts`
+- `src/core/git-hardening.constants.ts`
+- `src/core/git-hardening.ts`
+- `src/core/mcp/mcp-fingerprint.ts`
+- `src/core/mcp/mcp-launch.constants.ts`
+- `src/core/opt-in-tool-settings.ts`
+- `src/core/organization-permission-floor.ts`
+- `src/core/policy-v2.ts`
+- `src/core/process-tool.constants.ts`
+- `src/core/redaction.ts`
+- `src/core/runtime/runtime-operation-classification.ts`
+- `src/core/ssh-read-command.ts`
+- `src/core/ssh-read-inventory.ts`
+- `src/core/ssh-read.constants.ts`
+- `src/core/ssh-read.types.ts`
+- `src/extension.ts`
+- `src/infrastructure/contract-tool-executor.ts`
+- `src/infrastructure/contract-tool-executor.types.ts`
+- `src/infrastructure/contract-tool.constants.ts`
+- `src/infrastructure/hardened-git.ts`
+- `src/infrastructure/mcp-tool-executor.ts`
+- `src/infrastructure/mcp-tool-executor.types.ts`
+- `src/infrastructure/mcp/mcp-launch-description.ts`
+- `src/infrastructure/mcp/mcp-launch-description.types.ts`
+- `src/infrastructure/process-supervisor-tool-executor.ts`
+- `src/infrastructure/ssh-read-inventory-file.ts`
+- `src/infrastructure/ssh-read-process.ts`
+- `src/infrastructure/ssh-read-tool-executor.ts`
+- `src/infrastructure/ssh-read-tool.constants.ts`
+- `src/infrastructure/ssh-read.types.ts`
+- `src/infrastructure/vscode-file-agent-source.ts`
+- `src/infrastructure/vscode-runtime-host-probe.ts`
+- `src/infrastructure/vscode-runtime-target-adapter.ts`
+- `src/infrastructure/vscode-runtime-target.types.ts`
+- `src/sdk/contract-check.ts`
+- `src/sdk/contract-import.ts`
+- `src/sdk/contract-openapi.ts`
+- `src/sdk/contract-postman.ts`
+- `src/sdk/contract-runner.ts`
+- `src/sdk/contract-tool.constants.ts`
+- `src/sdk/contract-tool.types.ts`
+- `src/sdk/contract-values.ts`
+- `src/sdk/contract-values.types.ts`
+- `src/sdk/git-tools-run.ts`
+- `src/services/configuration-service.constants.ts`
+- `src/services/configuration-service.ts`
+- `src/services/configuration-service.types.ts`
+- `src/services/file-agent-catalog-service.ts`
+- `src/services/mcp-registration.ts`
+- `src/services/mcp-registration.types.ts`
+- `src/services/mcp-server-registry.ts`
+- `src/services/process-supervisor-service.ts`
+- `src/services/runtime-approval-card.ts`
+- `src/services/runtime-policy-v2-adapter.ts`
+- `src/services/runtime-studio-database.ts`
+- `src/services/runtime-studio-helpers.ts`
+- `src/services/runtime-studio-opt-in-tools.ts`
+- `src/services/runtime-studio-sub-agents.ts`
+- `src/services/runtime-sub-agent-executor.ts`
+- `src/services/session-control-service.ts`
+- `src/services/sub-agent-file-choice.ts`
+- `src/services/sub-agent-file-choice.types.ts`
+- `src/services/vscode-runtime-studio.ts`
+- `tests/extension-host/settings.cjs`
+- `tests/unit/configuration-service.test.ts`
+- `tests/unit/contract-import.test.ts`
+- `tests/unit/contract-runner.test.ts`
+- `tests/unit/file-agent.test.ts`
+- `tests/unit/git-hardening-config.test.ts`
+- `tests/unit/git-hardening.test.ts`
+- `tests/unit/mcp-approval-binding.test.ts`
+- `tests/unit/mcp-registration-approval.test.ts`
+- `tests/unit/opt-in-tools-editor.test.ts`
+- `tests/unit/opt-in-wave-wiring.test.ts`
+- `tests/unit/process-supervisor-service.test.ts`
+- `tests/unit/repository-settings-boundary.test.ts`
+- `tests/unit/review-fixes.test.ts`
+- `tests/unit/runtime-policy-v2-adapter.process.test.ts`
+- `tests/unit/ssh-read-command.test.ts`
+- `tests/unit/ssh-read-process.test.ts`
+- `tests/unit/ssh-read-tool-executor.test.ts`
+- `tests/unit/sub-agent-file-agent.test.ts`
+- `tests/unit/sub-agent-refusal-not-retried.test.ts`
+- `tests/unit/surface-inventory.test.ts`
+- `tests/unit/vscode-file-agent-source.test.ts`

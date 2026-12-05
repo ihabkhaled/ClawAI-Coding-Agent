@@ -1,9 +1,11 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 
 import * as vscode from 'vscode';
 import { z } from 'zod';
 
+import { inheritedEnvironment } from '../core/inherited-environment';
 import { redactText } from '../core/redaction';
 
 import type * as Pty from 'node-pty';
@@ -19,7 +21,12 @@ const processStartSchema = z
     ownerId: z.string().min(1).max(200),
     runId: z.string().min(8).max(200),
     targetId: z.string().min(8).max(200),
-    executablePath: z.string().min(1).max(4_096),
+    // A relative one would run whatever the project put there, not what the approval showed.
+    executablePath: z
+      .string()
+      .min(1)
+      .max(4_096)
+      .refine((value) => path.isAbsolute(value), 'executablePath must be an absolute path'),
     arguments: z.array(z.string().max(32_768)).max(1_000),
     cwd: z.string().min(1).max(4_096),
     environment: z
@@ -88,12 +95,13 @@ export class ProcessSupervisorService implements vscode.Disposable {
       .digest('hex')}`;
     const sessionId = `process:${randomUUID()}`;
     const pty = await loadPty();
-    const process = pty.spawn(input.executablePath, input.arguments, {
+    const child = pty.spawn(input.executablePath, input.arguments, {
       name: 'xterm-256color',
       cols: input.columns,
       rows: input.rows,
       cwd: input.cwd,
-      env: input.environment,
+      // Never the declared variables alone: that drops the planted-program protection.
+      env: inheritedEnvironment(process.env, input.environment),
       useConpty: processPlatformSupportsConpty(),
     });
     const receipt: ProcessIdentityReceipt = {
@@ -101,7 +109,7 @@ export class ProcessSupervisorService implements vscode.Disposable {
       ownerId: input.ownerId,
       runId: input.runId,
       targetId: input.targetId,
-      pid: process.pid,
+      pid: child.pid,
       executableHash,
       startedAt: new Date().toISOString(),
     };
@@ -112,7 +120,7 @@ export class ProcessSupervisorService implements vscode.Disposable {
     });
     const session: SupervisedSession = {
       receipt,
-      process,
+      process: child,
       exit,
       output,
       expectedPorts: input.expectedPorts,
@@ -125,7 +133,7 @@ export class ProcessSupervisorService implements vscode.Disposable {
       ready: false,
     };
     const readiness = input.readinessPattern;
-    process.onData((data: string) => {
+    child.onData((data: string) => {
       const redacted = redactText(data);
       output.fire(redacted);
       const combined = `${session.log}${redacted}`;
@@ -135,7 +143,7 @@ export class ProcessSupervisorService implements vscode.Disposable {
       } else session.log = combined;
       session.ready ||= readiness === undefined ? false : redacted.includes(readiness);
     });
-    process.onExit(({ exitCode, signal }) => {
+    child.onExit(({ exitCode, signal }) => {
       session.lifecycle = 'exited';
       session.exitCode = exitCode;
       session.signal = signal ?? null;

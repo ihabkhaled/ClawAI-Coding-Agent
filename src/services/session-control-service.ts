@@ -217,9 +217,17 @@ export class SessionControlService {
         return false;
       }
       const selected = await this.configuration.selectPermissionMode(mode);
-      if (selected) {
-        this.state.update({ permissionMode: mode });
+      if (!selected) {
+        void vscode.window.showWarningMessage(
+          vscode.l10n.t(
+            "This workspace's .vscode/settings.json sets a stricter approval mode (clawAI.permissionMode). Remove it there to use the mode you chose.",
+          ),
+        );
       }
+      // When the choice did not take effect, show the mode that did.
+      this.state.update({
+        permissionMode: selected ? mode : this.configuration.read().permissionMode,
+      });
       return selected;
     });
   }

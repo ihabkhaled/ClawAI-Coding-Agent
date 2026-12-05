@@ -379,6 +379,12 @@ NODE_OPTIONS=--use-system-ca clawai -p "test the claw.local login API: wrong pas
 - `switch` `{ branch, create? }` never discards local changes. Branch names cannot start with `-` or contain refspec syntax.
 - Hooks can run for minutes: commit, fetch, pull and push wait 30 minutes by default; `timeoutSeconds` (max 3600) changes it. Abort or timeout kills the process tree. Each result is bounded JSON under 60 000 characters.
 
+- **Untrusted by default (2026-12-05).** A headless run counts as an untrusted workspace. git reads and writes are refused
+  when the repository's local or worktree config (includes and submodules too) names a program, such as a filter, a `!`
+  alias, `gpg.program` or a credential helper; the exact `git lfs install` values pass. git 2.26 or newer is needed
+  (`--show-scope`). Repository hooks still run on a granted write. Test: `tests/unit/git-hardening-config.test.ts`.
+- `ssh.read`, `workspace.contract` and `.clawai/agents/*.md` have no command-line or SDK surface.
+
 ### The pull request tool
 
 `workspace.pr` (switch: `--pull-requests`, SDK `pullRequests: true`) reads, reviews and merges an existing GitHub pull request through the `gh` CLI you are signed in to, as you. `view` `{ number, diff? }` is an `http` read; `review` `{ number, event: comment|approve|request-changes, body }` and `merge` `{ number, method: squash|merge|rebase }` are `http-write`. `--pull-requests` adds `http` to the default grants, and `http-write` only under `--permission-mode`.

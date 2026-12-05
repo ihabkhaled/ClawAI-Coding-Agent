@@ -30,6 +30,8 @@ export interface RuntimeHostProbe {
   readonly workspaceTrusted: boolean;
   /** The opt-in tool settings; absent means every opt-in tool is off. */
   readonly optInTools?: OptInToolValues;
+  /** True only when the user's own SSH host inventory says enabled. */
+  readonly sshReadEnabled?: boolean;
   readonly prerequisites: {
     readonly browser: boolean;
     readonly container: boolean;

@@ -37,6 +37,11 @@
 - Autosave only saves files the transaction already names, and only before the preview snapshot (F058).
 - External output folders allow create and update only: no model context, no host commands, no delete, no automatic undo, and every external diff needs explicit approval, even in Full Access (`../../SECURITY.md`).
 - Write scope (headless, 1.92.0): covers `.git`, Windows alternate data streams and whole-folder renames, and checks for stray files in `.git` and beside the workspace after commands.
+- Editor entry points: "Explain", "Generate tests" and "Document" are offered as code actions on any file
+  (`src/services/register-code-actions.ts`) and, off by default, as CodeLens above the first line
+  (`src/services/register-code-lens.ts`, `clawAI.codeLensEnabled`). Both only ever dispatch to the already-contributed
+  `clawAI.askSelection` / `clawAI.generateTests` / `clawAI.generateDocs` commands, so they add no new approval
+  surface of their own — the run they start goes through the same edit pipeline as the command palette entry.
 
 ## Decisions
 
@@ -60,6 +65,7 @@
 - 2026-09-29: release transactions that can no longer be undone; NUL-byte fix; undo history no longer grows in memory (1.80.0).
 - 2026-10-01: harden write scope and git guards (1.92.0).
 - 2026-10-02: creating a folder works (it used to fail with "VS Code rejected the file transaction") (1.95.0).
+- 2026-12-05: "Explain", "Generate tests" and "Document" code actions on every file; CodeLens for the same three, off by default (feature backlog item 17).
 - 1.72.0 (exact date not in the history file): an agent's edit could leave the file on disk unchanged while the editor showed the new text; edits are now saved as part of the change.
 
 ## Tests and evidence

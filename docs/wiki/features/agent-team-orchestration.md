@@ -4,9 +4,9 @@
 
 ## Business why
 
-- Large features split into independent parts; parallel agents save wall-clock time on big deliveries (`../../ORCHESTRATION.md`: "Use it when the work splits into known parts").
-- The cost is real: when the model decides on its own whether to delegate (`agent.team`), "small tasks got slower and cost about five times the tokens; a plan removes that guess" (`../../ORCHESTRATION.md`). Tokens are money for ClawAI users, so the plan-file runner exists as the controlled path.
-- _Unknown - ask the owner and record the answer._ (No document gives the commercial case for multi-agent delivery beyond the flagship goal in `../../parity/HANDOVER.md`.)
+- Large features split into independent parts; parallel agents save wall-clock time on big deliveries (`docs/ORCHESTRATION.md`: "Use it when the work splits into known parts").
+- The cost is real: when the model decides on its own whether to delegate (`agent.team`), "small tasks got slower and cost about five times the tokens; a plan removes that guess" (`docs/ORCHESTRATION.md`). Tokens are money for ClawAI users, so the plan-file runner exists as the controlled path.
+- _Unknown - ask the owner and record the answer._ (No document gives the commercial case for multi-agent delivery beyond the flagship goal in `docs/parity/HANDOVER.md`.)
 - The orchestration doc states that a live comparison against a single-agent baseline was "NOT RUN when this was written (providers answered out of credit)".
 
 ## Product why
@@ -14,9 +14,9 @@
 - Problem: one agent running everything is slow, and a free-running swarm is expensive and unsafe.
 - Users: developers delivering a feature across modules; CI authors with a plan file.
 - How it shows up:
-  - Panel: sub-agent graphs (DAGs) from the run (F006), named presets in `.clawai/agents/agents.json` (F007), `inherit` of parent knowledge (F008), a shared note board (F009), messages between agents (`runtime.messages`), cross-window messages (F010), reviewer fan-out with `runtime.review` (F104), saved workflows (`runtime.workflows`, F011).
+  - Panel: sub-agent graphs (DAGs) from the run (F006), named presets in '.clawai/agents/agents.json' (F007), `inherit` of parent knowledge (F008), a shared note board (F009), messages between agents (`runtime.messages`), cross-window messages (F010), reviewer fan-out with `runtime.review` (F104), saved workflows (`runtime.workflows`, F011).
   - CLI/SDK: `agent.team` with `--allow-tools agents` and `--max-agents N` (1 to 8, default 4); `clawai orchestrate --plan plan.json [--dry-run]`.
-- Acceptance criteria found: a child "can only have less than its parent: categories, write scope, budget and approvals are inherited and narrowed"; two children may not change overlapping files unless one uses `isolation: "worktree"`; before anything starts the orchestrator checks schema, duplicate names, cycles, write scopes, hosts, model pools, grants and file conflicts (`../../TOOLS.md`, `../../ORCHESTRATION.md`).
+- Acceptance criteria found: a child "can only have less than its parent: categories, write scope, budget and approvals are inherited and narrowed"; two children may not change overlapping files unless one uses `isolation: "worktree"`; before anything starts the orchestrator checks schema, duplicate names, cycles, write scopes, hosts, model pools, grants and file conflicts (`docs/TOOLS.md`, `docs/ORCHESTRATION.md`).
 
 ## How it works
 
@@ -50,12 +50,21 @@
 - 2026-09-30: cross-window mailbox, ADR 0005 (1.84.0).
 - 2026-10-02: `agent.team` in the CLI and SDK (1.96.0); orchestrate runner and security hardening (1.99.0).
 
+## Change 2026-12-05: file-defined sub-agents (editor only)
+
+`.clawai/agents/<name>.md` ([format](../../CLAWAI_FOLDER_SPEC.md)). Business and product why: a team keeps a narrow
+reviewer or tester in its repository. Technical why: a repository file is untrusted, so it may only remove tools or
+confirm a model the task already allows; a broken file blocks the task instead of running it unrestricted. Before: only
+`agents.json` prompt presets. Rejected: YAML headers, and letting a file pin a model on AUTO. Gaps: ignored tools and
+model are not shown in diagnostics; the model is not told which files exist; link refusal not checked on a real file
+system; no CLI or SDK. Tests: `file-agent`, `vscode-file-agent-source`, `sub-agent-file-agent`. Requested by the owner (coding agent wave, 2026-12-05). Tested, 2026-12-05, on Windows, mocked or on temporary repositories: type check, the unit suite (9107 passed, 8 skipped) and the build. Not run: a real editor window, the extension-host and click-through lanes, a live ClawAI backend or model, a live SSH server, a live API for the contract checks, the Linux gate, macOS.
+
 ## Tests and evidence
 
 - `tests/unit/agent-team-*.test.ts` (bus, cli, control, factory, glob, modes, narrow, run, worktree), `adv-team-budget`, `adv-team-merge`, `adv-team-spawn`: team limits, narrowing, merges, spawn.
 - `tests/unit/orchestrate-*.test.ts` (cli, engine, run, schema-file, validate): plan validation, run, report; a test fails when the JSON schema and the Zod schema differ.
 - `tests/unit/multi-agent-dag`, `sub-agent-*` (coordinator, definitions, findings observer, inheritance, recovery, worktree), `agent-board`, `agent-mailbox`, `cross-window-mailbox*`, `runtime-studio-sub-agents-plugins`.
-- Live proof: `../../ORCHESTRATION.md` says the live comparison against a single-agent baseline was NOT RUN. Cross-window mail across machines is out of scope (ADR 0005).
+- Live proof: `docs/ORCHESTRATION.md` says the live comparison against a single-agent baseline was NOT RUN. Cross-window mail across machines is out of scope (ADR 0005).
 
 ## Known gaps and risks
 

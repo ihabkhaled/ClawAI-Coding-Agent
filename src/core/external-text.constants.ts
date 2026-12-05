@@ -49,7 +49,9 @@ export const EXTERNAL_TEXT_TOOL_NAMES: ReadonlySet<string> = new Set([
   'browser.page',
   'http.request',
   'runtime.mcp',
+  'ssh.read',
   'workspace.browser',
+  'workspace.contract',
   'workspace.pr',
   'workspace.web',
 ]);

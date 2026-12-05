@@ -4,8 +4,8 @@
 
 ## Business why
 
-- Running tests, builds and dev servers is how an agent proves its work. Rule 3 of `../../RULES.md`: "Live coding must independently execute the produced artifact."
-- Running commands is also the biggest risk, so the product limits it: `../../PRODUCT.md` non-goal "autonomous terminal, Git commit, push, deployment, or shell execution" without approval. The shell tool is "OFF by default" (`../../TOOLS.md`).
+- Running tests, builds and dev servers is how an agent proves its work. Rule 3 of `docs/RULES.md`: "Live coding must independently execute the produced artifact."
+- Running commands is also the biggest risk, so the product limits it: `docs/PRODUCT.md` non-goal "autonomous terminal, Git commit, push, deployment, or shell execution" without approval. The shell tool is "OFF by default" (`docs/TOOLS.md`).
 - _Unknown - ask the owner and record the answer._ (No document says which customers need background processes or the shell.)
 
 ## Product why
@@ -34,7 +34,7 @@
 
 ## Decisions
 
-- Direct executable plus argument array, never arbitrary shell text (`../../RUNTIME_ONBOARDING.md`).
+- Direct executable plus argument array, never arbitrary shell text (`docs/RUNTIME_ONBOARDING.md`).
 - The shell is a separate tool with two switches, so a permission mode never turns it on (1.96.0). Alternative rejected: folding scripts into `workspace.command`.
 - Keep the end of truncated output "where the error is" (2026-09-08).
 - Headless runs only run `node`, `npm` and `npx` by default, and do not pass their own credentials to spawned commands (1.45.0).
@@ -55,13 +55,22 @@
 
 - 2026-11-29 (1.134.0): before, a project could supply `git.exe` or a `.cmd` tool that the agent ran on Windows; found while preparing the read-only SSH tool (owner: security first). Now lookup of the working folder is off in all three surfaces and their children ([SECURITY](../../SECURITY.md)). Rejected: resolving every call site alone, which misses programs started by dependencies and by `.cmd` shims.
 
+## Change 2026-12-05: workspace.process approvals
+
+Before: the approval did not show `executablePath` or written data, command rules never matched it, the model's
+environment passed unfiltered and `env: {}` dropped the Windows planted-program protection. After: the card shows the
+program, folder, environment with values, arguments or typed data, hidden characters escaped; the path must be absolute;
+the environment is the allow list plus declared variables (development services too); `write` and `resize` work. Why: a
+person must see what they approve. Tests: `runtime-policy-v2-adapter.process`, `process-supervisor-service`,
+`review-fixes`. Requested by the owner (coding agent wave, 2026-12-05). Tested, 2026-12-05, on Windows, mocked or on temporary repositories: type check, the unit suite (9107 passed, 8 skipped) and the build. Not run: a real editor window, the extension-host and click-through lanes, a live ClawAI backend or model, a live SSH server, a live API for the contract checks, the Linux gate, macOS.
+
 ## Tests and evidence
 
 - `tests/unit/sdk-command-tool*.test.ts` (background, platform), `structured-command-*`, `bounded-command-runner.*` (background, env, sandbox, spawn, termination), `process-termination`, `command-tool-hints`, `command-context`, `command-launch-plan`.
 - `tests/unit/process-watch-*.test.ts` (exit, log, platform, redos, tool, toolkit): includes regex abuse tests.
 - `tests/unit/shell-tool*.test.ts`, `shell-screen`, `shell-adversarial`, `shell-tool-permissions`, `shell-tool-platforms`.
 - `tests/unit/command-sandbox*.test.ts`, `vscode-command-sandbox`, `sandbox-capability`, `vscode-sandbox-probe`, `monitor-tool`, `code-gates-*`.
-- Live: sandbox "Proven live with docker on Windows; bubblewrap and seatbelt unit-tested only" (F051). A live coding scenario list is in `../../LIVE_TOOL_SCENARIOS.md`. Real MCP servers and real sandboxes "are not exercised by `check`" (`../../TESTING.md`).
+- Live: sandbox "Proven live with docker on Windows; bubblewrap and seatbelt unit-tested only" (F051). A live coding scenario list is in `docs/LIVE_TOOL_SCENARIOS.md`. Real MCP servers and real sandboxes "are not exercised by `check`" (`docs/TESTING.md`).
 
 ## Known gaps and risks
 

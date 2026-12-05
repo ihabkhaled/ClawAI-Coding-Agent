@@ -1,9 +1,14 @@
 import {
+  GIT_ATTACHED_SELECTOR,
   GIT_HARDENED_ENVIRONMENT,
+  GIT_LFS_FILTER_VALUES,
   GIT_NEUTRALISING_CONFIG,
   GIT_READ_SAFETY_FLAGS,
   GIT_REFUSED_LONG_FLAGS,
   GIT_REFUSED_SHORT_FLAG,
+  GIT_REPOSITORY_SCOPES,
+  GIT_SEPARATE_VALUE_OPTIONS,
+  GIT_SEPARATE_VALUE_SELECTORS,
   GIT_STRIPPED_ENVIRONMENT,
   GIT_WRITE_NEUTRALISING_CONFIG,
   PROGRAM_CONFIG_KEYS,
@@ -25,12 +30,24 @@ export function gitNeutralisingArguments(hooksPath: string): string[] {
   ]);
 }
 
+/** Where the subcommand is: past every leading option and the value it takes. */
+function subcommandIndex(args: readonly string[]): number {
+  let index = 0;
+  while (index < args.length && (args[index] ?? '').startsWith('-')) {
+    const argument = args[index] ?? '';
+    const separate =
+      GIT_SEPARATE_VALUE_SELECTORS.includes(argument) ||
+      GIT_SEPARATE_VALUE_OPTIONS.includes(argument);
+    index += separate ? 2 : 1;
+  }
+  return index;
+}
+
 /** The subcommand's read-safety flags, inserted straight after it. */
 function withReadSafetyFlags(args: readonly string[]): string[] {
-  const subcommand = args.find((argument) => !argument.startsWith('-'));
-  const extra = subcommand === undefined ? undefined : GIT_READ_SAFETY_FLAGS[subcommand];
-  const index = subcommand === undefined ? -1 : args.indexOf(subcommand);
-  if (extra === undefined || index < 0) return [...args];
+  const index = subcommandIndex(args);
+  const extra = GIT_READ_SAFETY_FLAGS[args[index] ?? ''];
+  if (extra === undefined) return [...args];
   return [...args.slice(0, index + 1), ...extra, ...args.slice(index + 1)];
 }
 
@@ -41,8 +58,10 @@ export function hardenedGitArguments(args: readonly string[], hooksPath: string)
 
 /**
  * The same hardening for a write the caller granted: hooks stay enabled so the
- * repository's pre-commit and commit-msg run, and every program-naming key is
- * still pinned.
+ * repository's pre-commit and commit-msg run. The keys `-c` can pin stay pinned;
+ * filter, merge, gpg, credential and remote programs cannot be pinned without
+ * overriding the user's own, so an untrusted repository that sets one is refused
+ * before the write (`assertRepositoryConfigSafe`).
  */
 export function hardenedGitWriteArguments(args: readonly string[]): string[] {
   const pinned = GIT_WRITE_NEUTRALISING_CONFIG.flatMap((pair) => ['-c', pair]);
@@ -80,31 +99,48 @@ export function hardenGitCommand(
   };
 }
 
-/** Config keys in a repository's own config that would run a program. */
-export function programSpawningConfigKeys(configText: string): string[] {
-  const found: string[] = [];
-  let section = '';
-  for (const raw of configText.split(/\r?\n/u)) {
-    const line = raw.trim();
-    const header = /^\[\s*([^\s\]"]+)(?:\s+"(.*)")?\s*\]/u.exec(line);
-    if (header !== null) {
-      const name = (header[1] ?? '').toLowerCase();
-      section = header[2] === undefined ? name : `${name}.${header[2].toLowerCase()}`;
-      continue;
-    }
-    const entry = /^([A-Za-z][A-Za-z0-9-]*)\s*(?:=\s*(.*))?$/u.exec(line);
-    const key = entry?.[1]?.toLowerCase();
-    if (key === undefined) continue;
-    const full = `${section}.${key}`;
-    if (isBenignLfsFilter(full, entry?.[2] ?? '')) continue;
-    if (PROGRAM_CONFIG_KEYS.some((pattern) => pattern.test(full))) found.push(full);
+/**
+ * The leading options that choose which repository git reads, so the config
+ * check asks about the same one the command will use.
+ */
+export function gitRepositorySelectors(args: readonly string[]): string[] {
+  const selectors: string[] = [];
+  const end = subcommandIndex(args);
+  for (let index = 0; index < end; index += 1) {
+    const argument = args[index] ?? '';
+    if (GIT_SEPARATE_VALUE_SELECTORS.includes(argument)) {
+      selectors.push(argument, args[index + 1] ?? '');
+      index += 1;
+    } else if (GIT_SEPARATE_VALUE_OPTIONS.includes(argument)) index += 1;
+    else if (GIT_ATTACHED_SELECTOR.test(argument)) selectors.push(argument);
   }
-  return found;
+  return selectors;
 }
 
-/** git-lfs installs its own filter into repo config; that is not repo-chosen code. */
-function isBenignLfsFilter(key: string, value: string): boolean {
-  return key.startsWith('filter.lfs.') && /^"?git-lfs\s/u.test(value.trim());
+/**
+ * The keys that would run a repository-chosen program, read from
+ * `git config --list --includes --show-scope -z`. Git has already parsed the
+ * files and followed their includes; only the repository's own scopes count.
+ */
+export function programConfigKeys(listing: string): string[] {
+  const fields = listing.split('\0');
+  const found = new Set<string>();
+  for (let index = 0; index + 1 < fields.length; index += 2) {
+    if (!GIT_REPOSITORY_SCOPES.includes(fields[index] ?? '')) continue;
+    const entry = fields[index + 1] ?? '';
+    const split = entry.indexOf('\n');
+    const key = (split === -1 ? entry : entry.slice(0, split)).toLowerCase();
+    if (namesAProgram(key, split === -1 ? '' : entry.slice(split + 1))) found.add(key);
+  }
+  return [...found];
+}
+
+function namesAProgram(key: string, value: string): boolean {
+  // An alias beginning with `!` is a shell line; any other alias is git again.
+  if (key.startsWith('alias.')) return value.trimStart().startsWith('!');
+  // git-lfs installs its own filter into repo config; only those exact lines pass.
+  if (GIT_LFS_FILTER_VALUES.get(key)?.includes(value) === true) return false;
+  return PROGRAM_CONFIG_KEYS.some((pattern) => pattern.test(key));
 }
 
 /**

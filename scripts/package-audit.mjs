@@ -128,7 +128,7 @@ assert.match(
   'webview must provide the focused backend connection gateway',
 );
 assert.match(
-  extensionSource,
+  registrationSource,
   /\['clawAI\.connect', \(\) => coordinator\.openChat\(\)\]/u,
   'Connect command must open the in-extension gateway',
 );

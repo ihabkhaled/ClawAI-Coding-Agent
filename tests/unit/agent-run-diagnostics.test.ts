@@ -11,6 +11,7 @@ import type {
 
 const configuration = {
   agentMode: 'AUTO' as const,
+  codeLensEnabled: false,
   viewDensity: 'full' as const,
   outputStyle: 'default',
   autoCompact: 'prompt' as const,

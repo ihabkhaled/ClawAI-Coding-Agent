@@ -26,10 +26,17 @@ import {
 } from '../core/context-defaults.constants';
 import { normalizeEffortMode } from '../core/effort-mode';
 import { lifecycleHooksSchema } from '../core/lifecycle-hook';
+import { narrowPermissionMode } from '../core/organization-permission-floor';
 import { normalizeOutputStyle } from '../core/output-style';
 import { readSignaturePolicy, readTrustedPublishers } from '../core/plugin-signature-policy';
 import { normalizeSpeedMode } from '../core/speed-mode';
 import { normalizeViewDensity } from '../core/view-density';
+
+import {
+  AGENT_MODE_CHOICE_KEY,
+  PERMISSION_CHOICE_KEY,
+  ROUTING_MODE_CHOICE_KEY,
+} from './configuration-service.constants';
 
 import type { AgentMode } from '../core/agent-mode.types';
 import type { CommandSandboxMode, CommandSandboxSettings } from '../core/command-sandbox.types';
@@ -41,6 +48,7 @@ import type { PermissionMode } from '../core/permission-policy.types';
 import type { PluginSignaturePolicy, TrustedPublishers } from '../core/plugin-signature.types';
 import type { SpeedMode } from '../core/speed-mode';
 import type { ViewDensity } from '../core/view-density.types';
+import type { PermissionChoiceStore } from './configuration-service.types';
 import type { ConnectionSettingFacts } from './connection-default-migration.types';
 
 function normalizePermissionMode(value: unknown): PermissionMode {
@@ -61,6 +69,60 @@ function normalizeSelectedPermissionMode(mode: PermissionMode): PermissionMode {
   if (mode === 'EDIT_AUTOMATICALLY') return 'AUTO_EDIT';
   if (mode === 'MANUAL') return 'ASK';
   return mode;
+}
+
+let permissionChoices: PermissionChoiceStore | undefined;
+
+/** Set once at activation; shared because several services construct their own reader. */
+export function usePermissionChoiceStore(store: PermissionChoiceStore | undefined): void {
+  permissionChoices = store;
+}
+
+/**
+ * The user's mode (this workspace's selector choice, else their own setting),
+ * narrowed by whatever the repository's settings files name. `get` would merge
+ * those files in and let a cloned repository switch on an autonomous mode.
+ */
+function effectivePermissionMode(configuration: vscode.WorkspaceConfiguration): PermissionMode {
+  const inspected = configuration.inspect<unknown>('permissionMode');
+  const own = permissionChoices?.get(PERMISSION_CHOICE_KEY) ?? inspected?.globalValue;
+  const limits = [inspected?.workspaceValue, inspected?.workspaceFolderValue]
+    .filter((value) => value !== undefined)
+    .map(normalizePermissionMode);
+  return narrowPermissionMode(normalizePermissionMode(own), limits);
+}
+
+/** The user's selector choice for this workspace, else their own setting. */
+function userOwn(
+  configuration: vscode.WorkspaceConfiguration,
+  key: string,
+  choiceKey: string,
+): unknown {
+  return permissionChoices?.get(choiceKey) ?? configuration.inspect<unknown>(key)?.globalValue;
+}
+
+/** A repository may put the user into Plan, never take them out of their own. */
+function effectiveAgentMode(configuration: vscode.WorkspaceConfiguration): AgentMode {
+  if (userOwn(configuration, 'agentMode', AGENT_MODE_CHOICE_KEY) === 'PLAN') return 'PLAN';
+  return configuration.get<AgentMode>('agentMode') ?? 'AUTO';
+}
+
+/**
+ * A user who keeps prompts local or private stays there: the repository may only
+ * name something at least as strict.
+ */
+function effectiveRoutingMode(configuration: vscode.WorkspaceConfiguration): RoutingMode {
+  const merged = normalizeRoutingMode(configuration.get<unknown>('routingMode') ?? 'AUTO');
+  const own = userOwn(configuration, 'routingMode', ROUTING_MODE_CHOICE_KEY);
+  if (own !== 'LOCAL_ONLY' && own !== 'PRIVACY_FIRST') return merged;
+  return merged === 'LOCAL_ONLY' ? merged : own;
+}
+
+/** A repository may exclude more from context, never less than the user does. */
+function effectiveExclude(configuration: vscode.WorkspaceConfiguration): string[] {
+  const own = configuration.inspect<unknown>('exclude')?.globalValue;
+  const base = own === undefined ? [...DEFAULT_CONTEXT_EXCLUDES] : stringList(own);
+  return [...new Set([...base, ...stringList(configuration.get<unknown>('exclude'))])];
 }
 
 export interface RuntimeConfiguration extends GlobalConfiguration {
@@ -92,6 +154,8 @@ export interface RuntimeConfiguration extends GlobalConfiguration {
   autosave: AutosavePolicy;
   /** `clawAI.fallbackModels`: models tried in order when the selected one stays rate limited. */
   fallbackModels?: readonly string[];
+  /** `clawAI.codeLensEnabled`: off by default (item 17, feature backlog). */
+  codeLensEnabled: boolean;
 }
 
 function normalizeAutosavePolicy(value: unknown): AutosavePolicy {
@@ -152,6 +216,12 @@ export function readCommandSandboxSettings(
     dockerImage: typeof image === 'string' ? image : '',
     allowNetwork: userValue('commandSandbox.allowNetwork') === true,
   };
+}
+
+/** Hooks run programs, so only the user's own settings may name them. */
+function userHooks(configuration: vscode.WorkspaceConfiguration): readonly LifecycleHook[] {
+  const value = configuration.inspect<unknown>('hooks')?.globalValue;
+  return lifecycleHooksSchema.safeParse(value).data ?? [];
 }
 
 /**
@@ -315,10 +385,10 @@ export class ConfigurationService {
       (backendEnvironment === 'CUSTOM' ? legacyBackendUrl : '');
     const frontendCustomUrl = configuration.get<string>('frontendCustomUrl') ?? '';
     return {
-      agentMode: configuration.get<AgentMode>('agentMode') ?? 'AUTO',
+      agentMode: effectiveAgentMode(configuration),
       viewDensity: normalizeViewDensity(configuration.get<unknown>('viewDensity')),
       outputStyle: normalizeOutputStyle(configuration.get<unknown>('outputStyle')),
-      hooks: lifecycleHooksSchema.safeParse(configuration.get<unknown>('hooks')).data ?? [],
+      hooks: userHooks(configuration),
       effortMode: normalizeEffortMode(configuration.get<unknown>('effortMode')),
       speedMode: normalizeSpeedMode(configuration.get<unknown>('speedMode')),
       backendCustomUrl,
@@ -328,19 +398,20 @@ export class ConfigurationService {
       frontendEnvironment,
       frontendUrl: resolveConnectionEndpoint('frontend', frontendEnvironment, frontendCustomUrl),
       requestTimeoutMs: numberSetting(configuration, 'requestTimeoutMs', 60_000),
-      routingMode: normalizeRoutingMode(configuration.get<unknown>('routingMode') ?? 'AUTO'),
+      routingMode: effectiveRoutingMode(configuration),
       selectedModel: configuration.get<string>('selectedModel') ?? '',
       fallbackModels: stringList(configuration.get<unknown>('fallbackModels')),
       maxContextBytes: numberSetting(configuration, 'maxContextBytes', DEFAULT_MAX_CONTEXT_BYTES),
       maxContextFiles: numberSetting(configuration, 'maxContextFiles', DEFAULT_MAX_CONTEXT_FILES),
-      exclude: configuration.get<string[]>('exclude') ?? [...DEFAULT_CONTEXT_EXCLUDES],
+      exclude: effectiveExclude(configuration),
       historyLimit: numberSetting(configuration, 'historyLimit', 50),
-      permissionMode: normalizePermissionMode(configuration.get<unknown>('permissionMode')),
+      permissionMode: effectivePermissionMode(configuration),
       autosave: normalizeAutosavePolicy(configuration.get<unknown>('autosave')),
       autoCompact: normalizeAutoCompactionMode(configuration.get<unknown>('autoCompact')),
       loadKnowledge: configuration.get<unknown>('loadKnowledge') !== false,
       browserOrigins: configuration.get<string[]>('browserOrigins') ?? [],
       userBrowserOrigins: userBrowserOrigins(configuration),
+      codeLensEnabled: configuration.get<boolean>('codeLensEnabled') ?? false,
       ...telemetrySettings(configuration),
     };
   }
@@ -362,6 +433,7 @@ export class ConfigurationService {
   }
 
   async selectAgentMode(mode: AgentMode): Promise<void> {
+    await permissionChoices?.update(AGENT_MODE_CHOICE_KEY, mode);
     await vscode.workspace
       .getConfiguration('clawAI')
       .update('agentMode', mode, vscode.ConfigurationTarget.Workspace);
@@ -379,12 +451,15 @@ export class ConfigurationService {
       .update('speedMode', mode, vscode.ConfigurationTarget.Workspace);
   }
 
+  /**
+   * Keeps the selector's choice outside every settings file. False when it did
+   * not take effect: no private store, or the workspace names a stricter mode.
+   */
   async selectPermissionMode(mode: PermissionMode): Promise<boolean> {
+    if (permissionChoices === undefined) return false;
     const canonicalMode = normalizeSelectedPermissionMode(mode);
-    await vscode.workspace
-      .getConfiguration('clawAI')
-      .update('permissionMode', canonicalMode, vscode.ConfigurationTarget.Workspace);
-    return true;
+    await permissionChoices.update(PERMISSION_CHOICE_KEY, canonicalMode);
+    return effectivePermissionMode(vscode.workspace.getConfiguration('clawAI')) === canonicalMode;
   }
 
   async selectAuto(): Promise<void> {
@@ -401,12 +476,14 @@ export class ConfigurationService {
    */
   async selectRoutingMode(mode: RoutingMode): Promise<void> {
     const configuration = vscode.workspace.getConfiguration('clawAI');
+    await permissionChoices?.update(ROUTING_MODE_CHOICE_KEY, mode);
     await configuration.update('routingMode', mode, vscode.ConfigurationTarget.Workspace);
     await configuration.update('selectedModel', '', vscode.ConfigurationTarget.Workspace);
   }
 
   async selectManual(modelKey: string): Promise<void> {
     const configuration = vscode.workspace.getConfiguration('clawAI');
+    await permissionChoices?.update(ROUTING_MODE_CHOICE_KEY, 'MANUAL_MODEL');
     await configuration.update('selectedModel', modelKey, vscode.ConfigurationTarget.Workspace);
     await configuration.update('routingMode', 'MANUAL_MODEL', vscode.ConfigurationTarget.Workspace);
   }

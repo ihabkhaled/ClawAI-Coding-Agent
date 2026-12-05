@@ -28,5 +28,6 @@ export function testRuntimeConfiguration(): RuntimeConfiguration {
     autosave: 'off' as const,
     routingMode: 'AUTO',
     selectedModel: '',
+    codeLensEnabled: false,
   };
 }

@@ -267,3 +267,8 @@ On 2026-11-28 the owner reported a GitHub secret-scanning alert, open since 2026
 - Release dates for 1.115.0 and 1.116.0 are the incident date, not a publish time. When they reached the Marketplace:
 
   _Unknown - ask the owner and record the answer._
+
+## 2026-12-05: repositories only narrow, honest approvals, three opt-in capabilities
+
+The release after 1.139.0 (changelog 1.140.0). Change record:
+[docs/changes](../../changes/2026-12-05-security-and-opt-in-tools.md).

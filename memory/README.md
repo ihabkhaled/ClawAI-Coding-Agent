@@ -3,6 +3,15 @@
 Dated lessons: what happened, why a rule exists, what to do next time. Rules say what must be done
 (`docs/RULES.md`); skills say how (`skills/`); memory says why and what bit us. Newest first.
 
+### The repository could write what the guard read (2026-12-05)
+
+**What happened.** An audit found the approval mode and hooks read with `get`, process and MCP cards that hid what ran,
+and a hand-written git config parser with four ways past it.
+**Lesson.** For every guard ask who can write its inputs and who sees what is approved. Ask the program that owns a format
+instead of parsing it. A selector that writes '.vscode/settings.json' stores the user's choice where a repository writes.
+**Next time.** `docs/RULES.md` 20 to 22. Features built as separate files were unreachable until a wiring step: check the
+call path before calling anything done. Stage new files before `coverage:scope`.
+
 ### A copy of the runtime's proxy rules dropped the pin (2026-11-30)
 
 **What happened.** With Node's environment proxy on, `pinnedFetch` asked its own `NO_PROXY` matcher whether the proxy

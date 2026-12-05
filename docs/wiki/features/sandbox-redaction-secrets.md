@@ -70,6 +70,12 @@ Secret handling rules:
 
 - 2026-11-29 (1.133.0): before, crafted text could freeze the editor for seconds to hours through secret hiding, the commit scan, parsers and policy wildcards; found by timing every pattern (owner: security first). Now each is linear or time-limited ([SECURITY](../../SECURITY.md)). Rejected: turning on the shape-guessing lint rules, which missed these and reported 65 others.
 
+## Change 2026-12-05: database and quoted passwords
+
+`redactText` now hides `PGPASSWORD` and `MYSQL_PWD` values, and a quoted secret value up to its closing quote. Before,
+those database variables passed and a quoted value was cut at its first space. Why: `ssh.read` can bring server text to
+the model. Redaction stays pattern based. Requested by the owner (coding agent wave, 2026-12-05). Tested, 2026-12-05, on Windows, mocked or on temporary repositories: type check, the unit suite (9107 passed, 8 skipped) and the build. Not run: a real editor window, the extension-host and click-through lanes, a live ClawAI backend or model, a live SSH server, a live API for the contract checks, the Linux gate, macOS.
+
 ## Tests and evidence
 
 - Redaction: `redaction.test.ts`, `redaction-mutation-kills.test.ts`, `privacy-secret-corpus.test.ts`.

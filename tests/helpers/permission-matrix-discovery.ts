@@ -12,25 +12,57 @@ const DEFINITION_START = /export const \w*(?:Tool)?Definition\w*: ToolDefinition
 const NAME = /\bname:\s*(?:'([^']+)'|([A-Z][A-Z0-9_]+))\s*,/u;
 const OPERATIONS = /\boperations:\s*\[([^\]]*)\]/u;
 
-function operationsOf(list: string): string[] {
-  return [...list.matchAll(/'([^']+)'/gu)].flatMap((match) => match.slice(1, 2));
-}
-
-/** The string a `const NAME = '...'` declaration under `src` gives an identifier. */
-function constantValue(root: string, identifier: string): string {
-  const declaration = new RegExp(String.raw`\bconst ${identifier}\s*=\s*'([^']+)'`, 'u');
+/** The first match of `declaration` in any file under `src`. */
+function declaredIn(root: string, declaration: RegExp): RegExpExecArray | undefined {
   const stack = [join(root, 'src')];
   for (let directory = stack.pop(); directory !== undefined; directory = stack.pop()) {
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
       const path = join(directory, entry.name);
       if (entry.isDirectory()) stack.push(path);
       else if (entry.name.endsWith('.ts')) {
-        const value = declaration.exec(readFileSync(path, 'utf8'))?.slice(1, 2)[0];
-        if (value !== undefined) return value;
+        const found = declaration.exec(readFileSync(path, 'utf8'));
+        if (found !== null) return found;
       }
     }
   }
-  throw new Error(`Cannot resolve the tool name constant ${identifier}`);
+  return undefined;
+}
+
+/** The string a `const NAME = '...'` declaration under `src` gives an identifier. */
+function constantValue(root: string, identifier: string): string {
+  const declaration = new RegExp(String.raw`\bconst ${identifier}\s*=\s*'([^']+)'`, 'u');
+  const value = declaredIn(root, declaration)?.slice(1, 2)[0];
+  if (value === undefined) throw new Error(`Cannot resolve the tool name constant ${identifier}`);
+  return value;
+}
+
+/** The keys of a `const NAME = { key: ..., 'other-key': ... }` table under `src`. */
+function tableKeys(root: string, identifier: string): string[] {
+  const declaration = new RegExp(
+    String.raw`\bconst ${identifier}\s*=\s*\{\r?\n([\s\S]*?)\r?\n\}`,
+    'u',
+  );
+  const body = declaredIn(root, declaration)?.slice(1, 2)[0] ?? '';
+  return [...body.matchAll(/^ {2}(?:'([^']+)'|([A-Za-z_]\w*)):/gmu)].flatMap((match) => {
+    // Only one alternative of the pair participates in each match; the other is
+    // undefined at runtime even though the array element type says `string`.
+    const groups = match.slice(1, 3) as (string | undefined)[];
+    return groups.filter((key): key is string => key !== undefined);
+  });
+}
+
+/**
+ * The operations a definition lists: quoted names, constants that hold a name, and
+ * `...Object.keys(TABLE)` spreads. Anything else is not read, and the caller refuses it.
+ */
+function operationsOf(list: string, root: string): string[] {
+  const items = list.matchAll(/\.\.\.Object\.keys\((\w+)\)|'([^']+)'|\b([A-Z][A-Z0-9_]+)\b/gu);
+  return [...items].flatMap((match) => {
+    const [, table, literal, constant] = match;
+    if (table !== undefined) return tableKeys(root, table);
+    if (literal !== undefined) return [literal];
+    return constant === undefined ? [] : [constantValue(root, constant)];
+  });
 }
 
 function definitionsIn(source: string, root: string): DiscoveredOperation[] {
@@ -39,13 +71,16 @@ function definitionsIn(source: string, root: string): DiscoveredOperation[] {
     const body = source.slice(start.index + start[0].length);
     const name = NAME.exec(body);
     const operations = OPERATIONS.exec(body);
-    if (name === null || operations === null) continue;
+    if (name === null || operations === null) {
+      throw new Error(`Cannot read the name or operations of ${start[0]}`);
+    }
     const literal = name.slice(1, 2)[0];
     const identifier = name.slice(2, 3)[0];
     const tool = literal ?? constantValue(root, identifier ?? '');
-    for (const operation of operationsOf(operations.slice(1, 2).join(''))) {
-      found.push({ tool, operation });
-    }
+    const listed = operationsOf(operations.slice(1, 2).join(''), root);
+    // A definition read as empty would be missing from the matrix with nothing to say so.
+    if (listed.length === 0) throw new Error(`Cannot read the operations of ${tool}`);
+    for (const operation of listed) found.push({ tool, operation });
   }
   return found;
 }

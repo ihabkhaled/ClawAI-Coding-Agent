@@ -96,3 +96,9 @@ Not checked in production, and no web screen sets the list. Recount: 99 SHIPPED,
   Jupyter kernels and `gh` flows have unit coverage of the pure logic only.
 - Older-backend behavior for rewind and deferred-tool loading is unverified
   (see API_CONTRACTS.md); the client has no 404 fallback for them.
+
+## Candidate next increments, 2026-12-05
+
+A ranked proposal, not approved: [plans/2026-12-05-feature-backlog.md](plans/2026-12-05-feature-backlog.md). From the same
+wave: live proof and command-line surfaces for `ssh.read`, `workspace.contract` and sub-agent files; protected write
+paths; the reliability gaps H-02 to H-04 (analysed, not fixed).

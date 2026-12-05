@@ -42,25 +42,82 @@ export const GIT_READ_SAFETY_FLAGS: Readonly<Record<string, readonly string[]>> 
   blame: ['--no-textconv'],
 };
 
+/** The config scopes a repository controls; includes keep their file's scope. */
+export const GIT_REPOSITORY_SCOPES: readonly string[] = ['local', 'worktree'];
+
+/** Leading git options that choose the repository and take the next argument. */
+export const GIT_SEPARATE_VALUE_SELECTORS: readonly string[] = ['-C', '--git-dir', '--work-tree'];
+
+/** Other leading git options that take the next argument; skipped with it. */
+export const GIT_SEPARATE_VALUE_OPTIONS: readonly string[] = [
+  '-c',
+  '--namespace',
+  '--attr-source',
+  '--super-prefix',
+  '--config-env',
+];
+
+/** The same choice written as one argument. */
+export const GIT_ATTACHED_SELECTOR = /^(?:--(?:git-dir|work-tree)=|--bare$)/u;
+
+/** Inherited variables that choose the repository; the config check keeps them. */
+export const GIT_REPOSITORY_VARIABLES: readonly string[] = [
+  'GIT_DIR',
+  'GIT_COMMON_DIR',
+  'GIT_WORK_TREE',
+  'GIT_CEILING_DIRECTORIES',
+];
+
+/** What `git lfs install` writes, and nothing else, per key. */
+export const GIT_LFS_FILTER_VALUES: ReadonlyMap<string, readonly string[]> = new Map([
+  ['filter.lfs.clean', ['git-lfs clean -- %f']],
+  ['filter.lfs.smudge', ['git-lfs smudge -- %f', 'git-lfs smudge --skip -- %f']],
+  ['filter.lfs.process', ['git-lfs filter-process', 'git-lfs filter-process --skip']],
+]);
+
+export const GIT_CONFIG_LIST_ARGUMENTS: readonly string[] = [
+  'config',
+  '--list',
+  '--includes',
+  '--show-scope',
+  '-z',
+];
+
+/** Bounds of each question the check asks git; a big index needs a big buffer. */
+export const GIT_CHECK_TIMEOUT_MS = 15_000;
+export const GIT_CHECK_MAX_BUFFER = 64 * 1024 * 1024;
+
+/** How `ls-files --stage` marks a submodule, and the most one check will follow. */
+export const GIT_SUBMODULE_MODE = '160000 ';
+export const GIT_MAX_CHECKED_SUBMODULES = 100;
+
 /**
  * Repo-local config keys (lower case) whose value is a program git would run
  * and that a `-c` override cannot pin. The pinned ones (fsmonitor, pager,
  * editor, hooksPath, diff.external, sshCommand) are neutralised, not refused.
  */
 export const PROGRAM_CONFIG_KEYS: readonly RegExp[] = [
-  /^core\.(?:gitproxy|askpass)$/u,
+  /^core\.(?:gitproxy|askpass|alternaterefscommand)$/u,
+  /^sequence\.editor$/u,
+  /^gc\.recentobjectshook$/u,
+  /^hook\..+\.command$/u,
+  /^interactive\.difffilter$/u,
+  /^(?:difftool|mergetool)\..+\.cmd$/u,
+  /^trailer\..+\.(?:command|cmd)$/u,
+  /^lfs\.(?:customtransfer\..+\.path|extension\..+\.(?:clean|smudge))$/u,
   /^diff\..+\.(?:textconv|command)$/u,
   /^filter\..+\.(?:clean|smudge|process)$/u,
   /^merge\..+\.driver$/u,
   /^credential\..*helper$/u,
   /^gpg\.(?:.+\.)?program$/u,
+  /^gpg\.ssh\.defaultkeycommand$/u,
   /^(?:uploadpack|receivepack)\.(?:packobjectshook|uploadpack|receivepack)$/u,
   /^remote\..+\.(?:uploadpack|receivepack|vcs)$/u,
 ];
 
 /**
  * The neutralising config for git that is allowed to run the repository's own
- * hooks. Everything that names another program stays pinned; `core.hooksPath` is
+ * hooks. The same keys stay pinned; `core.hooksPath` is
  * left alone, and `core.sshCommand` is pinned to plain `ssh` because an empty
  * value would break every push over ssh.
  */

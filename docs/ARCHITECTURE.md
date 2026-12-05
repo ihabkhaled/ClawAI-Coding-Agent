@@ -263,6 +263,21 @@ Notes that are not obvious from the tree:
   local approval; runner prompt jobs go through `runner-prompt-policy`
   (categories read/git/write/command, refusal exit code 126).
 
+## Modules added 2026-12-05
+
+Editor only; none is exported by the SDK or offered by the command line.
+
+| Capability                              | Pure logic                                                                                                        | Adapter / service                                                                                                                         |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Read-only SSH (`ssh.read`)              | `src/core/ssh-read-command.ts`, `src/core/ssh-read-inventory.ts`                                                  | `src/infrastructure/ssh-read-tool-executor.ts`, `src/infrastructure/ssh-read-process.ts`, `src/infrastructure/ssh-read-inventory-file.ts` |
+| Contract checks (`workspace.contract`)  | `sdk/contract-import.ts`, `contract-openapi.ts`, `contract-postman.ts`, `contract-runner.ts`, `contract-check.ts` | `infrastructure/contract-tool-executor.ts`                                                                                                |
+| File sub-agents (`.clawai/agents/*.md`) | `core/file-agent.ts`                                                                                              | `services/file-agent-catalog-service.ts`, `sub-agent-file-choice.ts`, `infrastructure/vscode-file-agent-source.ts`                        |
+| MCP approval detail and binding         | `core/mcp/mcp-fingerprint.ts`                                                                                     | `infrastructure/mcp/mcp-launch-description.ts`, `services/mcp-server-registry.ts`                                                         |
+| Private selector choices                | `core/organization-permission-floor.ts`                                                                           | `services/configuration-service.ts` (`workspaceState`)                                                                                    |
+
+`ssh.read` and `workspace.contract` are opt-in registrations (`services/runtime-studio-opt-in-tools.ts`): always
+registered, offered only when switched on, and each call checks the switch again.
+
 ## Run lifecycle: how a run ends
 
 A run ends on exactly four events, listed once in `src/core/runtime/runtime-terminal-events.constants.ts`:

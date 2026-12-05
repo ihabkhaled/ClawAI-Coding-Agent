@@ -76,6 +76,13 @@ Hooks:
 - 2026-11-30 (1.138.0), after CodeQL reported `js/insecure-download` on the shared transport: no download could use plain http (every hop was already refused unless it began `https://`), and the reported source was a test that proves the refusal. `downloadBytes` now hands the transport only the https URL rebuilt from its parse (`httpsAddress`), so what is requested is what was checked. Tests: `plugin-download-failures`.
 - 2026-11-30 (1.137.0), requested by the owner after the review recorded the gap. Business why: installing a plugin must not be a way to read a user's network. Product why: the private-source refusal should hold against a hostile DNS server. Technical why: the check resolved a name and the request resolved it again. Before: downloads and clones could be steered inside by changing the answer in between. After: downloads are pinned on every hop; git goes through the browsers' egress proxy and is not run when it cannot be held to it; LFS downloads are skipped for a pinned clone. A proxy from the user's git configuration is kept, unpinned. Rejected: `http.curloptResolve` (git 2.37, one host and port, misses rewrites); chaining our proxy to a company proxy (it would have to speak the company's authentication). Tests: `dns-rebinding`, `dns-rebinding-git` (real git), `plugin-git-clone`.
 
+## Change 2026-12-05: hooks from user settings only
+
+Before: `clawAI.hooks` was read with `get` (resource scope), so a repository's hooks ran on every agent event without
+approval, against rule 20 and this page. After: `globalValue` only, machine scope, in `restrictedConfigurations`; project
+hooks are ignored. Why: a cloned repository must not run programs. Test: `repository-settings-boundary`.
+Requested by the owner (coding agent wave, 2026-12-05). Tested, 2026-12-05, on Windows, mocked or on temporary repositories: type check, the unit suite (9107 passed, 8 skipped) and the build. Not run: a real editor window, the extension-host and click-through lanes, a live ClawAI backend or model, a live SSH server, a live API for the contract checks, the Linux gate, macOS.
+
 ## Tests and evidence
 
 Unit tests: `plugin-manifest.test.ts`, `plugin-marketplace.test.ts`, `plugin-marketplace-service.test.ts`, `organization-marketplace-allowlist.test.ts`, `plugin-signature.test.ts`, `plugin-signature-install.test.ts`, `plugin-store.test.ts`, `plugin-commands.test.ts`, `plugin-download-failures.test.ts`, `plugin-git-clone.test.ts`, `dns-rebinding.test.ts`, `dns-rebinding-git.test.ts`, `plugin-network-guard.test.ts`, `plugin-hook-approval.test.ts`, `lifecycle-hook.test.ts`, `lifecycle-hook-service.test.ts`, `mcp-registration-plugins.test.ts`. A fixture plugin lives in `tests/fixtures/workspace/.clawai/plugins/qa-fixture/`.

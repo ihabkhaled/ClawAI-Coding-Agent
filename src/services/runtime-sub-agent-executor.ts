@@ -5,7 +5,7 @@ import { fileTransactionSchema } from '../core/file-transaction';
 import { findingsSchema, type Finding } from '../core/findings';
 import { describeLimitRefusal, refusalCodeOf } from '../core/limit-refusal';
 import { subAgentGraphSchema } from '../core/multi-agent-dag';
-import { resolveSubAgentDefinition } from '../core/sub-agent-definitions';
+import { SSH_READ_TOOL_NAME } from '../core/ssh-read.constants';
 import { buildInheritedContext } from '../core/sub-agent-inheritance';
 import {
   attributionModelLabel,
@@ -23,11 +23,13 @@ import {
 import { isFailureEnding } from '../sdk/runtime-failure';
 
 import { RuntimeRunService } from './runtime-run-service';
+import { chooseSubAgent } from './sub-agent-file-choice';
 import { subAgentEndStatus } from './sub-agent-limit';
 
 import type { BackendClient } from '../backend/backend-client';
 import type { AgentBoard } from '../core/agent-board.types';
 import type { AgentMailbox } from '../core/agent-mailbox.types';
+import type { FileAgentCatalog } from '../core/file-agent.types';
 import type { SubAgentGraph, SubAgentOutcome, SubAgentTask } from '../core/multi-agent-dag';
 import type { RuntimeEvent } from '../core/runtime/runtime-protocol.schemas';
 import type { ToolDefinition, ToolInvocation } from '../core/runtime/runtime-tool-contracts';
@@ -53,6 +55,8 @@ export interface RuntimeSubAgentDependencies {
   readonly transport: BackendRuntimeTransport;
   /** Named sub-agent presets a task may reference by `definitionName`. */
   readonly subAgentPresets: () => Promise<readonly SubAgentDefinition[]>;
+  /** Project sub-agents from `.clawai/agents/*.md`; they can only narrow a task. */
+  readonly fileAgents: () => Promise<FileAgentCatalog>;
   /**
    * What the delegating run knows, for a task that asked to inherit it. Read
    * at launch rather than captured once, so a child started later sees the
@@ -162,16 +166,18 @@ export class RuntimeSubAgentExecutor implements SubAgentExecutionPort {
   }
 
   private async executeTask(
-    task: SubAgentTask,
+    requested: SubAgentTask,
     steering: () => readonly string[],
     signal: AbortSignal,
   ): Promise<SubAgentOutcome> {
+    const chosen = await chooseSubAgent(this.dependencies, requested);
+    if (chosen === undefined) {
+      return this.blocked(requested, 'The project agent file for this task cannot be used');
+    }
+    // Every check below reads the narrowed task, never the requested one.
+    const { task, preset } = chosen;
     const definitions = this.allowedDefinitions(task);
     if (definitions.length === 0) return this.blocked(task, 'No admitted tools match the task');
-    const preset = resolveSubAgentDefinition(
-      await this.dependencies.subAgentPresets(),
-      task.definitionName,
-    );
     const selection = this.modelSelection(task);
     const thread = await this.dependencies.backend().createThread({
       title: `[${task.role}] ${task.goal.slice(0, 120)}`,
@@ -583,6 +589,8 @@ export class ScopedSubAgentPolicy implements RuntimeToolPolicyPort {
   }
 
   private risk(invocation: ToolInvocation): number {
+    // Named by what it reads, not by what it does: it opens a network session.
+    if (invocation.toolName === SSH_READ_TOOL_NAME) return 3;
     const identity = `${invocation.toolName}.${invocation.operation}`;
     if (/(?:delete|remove|push|publish|elevat|migration-apply|compose-down)/iu.test(identity))
       return 4;

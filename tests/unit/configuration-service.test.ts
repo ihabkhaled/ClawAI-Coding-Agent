@@ -33,7 +33,10 @@ vi.mock('vscode', () => ({
   },
 }));
 
-import { ConfigurationService } from '../../src/services/configuration-service';
+import {
+  ConfigurationService,
+  usePermissionChoiceStore,
+} from '../../src/services/configuration-service';
 
 describe('ConfigurationService model selection', () => {
   beforeEach(() => {
@@ -70,12 +73,21 @@ describe('ConfigurationService model selection', () => {
   it('persists the canonical autonomous mode after a legacy full-access choice is approved', async () => {
     const service = new ConfigurationService();
 
+    usePermissionChoiceStore({
+      get: () => vscodeConfiguration.values.get('choice'),
+      update: async (_key, value) => {
+        vscodeConfiguration.updates.push(`choice:${String(value)}`);
+        vscodeConfiguration.values.set('choice', value);
+      },
+    });
     await service.selectAgentMode('PLAN');
     await expect(service.selectPermissionMode('BYPASS_PERMISSIONS')).resolves.toBe(true);
     expect(vscodeConfiguration.updates).toEqual([
+      'choice:PLAN',
       'agentMode:PLAN',
-      'permissionMode:AUTONOMOUS_SCOPED',
+      'choice:AUTONOMOUS_SCOPED',
     ]);
+    usePermissionChoiceStore(undefined);
   });
 
   it('persists a normalized backend URL supplied by the in-extension connection gateway', async () => {

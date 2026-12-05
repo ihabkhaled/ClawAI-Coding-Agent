@@ -4,7 +4,11 @@ import path from 'node:path';
 import { env, platform } from 'node:process';
 
 import { inheritedEnvironment } from '../core/inherited-environment';
-import { prepareGitSpawn, prepareTrustedGitWriteSpawn } from '../infrastructure/hardened-git';
+import {
+  assertRepositoryConfigSafe,
+  prepareGitSpawn,
+  prepareTrustedGitWriteSpawn,
+} from '../infrastructure/hardened-git';
 
 import {
   GIT_GH_CREDENTIAL_ARGUMENTS,
@@ -142,10 +146,10 @@ export function ghOnPath(environment: Readonly<Record<string, string | undefined
 /**
  * Runs one git operation for a tool call.
  *
- * Reads go through `prepareGitSpawn` (hooks disabled, untrusted repo config
- * refused). Writes go through the trusted variant: hooks run. The caller has
- * granted `git-write` by the time this is reached, which is the trust decision
- * a headless run has to make.
+ * Reads go through `prepareGitSpawn` (hooks disabled). Writes go through the
+ * trusted variant: hooks run, because the caller has granted `git-write` by the
+ * time this is reached. Both refuse an untrusted repository whose config names
+ * a program: granting a write does not hand the repository's config a launcher.
  */
 export function runGit(
   context: GitToolContext,
@@ -153,6 +157,7 @@ export function runGit(
   invocation: GitInvocation,
 ): Promise<GitRunResult> {
   const base = inheritedEnvironment(env);
+  if (invocation.write) assertRepositoryConfigSafe(context.workspace);
   const prepared = invocation.write
     ? prepareTrustedGitWriteSpawn(gitArguments, base, true)
     : prepareGitSpawn('git', gitArguments, context.workspace, base);

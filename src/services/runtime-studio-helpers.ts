@@ -4,6 +4,7 @@ import * as vscode from 'vscode';
 
 import { browserAllowedOrigins } from '../core/browser-origins';
 import { flagshipHostIdentityHash } from '../core/flagship-delivery';
+import { MCP_TOOL_NAME } from '../core/mcp/mcp.constants';
 import { browserToolDefinition } from '../infrastructure/browser-tool-executor';
 
 import { describeRuntimeEffect } from './runtime-approval-card';
@@ -20,6 +21,7 @@ import type { BackendRuntimeTransport } from '../infrastructure/backend-runtime-
 import type { ConfigurationService, RuntimeConfiguration } from './configuration-service';
 import type { ExecutionTargetRegistry } from './execution-target-registry';
 import type { GitAgentService } from './git-agent-service';
+import type { McpToolRegistration } from './mcp-registration.types';
 import type { RuntimeRunService } from './runtime-run-service';
 import type { RuntimeStudioInput } from './runtime-studio.types';
 import type { RuntimeToolRouter } from './runtime-tool-router';
@@ -35,6 +37,7 @@ export async function approveRuntimeEffect(
   request: PolicyRequest,
   signal?: AbortSignal,
   notify?: RuntimeStudioInput['onApproval'],
+  detail?: string,
 ): Promise<boolean> {
   notify?.('waiting', request.effect);
   try {
@@ -43,7 +46,7 @@ export async function approveRuntimeEffect(
         kind: 'runtimeEffect',
         title: vscode.l10n.t('Approve agent effect'),
         message: vscode.l10n.t('Review the exact scope before this operation runs.'),
-        effect: describeRuntimeEffect(request),
+        effect: describeRuntimeEffect(request, detail),
       },
       signal,
     );
@@ -243,4 +246,25 @@ export function forgetWorkspaceScopedState(
 ): void {
   transactions.forgetUndoHistory();
   stores.clear();
+}
+
+/** The two ways the policy reaches a person: what the card adds, and the question itself. */
+export function studioApprovalPorts(
+  approvals: ApprovalBroker,
+  mcp: () => Pick<McpToolRegistration, 'approvalDetail'> | undefined,
+  input: () => RuntimeStudioInput | undefined,
+): {
+  readonly describeApproval: (invocation: ToolInvocation) => Promise<string | undefined>;
+  readonly approve: (
+    request: PolicyRequest,
+    signal?: AbortSignal,
+    detail?: string,
+  ) => Promise<boolean>;
+} {
+  return {
+    describeApproval: async (invocation) =>
+      invocation.toolName === MCP_TOOL_NAME ? mcp()?.approvalDetail(invocation) : undefined,
+    approve: (request, signal, detail) =>
+      approveRuntimeEffect(approvals, request, signal, input()?.onApproval, detail),
+  };
 }

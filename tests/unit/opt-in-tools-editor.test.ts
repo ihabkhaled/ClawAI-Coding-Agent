@@ -82,6 +82,7 @@ describe('opt-in tool settings', () => {
     );
     expect(values).toEqual({
       httpAllowHosts: ['localhost:3000'],
+      contractChecksEnabled: false,
       shellEnabled: false,
       shellDeny: ['rm\\s+-rf'],
     });
@@ -90,6 +91,7 @@ describe('opt-in tool settings', () => {
   it('is off when nothing is set, and bounds a long list', () => {
     expect(readOptInToolValues(() => undefined)).toEqual({
       httpAllowHosts: [],
+      contractChecksEnabled: false,
       shellEnabled: false,
       shellDeny: [],
     });
@@ -321,7 +323,12 @@ describe('the capability manifest and the opt-in tools', () => {
   });
 
   it('advertises http.request only for a non-empty host list', () => {
-    const none = { httpAllowHosts: [], shellEnabled: false, shellDeny: [] };
+    const none = {
+      httpAllowHosts: [],
+      shellEnabled: false,
+      shellDeny: [],
+      contractChecksEnabled: false,
+    };
     expect(advertised({ optInTools: none })).not.toContain('http.request');
     expect(advertised({ optInTools: { ...none, httpAllowHosts: ['localhost:3000'] } })).toContain(
       'http.request',
@@ -329,7 +336,12 @@ describe('the capability manifest and the opt-in tools', () => {
   });
 
   it('advertises workspace.shell only when enabled, and never in an untrusted workspace', () => {
-    const on = { httpAllowHosts: [], shellEnabled: true, shellDeny: [] };
+    const on = {
+      httpAllowHosts: [],
+      shellEnabled: true,
+      shellDeny: [],
+      contractChecksEnabled: false,
+    };
     expect(advertised({ optInTools: on })).toContain('workspace.shell');
     expect(advertised({ optInTools: on, workspaceTrusted: false })).not.toContain(
       'workspace.shell',

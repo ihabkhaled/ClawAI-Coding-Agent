@@ -176,6 +176,54 @@ Profile-wide `global-rules.md` and `global-skills.md` are opened with their
 ClawAI commands and stored in VS Code extension global storage. They apply
 before project rules and are not copied into repositories.
 
+## `<workspace>/.clawai/agents/<name>.md`
+
+Editor only, since 2026-12-05.
+
+```
+---
+name: reviewer
+description: Reviews a change without editing it.
+tools: workspace.file, workspace.git
+model: PROVIDER/model
+---
+Instructions for the sub-agent.
+```
+
+- `name` equals the file name: lowercase letters, digits and hyphens, starting with a letter.
+- Only `name`, `description`, `tools` (comma separated) and `model` are accepted. This is not YAML.
+- It applies only when a task names it in `definitionName`, and comes before a preset of the same name.
+- It only narrows: `tools` is intersected with the task's tools; `model` counts only if the task already names it (AUTO
+  stays AUTO). Budget, risk ceiling, write set and worktree are the task's.
+- Limits: 100 files, 32 KiB each, 20,000 characters of instructions, 64 tools. A broken, linked or unreadable file blocks
+  the task that names it. Nothing is loaded in an untrusted workspace. The model is not told which files exist.
+
+## `~/.clawai/ssh-hosts.json` (in your home folder)
+
+For `ssh.read` (editor only). Never read from a workspace. Off unless `enabled` is `true`.
+
+```json
+{
+  "version": 1,
+  "enabled": true,
+  "hosts": [
+    {
+      "name": "web",
+      "hostname": "server.example.com",
+      "port": 22,
+      "user": "readonly",
+      "identityFile": "/absolute/path/to/an/unencrypted/key",
+      "hostKeys": ["ssh-ed25519 <the server's public key>"],
+      "services": ["nginx.service"]
+    }
+  ]
+}
+```
+
+- Pin the host key from a source you trust: compare `ssh-keyscan` output with the key read on the server itself.
+- Only an unencrypted key file works (no agent, no password). Use a restricted account made for this.
+- A file or key inside a workspace folder is refused. At most 32 hosts.
+
 ## `mcp.json`
 
 MCP servers the agent may use through the `runtime.mcp` tool (`servers`,

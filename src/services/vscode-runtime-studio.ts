@@ -11,10 +11,6 @@ import {
   ContainerToolExecutor,
   containerToolDefinition,
 } from '../infrastructure/container-tool-executor';
-import {
-  DatabaseToolExecutor,
-  databaseToolDefinition,
-} from '../infrastructure/database-tool-executor';
 import { DeterministicEvidenceArchive } from '../infrastructure/deterministic-evidence-archive';
 import {
   VscodeFlagshipCheckpointReconciler,
@@ -56,12 +52,6 @@ import { BrowserControllerService } from './browser-controller-service';
 import { browserObservationUploader } from './browser-observation-uploader.factory';
 import { ContainerEngineService } from './container-engine-service';
 import { conversationEndPort } from './conversation-end-service';
-import { DatabaseProfileVault } from './database-profile-vault';
-import {
-  DatabaseWorkbenchService,
-  DocumentCliDatabaseAdapter,
-  SqlCliDatabaseAdapter,
-} from './database-workbench-service';
 import { DevelopmentServiceManager } from './development-service-manager';
 import { EvidenceBundleService } from './evidence-bundle-service';
 import { ExecutionTargetRegistry } from './execution-target-registry';
@@ -82,21 +72,18 @@ import {
   RuntimeFlagshipStageAdapter,
 } from './runtime-flagship-stage-adapter';
 import { RuntimePolicyV2Adapter } from './runtime-policy-v2-adapter';
-import {
-  browserOriginApproval,
-  databaseWriteApproval,
-  gitCommitApproval,
-} from './runtime-studio-approvals';
+import { browserOriginApproval, gitCommitApproval } from './runtime-studio-approvals';
+import { databaseToolRegistration } from './runtime-studio-database';
 import { elevationBroker } from './runtime-studio-elevation';
 import { executeRuntimeStudio } from './runtime-studio-execution';
 import {
-  approveRuntimeEffect,
   buildRuntimeTargetRouter,
   hashRuntimeValue,
   runtimeBrowserScope,
   runtimeFingerprint,
   runtimeFlagshipHostIdentityHash,
   steerRuntime,
+  studioApprovalPorts,
   forgetWorkspaceScopedState,
   nextAccountEpoch,
   nextWorkspaceEpoch,
@@ -166,6 +153,7 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
   readonly journals: RunJournalService;
   /** Findings and tasks: run-scoped, cleared together on a workspace change. */
   readonly stores: RunScopedStores;
+  private mcp: ReturnType<typeof mcpToolRegistration> | undefined;
   private active: RuntimeRunService | undefined;
   private activeRunId: string | undefined;
   private activeInput: RuntimeStudioInput | undefined;
@@ -231,8 +219,11 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
           () => this.workspaceScope.selectedFolder().uri.fsPath,
         ),
         userPresent: () => vscode.window.state.focused,
-        approve: (request, signal) =>
-          approveRuntimeEffect(approvals, request, signal, this.activeInput?.onApproval),
+        ...studioApprovalPorts(
+          approvals,
+          () => this.mcp,
+          () => this.activeInput,
+        ),
       },
       new ProjectPolicyService(this.workspaceScope),
     );
@@ -243,15 +234,6 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
       () => this.state.snapshot.user?.id ?? 'account:anonymous',
       () => this.activeRunId ?? 'runtime:inactive',
       () => this.workspaceScope.snapshot().selectedFolderKey ?? 'workspace:missing',
-    );
-    const profiles = new DatabaseProfileVault(context.secrets, context.workspaceState);
-    const databases = new DatabaseWorkbenchService(
-      profiles,
-      [new SqlCliDatabaseAdapter(), new DocumentCliDatabaseAdapter()],
-      {
-        productionWritesEnabled: () => false,
-        approveWrite: databaseWriteApproval(approvals),
-      },
     );
     const browserArtifactRoot = vscode.Uri.joinPath(
       context.globalStorageUri,
@@ -350,6 +332,7 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
       ),
     );
     const elevation = elevationBroker(context.extensionUri, approvals);
+    this.mcp = mcpToolRegistration(context, this.workspaceScope, this.state, this.configuration);
     const registrations = [
       ...workspaceToolRegistrations({
         files: this.files,
@@ -364,10 +347,7 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
       this.pullRequests.registration,
       reviewToolRegistration({ git: this.git, agents: subAgents, findings: this.stores.findings }),
       { definition: containerToolDefinition, executor: new ContainerToolExecutor(containers) },
-      {
-        definition: databaseToolDefinition,
-        executor: new DatabaseToolExecutor(profiles, databases, this.files),
-      },
+      databaseToolRegistration(context, this.files, approvals),
       { definition: qualityToolDefinition, executor: quality },
       {
         definition: browserToolDefinition,
@@ -377,7 +357,7 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
           browserObservationUploader(browserArtifactRoot, this.state, backend, logger),
         ),
       },
-      mcpToolRegistration(context, this.workspaceScope, this.state, this.configuration),
+      this.mcp,
       ...analysisToolRegistrations({
         questions: this.approvals,
         conversationEnd: conversationEndPort({

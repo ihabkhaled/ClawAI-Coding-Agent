@@ -46,7 +46,7 @@ parallel one.
 | Project | milestones, status, delivery | [docs/wiki/project/](project/) | 1 | 0 |
 | Risks | open risks, owner, mitigation | [docs/wiki/risks/](risks/) | 1 | 0 |
 | Decisions | the decision log - business and technical decisions, the ADR index | [docs/adr/](../adr/) (adopted); also [docs/wiki/decisions/](decisions/) | 13 | 0 |
-| Changes | one change record per meaningful change - before, change, now, why | [CHANGELOG.md](../../CHANGELOG.md) (adopted) | 1 | 0 |
+| Changes | one change record per meaningful change - before, change, now, why | [docs/changes/](../changes/) (adopted); also [CHANGELOG.md](../../CHANGELOG.md) | 2 | 0 |
 | History | every version and revision, what shipped when | [docs/releases/](../releases/) (adopted); also [docs/wiki/history/](history/) | 5 | 6 |
 | Glossary | terms - the domain words a newcomer meets, and what each means here | [docs/wiki/glossary.md](glossary.md) | 1 | 1 |
 | Onboarding | how a newcomer, or a fresh agent, gets productive | [README.md (section: Quick start)](../../README.md#quick-start) (adopted) | 1 | 0 |
@@ -56,7 +56,7 @@ that holds no page, counts as one gap; so does every line that is
 exactly the gap marker. List them as questions for the owner with
 `python skills/akinator/scripts/akinator_wiki.py gaps`.
 
-## Other wiki pages (40)
+## Other wiki pages (42)
 
 - [docs/wiki/features/README.md](features/README.md)
 - [docs/wiki/features/accounts-and-sign-in.md](features/accounts-and-sign-in.md)
@@ -87,10 +87,12 @@ exactly the gap marker. List them as questions for the owner with
 - [docs/wiki/features/testing-lanes-live-rounds.md](features/testing-lanes-live-rounds.md)
 - [docs/wiki/features/tool-browser.md](features/tool-browser.md)
 - [docs/wiki/features/tool-command-shell-process.md](features/tool-command-shell-process.md)
+- [docs/wiki/features/tool-contract.md](features/tool-contract.md)
 - [docs/wiki/features/tool-file.md](features/tool-file.md)
 - [docs/wiki/features/tool-git.md](features/tool-git.md)
 - [docs/wiki/features/tool-http.md](features/tool-http.md)
 - [docs/wiki/features/tool-pull-requests.md](features/tool-pull-requests.md)
+- [docs/wiki/features/tool-ssh.md](features/tool-ssh.md)
 - [docs/wiki/features/tool-web-research.md](features/tool-web-research.md)
 - [docs/wiki/features/vision-attachments-media.md](features/vision-attachments-media.md)
 - [docs/wiki/features/voice-dictation.md](features/voice-dictation.md)

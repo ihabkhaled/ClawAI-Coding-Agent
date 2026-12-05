@@ -4,8 +4,8 @@
 
 ## Business why
 
-- A developer's last step is a clean commit. A git tool that cannot be tricked into `--force`, `--no-verify` or hidden hook code is what lets a company allow an agent to commit. `../../PRODUCT.md` originally listed "autonomous ... Git commit, push" as a non-goal; the tool now exists but only behind `git-write` and approval.
-- Repository hooks are the customer's own quality gate. The tool "never forces, resets or bypasses hooks" (1.86.0). `../../../CHANGELOG.md` 1.99.0: "A commit that a hook refuses is now reported clearly as not done".
+- A developer's last step is a clean commit. A git tool that cannot be tricked into `--force`, `--no-verify` or hidden hook code is what lets a company allow an agent to commit. `docs/PRODUCT.md` originally listed "autonomous ... Git commit, push" as a non-goal; the tool now exists but only behind `git-write` and approval.
+- Repository hooks are the customer's own quality gate. The tool "never forces, resets or bypasses hooks" (1.86.0). `CHANGELOG.md` 1.99.0: "A commit that a hook refuses is now reported clearly as not done".
 - _Unknown - ask the owner and record the answer._ (Why the owner wanted merge, rebase, stash and tag added in 1.106.0 is not recorded beyond the changelog.)
 
 ## Product why
@@ -17,14 +17,14 @@
 
 ## How it works
 
-- Operations (`../../TOOLS.md`): `status`, `diff`, `log`, `show`, `remote`, `branch`, `add`, `unstage`, `commit`, `fetch`, `pull`, `push`, `switch`, `restore`, `merge`, `rebase`, `stash`, `tag`.
+- Operations (`docs/TOOLS.md`): `status`, `diff`, `log`, `show`, `remote`, `branch`, `add`, `unstage`, `commit`, `fetch`, `pull`, `push`, `switch`, `restore`, `merge`, `rebase`, `stash`, `tag`.
 - Arguments are fixed per operation: no `--no-verify`, `--force` or `--delete` can be passed; push sends no tags; `add` takes named files, never `.` or a wildcard; commit message is one line of at most 100 characters; `pull` is a rebase pull and a conflict is reported and the rebase aborted; `switch` never discards changes; `merge` and `rebase` report a conflict and abort so the tree stays clean; `stash push` includes untracked files, never drops anything (1.111.0); a tag is annotated and local, never replaced, deleted or pushed.
 - Hooks run for real. Commit, fetch, pull and push wait 30 minutes (`timeoutSeconds` up to 3,600).
 - With `--write-scope`, a commit that holds a path outside the scope is refused.
 - Hardening: git options that run other programs or write outside the workspace are refused (1.92.0); repository settings cannot execute hidden code (1.85.0, `src/core/git-hardening.ts`); after a command or git action the agent removes new files in `.git` (hooks, config) and directly beside the workspace.
 - Staged-secret scan: a commit that contains a key is refused (`src/core/staged-secret-scan*`).
 - Key files: `src/infrastructure/git-tool-executor.ts`, `src/core/git-operation.ts`, `src/core/git-hardening.ts`, `src/services/git-agent-service.ts`, `src/infrastructure/workspace-git-facts.ts`, `src/sdk/git-tools*.ts`, `src/core/session-worktree.ts`, `src/infrastructure/worktree-tool-executor.ts`.
-- Permission: reads run; writes are asked in most modes and run under Auto Edit only where the matrix says so (see `../../TOOLS.md` table). `runtime.worktree` is policy R3.
+- Permission: reads run; writes are asked in most modes and run under Auto Edit only where the matrix says so (see `docs/TOOLS.md` table). `runtime.worktree` is policy R3.
 
 ## Decisions
 
@@ -47,12 +47,26 @@
 - 2026-11-01: git merge, rebase, stash and tag in the SDK and CLI (1.106.0).
 - 2026-11-02: `git stash push` includes untracked files, never drops (1.111.0).
 
+## Change 2026-12-05: ask git for its config
+
+- Business and product why: a repository must not run code because the agent looked at it.
+- Before: a hand-written parser missed `[include]` and `[includeIf]`, a key on the section line, a backslash
+  continuation and a value that only started with `git-lfs`; `-C` judged the wrong repository; writes skipped the check.
+  Reproduced with real git 2.53 on Windows and a harmless marker script.
+- After: in an untrusted workspace git lists `local` and `worktree` scope with includes, for the repository, its
+  submodules and `.git/modules`; anything it cannot answer is refused; reads and writes. Headless runs are untrusted.
+  Needs git 2.26. Hooks still run on granted writes.
+- Cost: about three more short git calls per git call, plus about three per submodule; the total was not measured.
+- Rejected: extending the parser.
+- Tests: `git-hardening`, `git-hardening-config`.
+- Requested by the owner (coding agent wave, 2026-12-05). Tested, 2026-12-05, on Windows, mocked or on temporary repositories: type check, the unit suite (9107 passed, 8 skipped) and the build. Not run: a real editor window, the extension-host and click-through lanes, a live ClawAI backend or model, a live SSH server, a live API for the contract checks, the Linux gate, macOS.
+
 ## Tests and evidence
 
 - `tests/unit/git-tool-executor.test.ts`, `git-agent-service.fresh-repository`, `git-agent-service.worktrees`, `git-hardening`, `git-outcome-ok`: operations, fresh-repository and worktree cases, outcome handling.
 - `tests/unit/sdk-git-tools*.test.ts` (local, permissions, remote), `staged-secret-scan`, `worktree-tool-executor`, `sub-agent-worktree-service`, `vscode-sub-agent-worktree-adapter`.
 - `tests/unit/write-scope-*.test.ts`: scope on commits.
-- Live proof: not stated for the new 1.106.0 operations. 1.106.0 says testing "found" the stash untracked problem, which implies a run, but the changelog does not name a live lane. `../../LIVE_TOOL_SCENARIOS.md` may list scenarios; this page did not confirm git is among them.
+- Live proof: not stated for the new 1.106.0 operations. 1.106.0 says testing "found" the stash untracked problem, which implies a run, but the changelog does not name a live lane. `docs/LIVE_TOOL_SCENARIOS.md` may list scenarios; this page did not confirm git is among them.
 
 ## Known gaps and risks
 

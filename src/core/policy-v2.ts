@@ -326,8 +326,14 @@ export function evaluatePolicyV2(
     (decision) => decision?.outcome === 'deny',
   );
   if (denied !== undefined) return denied;
+  // Before any ask: an approval card must never carry a change out of Plan.
+  if (request.mode === 'PLAN' && request.effect !== 'read') return planDenial(request);
   if (immutableDecision !== undefined) return immutableDecision;
   return organizationOutcome ?? ruled ?? modeDecision(request, project);
+}
+
+function planDenial(request: PolicyRequest): PolicyV2Decision {
+  return { outcome: 'deny', code: 'PLAN_READ_ONLY', risk: request.risk, immutable: true };
 }
 
 /**
@@ -338,9 +344,6 @@ export function evaluatePolicyV2(
  * than as one long chain where the order is easy to disturb by accident.
  */
 function modeDecision(request: PolicyRequest, project: ProjectPolicy): PolicyV2Decision {
-  if (request.mode === 'PLAN' && request.effect !== 'read') {
-    return { outcome: 'deny', code: 'PLAN_READ_ONLY', risk: request.risk, immutable: true };
-  }
   if (requiresExplicitApproval(request, project)) {
     return {
       outcome: 'ask',
