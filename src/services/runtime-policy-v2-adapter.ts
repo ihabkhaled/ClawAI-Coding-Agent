@@ -119,7 +119,10 @@ const pathBearingArgumentsSchema = z
     script: z.string().min(1).max(32_768).optional(),
     method: z.string().min(1).max(16).optional(),
     executablePath: z.string().min(1).max(4_096).optional(),
-    cwd: z.string().min(1).max(4_096).optional(),
+    // No `.min(1)`: an empty cwd is just a path rule with nothing to match,
+    // never a reason for the whole subject to fail to parse and fall back to
+    // one with no paths or command at all (see `policySubject`).
+    cwd: z.string().max(4_096).optional(),
     data: z.string().max(65_536).optional(),
     lines: z.number().int().optional(),
     host: z.string().max(255).optional(),
@@ -210,15 +213,31 @@ function outrunsCommandRules(
   project: ProjectPolicy,
   organization: unknown,
 ): boolean {
+  const imposed = organizationPolicySchema.safeParse(organization).data;
+  const hasCommandRules =
+    (imposed?.trust.commands.length ?? 0) > 0 ||
+    [...project.rules, ...(imposed?.rules ?? [])].some((rule) => rule.commandGlob !== undefined);
   const parsed = pathBearingArgumentsSchema.safeParse(invocation.arguments);
-  if (!parsed.success) return false;
+  // Arguments a command rule exists to match, but that this schema could not
+  // parse, are refused rather than let through unmatched: a parse failure must
+  // never look safer than a command this long would have been.
+  if (!parsed.success) return hasCommandRules;
   const command = subjectCommand(invocation.toolName, invocation.operation, parsed.data);
   if ((command?.length ?? 0) <= POLICY_COMMAND_CHARACTERS) return false;
-  const imposed = organizationPolicySchema.safeParse(organization).data;
-  return (
-    (imposed?.trust.commands.length ?? 0) > 0 ||
-    [...project.rules, ...(imposed?.rules ?? [])].some((rule) => rule.commandGlob !== undefined)
-  );
+  return hasCommandRules;
+}
+
+/**
+ * True when the call's arguments did not parse into the path-bearing schema
+ * at all, so `policySubject` fell back to a subject with no paths, domains or
+ * command. A rule that would have denied or asked over that path or command
+ * can never match an empty subject, which would otherwise let the request
+ * default to whatever the mode allows. Routing it through approval instead
+ * keeps a parse failure from being more permissive than a parse success.
+ */
+function subjectCouldNotBeClassified(invocation: ToolInvocation): boolean {
+  if (invocation.toolName === MCP_TOOL_NAME) return false;
+  return !pathBearingArgumentsSchema.safeParse(invocation.arguments).success;
 }
 
 function denied(code: string): RuntimeToolPolicyDecision {
@@ -275,7 +294,7 @@ function subjectCommand(
 function subjectPaths(parsed: z.infer<typeof pathBearingArgumentsSchema>): string[] {
   const paths = new Set<string>();
   if (parsed.path !== undefined) paths.add(parsed.path);
-  if (parsed.cwd !== undefined) paths.add(parsed.cwd);
+  if (parsed.cwd !== undefined && parsed.cwd !== '') paths.add(parsed.cwd);
   for (const value of parsed.paths ?? []) paths.add(value);
   for (const operation of parsed.transaction?.operations ?? []) {
     if (operation.path !== undefined) paths.add(operation.path);
@@ -409,9 +428,17 @@ export class RuntimePolicyV2Adapter implements RuntimeToolPolicyPort {
     if (outrunsCommandRules(invocation, project, organization)) {
       return denied('COMMAND_TOO_LONG_FOR_RULES');
     }
-    if (decision.outcome === 'ask' || processSetsEnvironment(invocation)) {
+    if (
+      decision.outcome === 'ask' ||
+      processSetsEnvironment(invocation) ||
+      subjectCouldNotBeClassified(invocation)
+    ) {
       const code =
-        decision.outcome === 'ask' ? decision.code : 'PROCESS_ENVIRONMENT_NOT_PRE_APPROVED';
+        decision.outcome === 'ask'
+          ? decision.code
+          : processSetsEnvironment(invocation)
+            ? 'PROCESS_ENVIRONMENT_NOT_PRE_APPROVED'
+            : 'SUBJECT_NOT_CLASSIFIABLE';
       return this.askUser(invocation, request, code, signal);
     }
     signal?.throwIfAborted();

@@ -108,6 +108,17 @@ describe('workspace.process approval subject', () => {
     expect(approve).not.toHaveBeenCalled();
   });
 
+  it('denies arguments that failed to parse outright once a commandGlob rule is configured', async () => {
+    const { adapter, approve } = build([
+      { outcome: 'deny', reason: 'no this', commandGlob: '/usr/bin/node *' },
+    ]);
+
+    await expect(
+      adapter.evaluate(invocation('create', { executablePath: 7 })),
+    ).resolves.toMatchObject({ decision: 'deny', code: 'COMMAND_TOO_LONG_FOR_RULES' });
+    expect(approve).not.toHaveBeenCalled();
+  });
+
   it('shows no command for arguments that describe no process', async () => {
     const { adapter, approve } = build();
 
@@ -138,6 +149,27 @@ describe('workspace.process approval subject', () => {
       ),
     ).resolves.toMatchObject({ decision: 'allow' });
     expect(approve).toHaveBeenCalled();
+  });
+
+  it('asks rather than silently allows a create whose arguments failed to parse, even under an autonomous mode', async () => {
+    const { adapter, approve } = build([], 'AUTONOMOUS_SCOPED');
+
+    await expect(
+      adapter.evaluate(invocation('create', { executablePath: 7 })),
+    ).resolves.toMatchObject({ decision: 'allow' });
+    expect(approve).toHaveBeenCalled();
+  });
+
+  it('treats an empty cwd as naming no path, not as a reason to fail the whole subject closed', async () => {
+    const { adapter, approve } = build(
+      [{ outcome: 'deny', reason: 'no outside the sandbox', pathGlob: '/outside/**' }],
+      'AUTONOMOUS_SCOPED',
+    );
+
+    await expect(
+      adapter.evaluate(invocation('create', { executablePath: '/usr/bin/node', cwd: '' })),
+    ).resolves.toMatchObject({ decision: 'allow' });
+    expect(approve).not.toHaveBeenCalled();
   });
 
   it('brings cwd into the paths a project rule can deny', async () => {
