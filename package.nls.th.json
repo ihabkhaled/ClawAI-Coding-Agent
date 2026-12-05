@@ -107,6 +107,8 @@
   "config.commandSandbox.mode": "แซนด์บ็อกซ์สำหรับคำสั่งเชลล์ของเอเจนต์ off: จำกัดเท่านั้น auto: แบบที่แข็งแกร่งที่สุดที่มี (bubblewrap บน Linux, sandbox-exec บน macOS มิฉะนั้นใช้ docker เมื่อตั้งค่าอิมเมจไว้) และรายงาน 'none' เมื่อไม่มีเลย ต้องระบุกลไกตามชื่อ: หากใช้ไม่ได้ คำสั่งจะถูกปฏิเสธ",
   "config.commandSandbox.dockerImage": "อิมเมจคอนเทนเนอร์ที่ใช้เมื่อแซนด์บ็อกซ์คำสั่งเป็น docker (หรือ auto ไม่พบแซนด์บ็อกซ์ของระบบปฏิบัติการ) หากเว้นว่างจะปิด docker",
   "config.commandSandbox.allowNetwork": "อนุญาตการเข้าถึงเครือข่ายภายในแซนด์บ็อกซ์คำสั่ง ปิดไว้เป็นค่าเริ่มต้น",
+  "config.commandSandbox.allowedHosts": "โฮสต์ที่แซนด์บ็อกซ์คำสั่งควรเข้าถึงเมื่ออนุญาตการเข้าถึงเครือข่าย เช่น registry.npmjs.org ค่าว่างหมายถึงทุกโฮสต์ เหมือนก่อนที่การตั้งค่านี้จะมีอยู่ ยังไม่มีการบังคับใช้ที่ระดับเครือข่ายโดยกลไกแซนด์บ็อกซ์ใดๆ คำสั่งในแซนด์บ็อกซ์ยังคงสามารถเข้าถึงที่อยู่ใดก็ได้โดยตรง มีเพียงการตั้งค่าผู้ใช้ของคุณเองที่นับรวม โปรเจ็กต์ไม่สามารถเปลี่ยนแปลงสิ่งนี้ได้",
+  "config.notifications.suppressLimitRefusals": "แสดงการแจ้งเตือนการปฏิเสธจากขีดจำกัด (อัตราจำกัด โควต้า เครดิตที่ใช้ไป) ที่แถบสถานะแทนป๊อปอัป ปิดไว้เป็นค่าเริ่มต้น การแจ้งเตือนจะไม่ถูกทิ้งไปเลย เพียงแค่เงียบลง",
   "config.fallbackModels": "โมเดลที่จะสลับไปตามลำดับเมื่อโมเดลที่เลือกยังถูกจำกัดอัตรา (HTTP 429) ใช้ผู้ให้บริการ/โมเดล หรือชื่อโมเดลอย่างเดียว แต่ละโมเดลจะลองหนึ่งครั้ง เว้นว่างไว้เพื่อให้การรันจบด้วยข้อความที่ชัดเจน",
   "config.selectedModel": "การเลือกโมเดลด้วยตนเอง เข้ารหัสเป็นผู้ให้บริการ:โมเดล",
   "config.autosave": "บันทึกการเปลี่ยนแปลงที่ยังไม่บันทึกในไฟล์ที่การแก้ไขแตะต้อง ก่อนที่ ClawAI จะตรวจทาน",
@@ -143,5 +145,12 @@
   "walkthrough.pullRequest.title": "คอมมิตและเปิด pull request",
   "walkthrough.pullRequest.description": "ให้เอเจนต์คอมมิตงานและเปิด pull request คุณจะได้ตรวจชื่อและคำอธิบายจริงก่อน\n[ตรวจโค้ด](command:clawAI.reviewCode)",
   "walkthrough.extras.title": "ค้นพบสกิล ปลั๊กอิน MCP และงานตามกำหนดเวลา",
-  "walkthrough.extras.description": "เพิ่มสกิลและปลั๊กอิน เชื่อมต่อเซิร์ฟเวอร์ MCP และตั้งเวลางานที่ทำซ้ำ\n[จัดการปลั๊กอิน](command:clawAI.managePlugins)\n[งานตามกำหนดเวลา](command:clawAI.manageScheduledTasks)"
+  "walkthrough.extras.description": "เพิ่มสกิลและปลั๊กอิน เชื่อมต่อเซิร์ฟเวอร์ MCP และตั้งเวลางานที่ทำซ้ำ\n[จัดการปลั๊กอิน](command:clawAI.managePlugins)\n[งานตามกำหนดเวลา](command:clawAI.manageScheduledTasks)",
+  "walkthrough.connect.markdown": "media/walkthrough/th/connect.md",
+  "walkthrough.ask.markdown": "media/walkthrough/th/ask.md",
+  "walkthrough.agent.markdown": "media/walkthrough/th/agent.md",
+  "walkthrough.attach.markdown": "media/walkthrough/th/attach.md",
+  "walkthrough.review.markdown": "media/walkthrough/th/review.md",
+  "walkthrough.pullRequest.markdown": "media/walkthrough/th/pull-request.md",
+  "walkthrough.extras.markdown": "media/walkthrough/th/extras.md"
 }

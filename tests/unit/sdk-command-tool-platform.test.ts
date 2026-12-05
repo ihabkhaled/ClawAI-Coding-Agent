@@ -216,8 +216,8 @@ describe('command tool definition', () => {
     ).toThrow(/at most 50/u);
   });
 
-  it('puts run, output, wait and stop in the command category', () => {
-    for (const operation of ['run', 'output', 'wait', 'stop']) {
+  it('puts run, output, wait, stop and list in the command category', () => {
+    for (const operation of ['run', 'output', 'wait', 'stop', 'list']) {
       expect(toolCategory({ toolName: 'workspace.command', operation, arguments: {} })).toBe(
         'command',
       );
@@ -229,6 +229,7 @@ describe('command tool definition', () => {
       'output',
       'wait',
       'stop',
+      'list',
     ]);
     expect(offeredDefinitions(['read'])).not.toContainEqual(
       expect.objectContaining({ name: 'workspace.command' }),

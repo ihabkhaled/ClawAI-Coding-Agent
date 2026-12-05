@@ -8,6 +8,7 @@ import { appendApprovalReceipt, durableRunJournalSchema } from '../../src/core/d
 import {
   APPROVAL_CAPABILITY_TTL_MS,
   MAX_APPROVAL_RECEIPTS_PER_RUN,
+  POLICY_MAX_PENDING_CAPABILITIES,
 } from '../../src/core/run-approval-receipt.constants';
 import { approvalReceiptSchema } from '../../src/core/run-approval-receipt.schema';
 import {
@@ -412,6 +413,51 @@ describe('approval receipts from the policy adapter', () => {
         subject.consumeCapability(call);
       }).not.toThrow();
     }
+  });
+
+  it('still consumes a normal capability once, leaving a second consume a harmless no-op', async () => {
+    const subject = adapter(async () => true);
+    const call = invocation();
+
+    await expect(subject.evaluate(call)).resolves.toMatchObject({ decision: 'allow' });
+
+    expect(() => {
+      subject.consumeCapability(call);
+    }).not.toThrow();
+    // Already consumed and removed: a replay finds nothing pending, same as an
+    // invocation that was never asked about at all.
+    expect(() => {
+      subject.consumeCapability(call);
+    }).not.toThrow();
+  });
+
+  it('bounds how many approved-but-unconsumed capabilities it remembers, refusing an evicted one instead of growing forever', async () => {
+    const subject = adapter(async () => true);
+    const totalIssued = POLICY_MAX_PENDING_CAPABILITIES + 5;
+    const calls: ToolInvocation[] = [];
+    for (let index = 0; index < totalIssued; index += 1) {
+      const call = {
+        ...invocation(),
+        invocationId: `invocation:bulk-${String(index)}`,
+        idempotencyKey: `idempotency:bulk-${String(index)}`,
+      };
+      calls.push(call);
+      await expect(subject.evaluate(call)).resolves.toMatchObject({ decision: 'allow' });
+    }
+
+    const oldest = calls[0];
+    const newest = calls[calls.length - 1];
+    if (oldest === undefined || newest === undefined) throw new Error('expected both ends');
+
+    // Evicted for bookkeeping, not silently treated as never approved: a
+    // never-consumed capability pushed out by the cap must still be refused.
+    expect(() => {
+      subject.consumeCapability(oldest);
+    }).toThrow(/too long ago to still be trusted/);
+    // The map stayed bounded: the newest capability is still the one remembered.
+    expect(() => {
+      subject.consumeCapability(newest);
+    }).not.toThrow();
   });
 
   it('keeps a denial a denial even when reporting the failed write throws too', async () => {

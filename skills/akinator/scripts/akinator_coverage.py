@@ -363,6 +363,8 @@ CHECKS: dict[str, str] = {
                     "the required sections.",
     "staleness": "Every context map and doc states what would make it stale.",
     "git-hooks": "No knowledge or documentation check is wired into a git hook.",
+    "rules-doc-citations": "Every numbered rule in docs/RULES.md names an "
+                           "`Enforced by:` mechanism.",
 }
 
 
@@ -654,6 +656,42 @@ def check_rule_enforcement(repo: Repo) -> list[Finding]:
                 fix="Name the test file, lint rule or CI step by path, in "
                     "backticks, so it can be verified.",
             ))
+    return findings
+
+
+RULES_DOC_PATH = "docs/RULES.md"
+RULES_DOC_ENTRY = re.compile(r"^\s*(\d+[a-z]?)\.\s+\S")
+
+
+def check_rules_doc_citations(repo: Repo) -> list[Finding]:
+    """Every numbered rule in docs/RULES.md cites an `Enforced by:` mechanism.
+
+    Mechanical and cheap: each rule in this file is one line, so a missing
+    citation is a plain substring check per matched line. This is narrower
+    than check_rule_enforcement (which inspects the per-rule files under
+    rules/ for a live mechanism) - it only catches the case that slipped
+    through once already: a numbered rule in docs/RULES.md with no
+    "Enforced by:" clause anywhere in its own entry.
+    """
+    path = repo.root / RULES_DOC_PATH
+    if not path.exists():
+        return []
+    findings: list[Finding] = []
+    for lineno, line in enumerate(repo.text(path).splitlines(), start=1):
+        match = RULES_DOC_ENTRY.match(line)
+        if not match:
+            continue
+        if "Enforced by:" in line:
+            continue
+        findings.append(Finding(
+            check="rules-doc-citations",
+            severity="medium",
+            path=RULES_DOC_PATH,
+            message=f"rule {match.group(1)} (line {lineno}) has no "
+                    "`Enforced by:` clause",
+            fix="Add `Enforced by: <mechanism>` naming a test, lint rule, "
+                "CI step or review step for this rule.",
+        ))
     return findings
 
 
@@ -1027,6 +1065,7 @@ def run_checks(repo: Repo, only: Sequence[str], skip: Sequence[str],
         "index-completeness": lambda: check_index_completeness(repo),
         "dead-links": lambda: check_dead_links(repo),
         "rule-enforcement": lambda: check_rule_enforcement(repo),
+        "rules-doc-citations": lambda: check_rules_doc_citations(repo),
         "router-sync": lambda: check_router_sync(repo),
         "module-routers": lambda: check_module_routers(repo),
         "generated": lambda: check_generated(repo),

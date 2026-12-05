@@ -19,7 +19,7 @@ import type { ToolInvocation } from '../../src/core/runtime/runtime-tool-contrac
 import type { CommandSandboxBinding } from '../../src/infrastructure/command-launch-plan.types';
 
 const plan: CommandSandboxPlan = {
-  settings: { mode: 'auto', dockerImage: '', allowNetwork: false },
+  settings: { mode: 'auto', dockerImage: '', allowNetwork: false, allowedHosts: [] },
   host: {
     platform: 'linux',
     bubblewrap: true,

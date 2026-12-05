@@ -73,6 +73,32 @@ describe('pure retry classifier', () => {
     }
   });
 
+  it("never retries rule 2's named outcomes as transport failures", () => {
+    // terminal: the run has already ended (RUN_TERMINAL), not a dropped connection.
+    expect(
+      classifyHttpFailure({ status: 409, detail: 'Runtime transition was denied: RUN_TERMINAL' })
+        .retry,
+    ).toBe(false);
+    // permission: the caller is not allowed, asking again changes nothing.
+    expect(classifyHttpFailure({ status: 403, detail: 'Forbidden' }).retry).toBe(false);
+    // tool: the executor reported a failed dispatch, which is the run's answer.
+    expect(
+      classifyHttpFailure({ status: 422, detail: '{"code":"TOOL_DISPATCH_FAILED"}' }).retry,
+    ).toBe(false);
+    // validation: the request itself was rejected.
+    expect(classifyHttpFailure({ status: 400, detail: '{"code":"VALIDATION_FAILED"}' }).retry).toBe(
+      false,
+    );
+    // budget: the run spent its allowance, not a transport hiccup.
+    expect(
+      classifyHttpFailure({ status: 409, detail: '{"code":"RUNTIME_BUDGET_EXHAUSTED"}' }).retry,
+    ).toBe(false);
+    // unsafe-operation: a destructive action the policy blocked, not a connection problem.
+    expect(
+      classifyHttpFailure({ status: 403, detail: '{"code":"UNSAFE_OPERATION_BLOCKED"}' }).retry,
+    ).toBe(false);
+  });
+
   it('keeps Retry-After on the verdict', () => {
     expect(classifyHttpFailure({ status: 429, detail: '', retryAfterMs: 2_000 })).toEqual({
       retry: true,

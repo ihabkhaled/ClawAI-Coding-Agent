@@ -26,6 +26,7 @@ export default defineConfig({
         'src/core/compare-lane-accumulator.ts',
         'src/core/compare-verdict.ts',
         'src/core/context-collector.ts',
+        'src/core/database-statement-policy.ts',
         'src/core/edit-plan.ts',
         'src/core/durable-run-journal.ts',
         'src/core/extension-state.ts',

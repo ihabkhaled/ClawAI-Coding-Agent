@@ -107,6 +107,8 @@
   "config.commandSandbox.mode": "Sandbox for agent shell commands. off: bounded only. auto: strongest available (bubblewrap on Linux, sandbox-exec on macOS, else docker when an image is set), reporting 'none' when nothing exists. A named mechanism is required: commands are refused if it is unavailable.",
   "config.commandSandbox.dockerImage": "Container image used when the command sandbox is docker (or auto finds no OS sandbox). Empty disables docker.",
   "config.commandSandbox.allowNetwork": "Allow network access inside the command sandbox. Off by default.",
+  "config.commandSandbox.allowedHosts": "Hosts the command sandbox is meant to reach when network access is allowed, such as registry.npmjs.org. Empty means every host, the same as before this setting existed. Not enforced at the network layer for any sandbox mechanism yet: a sandboxed command can still reach any address directly. Only your own user settings count; a project cannot change this.",
+  "config.notifications.suppressLimitRefusals": "Show a limit-refusal notice (rate limit, quota, spent credit) in the status bar instead of a popup. Off by default. The notice is never dropped, only quieter.",
   "config.fallbackModels": "Models to switch to, in order, when the selected model stays rate limited (HTTP 429). Use provider/model or a bare model. Each is tried once; leave empty to end the run with a clear message instead.",
   "config.selectedModel": "Manual model selection encoded as provider:model.",
   "config.autosave": "Save unsaved changes to the files an edit touches before ClawAI reviews them.",
@@ -143,5 +145,12 @@
   "walkthrough.pullRequest.title": "Commit and open a pull request",
   "walkthrough.pullRequest.description": "Ask the agent to commit your work and open a pull request. You review the exact title and description first.\n[Review code](command:clawAI.reviewCode)",
   "walkthrough.extras.title": "Discover skills, plugins, MCP and scheduled tasks",
-  "walkthrough.extras.description": "Add skills and plugins, connect MCP servers, and schedule recurring tasks.\n[Manage plugins](command:clawAI.managePlugins)\n[Scheduled tasks](command:clawAI.manageScheduledTasks)"
+  "walkthrough.extras.description": "Add skills and plugins, connect MCP servers, and schedule recurring tasks.\n[Manage plugins](command:clawAI.managePlugins)\n[Scheduled tasks](command:clawAI.manageScheduledTasks)",
+  "walkthrough.connect.markdown": "media/walkthrough/connect.md",
+  "walkthrough.ask.markdown": "media/walkthrough/ask.md",
+  "walkthrough.agent.markdown": "media/walkthrough/agent.md",
+  "walkthrough.attach.markdown": "media/walkthrough/attach.md",
+  "walkthrough.review.markdown": "media/walkthrough/review.md",
+  "walkthrough.pullRequest.markdown": "media/walkthrough/pull-request.md",
+  "walkthrough.extras.markdown": "media/walkthrough/extras.md"
 }

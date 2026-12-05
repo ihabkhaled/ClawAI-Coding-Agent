@@ -64,6 +64,18 @@ describe('ConfigurationService model selection', () => {
     });
   });
 
+  it('defaults suppressLimitRefusals to false, and reads a boolean true', () => {
+    expect(new ConfigurationService().suppressLimitRefusals()).toBe(false);
+
+    vscodeConfiguration.values.set('notifications.suppressLimitRefusals', true);
+    expect(new ConfigurationService().suppressLimitRefusals()).toBe(true);
+  });
+
+  it('treats a malformed suppressLimitRefusals value as false', () => {
+    vscodeConfiguration.values.set('notifications.suppressLimitRefusals', 'yes');
+    expect(new ConfigurationService().suppressLimitRefusals()).toBe(false);
+  });
+
   it('switches to AUTO before clearing the old manual model', async () => {
     await new ConfigurationService().selectAuto();
 

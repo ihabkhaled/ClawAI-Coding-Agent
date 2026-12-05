@@ -6,6 +6,12 @@ const host = vi.hoisted(() => ({
   ),
   errors: vi.fn((_message: string) => Promise.resolve(undefined)),
   opened: vi.fn((_uri: unknown) => Promise.resolve(true)),
+  statusBarItem: {
+    text: '',
+    tooltip: '',
+    command: undefined,
+    show: vi.fn(),
+  },
 }));
 
 vi.mock('vscode', () => ({
@@ -13,8 +19,13 @@ vi.mock('vscode', () => ({
     t: (message: string, ...values: unknown[]) =>
       `l10n:${message.replace(/\{(\d)\}/gu, (_, index: string) => String(values[Number(index)]))}`,
   },
-  window: { showWarningMessage: host.warnings, showErrorMessage: host.errors },
-  // No settings written: the connection resolves to ClawAI Cloud.
+  window: {
+    showWarningMessage: host.warnings,
+    showErrorMessage: host.errors,
+    createStatusBarItem: () => host.statusBarItem,
+  },
+  StatusBarAlignment: { Right: 2 },
+  // No settings written: the connection resolves to ClawAI Cloud and notifications stay as toasts.
   workspace: { getConfiguration: () => ({ get: () => undefined, inspect: () => undefined }) },
   env: { openExternal: host.opened },
   Uri: { parse: (value: string) => value },
@@ -168,6 +179,24 @@ describe('the limit action', () => {
       expect(host.warnings).not.toHaveBeenCalled();
     },
   );
+
+  it('goes to the status bar instead of a toast when suppressed, never dropped', async () => {
+    offerLimitAction('QUOTA_WEEKLY_EXCEEDED', frontend, () => true);
+    await flush();
+
+    expect(host.warnings).not.toHaveBeenCalled();
+    expect(host.statusBarItem.show).toHaveBeenCalledTimes(1);
+    expect(host.statusBarItem.tooltip).toContain('l10n:Upgrade plan');
+    expect(host.statusBarItem.command).toMatchObject({
+      command: 'vscode.open',
+      arguments: ['https://claw-ai.co/billing'],
+    });
+  });
+
+  it('still returns false for a code that is not a limit, even when suppressed', async () => {
+    expect(offerLimitAction('CONNECTOR_DOWN', frontend, () => true)).toBe(false);
+    expect(host.statusBarItem.show).not.toHaveBeenCalled();
+  });
 
   it('replaces the plain error of a failed command', async () => {
     const error = await refusal(429, 'QUOTA_DAILY_EXCEEDED');

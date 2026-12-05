@@ -21,6 +21,20 @@ export interface CommandSandboxSettings {
   readonly dockerImage: string;
   /** Network stays off unless this is set, for every mechanism. */
   readonly allowNetwork: boolean;
+  /**
+   * Hosts the sandbox is meant to reach when `allowNetwork` is true. Empty
+   * means every host, unchanged from before this setting existed.
+   *
+   * Not enforced at the network layer by any mechanism here: bubblewrap and
+   * seatbelt have no per-host primitive, and a container on docker's `bridge`
+   * network can still reach any address directly, through its own resolver,
+   * or through a DNS answer it is handed. Real enforcement needs an egress
+   * proxy or `DOCKER-USER` iptables rules, which is out of scope; the value is
+   * kept so a future enforcement path has somewhere to read it from, and
+   * `commandSandboxReport` says plainly that it is not enforced rather than
+   * staying silent about it.
+   */
+  readonly allowedHosts: readonly string[];
 }
 
 /** What the host was probed to have. */

@@ -43,7 +43,7 @@ describe('planCommandLaunch', () => {
   it('reports sandbox none when the mode is off', async () => {
     const launch = await planCommandLaunch(
       bound({
-        settings: { mode: 'off', dockerImage: '', allowNetwork: false },
+        settings: { mode: 'off', dockerImage: '', allowNetwork: false, allowedHosts: [] },
         decision: { mechanism: 'none', reason: 'disabled' },
       }),
       resolver(),
@@ -56,7 +56,7 @@ describe('planCommandLaunch', () => {
     await expect(
       planCommandLaunch(
         bound({
-          settings: { mode: 'seatbelt', dockerImage: '', allowNetwork: false },
+          settings: { mode: 'seatbelt', dockerImage: '', allowNetwork: false, allowedHosts: [] },
           decision: { mechanism: 'none', reason: 'required-unavailable' },
         }),
         resolver(),
@@ -67,7 +67,7 @@ describe('planCommandLaunch', () => {
   it('wraps in bubblewrap around the host-resolved executable', async () => {
     const launch = await planCommandLaunch(
       bound({
-        settings: { mode: 'auto', dockerImage: '', allowNetwork: false },
+        settings: { mode: 'auto', dockerImage: '', allowNetwork: false, allowedHosts: [] },
         decision: { mechanism: 'bubblewrap' },
       }),
       resolver(),
@@ -82,7 +82,7 @@ describe('planCommandLaunch', () => {
     const resolve = resolver();
     const launch = await planCommandLaunch(
       bound({
-        settings: { mode: 'docker', dockerImage: 'node:22', allowNetwork: false },
+        settings: { mode: 'docker', dockerImage: 'node:22', allowNetwork: false, allowedHosts: [] },
         decision: { mechanism: 'docker' },
       }),
       resolve,
@@ -91,5 +91,22 @@ describe('planCommandLaunch', () => {
     expect(resolve).toHaveBeenCalledWith('docker', {});
     expect(launch.executablePath).toBe('/usr/bin/docker');
     expect(launch.spawnArguments.slice(-3)).toEqual(['node:22', 'npm', 'test']);
+  });
+
+  it('reports allowedHosts as not network-enforced, and adds no docker flag for it', async () => {
+    const launch = await planCommandLaunch(
+      bound({
+        settings: {
+          mode: 'docker',
+          dockerImage: 'node:22',
+          allowNetwork: true,
+          allowedHosts: ['api.example.com'],
+        },
+        decision: { mechanism: 'docker' },
+      }),
+      resolver(),
+    );
+    expect(launch.spawnArguments).not.toContain('--add-host');
+    expect(launch.sandbox?.detail).toContain('not enforced at the network layer');
   });
 });

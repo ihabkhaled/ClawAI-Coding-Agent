@@ -10,10 +10,12 @@ export const CORE_TOOL_NOTES: readonly ToolNote[] = [
       read: '{path, startLine?, endLine?, maxChars?}: lines of a file; follow `nextLine` to continue.',
       list: '{path?, recursive?, depth?}: entries with type and size (max 400).',
       glob: '{pattern, path?}: file paths matching `**/*.ts` (max 500).',
-      search: '{query | regex, path?, include?, caseSensitive?}: matching lines (max 100).',
+      search:
+        '{query | regex, path?, include?, exclude?, caseSensitive?, multiline?}: matching lines (max 100); multiline matches across line breaks.',
       stat: '{path}: exists, type, size, modified time.',
       create: '{path, content}: write a whole file; overwrites; makes folders.',
-      update: '{path, oldText, newText, expectedCount?, replaceAll?}: exact text replace.',
+      update:
+        '{path, oldText, newText, expectedCount?, replaceAll?}: exact text replace, or {path, edits: [...]} for several pairs applied atomically.',
       delete: '{path}: delete one file.',
       rename: '{path, to}: move a file or folder; fails if the target exists.',
     },
@@ -21,6 +23,8 @@ export const CORE_TOOL_NOTES: readonly ToolNote[] = [
       'A read returns 8,000 characters by default (48,000 at most) and is cut at a line.',
       'Binary files are refused. Search skips files over 1 MB.',
       'Every path must stay inside the workspace; `--write-scope` and `--write-deny` narrow changes further.',
+      '`update` with `edits` holds at most 20 pairs; nothing is written if any pair fails to match.',
+      '`search` with `multiline` cuts the file to 200,000 characters before matching, and each excerpt to 1,000 characters.',
     ],
     failures: [
       {
@@ -47,6 +51,7 @@ export const CORE_TOOL_NOTES: readonly ToolNote[] = [
       output: '{processId, sinceOffset?}: read what a background process printed.',
       wait: '{processId, timeoutMs?}: block until it ends (600,000 ms at most).',
       stop: '{processId}: kill it and its children.',
+      list: '{}: every tracked background process, with processId, executable, startedAt and status.',
     },
     limits: [
       'Default timeout 120 s, maximum 30 minutes; a timeout kills the whole process tree.',

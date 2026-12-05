@@ -6,19 +6,19 @@ export const COMMAND_TOOL_OPERATIONS: Readonly<Record<string, AgentToolCategory>
   output: 'command',
   wait: 'command',
   stop: 'command',
+  list: 'command',
 };
 
 /** What the model is told; it teaches tail-first output, the timeout and background runs. */
 export const COMMAND_TOOL_DESCRIPTION =
-  'Run a program in the workspace (no shell; arguments as an array). ' +
+  'Run a program (no shell; args as an array). ' +
   'run {executable, arguments, cwd?, timeoutMs? (default 120000, max 1800000), maxOutputChars? (default 24000, max 48000)} ' +
-  'returns exitCode, stdout, stderr, timedOut, durationMs. Long output keeps its first 4000 characters ' +
-  'and its END (where errors are); the middle is marked omitted. A timeout kills the process tree. ' +
-  'For anything slower (a push hook, a dev server) run with background: true: returns { processId } at once; ' +
-  'then output {processId, sinceOffset} (pass back nextOffset), wait {processId, timeoutMs<=600000}, ' +
-  'stop {processId}. At most 4 background processes; all die when the run ends.';
+  'returns exitCode, stdout, stderr, timedOut, durationMs; keeps first 4000 chars and the end, middle omitted. ' +
+  'Timeout kills the process tree. Slow work: background:true returns {processId} at once; ' +
+  'output {processId, sinceOffset} (returns nextOffset), wait {processId, timeoutMs<=600000}, stop {processId}, ' +
+  'list {} (processId, executable, startedAt, status) recovers a lost id. Max 4 background; die when the run ends.';
 
-/** One schema for all four operations: `executable` for run, `processId` for the rest. */
+/** One schema for all five operations: `executable` for run, `processId` for the rest. */
 export const COMMAND_TOOL_INPUT_SCHEMA = {
   type: 'object',
   additionalProperties: false,

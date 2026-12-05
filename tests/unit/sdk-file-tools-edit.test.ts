@@ -168,6 +168,83 @@ describe('workspace.file update', () => {
   });
 });
 
+describe('workspace.file update edits batch', () => {
+  it('applies several pairs atomically, each against the result of the one before it', () => {
+    const root = workspace();
+    put(root, 'a.ts', 'const a = 1;\nconst b = 2;\nconst c = 3;\n');
+
+    const result = tool(root)('update', {
+      path: 'a.ts',
+      edits: [
+        { oldText: 'const a = 1;', newText: 'const a = 10;' },
+        { oldText: 'const a = 10;\nconst b = 2;', newText: 'const a = 10;\nconst b = 20;' },
+        { oldText: 'const c = 3;', newText: 'const c = 30;' },
+      ],
+    });
+
+    expect(result).toEqual({ path: 'a.ts', replacements: 3, edits: 3 });
+    expect(text(root, 'a.ts')).toBe('const a = 10;\nconst b = 20;\nconst c = 30;\n');
+  });
+
+  it('writes nothing when a later pair fails to match', () => {
+    const root = workspace();
+    put(root, 'a.ts', 'const a = 1;\nconst b = 2;\n');
+    const run = tool(root);
+
+    expect(() =>
+      run('update', {
+        path: 'a.ts',
+        edits: [
+          { oldText: 'const a = 1;', newText: 'const a = 10;' },
+          { oldText: 'const z = 99;', newText: 'const z = 100;' },
+        ],
+      }),
+    ).toThrow(/"oldText" \("edits\[1\]\.oldText"\) was not found in a\.ts/u);
+    expect(text(root, 'a.ts')).toBe('const a = 1;\nconst b = 2;\n');
+  });
+
+  it('honours replaceAll and expectedCount per pair', () => {
+    const root = workspace();
+    put(root, 'a.txt', 'x x x\ny\n');
+    const run = tool(root);
+
+    expect(
+      run('update', {
+        path: 'a.txt',
+        edits: [
+          { oldText: 'x', newText: 'y', replaceAll: true },
+          { oldText: 'y', newText: 'z', expectedCount: 4, replaceAll: true },
+        ],
+      }),
+    ).toEqual({ path: 'a.txt', replacements: 7, edits: 2 });
+    expect(text(root, 'a.txt')).toBe('z z z\nz\n');
+  });
+
+  it('rejects an empty array, a non-array and mixing edits with oldText', () => {
+    const root = workspace();
+    put(root, 'a.txt', 'abc');
+    const run = tool(root);
+
+    expect(() => run('update', { path: 'a.txt', edits: [] })).toThrow(/non-empty array/u);
+    expect(() => run('update', { path: 'a.txt', edits: 'nope' })).toThrow(/non-empty array/u);
+    expect(() =>
+      run('update', { path: 'a.txt', edits: [{ oldText: 'a', newText: 'z' }], oldText: 'a' }),
+    ).toThrow(/either "edits" or "oldText"\/"newText"/u);
+    expect(() => run('update', { path: 'a.txt', edits: [{ newText: 'z' }] })).toThrow(
+      /"edits\[0\]\.oldText" must be a non-empty string/u,
+    );
+    expect(() => run('update', { path: 'a.txt', edits: [{ oldText: 'a' }] })).toThrow(
+      /"edits\[0\]\.newText" must be a string/u,
+    );
+    expect(() =>
+      run('update', {
+        path: 'a.txt',
+        edits: Array.from({ length: 21 }, () => ({ oldText: 'a', newText: 'b' })),
+      }),
+    ).toThrow(/at most 20 pairs/u);
+  });
+});
+
 describe('workspace.file delete and rename', () => {
   it('deletes a file, refuses a folder, the root and a missing path', () => {
     const root = workspace();

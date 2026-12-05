@@ -2,7 +2,7 @@
   "name": "clawai-coding-agent",
   "displayName": "%extension.displayName%",
   "description": "%extension.description%",
-  "version": "1.142.0",
+  "version": "1.143.0",
   "publisher": "clawai",
   "license": "MIT",
   "icon": "resources/icon.png",
@@ -751,13 +751,28 @@
           "scope": "machine",
           "description": "%config.commandSandbox.allowNetwork%"
         },
-        "clawAI.fallbackModels": {
+        "clawAI.commandSandbox.allowedHosts": {
           "type": "array",
           "items": {
             "type": "string"
           },
           "default": [],
           "scope": "machine",
+          "description": "%config.commandSandbox.allowedHosts%"
+        },
+        "clawAI.notifications.suppressLimitRefusals": {
+          "type": "boolean",
+          "default": false,
+          "scope": "resource",
+          "description": "%config.notifications.suppressLimitRefusals%"
+        },
+        "clawAI.fallbackModels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "scope": "resource",
           "description": "%config.fallbackModels%"
         },
         "clawAI.selectedModel": {
@@ -908,7 +923,7 @@
             "title": "%walkthrough.connect.title%",
             "description": "%walkthrough.connect.description%",
             "media": {
-              "markdown": "media/walkthrough/connect.md"
+              "markdown": "%walkthrough.connect.markdown%"
             },
             "completionEvents": [
               "onCommand:clawAI.connect"
@@ -919,7 +934,7 @@
             "title": "%walkthrough.ask.title%",
             "description": "%walkthrough.ask.description%",
             "media": {
-              "markdown": "media/walkthrough/ask.md"
+              "markdown": "%walkthrough.ask.markdown%"
             },
             "completionEvents": [
               "onCommand:clawAI.openChat"
@@ -930,7 +945,7 @@
             "title": "%walkthrough.agent.title%",
             "description": "%walkthrough.agent.description%",
             "media": {
-              "markdown": "media/walkthrough/agent.md"
+              "markdown": "%walkthrough.agent.markdown%"
             },
             "completionEvents": [
               "onCommand:clawAI.generateCode"
@@ -941,7 +956,7 @@
             "title": "%walkthrough.attach.title%",
             "description": "%walkthrough.attach.description%",
             "media": {
-              "markdown": "media/walkthrough/attach.md"
+              "markdown": "%walkthrough.attach.markdown%"
             },
             "completionEvents": [
               "onCommand:clawAI.askFile"
@@ -952,7 +967,7 @@
             "title": "%walkthrough.review.title%",
             "description": "%walkthrough.review.description%",
             "media": {
-              "markdown": "media/walkthrough/review.md"
+              "markdown": "%walkthrough.review.markdown%"
             },
             "completionEvents": [
               "onCommand:clawAI.rewindConversation",
@@ -964,7 +979,7 @@
             "title": "%walkthrough.pullRequest.title%",
             "description": "%walkthrough.pullRequest.description%",
             "media": {
-              "markdown": "media/walkthrough/pull-request.md"
+              "markdown": "%walkthrough.pullRequest.markdown%"
             },
             "completionEvents": [
               "onCommand:clawAI.reviewCode"
@@ -975,7 +990,7 @@
             "title": "%walkthrough.extras.title%",
             "description": "%walkthrough.extras.description%",
             "media": {
-              "markdown": "media/walkthrough/extras.md"
+              "markdown": "%walkthrough.extras.markdown%"
             },
             "completionEvents": [
               "onCommand:clawAI.managePlugins",

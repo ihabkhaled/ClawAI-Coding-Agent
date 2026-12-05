@@ -107,6 +107,8 @@
   "config.commandSandbox.mode": "Sandbox para los comandos de shell del agente. off: solo acotado. auto: el más fuerte disponible (bubblewrap en Linux, sandbox-exec en macOS, si no docker cuando hay una imagen configurada) e informa 'none' cuando no existe ninguno. Se requiere un mecanismo con nombre: los comandos se rechazan si no está disponible.",
   "config.commandSandbox.dockerImage": "Imagen de contenedor usada cuando el sandbox de comandos es docker (o auto no encuentra un sandbox del sistema). Vacío desactiva docker.",
   "config.commandSandbox.allowNetwork": "Permitir el acceso a la red dentro del sandbox de comandos. Desactivado de forma predeterminada.",
+  "config.commandSandbox.allowedHosts": "Hosts que el sandbox de comandos debe alcanzar cuando se permite el acceso a la red, como registry.npmjs.org. Vacío significa todos los hosts, igual que antes de que existiera este ajuste. No se aplica a nivel de red en ningún mecanismo de sandbox todavía: un comando en el sandbox puede seguir alcanzando cualquier dirección directamente. Solo cuentan tus propios ajustes de usuario; un proyecto no puede cambiarlo.",
+  "config.notifications.suppressLimitRefusals": "Mostrar un aviso de límite alcanzado (límite de frecuencia, cuota, crédito gastado) en la barra de estado en lugar de una ventana emergente. Desactivado de forma predeterminada. El aviso nunca se descarta, solo se hace más discreto.",
   "config.fallbackModels": "Modelos a los que cambiar, en orden, cuando el modelo elegido sigue limitado por tasa (HTTP 429). Usa proveedor/modelo o solo un modelo. Cada uno se prueba una vez; déjalo vacío para que la ejecución termine con un mensaje claro.",
   "config.selectedModel": "Selección manual del modelo, codificada como proveedor:modelo.",
   "config.autosave": "Guardar los cambios sin guardar en los archivos que toca una edición antes de que ClawAI los revise.",
@@ -143,5 +145,12 @@
   "walkthrough.pullRequest.title": "Haz commit y abre una solicitud de extracción",
   "walkthrough.pullRequest.description": "Pide al agente que haga commit y abra una solicitud de extracción. Primero revisas el título y la descripción exactos.\n[Revisar código](command:clawAI.reviewCode)",
   "walkthrough.extras.title": "Descubre habilidades, complementos, MCP y tareas programadas",
-  "walkthrough.extras.description": "Añade habilidades y complementos, conecta servidores MCP y programa tareas recurrentes.\n[Gestionar complementos](command:clawAI.managePlugins)\n[Tareas programadas](command:clawAI.manageScheduledTasks)"
+  "walkthrough.extras.description": "Añade habilidades y complementos, conecta servidores MCP y programa tareas recurrentes.\n[Gestionar complementos](command:clawAI.managePlugins)\n[Tareas programadas](command:clawAI.manageScheduledTasks)",
+  "walkthrough.connect.markdown": "media/walkthrough/es/connect.md",
+  "walkthrough.ask.markdown": "media/walkthrough/es/ask.md",
+  "walkthrough.agent.markdown": "media/walkthrough/es/agent.md",
+  "walkthrough.attach.markdown": "media/walkthrough/es/attach.md",
+  "walkthrough.review.markdown": "media/walkthrough/es/review.md",
+  "walkthrough.pullRequest.markdown": "media/walkthrough/es/pull-request.md",
+  "walkthrough.extras.markdown": "media/walkthrough/es/extras.md"
 }

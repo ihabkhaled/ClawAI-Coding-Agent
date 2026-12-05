@@ -38,6 +38,7 @@ const settings: CommandSandboxSettings = {
   mode: 'auto',
   dockerImage: ' node:22 ',
   allowNetwork: false,
+  allowedHosts: [],
 };
 
 describe('bubblewrapArguments', () => {
@@ -129,6 +130,14 @@ describe('dockerArguments', () => {
     expect(dockerArguments({ ...launch, cwd: launch.workspaceRoot }, linux, settings)).toContain(
       '/workspace',
     );
+  });
+
+  it('does not add any flag for allowedHosts: no mechanism enforces it at the network layer', () => {
+    const restricted = { ...settings, allowNetwork: true, allowedHosts: ['api.example.com'] };
+    const argv = dockerArguments(launch, linux, restricted);
+    expect(argv).not.toContain('--dns');
+    expect(argv).not.toContain('--add-host');
+    expect(argv).toContain('bridge');
   });
 
   it('refuses a cwd outside the workspace and a comma in the mount path', () => {

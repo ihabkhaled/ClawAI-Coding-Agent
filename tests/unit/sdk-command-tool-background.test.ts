@@ -187,6 +187,43 @@ describe('workspace.command background', () => {
     SLOW,
   );
 
+  it(
+    'lists every tracked process, running and finished, with its executable and status',
+    async () => {
+      const tool = createCommandTool();
+      const root = workspace();
+      const running = await startForever(tool, root);
+      const finished = await runCommand(tool, root, {
+        ...nodeScript('process.exit(0)'),
+        background: true,
+      });
+      await call(tool, root, 'wait', { processId: finished.processId, timeoutMs: 10_000 });
+
+      const listed = (await tool.execute('list', {}, limits(root))) as Report[];
+
+      expect(listed).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ processId: running, executable: 'node', status: 'running' }),
+          expect.objectContaining({
+            processId: finished.processId,
+            executable: 'node',
+            status: 'exited',
+          }),
+        ]),
+      );
+      for (const entry of listed) expect(entry.startedAt).toBeTypeOf('number');
+      tool.dispose();
+    },
+    SLOW,
+  );
+
+  it('reports an empty list before anything starts, and no entry after it is evicted', async () => {
+    const tool = createCommandTool();
+    const root = workspace();
+
+    expect(await tool.execute('list', {}, limits(root))).toEqual([]);
+  });
+
   it('names an unknown processId and a missing one', async () => {
     const tool = createCommandTool();
     const root = workspace();

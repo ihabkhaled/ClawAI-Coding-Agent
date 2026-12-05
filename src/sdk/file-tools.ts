@@ -15,7 +15,7 @@ import { optionalFlag, optionalInteger, requirePath, requireText } from './file-
 import { readWithDocuments } from './file-tools-document';
 import { listFiles, statFileTool } from './file-tools-read';
 import { globFiles, searchFiles } from './file-tools-search';
-import { FILE_UPDATE_MAX_BYTES } from './file-tools.constants';
+import { FILE_UPDATE_MAX_BYTES, FILE_UPDATE_MAX_EDITS } from './file-tools.constants';
 
 import type { PdfTextPort } from '../backend/pdf-text-client';
 import type { FileToolArguments } from './file-tools.types';
@@ -96,6 +96,76 @@ function existingFile(operation: string, relative: string, target: string): numb
   return stats.size;
 }
 
+/** One `oldText` -> `newText` pair of `update`, validated. */
+interface FileUpdateEdit {
+  readonly oldText: string;
+  readonly newText: string;
+  readonly expectedCount: number | undefined;
+  readonly replaceAll: boolean;
+}
+
+/** The single-pair legacy shape: `{path, oldText, newText, expectedCount?, replaceAll?}`. */
+function singleEdit(args: FileToolArguments): FileUpdateEdit {
+  const oldText = requireText('update', args, 'oldText');
+  const newText =
+    typeof args.newText === 'string' ? args.newText : requireText('update', args, 'newText');
+  return {
+    oldText,
+    newText,
+    expectedCount: optionalInteger('update', args, 'expectedCount', 1, 1_000_000),
+    replaceAll: optionalFlag('update', args, 'replaceAll') === true,
+  };
+}
+
+/** One entry of the `edits` array, with the same fields as the single-pair shape. */
+function editAt(args: FileToolArguments, index: number): FileUpdateEdit {
+  const label = `edits[${String(index)}]`;
+  if (typeof args.oldText !== 'string' || args.oldText.length === 0) {
+    throw new Error(`workspace.file update: "${label}.oldText" must be a non-empty string.`);
+  }
+  if (typeof args.newText !== 'string') {
+    throw new Error(`workspace.file update: "${label}.newText" must be a string.`);
+  }
+  if (args.expectedCount !== undefined && typeof args.expectedCount !== 'number') {
+    throw new Error(`workspace.file update: "${label}.expectedCount" must be an integer.`);
+  }
+  if (args.replaceAll !== undefined && typeof args.replaceAll !== 'boolean') {
+    throw new Error(`workspace.file update: "${label}.replaceAll" must be true or false.`);
+  }
+  return {
+    oldText: args.oldText,
+    newText: args.newText,
+    expectedCount: optionalInteger('update', args, 'expectedCount', 1, 1_000_000),
+    replaceAll: optionalFlag('update', args, 'replaceAll') === true,
+  };
+}
+
+/**
+ * The edits one `update` call makes: the `edits` batch when given, otherwise
+ * the single legacy pair. The two shapes are never mixed, so a call cannot be
+ * read two different ways.
+ */
+function editsFrom(args: FileToolArguments): readonly FileUpdateEdit[] {
+  if (args.edits === undefined) return [singleEdit(args)];
+  if (args.oldText !== undefined || args.newText !== undefined) {
+    throw new Error('workspace.file update: send either "edits" or "oldText"/"newText", not both.');
+  }
+  if (!Array.isArray(args.edits) || args.edits.length === 0) {
+    throw new Error('workspace.file update: "edits" must be a non-empty array.');
+  }
+  if (args.edits.length > FILE_UPDATE_MAX_EDITS) {
+    throw new Error(
+      `workspace.file update: "edits" holds at most ${String(FILE_UPDATE_MAX_EDITS)} pairs.`,
+    );
+  }
+  return args.edits.map((entry, index) => {
+    if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) {
+      throw new Error(`workspace.file update: "edits[${String(index)}]" must be an object.`);
+    }
+    return editAt(entry as FileToolArguments, index);
+  });
+}
+
 /**
  * Exact-text replacement that fails loudly instead of guessing.
  *
@@ -103,6 +173,11 @@ function existingFile(operation: string, relative: string, target: string): numb
  * so the model can send `oldText` with plain newlines and the file's line
  * endings survive. Zero matches and an unexpected count are both errors that
  * say what to change, because a silent no-op is how an agent believes it edited.
+ *
+ * `edits` applies every pair against one read of the file: each pair matches
+ * against the text the pair before it produced, and the file is written only
+ * once every pair has matched, so a failure partway through leaves the file
+ * exactly as it was.
  */
 function updateFile(args: FileToolArguments, workspace: string): unknown {
   const relative = requirePath('update', args);
@@ -110,22 +185,26 @@ function updateFile(args: FileToolArguments, workspace: string): unknown {
   if (existingFile('update', relative, target) > FILE_UPDATE_MAX_BYTES) {
     throw new Error(`workspace.file update: ${relative} is too large to edit with update.`);
   }
-  const oldText = requireText('update', args, 'oldText');
-  const newText =
-    typeof args.newText === 'string' ? args.newText : requireText('update', args, 'newText');
+  const edits = editsFrom(args);
   const raw = readFileSync(target, 'utf8');
   const crlf = isPureCrlf(raw);
   const lf = (value: string): string => (crlf ? value.replaceAll('\r\n', '\n') : value);
-  const source = lf(raw);
-  const found = countOccurrences(source, lf(oldText));
-  const expected = optionalInteger('update', args, 'expectedCount', 1, 1_000_000);
-  const all = optionalFlag('update', args, 'replaceAll') === true;
-  assertCount(relative, found, expected, all);
-  const replaced = all
-    ? source.replaceAll(lf(oldText), () => lf(newText))
-    : source.replace(lf(oldText), () => lf(newText));
-  writeFileSync(target, crlf ? replaced.replaceAll('\n', '\r\n') : replaced, 'utf8');
-  return { path: relative, replacements: all ? found : 1 };
+  let source = lf(raw);
+  let replacements = 0;
+  edits.forEach((edit, index) => {
+    const needle = lf(edit.oldText);
+    const found = countOccurrences(source, needle);
+    assertCount(relative, found, edit.expectedCount, edit.replaceAll, index, edits.length);
+    const replacement = lf(edit.newText);
+    source = edit.replaceAll
+      ? source.replaceAll(needle, () => replacement)
+      : source.replace(needle, () => replacement);
+    replacements += edit.replaceAll ? found : 1;
+  });
+  writeFileSync(target, crlf ? source.replaceAll('\n', '\r\n') : source, 'utf8');
+  return edits.length > 1
+    ? { path: relative, replacements, edits: edits.length }
+    : { path: relative, replacements };
 }
 
 function assertCount(
@@ -133,16 +212,19 @@ function assertCount(
   found: number,
   expected: number | undefined,
   all: boolean,
+  index: number,
+  total: number,
 ): void {
+  const where = total > 1 ? ` ("edits[${String(index)}].oldText")` : '';
   if (found === 0) {
     throw new Error(
-      `workspace.file update: "oldText" was not found in ${relative}. Read the file again and copy the exact text, including whitespace.`,
+      `workspace.file update: "oldText"${where} was not found in ${relative}. Read the file again and copy the exact text, including whitespace.`,
     );
   }
   const wanted = expected ?? (all ? found : 1);
   if (found !== wanted) {
     throw new Error(
-      `workspace.file update: "oldText" matches ${String(found)} times in ${relative} but ${String(wanted)} ${wanted === 1 ? 'was' : 'were'} expected. Add surrounding lines to make it unique, or set "replaceAll" or "expectedCount".`,
+      `workspace.file update: "oldText"${where} matches ${String(found)} times in ${relative} but ${String(wanted)} ${wanted === 1 ? 'was' : 'were'} expected. Add surrounding lines to make it unique, or set "replaceAll" or "expectedCount".`,
     );
   }
 }

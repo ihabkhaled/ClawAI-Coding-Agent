@@ -107,6 +107,8 @@
   "config.commandSandbox.mode": "Sandbox für Shell-Befehle des Agenten. off: nur begrenzt. auto: die stärkste verfügbare (bubblewrap unter Linux, sandbox-exec unter macOS, sonst docker, wenn ein Image gesetzt ist), meldet 'none', wenn keine existiert. Ein benannter Mechanismus ist erforderlich: Befehle werden abgelehnt, wenn er nicht verfügbar ist.",
   "config.commandSandbox.dockerImage": "Container-Image, das verwendet wird, wenn die Befehls-Sandbox docker ist (oder auto keine Betriebssystem-Sandbox findet). Leer deaktiviert docker.",
   "config.commandSandbox.allowNetwork": "Netzwerkzugriff innerhalb der Befehls-Sandbox erlauben. Standardmäßig aus.",
+  "config.commandSandbox.allowedHosts": "Hosts, die die Befehls-Sandbox erreichen soll, wenn Netzwerkzugriff erlaubt ist, etwa registry.npmjs.org. Leer bedeutet jeden Host, wie vor dieser Einstellung. Wird von keinem Sandbox-Mechanismus auf Netzwerkebene erzwungen: ein sandboxed Befehl kann weiterhin jede Adresse direkt erreichen. Nur Ihre eigenen Benutzereinstellungen zählen; ein Projekt kann dies nicht ändern.",
+  "config.notifications.suppressLimitRefusals": "Einen Limit-Hinweis (Ratenlimit, Kontingent, verbrauchtes Guthaben) in der Statusleiste statt als Popup anzeigen. Standardmäßig aus. Der Hinweis wird nie verworfen, nur leiser.",
   "config.fallbackModels": "Modelle, auf die der Reihe nach gewechselt wird, wenn das gewählte Modell weiter ratenbegrenzt ist (HTTP 429). Anbieter/Modell oder nur ein Modellname. Jedes wird einmal versucht; leer lassen, damit der Lauf stattdessen mit einer klaren Meldung endet.",
   "config.selectedModel": "Manuelle Modellauswahl, kodiert als Anbieter:Modell.",
   "config.autosave": "Ungespeicherte Änderungen in den von einer Bearbeitung betroffenen Dateien speichern, bevor ClawAI sie prüft.",
@@ -143,5 +145,12 @@
   "walkthrough.pullRequest.title": "Committen und Pull Request öffnen",
   "walkthrough.pullRequest.description": "Lassen Sie den Agenten Ihre Arbeit committen und einen Pull Request öffnen. Titel und Beschreibung prüfen Sie vorher genau.\n[Code prüfen](command:clawAI.reviewCode)",
   "walkthrough.extras.title": "Skills, Plugins, MCP und geplante Aufgaben entdecken",
-  "walkthrough.extras.description": "Fügen Sie Skills und Plugins hinzu, verbinden Sie MCP-Server und planen Sie wiederkehrende Aufgaben.\n[Plugins verwalten](command:clawAI.managePlugins)\n[Geplante Aufgaben](command:clawAI.manageScheduledTasks)"
+  "walkthrough.extras.description": "Fügen Sie Skills und Plugins hinzu, verbinden Sie MCP-Server und planen Sie wiederkehrende Aufgaben.\n[Plugins verwalten](command:clawAI.managePlugins)\n[Geplante Aufgaben](command:clawAI.manageScheduledTasks)",
+  "walkthrough.connect.markdown": "media/walkthrough/de/connect.md",
+  "walkthrough.ask.markdown": "media/walkthrough/de/ask.md",
+  "walkthrough.agent.markdown": "media/walkthrough/de/agent.md",
+  "walkthrough.attach.markdown": "media/walkthrough/de/attach.md",
+  "walkthrough.review.markdown": "media/walkthrough/de/review.md",
+  "walkthrough.pullRequest.markdown": "media/walkthrough/de/pull-request.md",
+  "walkthrough.extras.markdown": "media/walkthrough/de/extras.md"
 }

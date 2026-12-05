@@ -69,6 +69,13 @@ export type WorkspaceConfiguration = z.infer<typeof workspaceConfigurationSchema
 
 export interface GlobalConfiguration {
   routingMode: RoutingMode;
+  /**
+   * `selectedModel` is already resolved by the time it lands here: the VS
+   * Code setting layers default < workspace < workspace-folder on its own
+   * (`configuration-service.ts`'s `read()`), and a project's own
+   * `WorkspaceConfiguration.selectedModel` below narrows it further still. No
+   * per-folder notion exists at this layer.
+   */
   selectedModel: string;
   maxContextBytes: number;
   maxContextFiles: number;

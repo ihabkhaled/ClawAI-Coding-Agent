@@ -141,6 +141,14 @@ function containerWorkdir(launch: CommandSandboxLaunch, host: CommandSandboxHost
  *
  * Only the command's declared variables cross into the container. The host's
  * inherited PATH and HOME describe the host, and would be wrong inside it.
+ *
+ * `settings.allowedHosts` is read but never turned into docker flags here: a
+ * container on `bridge` can still reach any IP directly, through its own
+ * resolver, or through a DNS answer it is handed, so a flag that only steers
+ * name resolution (`--dns`, `--add-host`) would claim a restriction the
+ * network layer does not enforce. Real enforcement needs an egress proxy or
+ * `DOCKER-USER` iptables rules, which is out of scope here; `commandSandboxReport`
+ * says so instead of staying silent about it.
  */
 export function dockerArguments(
   launch: CommandSandboxLaunch,

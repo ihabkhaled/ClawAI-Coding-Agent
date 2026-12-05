@@ -107,6 +107,8 @@
   "config.commandSandbox.mode": "Sandbox pour les commandes shell de l'agent. off : borné uniquement. auto : le plus robuste disponible (bubblewrap sous Linux, sandbox-exec sous macOS, sinon docker si une image est définie), et signale 'none' quand rien n'existe. Un mécanisme nommé est requis : les commandes sont refusées s'il est indisponible.",
   "config.commandSandbox.dockerImage": "Image de conteneur utilisée quand la sandbox de commandes est docker (ou quand auto ne trouve aucune sandbox du système). Vide désactive docker.",
   "config.commandSandbox.allowNetwork": "Autoriser l'accès réseau dans la sandbox de commandes. Désactivé par défaut.",
+  "config.commandSandbox.allowedHosts": "Hôtes que la sandbox de commandes est censée atteindre lorsque l'accès réseau est autorisé, comme registry.npmjs.org. Vide signifie tous les hôtes, comme avant l'existence de ce paramètre. Non appliqué au niveau réseau par aucun mécanisme de sandbox pour l'instant : une commande en sandbox peut toujours atteindre n'importe quelle adresse directement. Seuls vos propres paramètres utilisateur comptent ; un projet ne peut pas modifier cela.",
+  "config.notifications.suppressLimitRefusals": "Afficher un avis de refus de limite (limite de débit, quota, crédit dépensé) dans la barre d'état plutôt que dans une fenêtre contextuelle. Désactivé par défaut. L'avis n'est jamais supprimé, seulement plus discret.",
   "config.fallbackModels": "Modèles vers lesquels basculer, dans l’ordre, quand le modèle choisi reste limité en débit (HTTP 429). Utilisez fournisseur/modèle ou un simple modèle. Chacun est essayé une fois ; laissez vide pour que l’exécution se termine par un message clair.",
   "config.selectedModel": "Sélection manuelle du modèle, encodée sous la forme fournisseur:modèle.",
   "config.autosave": "Enregistrer les modifications non enregistrées des fichiers touchés par une modification avant que ClawAI ne les examine.",
@@ -143,5 +145,12 @@
   "walkthrough.pullRequest.title": "Valider et ouvrir une pull request",
   "walkthrough.pullRequest.description": "Demandez à l’agent de valider votre travail et d’ouvrir une pull request. Vous relisez d’abord le titre et la description exacts.\n[Relire le code](command:clawAI.reviewCode)",
   "walkthrough.extras.title": "Découvrir compétences, plugins, MCP et tâches planifiées",
-  "walkthrough.extras.description": "Ajoutez des compétences et des plugins, connectez des serveurs MCP et planifiez des tâches récurrentes.\n[Gérer les plugins](command:clawAI.managePlugins)\n[Tâches planifiées](command:clawAI.manageScheduledTasks)"
+  "walkthrough.extras.description": "Ajoutez des compétences et des plugins, connectez des serveurs MCP et planifiez des tâches récurrentes.\n[Gérer les plugins](command:clawAI.managePlugins)\n[Tâches planifiées](command:clawAI.manageScheduledTasks)",
+  "walkthrough.connect.markdown": "media/walkthrough/fr/connect.md",
+  "walkthrough.ask.markdown": "media/walkthrough/fr/ask.md",
+  "walkthrough.agent.markdown": "media/walkthrough/fr/agent.md",
+  "walkthrough.attach.markdown": "media/walkthrough/fr/attach.md",
+  "walkthrough.review.markdown": "media/walkthrough/fr/review.md",
+  "walkthrough.pullRequest.markdown": "media/walkthrough/fr/pull-request.md",
+  "walkthrough.extras.markdown": "media/walkthrough/fr/extras.md"
 }

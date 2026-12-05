@@ -107,6 +107,8 @@
   "config.commandSandbox.mode": "代理 Shell 命令的沙盒。off：仅限制。auto：使用可用的最强方案（Linux 上为 bubblewrap，macOS 上为 sandbox-exec，否则在设置了镜像时使用 docker），什么都没有时报告 'none'。必须指定具名机制：若其不可用，命令将被拒绝。",
   "config.commandSandbox.dockerImage": "命令沙盒为 docker 时（或 auto 找不到系统沙盒时）使用的容器镜像。留空则禁用 docker。",
   "config.commandSandbox.allowNetwork": "允许在命令沙盒内访问网络。默认关闭。",
+  "config.commandSandbox.allowedHosts": "允许网络访问时命令沙盒应能到达的主机，例如 registry.npmjs.org。留空表示所有主机，与此设置出现前相同。目前任何沙盒机制都不会在网络层强制执行：沙盒化的命令仍可直接访问任何地址。只计入你自己的用户设置；项目无法更改此项。",
+  "config.notifications.suppressLimitRefusals": "在状态栏而不是弹出窗口中显示限额拒绝通知（速率限制、配额、已用额度）。默认关闭。通知永远不会被丢弃，只是变得更安静。",
   "config.fallbackModels": "所选模型持续被限流 (HTTP 429) 时，按顺序切换到的模型。使用 提供商/模型 或仅模型名。每个只尝试一次；留空则运行以清晰的提示结束。",
   "config.selectedModel": "手动选择模型，格式为 提供方:模型。",
   "config.autosave": "在 ClawAI 审阅之前，保存编辑所涉及文件中未保存的更改。",
@@ -143,5 +145,12 @@
   "walkthrough.pullRequest.title": "提交并创建拉取请求",
   "walkthrough.pullRequest.description": "让代理提交你的工作并创建拉取请求。你会先审阅确切的标题和描述。\n[审查代码](command:clawAI.reviewCode)",
   "walkthrough.extras.title": "了解技能、插件、MCP 和计划任务",
-  "walkthrough.extras.description": "添加技能和插件，连接 MCP 服务器，并安排定期任务。\n[管理插件](command:clawAI.managePlugins)\n[计划任务](command:clawAI.manageScheduledTasks)"
+  "walkthrough.extras.description": "添加技能和插件，连接 MCP 服务器，并安排定期任务。\n[管理插件](command:clawAI.managePlugins)\n[计划任务](command:clawAI.manageScheduledTasks)",
+  "walkthrough.connect.markdown": "media/walkthrough/zh/connect.md",
+  "walkthrough.ask.markdown": "media/walkthrough/zh/ask.md",
+  "walkthrough.agent.markdown": "media/walkthrough/zh/agent.md",
+  "walkthrough.attach.markdown": "media/walkthrough/zh/attach.md",
+  "walkthrough.review.markdown": "media/walkthrough/zh/review.md",
+  "walkthrough.pullRequest.markdown": "media/walkthrough/zh/pull-request.md",
+  "walkthrough.extras.markdown": "media/walkthrough/zh/extras.md"
 }

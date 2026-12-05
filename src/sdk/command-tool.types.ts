@@ -53,6 +53,7 @@ export interface SpawnedCommand {
 /** One background process the toolkit is tracking. */
 export interface BackgroundProcess {
   readonly processId: string;
+  readonly executable: string;
   readonly child: ChildProcess;
   readonly startedAt: number;
   /** Characters dropped from the front of the ring buffer so far. */
@@ -63,6 +64,14 @@ export interface BackgroundProcess {
   finished: boolean;
   error: string | undefined;
   readonly waiters: Set<() => void>;
+}
+
+/** One row of `workspace.command list`: enough to recover a lost `processId`. */
+export interface BackgroundProcessSummary {
+  readonly processId: string;
+  readonly executable: string;
+  readonly startedAt: number;
+  readonly status: 'running' | 'exited' | 'error';
 }
 
 /** What the workspace toolkit holds for `workspace.command`. */

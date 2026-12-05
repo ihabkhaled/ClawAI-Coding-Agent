@@ -32,6 +32,7 @@ const settings = (dockerImage: string): CommandSandboxSettings => ({
   mode: 'docker',
   dockerImage,
   allowNetwork: false,
+  allowedHosts: [],
 });
 
 describe('docker sandbox image cannot inject docker flags', () => {

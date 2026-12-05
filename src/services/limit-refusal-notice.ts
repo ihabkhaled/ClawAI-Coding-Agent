@@ -41,15 +41,41 @@ async function offer(message: string, labels: string[], page: string): Promise<v
   if (choice !== undefined) await vscode.env.openExternal(vscode.Uri.parse(page, true));
 }
 
+let limitStatusBarItem: vscode.StatusBarItem | undefined;
+
+/**
+ * The quieter path for `clawAI.notifications.suppressLimitRefusals`: a status
+ * bar item rather than a popup toast, so the refusal is never shown nowhere —
+ * only less in the way. Clicking it opens the same billing page the toast's
+ * button would have.
+ */
+function offerInStatusBar(message: string, labels: string[], page: string): void {
+  limitStatusBarItem ??= vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 0);
+  const item = limitStatusBarItem;
+  item.text = `$(warning) ${vscode.l10n.t('ClawAI limit')}`;
+  item.tooltip = labels.length > 0 ? `${message} (${labels.join(' / ')})` : message;
+  item.command = {
+    title: item.tooltip,
+    command: 'vscode.open',
+    arguments: [vscode.Uri.parse(page, true)],
+  };
+  item.show();
+}
+
 /**
  * The upgrade or top-up button for a limit refusal, opening the web app's billing
  * page. Returns whether a notification was raised: nothing is offered for a code
  * that is not a limit, or one that buying would not clear. It never throws and
  * never blocks the caller on the person's answer.
+ *
+ * `suppressToast` reads `clawAI.notifications.suppressLimitRefusals`; when true
+ * the same information goes to the status bar instead of a popup, never
+ * dropped outright.
  */
 export function offerLimitAction(
   code: string | undefined,
   frontendUrl: () => string | undefined = configuredFrontendUrl,
+  suppressToast: () => boolean = () => new ConfigurationService().suppressLimitRefusals(),
 ): boolean {
   const refusal = limitRefusal(code);
   const message = limitRefusalMessage(code);
@@ -58,7 +84,12 @@ export function offerLimitAction(
     const configured = frontendUrl();
     const page = configured === undefined ? undefined : billingPageUrl(configured);
     if (page === undefined) return false;
-    void offer(message, actionLabels(refusal.action), page).catch(() => undefined);
+    const labels = actionLabels(refusal.action);
+    if (suppressToast()) {
+      offerInStatusBar(message, labels, page);
+    } else {
+      void offer(message, labels, page).catch(() => undefined);
+    }
     return true;
   } catch {
     // The message is already shown where the request failed; the button is extra.

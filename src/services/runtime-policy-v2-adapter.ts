@@ -22,7 +22,11 @@ import {
   PROCESS_TOOL_NAME,
 } from '../core/process-tool.constants';
 import { redactText } from '../core/redaction';
-import { APPROVAL_CAPABILITY_TTL_MS } from '../core/run-approval-receipt.constants';
+import {
+  APPROVAL_CAPABILITY_TTL_MS,
+  POLICY_EVICTED_CAPABILITY_RETENTION_MS,
+  POLICY_MAX_PENDING_CAPABILITIES,
+} from '../core/run-approval-receipt.constants';
 import {
   classifiedOperation,
   UNCLASSIFIED_OPERATION,
@@ -373,7 +377,19 @@ function receiptFor(
 }
 
 export class RuntimePolicyV2Adapter implements RuntimeToolPolicyPort {
+  /** Invocation id to the one-shot capability its approval issued. */
   private readonly capabilities = new Map<string, string>();
+
+  /**
+   * Invocation id to when it was evicted from `capabilities` before
+   * `consumeCapability` ran: refuse it there, never silently treat it as an
+   * invocation that was never approved. Pruned by age
+   * (`POLICY_EVICTED_CAPABILITY_RETENTION_MS`), never by count, so a burst of
+   * approvals cannot push a still-relevant entry out, mirroring
+   * `McpToolExecutor`'s `evicted` map in `mcp-tool-executor.ts`.
+   */
+  private readonly evictedCapabilities = new Map<string, number>();
+
   private readonly issuer = new OneShotCapabilityIssuer(randomBytes(32));
   private receipts:
     | { readonly sink: ApprovalReceiptSink; readonly onFailure: ApprovalReceiptFailureReporter }
@@ -480,13 +496,29 @@ export class RuntimePolicyV2Adapter implements RuntimeToolPolicyPort {
       return { decision: 'deny', code: 'USER_DENIED', message: 'The user denied this effect.' };
     }
     signal?.throwIfAborted();
-    this.capabilities.set(
+    this.rememberCapability(
       invocation.invocationId,
       this.issuer.issue(request, APPROVAL_CAPABILITY_TTL_MS),
     );
     await this.recordReceipt(receiptFor(invocation, request, 'approved', decidedAt));
     signal?.throwIfAborted();
     return allowed(code);
+  }
+
+  private rememberCapability(invocationId: string, token: string): void {
+    this.evictedCapabilities.delete(invocationId);
+    this.capabilities.set(invocationId, token);
+    const now = Date.now();
+    for (const oldest of this.capabilities.keys()) {
+      if (this.capabilities.size <= POLICY_MAX_PENDING_CAPABILITIES) break;
+      this.capabilities.delete(oldest);
+      // Evicted while still unconsumed: `consumeCapability` must refuse it, not treat it as never approved.
+      this.evictedCapabilities.set(oldest, now);
+    }
+    for (const [staleId, evictedAt] of this.evictedCapabilities) {
+      if (now - evictedAt <= POLICY_EVICTED_CAPABILITY_RETENTION_MS) break;
+      this.evictedCapabilities.delete(staleId);
+    }
   }
 
   private async recordReceipt(receipt: ApprovalReceipt): Promise<void> {
@@ -526,7 +558,12 @@ export class RuntimePolicyV2Adapter implements RuntimeToolPolicyPort {
 
   consumeCapability(invocation: ToolInvocation): void {
     const token = this.capabilities.get(invocation.invocationId);
-    if (token === undefined) return;
+    if (token === undefined) {
+      if (this.evictedCapabilities.delete(invocation.invocationId)) {
+        throw new Error('This approval was shown too long ago to still be trusted. Ask again.');
+      }
+      return;
+    }
     const classification = classify(invocation);
     const request: PolicyRequest = {
       runId: invocation.runId,

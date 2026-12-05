@@ -180,6 +180,63 @@ describe('workspace.file search', () => {
     expect(text).toContain('TARGET');
     expect(text?.length).toBeLessThanOrEqual(200);
   });
+
+  it('excludes paths matching a glob, in addition to include', async () => {
+    const root = workspace();
+    put(root, 'src/a.ts', 'hit');
+    put(root, 'src/a.spec.ts', 'hit');
+    put(root, 'lib/b.ts', 'hit');
+    const run = tool(root);
+
+    const excluded = (
+      (await run('search', { query: 'hit', exclude: '**/*.spec.ts' })).matches as {
+        path: string;
+      }[]
+    ).map((match) => match.path);
+
+    expect(excluded).toEqual(['lib/b.ts', 'src/a.ts']);
+  });
+
+  it('skips a whole generated folder with exclude the way the ignored folders are skipped', async () => {
+    const root = workspace();
+    put(root, 'ok.ts', 'needle');
+    put(root, 'build/gen.ts', 'needle');
+    const run = tool(root);
+
+    const result = await run('search', { query: 'needle', exclude: 'build/**' });
+
+    expect(result.matches).toEqual([{ path: 'ok.ts', line: 1, text: 'needle' }]);
+  });
+
+  it('finds a match that spans a line break only when multiline is set', async () => {
+    const root = workspace();
+    put(root, 'a.ts', 'function wrapped(\n  value: number,\n): void {}\n');
+    const run = tool(root);
+
+    const singleLine = (await run('search', { regex: 'wrapped\\([^)]*\\)' })).matches;
+    const multiline = (await run('search', { regex: 'wrapped\\([^)]*\\)', multiline: true }))
+      .matches as { path: string; line: number; text: string }[];
+
+    expect(singleLine).toEqual([]);
+    expect(multiline).toHaveLength(1);
+    expect(multiline[0]).toMatchObject({ path: 'a.ts', line: 1 });
+    expect(multiline[0]?.text.replace(/\s+/gu, ' ')).toContain('wrapped(');
+  });
+
+  it('cuts a multiline excerpt and refuses an unsafe regex the same as a single-line search', async () => {
+    const root = workspace();
+    put(root, 'a.txt', `START${'x'.repeat(2000)}END`);
+    const run = tool(root);
+
+    const result = await run('search', { regex: 'START[\\s\\S]*END', multiline: true });
+    const matches = result.matches as { text: string }[];
+
+    expect(matches).toHaveLength(1);
+    expect(matches[0]?.text.length).toBeLessThanOrEqual(1_000);
+    await expect(run('search', { regex: '(a+)+', multiline: true })).rejects.toThrow(
+      /nested quantifier/u,
+    );
+  });
 });
 
 describe('tool result guard', () => {

@@ -26,6 +26,7 @@ const settings = (overrides: Partial<CommandSandboxSettings> = {}): CommandSandb
   mode: 'auto',
   dockerImage: '',
   allowNetwork: false,
+  allowedHosts: [],
   ...overrides,
 });
 
@@ -100,5 +101,27 @@ describe('commandSandboxReport', () => {
         .network,
     ).toBe('on');
     expect(sandboxRefusesCommand(decision)).toBe(false);
+  });
+
+  it('admits allowedHosts is not enforced at the network layer, for every mechanism', () => {
+    const restricted = settings({ allowNetwork: true, allowedHosts: ['api.example.com'] });
+    for (const mechanism of ['docker', 'bubblewrap', 'seatbelt'] as const) {
+      const report = commandSandboxReport({
+        settings: restricted,
+        host: host(),
+        decision: { mechanism },
+      });
+      expect(report.detail).toContain('not enforced at the network layer');
+      expect(report.network).toBe('on');
+    }
+  });
+
+  it('says nothing extra when allowedHosts is empty, the unchanged default', () => {
+    const report = commandSandboxReport({
+      settings: settings({ allowNetwork: true }),
+      host: host(),
+      decision: { mechanism: 'bubblewrap' },
+    });
+    expect(report.detail).not.toContain('allowed host');
   });
 });

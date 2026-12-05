@@ -22,6 +22,9 @@ export const FILE_READ_MAX_BYTES = 5 * 1024 * 1024;
 /** Files larger than this cannot be edited by `update`. */
 export const FILE_UPDATE_MAX_BYTES = 5 * 1024 * 1024;
 
+/** The most pairs one `update` call's `edits` array may hold. */
+export const FILE_UPDATE_MAX_EDITS = 20;
+
 /** The most entries `list` returns. */
 export const FILE_LIST_MAX_ENTRIES = 400;
 
@@ -45,6 +48,12 @@ export const FILE_SEARCH_MAX_FILE_BYTES = 1024 * 1024;
 
 /** Lines are truncated to this before a regular expression sees them. */
 export const FILE_SEARCH_REGEX_LINE_CHARS = 4_000;
+
+/** A `multiline: true` match (and the file it is tested against) is cut to this many characters. */
+export const FILE_SEARCH_MULTILINE_FILE_CHARS = 200_000;
+
+/** The excerpt shown for one `multiline: true` match. */
+export const FILE_SEARCH_MULTILINE_EXCERPT_CHARS = 1_000;
 
 /** The longest regular expression or glob accepted. */
 export const FILE_PATTERN_MAX_CHARS = 300;
@@ -104,13 +113,15 @@ export const FILE_TOOL_OPERATIONS = {
 
 /** What the model is told about `workspace.file`; it is the only documentation it gets. */
 export const FILE_TOOL_DESCRIPTION = [
-  'Workspace files; paths are relative to its root.',
-  'read {path, startLine?, endLine?} or {path, offset?, limit?}, maxChars? (default 8000, max 48000): cut at a line, continue at nextLine. Counts against run budget: prefer search/glob/small ranges, never re-read. PDF/Office: text. Binary refused.',
-  'list {path?, recursive?, depth?}: entries with type and size; skips .git, node_modules, dist, coverage, .next; max 400.',
-  'glob {pattern, path?}: paths matching e.g. **/*.ts (no / = any depth); max 500.',
-  'search {query | regex, path?, include?, caseSensitive?}: {path,line,text}; max 100; skips binary and files over 1 MB.',
-  'stat {path}. create {path, content}: whole file, overwrites, makes folders.',
-  'update {path, oldText, newText, expectedCount?, replaceAll?}: exact replace; fails if oldText is missing or matches more than expectedCount (default 1) times, so add context. Keeps line endings; prefer it to create for existing files.',
+  'Workspace files; paths relative to its root.',
+  'read {path, startLine?, endLine?} or {path, offset?, limit?}, maxChars? (default 8000, max 48000): line-cut, continues at nextLine. PDF/Office as text; binary refused.',
+  'list {path?, recursive?, depth?}: {type,size} entries; skips git/build dirs; max 400.',
+  'glob {pattern, path?}: matches e.g. **/*.ts (no / = any depth); max 500.',
+  'search {query|regex, path?, include?, exclude?, caseSensitive?, multiline?}: {path,line,text}; max 100; skips binary, files >1MB; ' +
+    'exclude mirrors include; multiline spans lines.',
+  'stat {path}. create {path, content}: overwrites, makes folders.',
+  'update {path, oldText, newText, expectedCount?, replaceAll?} or {path, edits:[{oldText,newText,expectedCount?,replaceAll?}]}: exact replace(s); ' +
+    'each fails unless its oldText matches expectedCount times (default 1) — add context. Multi-edit is atomic: none write if any fails.',
   'delete {path}. rename {path, to}: fails if the target exists.',
 ].join('\n');
 
@@ -133,10 +144,27 @@ export const FILE_TOOL_INPUT_SCHEMA = {
     query: PATTERN_TEXT,
     regex: PATTERN_TEXT,
     include: PATTERN_TEXT,
+    exclude: PATTERN_TEXT,
+    multiline: { type: 'boolean' },
     caseSensitive: { type: 'boolean' },
     oldText: { type: 'string', maxLength: HEADLESS_MAX_CONTENT_BYTES },
     newText: { type: 'string', maxLength: HEADLESS_MAX_CONTENT_BYTES },
     expectedCount: LINE_NUMBER,
     replaceAll: { type: 'boolean' },
+    // edits[] items skip additionalProperties: false to stay inside the catalog's
+    // character budget; maxLength stays, it is the only cap on a pasted edit's size.
+    edits: {
+      type: 'array',
+      maxItems: FILE_UPDATE_MAX_EDITS,
+      items: {
+        type: 'object',
+        properties: {
+          oldText: { type: 'string', maxLength: HEADLESS_MAX_CONTENT_BYTES },
+          newText: { type: 'string', maxLength: HEADLESS_MAX_CONTENT_BYTES },
+          expectedCount: LINE_NUMBER,
+          replaceAll: { type: 'boolean' },
+        },
+      },
+    },
   },
 } as const;

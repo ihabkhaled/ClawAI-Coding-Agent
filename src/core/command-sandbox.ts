@@ -76,8 +76,23 @@ export function commandSandboxReport(plan: CommandSandboxPlan): CommandSandboxRe
     sandbox: decision.mechanism,
     filesystem: 'workspace',
     network: settings.allowNetwork ? 'on' : 'off',
-    detail: MECHANISM_DETAIL[decision.mechanism],
+    detail: MECHANISM_DETAIL[decision.mechanism] + hostAllowlistDetail(settings),
   };
+}
+
+/**
+ * What to add about `commandSandbox.allowedHosts`, or nothing.
+ *
+ * No mechanism here enforces a host allowlist at the network layer: bubblewrap
+ * and seatbelt have no per-host primitive, and docker's `bridge` network lets
+ * a container reach any address directly, through its own resolver, or
+ * through a DNS answer it is handed, so steering only name resolution would
+ * claim a restriction nothing enforces. Saying nothing would read as enforced
+ * when it is not, so every mechanism gets the same honest note.
+ */
+function hostAllowlistDetail(settings: CommandSandboxSettings): string {
+  if (!settings.allowNetwork || settings.allowedHosts.length === 0) return '';
+  return ' commandSandbox.allowedHosts is set but is not enforced at the network layer for any mechanism; network is fully open.';
 }
 
 /** A named mechanism the host lacks must stop the command, not downgrade it. */

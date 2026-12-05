@@ -51,6 +51,7 @@ export function createCommandTool(runtime: CommandRuntime = systemCommandRuntime
   return {
     execute: (operation, args, limits, signal) => {
       if (operation === 'run') return run(args, limits, runtime, background, signal);
+      if (operation === 'list') return background.list();
       const processId = requireProcessId(operation, args);
       const limit = clampedInteger(args.maxOutputChars, {
         min: 200,

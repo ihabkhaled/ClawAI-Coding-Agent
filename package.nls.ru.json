@@ -107,6 +107,8 @@
   "config.commandSandbox.mode": "Песочница для shell-команд агента. off: только ограничения. auto: самая надёжная из доступных (bubblewrap в Linux, sandbox-exec в macOS, иначе docker, если задан образ); если ничего нет, сообщается 'none'. Нужен именованный механизм: команды отклоняются, если он недоступен.",
   "config.commandSandbox.dockerImage": "Образ контейнера, используемый, когда песочница команд — docker (или auto не находит системную песочницу). Пустое значение отключает docker.",
   "config.commandSandbox.allowNetwork": "Разрешить доступ к сети внутри песочницы команд. По умолчанию выключено.",
+  "config.commandSandbox.allowedHosts": "Хосты, которые песочница команд должна достигать при разрешённом доступе к сети, например registry.npmjs.org. Пусто означает любой хост, как и до появления этой настройки. Пока не применяется на уровне сети ни одним механизмом песочницы: команда в песочнице всё ещё может напрямую обращаться к любому адресу. Учитываются только ваши собственные настройки пользователя; проект не может это изменить.",
+  "config.notifications.suppressLimitRefusals": "Показывать уведомление об отказе из-за лимита (ограничение скорости, квота, израсходованный кредит) в строке состояния вместо всплывающего окна. По умолчанию выключено. Уведомление никогда не отбрасывается, оно лишь становится тише.",
   "config.fallbackModels": "Модели, на которые по порядку переключаться, если выбранная модель остаётся под ограничением частоты (HTTP 429). Укажите поставщик/модель или только модель. Каждая пробуется один раз; оставьте пустым, чтобы запуск завершался понятным сообщением.",
   "config.selectedModel": "Ручной выбор модели в формате провайдер:модель.",
   "config.autosave": "Сохранять несохранённые изменения в файлах, затронутых правкой, прежде чем ClawAI их проверит.",
@@ -143,5 +145,12 @@
   "walkthrough.pullRequest.title": "Сделайте коммит и откройте pull request",
   "walkthrough.pullRequest.description": "Попросите агента сделать коммит и открыть pull request. Заголовок и описание вы проверяете заранее.\n[Проверить код](command:clawAI.reviewCode)",
   "walkthrough.extras.title": "Навыки, плагины, MCP и задачи по расписанию",
-  "walkthrough.extras.description": "Добавляйте навыки и плагины, подключайте серверы MCP и планируйте повторяющиеся задачи.\n[Управление плагинами](command:clawAI.managePlugins)\n[Задачи по расписанию](command:clawAI.manageScheduledTasks)"
+  "walkthrough.extras.description": "Добавляйте навыки и плагины, подключайте серверы MCP и планируйте повторяющиеся задачи.\n[Управление плагинами](command:clawAI.managePlugins)\n[Задачи по расписанию](command:clawAI.manageScheduledTasks)",
+  "walkthrough.connect.markdown": "media/walkthrough/ru/connect.md",
+  "walkthrough.ask.markdown": "media/walkthrough/ru/ask.md",
+  "walkthrough.agent.markdown": "media/walkthrough/ru/agent.md",
+  "walkthrough.attach.markdown": "media/walkthrough/ru/attach.md",
+  "walkthrough.review.markdown": "media/walkthrough/ru/review.md",
+  "walkthrough.pullRequest.markdown": "media/walkthrough/ru/pull-request.md",
+  "walkthrough.extras.markdown": "media/walkthrough/ru/extras.md"
 }

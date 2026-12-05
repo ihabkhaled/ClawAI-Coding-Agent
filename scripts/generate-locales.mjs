@@ -10,6 +10,7 @@ import { pairingRetentionTranslations } from './pairing-retention-translations.m
 import { parityComposerTranslations } from './parity-composer-translations.mjs';
 import { permissionModeTranslations } from './permission-mode-translations.mjs';
 import { fallbackCreditTranslations } from './fallback-credit-translations.mjs';
+import { limitRefusalStatusBarTranslations } from './limit-refusal-status-bar-translations.mjs';
 import { pluginApprovalTranslations } from './plugin-approval-translations.mjs';
 import { firstRunTranslations } from './first-run-translations.mjs';
 import { nlsGapTranslations } from './nls-gap-translations.mjs';
@@ -32,6 +33,7 @@ import { loadKnowledgeTranslations } from './load-knowledge-translations.mjs';
 import { idleRunTranslations } from './idle-run-translations.mjs';
 import { mcpApprovalTranslations } from './mcp-approval-translations.mjs';
 import { modelCostTranslations } from './model-cost-translations.mjs';
+import { walkthroughMarkdownTranslations } from './walkthrough-markdown-translations.mjs';
 import { optInWaveTranslations } from './opt-in-wave-translations.mjs';
 import { optInToolTranslations } from './opt-in-tool-translations.mjs';
 import { usageBreakdownTranslations } from './usage-breakdown-translations.mjs';
@@ -4848,6 +4850,7 @@ function translate(locale, message) {
     pluginSignatureTranslations[locale][message] ??
     parityComposerTranslations[locale][message] ??
     fallbackCreditTranslations[locale][message] ??
+    limitRefusalStatusBarTranslations[locale][message] ??
     permissionModeTranslations[locale][message] ??
     pullRequestTranslations[locale][message] ??
     remoteChannelTranslations[locale][message] ??
@@ -4906,6 +4909,7 @@ function translate(locale, message) {
     modelFallbackTranslations[locale][message] ??
     firstRunTranslations[locale][message] ??
     modelCostTranslations[locale][message] ??
+    walkthroughMarkdownTranslations[locale][message] ??
     message
   );
 }

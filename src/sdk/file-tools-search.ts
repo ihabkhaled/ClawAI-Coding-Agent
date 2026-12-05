@@ -21,11 +21,14 @@ import {
   FILE_SEARCH_LINE_CHARS,
   FILE_SEARCH_MAX_FILE_BYTES,
   FILE_SEARCH_MAX_MATCHES,
+  FILE_SEARCH_MULTILINE_EXCERPT_CHARS,
+  FILE_SEARCH_MULTILINE_FILE_CHARS,
   FILE_SEARCH_REGEX_LINE_CHARS,
   FILE_WALK_BUDGET_MS,
   FILE_WALK_MAX_ENTRIES,
 } from './file-tools.constants';
 
+import type { WildcardMatcher } from '../core/wildcard-matcher.types';
 import type {
   FileSearchMatch,
   FileToolArguments,
@@ -161,28 +164,43 @@ export async function globFiles(
   };
 }
 
-/** How a search decides a line matches. */
-function lineMatcher(args: FileToolArguments): LineSearch {
-  const query = optionalText('search', args, 'query');
-  const regex = optionalText('search', args, 'regex');
-  if ((query === undefined || query === '') === (regex === undefined || regex === '')) {
-    throw new Error('workspace.file search requires exactly one of "query" (literal) or "regex".');
-  }
-  const source = regex ?? query ?? '';
-  const isRegex = regex !== undefined && regex !== '';
-  if (isRegex) assertSafeRegex('search', regex);
-  if (source.length > FILE_PATTERN_MAX_CHARS) {
-    throw new Error(
-      `workspace.file search: the pattern is longer than ${String(FILE_PATTERN_MAX_CHARS)} characters.`,
-    );
-  }
-  const flags = optionalFlag('search', args, 'caseSensitive') === true ? 'u' : 'iu';
-  const body = regex ?? source.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
+/** Absent or explicitly empty. */
+function isEmptyText(value: string | undefined): boolean {
+  return value === undefined || value === '';
+}
+
+/** `i` unless `caseSensitive`, always `u`, and `s` (dot crosses lines) under `multiline`. */
+function searchFlags(caseSensitive: boolean, multiline: boolean): string {
+  return `${caseSensitive ? '' : 'i'}u${multiline ? 's' : ''}`;
+}
+
+/** The regular expression itself, named so an invalid one is reported, not thrown raw. */
+function compiledMatcher(body: string, flags: string, isRegex: boolean): LineSearch {
   try {
     return { matcher: new RegExp(body, flags), isRegex };
   } catch {
     throw new Error('workspace.file search: "regex" is not a valid regular expression.');
   }
+}
+
+/** How a search decides a line matches. `multiline` lets `.` cross line breaks. */
+function lineMatcher(args: FileToolArguments, multiline: boolean): LineSearch {
+  const query = optionalText('search', args, 'query');
+  const regex = optionalText('search', args, 'regex');
+  if (isEmptyText(query) === isEmptyText(regex)) {
+    throw new Error('workspace.file search requires exactly one of "query" (literal) or "regex".');
+  }
+  const isRegex = !isEmptyText(regex);
+  const source = regex ?? query ?? '';
+  if (isRegex) assertSafeRegex('search', source);
+  if (source.length > FILE_PATTERN_MAX_CHARS) {
+    throw new Error(
+      `workspace.file search: the pattern is longer than ${String(FILE_PATTERN_MAX_CHARS)} characters.`,
+    );
+  }
+  const flags = searchFlags(optionalFlag('search', args, 'caseSensitive') === true, multiline);
+  const body = regex ?? source.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
+  return compiledMatcher(body, flags, isRegex);
 }
 
 /** The part of a matching line worth showing: the start, or a window around a late match. */
@@ -209,6 +227,64 @@ function matchesIn(file: WalkedFile, search: LineSearch, room: number): FileSear
   });
 }
 
+/** The line a character offset falls on, counting from 1. */
+function lineOfOffset(text: string, offset: number): number {
+  let line = 1;
+  for (let index = 0; index < offset; index += 1) {
+    if (text.charCodeAt(index) === 10) line += 1;
+  }
+  return line;
+}
+
+/**
+ * `multiline: true`: the pattern is tested against the whole file instead of
+ * one line at a time, so a match that spans a line break (a wrapped function
+ * signature) is found. The file is cut to a bound before matching, and each
+ * excerpt is cut to a bound after, so one huge match cannot grow the result.
+ */
+function matchesInMultiline(file: WalkedFile, search: LineSearch, room: number): FileSearchMatch[] {
+  const { matcher, isRegex } = search;
+  const found: FileSearchMatch[] = [];
+  const text = readFileSync(file.absolute, 'utf8').slice(0, FILE_SEARCH_MULTILINE_FILE_CHARS);
+  const global = new RegExp(
+    matcher.source,
+    matcher.flags.includes('g') ? matcher.flags : `${matcher.flags}g`,
+  );
+  return searchWith(isRegex, () => {
+    let hit = global.exec(text);
+    while (hit !== null && found.length < room) {
+      found.push({
+        path: file.relative,
+        line: lineOfOffset(text, hit.index),
+        text: text.slice(hit.index, hit.index + FILE_SEARCH_MULTILINE_EXCERPT_CHARS),
+      });
+      if (hit[0].length === 0) global.lastIndex += 1;
+      hit = global.exec(text);
+    }
+    return found;
+  });
+}
+
+/** An `include`/`exclude` glob, compiled only when the model sent a non-empty one. */
+function optionalGlob(
+  operation: string,
+  argument: string,
+  args: FileToolArguments,
+): WildcardMatcher | undefined {
+  const text = optionalText(operation, args, argument);
+  return text === undefined || text === '' ? undefined : compileGlob(operation, argument, text);
+}
+
+/** Whether `relative` is out of scope: outside `include`, or inside `exclude`. */
+function isOutOfScope(
+  relative: string,
+  include: WildcardMatcher | undefined,
+  exclude: WildcardMatcher | undefined,
+): boolean {
+  if (include !== undefined && !include.test(relative)) return true;
+  return exclude?.test(relative) === true;
+}
+
 /** Literal or regular-expression search over text files, bounded in matches and time. */
 export async function searchFiles(
   args: FileToolArguments,
@@ -216,12 +292,10 @@ export async function searchFiles(
   root: string,
   signal?: AbortSignal,
 ): Promise<Record<string, unknown>> {
-  const search = lineMatcher(args);
-  const includeText = optionalText('search', args, 'include');
-  const include =
-    includeText === undefined || includeText === ''
-      ? undefined
-      : compileGlob('search', 'include', includeText);
+  const multiline = optionalFlag('search', args, 'multiline') === true;
+  const search = lineMatcher(args, multiline);
+  const include = optionalGlob('search', 'include', args);
+  const exclude = optionalGlob('search', 'exclude', args);
   const scope = searchScope('search', args, workspace, root);
   const matches: FileSearchMatch[] = [];
   let scanned = 0;
@@ -230,13 +304,15 @@ export async function searchFiles(
   let truncated = false;
   for (const file of scope.files) {
     await tick();
-    if (include !== undefined && !include.test(relativeToBase(scope, file))) continue;
+    if (isOutOfScope(relativeToBase(scope, file), include, exclude)) continue;
     if (file.size > FILE_SEARCH_MAX_FILE_BYTES || isBinaryFile(file.absolute)) {
       skipped += 1;
       continue;
     }
     scanned += 1;
-    matches.push(...matchesIn(file, search, FILE_SEARCH_MAX_MATCHES + 1 - matches.length));
+    const room = FILE_SEARCH_MAX_MATCHES + 1 - matches.length;
+    const hits = multiline ? matchesInMultiline(file, search, room) : matchesIn(file, search, room);
+    matches.push(...hits);
     if (matches.length > FILE_SEARCH_MAX_MATCHES) {
       truncated = true;
       matches.length = FILE_SEARCH_MAX_MATCHES;
@@ -250,7 +326,7 @@ export async function searchFiles(
     filesSkipped: skipped,
     ...(scope.state.timedOut ? { timedOut: true } : {}),
     ...(truncated
-      ? { hint: 'More matches exist. Narrow "path" or "include", or refine the query.' }
+      ? { hint: 'More matches exist. Narrow "path", "include" or "exclude", or refine the query.' }
       : {}),
   };
 }

@@ -38,7 +38,7 @@ describe('runCommandSpec with a sandbox binding', () => {
       {},
       {
         plan: {
-          settings: { mode: 'off', dockerImage: '', allowNetwork: false },
+          settings: { mode: 'off', dockerImage: '', allowNetwork: false, allowedHosts: [] },
           host,
           decision: { mechanism: 'none', reason: 'disabled' },
         },
@@ -58,7 +58,12 @@ describe('runCommandSpec with a sandbox binding', () => {
         {},
         {
           plan: {
-            settings: { mode: 'bubblewrap', dockerImage: '', allowNetwork: false },
+            settings: {
+              mode: 'bubblewrap',
+              dockerImage: '',
+              allowNetwork: false,
+              allowedHosts: [],
+            },
             host,
             decision: { mechanism: 'none', reason: 'required-unavailable' },
           },

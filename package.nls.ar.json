@@ -107,6 +107,8 @@
   "config.commandSandbox.mode": "بيئة معزولة لأوامر صدفة الوكيل. off: محدودة فقط. auto: الأقوى المتاح (bubblewrap على Linux وsandbox-exec على macOS، وإلا docker عند تحديد صورة)، مع الإبلاغ بـ 'none' عند عدم وجود أي منها. يلزم تحديد آلية بالاسم: تُرفض الأوامر إذا لم تكن متاحة.",
   "config.commandSandbox.dockerImage": "صورة الحاوية المستخدمة عندما تكون بيئة الأوامر المعزولة docker (أو لا يجد auto بيئة معزولة في النظام). تعطّل القيمة الفارغة docker.",
   "config.commandSandbox.allowNetwork": "السماح بالوصول إلى الشبكة داخل بيئة الأوامر المعزولة. معطّل افتراضيًا.",
+  "config.commandSandbox.allowedHosts": "المضيفون الذين يُفترض أن تصل إليهم بيئة أوامر الحماية عند السماح بالوصول إلى الشبكة، مثل registry.npmjs.org. القيمة الفارغة تعني كل المضيفين، كما كان قبل وجود هذا الإعداد. لا يُفرض هذا على مستوى الشبكة لأي آلية حماية بعد: يمكن لأمر معزول الوصول إلى أي عنوان مباشرة. تُحسب إعداداتك الشخصية فقط؛ لا يمكن لمشروع تغيير هذا.",
+  "config.notifications.suppressLimitRefusals": "إظهار إشعار تجاوز الحد (الحد الأقصى للمعدل، الحصة، الرصيد المستهلك) في شريط الحالة بدلاً من نافذة منبثقة. معطّل افتراضيًا. لا يُحذف الإشعار مطلقًا، بل يصبح أقل إلحاحًا فقط.",
   "config.fallbackModels": "النماذج التي يُنتقل إليها بالترتيب عندما يظل النموذج المحدد مقيّدًا بحد المعدل (HTTP 429). استخدم مزوّد/نموذج أو اسم نموذج فقط. تُجرَّب كل منها مرة واحدة؛ اتركها فارغة لإنهاء التشغيل برسالة واضحة بدلًا من ذلك.",
   "config.selectedModel": "اختيار النموذج يدويًا بصيغة المزوّد:النموذج.",
   "config.autosave": "حفظ التغييرات غير المحفوظة في الملفات التي يمسّها التعديل قبل أن يراجعها ClawAI.",
@@ -143,5 +145,12 @@
   "walkthrough.pullRequest.title": "أنشئ التزاماً وافتح طلب سحب",
   "walkthrough.pullRequest.description": "اطلب من الوكيل إنشاء التزام وفتح طلب سحب. تراجع العنوان والوصف بدقة أولاً.\n[مراجعة الشيفرة](command:clawAI.reviewCode)",
   "walkthrough.extras.title": "اكتشف المهارات والإضافات وMCP والمهام المجدولة",
-  "walkthrough.extras.description": "أضف مهارات وإضافات، واربط خوادم MCP، وجدول مهام متكررة.\n[إدارة الإضافات](command:clawAI.managePlugins)\n[المهام المجدولة](command:clawAI.manageScheduledTasks)"
+  "walkthrough.extras.description": "أضف مهارات وإضافات، واربط خوادم MCP، وجدول مهام متكررة.\n[إدارة الإضافات](command:clawAI.managePlugins)\n[المهام المجدولة](command:clawAI.manageScheduledTasks)",
+  "walkthrough.connect.markdown": "media/walkthrough/ar/connect.md",
+  "walkthrough.ask.markdown": "media/walkthrough/ar/ask.md",
+  "walkthrough.agent.markdown": "media/walkthrough/ar/agent.md",
+  "walkthrough.attach.markdown": "media/walkthrough/ar/attach.md",
+  "walkthrough.review.markdown": "media/walkthrough/ar/review.md",
+  "walkthrough.pullRequest.markdown": "media/walkthrough/ar/pull-request.md",
+  "walkthrough.extras.markdown": "media/walkthrough/ar/extras.md"
 }

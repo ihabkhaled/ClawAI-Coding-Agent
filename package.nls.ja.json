@@ -107,6 +107,8 @@
   "config.commandSandbox.mode": "エージェントのシェルコマンド用サンドボックス。off: 制限のみ。auto: 利用可能な最も強力なもの (Linux では bubblewrap、macOS では sandbox-exec、それ以外はイメージが設定されていれば docker)。何もない場合は 'none' と報告します。名前付きの方式を指定した場合、利用できないときはコマンドが拒否されます。",
   "config.commandSandbox.dockerImage": "コマンドサンドボックスが docker の場合 (または auto が OS のサンドボックスを見つけられない場合) に使うコンテナーイメージ。空にすると docker は無効になります。",
   "config.commandSandbox.allowNetwork": "コマンドサンドボックス内でのネットワークアクセスを許可します。既定ではオフです。",
+  "config.commandSandbox.allowedHosts": "ネットワークアクセスが許可されているときにコマンドサンドボックスが到達すべきホスト（例: registry.npmjs.org）。空の場合はすべてのホストを意味し、この設定が存在する前と同じです。どのサンドボックス機構もまだネットワーク層では強制しません。サンドボックス化されたコマンドは依然として任意のアドレスに直接到達できます。カウントされるのは自分のユーザー設定のみで、プロジェクトはこれを変更できません。",
+  "config.notifications.suppressLimitRefusals": "ポップアップの代わりに制限拒否の通知（レート制限、クォータ、消費済みクレジット）をステータスバーに表示します。既定ではオフです。通知は決して破棄されず、静かになるだけです。",
   "config.fallbackModels": "選択したモデルのレート制限 (HTTP 429) が続くとき、順に切り替えるモデル。プロバイダー/モデル、またはモデル名のみで指定します。各モデルは 1 回だけ試されます。空のままにすると、実行は分かりやすいメッセージで終了します。",
   "config.selectedModel": "プロバイダー:モデルの形式で指定する手動のモデル選択。",
   "config.autosave": "ClawAI がレビューする前に、編集が触れるファイルの未保存の変更を保存します。",
@@ -143,5 +145,12 @@
   "walkthrough.pullRequest.title": "コミットしてプルリクエストを開く",
   "walkthrough.pullRequest.description": "エージェントに作業のコミットとプルリクエストの作成を頼みます。タイトルと説明は事前に正確に確認できます。\n[コードをレビュー](command:clawAI.reviewCode)",
   "walkthrough.extras.title": "スキル、プラグイン、MCP、定期タスクを探す",
-  "walkthrough.extras.description": "スキルやプラグインを追加し、MCP サーバーを接続し、繰り返しのタスクを予約します。\n[プラグインを管理](command:clawAI.managePlugins)\n[定期タスク](command:clawAI.manageScheduledTasks)"
+  "walkthrough.extras.description": "スキルやプラグインを追加し、MCP サーバーを接続し、繰り返しのタスクを予約します。\n[プラグインを管理](command:clawAI.managePlugins)\n[定期タスク](command:clawAI.manageScheduledTasks)",
+  "walkthrough.connect.markdown": "media/walkthrough/ja/connect.md",
+  "walkthrough.ask.markdown": "media/walkthrough/ja/ask.md",
+  "walkthrough.agent.markdown": "media/walkthrough/ja/agent.md",
+  "walkthrough.attach.markdown": "media/walkthrough/ja/attach.md",
+  "walkthrough.review.markdown": "media/walkthrough/ja/review.md",
+  "walkthrough.pullRequest.markdown": "media/walkthrough/ja/pull-request.md",
+  "walkthrough.extras.markdown": "media/walkthrough/ja/extras.md"
 }

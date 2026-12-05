@@ -125,6 +125,50 @@ function effectiveExclude(configuration: vscode.WorkspaceConfiguration): string[
   return [...new Set([...base, ...stringList(configuration.get<unknown>('exclude'))])];
 }
 
+/**
+ * The first workspace folder, used only so a `resource`-scoped setting's
+ * workspace-folder value resolves. `vscode.workspace.getConfiguration`
+ * reports `workspaceFolderValue` only when it was itself read with a
+ * resource; in a multi-root workspace there is no single "current" folder
+ * outside a running command, so the first one stands in, the same folder a
+ * read with no resource at all would implicitly favor.
+ */
+function primaryWorkspaceResource(): vscode.Uri | undefined {
+  return vscode.workspace.workspaceFolders?.[0]?.uri;
+}
+
+/**
+ * `selectedModel`/`fallbackModels`, read so a workspace-folder override wins
+ * over the workspace value, which wins over the default — exactly what
+ * `WorkspaceConfiguration.get` already does once the configuration object
+ * itself carries a resource; without one it never reports a folder value.
+ */
+function folderAwareConfiguration(): vscode.WorkspaceConfiguration {
+  return vscode.workspace.getConfiguration('clawAI', primaryWorkspaceResource());
+}
+
+/**
+ * Clears a stale workspace-folder override of `selectedModel`, if the current
+ * folder has one.
+ *
+ * `selectRoutingMode`/`selectManual` already clear or replace the
+ * workspace-level value so switching modes never resumes a model the user
+ * never chose under the new one; without this, a folder-level override set
+ * earlier would keep silently winning over that fresh choice, which is the
+ * same stale-key surprise under a more specific scope.
+ */
+async function clearSelectedModelFolderOverride(): Promise<void> {
+  const resource = primaryWorkspaceResource();
+  if (resource === undefined) return;
+  const configuration = vscode.workspace.getConfiguration('clawAI', resource);
+  if (configuration.inspect<string>('selectedModel')?.workspaceFolderValue === undefined) return;
+  await configuration.update(
+    'selectedModel',
+    undefined,
+    vscode.ConfigurationTarget.WorkspaceFolder,
+  );
+}
+
 export interface RuntimeConfiguration extends GlobalConfiguration {
   agentMode: AgentMode;
   viewDensity: ViewDensity;
@@ -215,6 +259,7 @@ export function readCommandSandboxSettings(
     mode: sandboxMode(userValue('commandSandbox.mode')),
     dockerImage: typeof image === 'string' ? image : '',
     allowNetwork: userValue('commandSandbox.allowNetwork') === true,
+    allowedHosts: stringList(userValue('commandSandbox.allowedHosts')),
   };
 }
 
@@ -284,6 +329,15 @@ export class ConfigurationService {
 
   zeroDataRetention(): boolean {
     return vscode.workspace.getConfiguration('clawAI').get<boolean>('zeroDataRetention', false);
+  }
+
+  /** Whether a limit-refusal notice goes to the status bar instead of a popup toast. */
+  suppressLimitRefusals(): boolean {
+    return (
+      vscode.workspace
+        .getConfiguration('clawAI')
+        .get<boolean>('notifications.suppressLimitRefusals') === true
+    );
   }
 
   hasConfiguredBackendUrl(): boolean {
@@ -371,6 +425,7 @@ export class ConfigurationService {
 
   read(): RuntimeConfiguration {
     const configuration = vscode.workspace.getConfiguration('clawAI');
+    const folderAware = folderAwareConfiguration();
     const legacyBackendUrl = normalizeBackendUrl(
       configuration.get<string>('backendUrl') ?? BACKEND_CLOUD_URL,
     );
@@ -399,8 +454,8 @@ export class ConfigurationService {
       frontendUrl: resolveConnectionEndpoint('frontend', frontendEnvironment, frontendCustomUrl),
       requestTimeoutMs: numberSetting(configuration, 'requestTimeoutMs', 60_000),
       routingMode: effectiveRoutingMode(configuration),
-      selectedModel: configuration.get<string>('selectedModel') ?? '',
-      fallbackModels: stringList(configuration.get<unknown>('fallbackModels')),
+      selectedModel: folderAware.get<string>('selectedModel') ?? '',
+      fallbackModels: stringList(folderAware.get<unknown>('fallbackModels')),
       maxContextBytes: numberSetting(configuration, 'maxContextBytes', DEFAULT_MAX_CONTEXT_BYTES),
       maxContextFiles: numberSetting(configuration, 'maxContextFiles', DEFAULT_MAX_CONTEXT_FILES),
       exclude: effectiveExclude(configuration),
@@ -479,11 +534,13 @@ export class ConfigurationService {
     await permissionChoices?.update(ROUTING_MODE_CHOICE_KEY, mode);
     await configuration.update('routingMode', mode, vscode.ConfigurationTarget.Workspace);
     await configuration.update('selectedModel', '', vscode.ConfigurationTarget.Workspace);
+    await clearSelectedModelFolderOverride();
   }
 
   async selectManual(modelKey: string): Promise<void> {
     const configuration = vscode.workspace.getConfiguration('clawAI');
     await permissionChoices?.update(ROUTING_MODE_CHOICE_KEY, 'MANUAL_MODEL');
+    await clearSelectedModelFolderOverride();
     await configuration.update('selectedModel', modelKey, vscode.ConfigurationTarget.Workspace);
     await configuration.update('routingMode', 'MANUAL_MODEL', vscode.ConfigurationTarget.Workspace);
   }

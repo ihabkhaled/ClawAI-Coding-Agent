@@ -17,7 +17,11 @@ const host: CommandSandboxPlan['host'] = {
 
 function binding(decision: CommandSandboxPlan['decision']): CommandSandboxBinding {
   return {
-    plan: { settings: { mode: 'off', dockerImage: '', allowNetwork: false }, host, decision },
+    plan: {
+      settings: { mode: 'off', dockerImage: '', allowNetwork: false, allowedHosts: [] },
+      host,
+      decision,
+    },
     workspaceRoot: process.cwd(),
   };
 }

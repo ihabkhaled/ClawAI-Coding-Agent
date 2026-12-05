@@ -107,6 +107,8 @@
   "config.commandSandbox.mode": "سندباکس برای دستورهای شل عامل. off: فقط محدود. auto: قوی‌ترین گزینه موجود (bubblewrap در Linux، sandbox-exec در macOS، وگرنه docker در صورت تنظیم تصویر)، و در صورت نبود هیچ‌کدام 'none' گزارش می‌شود. یک سازوکار مشخص لازم است: اگر در دسترس نباشد دستورها رد می‌شوند.",
   "config.commandSandbox.dockerImage": "تصویر کانتینر مورد استفاده وقتی سندباکس دستورها docker است (یا auto سندباکس سیستم‌عامل پیدا نمی‌کند). خالی بودن docker را غیرفعال می‌کند.",
   "config.commandSandbox.allowNetwork": "اجازه دسترسی به شبکه درون سندباکس دستورها. به‌طور پیش‌فرض خاموش است.",
+  "config.commandSandbox.allowedHosts": "میزبان‌هایی که سندباکس دستورها هنگام اجازه دسترسی به شبکه باید به آن‌ها برسد، مانند registry.npmjs.org. خالی به معنای همه میزبان‌هاست، همان‌طور که پیش از وجود این تنظیم بود. هنوز در سطح شبکه توسط هیچ مکانیزم سندباکسی اجرا نمی‌شود: یک دستور سندباکس‌شده همچنان می‌تواند مستقیماً به هر نشانی برسد. تنها تنظیمات کاربری خودتان شمارش می‌شود؛ یک پروژه نمی‌تواند این را تغییر دهد.",
+  "config.notifications.suppressLimitRefusals": "نشان‌دادن اعلان رد به دلیل محدودیت (نرخ، سهمیه، اعتبار مصرف‌شده) در نوار وضعیت به‌جای یک پاپ‌آپ. به‌طور پیش‌فرض خاموش است. این اعلان هرگز حذف نمی‌شود، فقط ساکت‌تر می‌شود.",
   "config.fallbackModels": "مدل‌هایی که به‌ترتیب جایگزین می‌شوند وقتی مدل انتخاب‌شده همچنان محدودیت نرخ دارد (HTTP 429). از ارائه‌دهنده/مدل یا فقط نام مدل استفاده کنید. هر کدام یک بار امتحان می‌شود؛ خالی بگذارید تا اجرا با پیامی روشن پایان یابد.",
   "config.selectedModel": "انتخاب دستی مدل با قالب ارائه‌دهنده:مدل.",
   "config.autosave": "ذخیره تغییرات ذخیره‌نشده در فایل‌هایی که یک ویرایش به آن‌ها دست می‌زند، پیش از بازبینی توسط ClawAI.",
@@ -143,5 +145,12 @@
   "walkthrough.pullRequest.title": "کامیت کنید و درخواست ادغام باز کنید",
   "walkthrough.pullRequest.description": "از عامل بخواهید کارتان را کامیت و درخواست ادغام باز کند. ابتدا عنوان و توضیح دقیق را بازبینی می‌کنید.\n[بازبینی کد](command:clawAI.reviewCode)",
   "walkthrough.extras.title": "مهارت‌ها، افزونه‌ها، MCP و وظایف زمان‌بندی‌شده را کشف کنید",
-  "walkthrough.extras.description": "مهارت و افزونه اضافه کنید، سرورهای MCP را وصل کنید و وظایف تکراری زمان‌بندی کنید.\n[مدیریت افزونه‌ها](command:clawAI.managePlugins)\n[وظایف زمان‌بندی‌شده](command:clawAI.manageScheduledTasks)"
+  "walkthrough.extras.description": "مهارت و افزونه اضافه کنید، سرورهای MCP را وصل کنید و وظایف تکراری زمان‌بندی کنید.\n[مدیریت افزونه‌ها](command:clawAI.managePlugins)\n[وظایف زمان‌بندی‌شده](command:clawAI.manageScheduledTasks)",
+  "walkthrough.connect.markdown": "media/walkthrough/fa/connect.md",
+  "walkthrough.ask.markdown": "media/walkthrough/fa/ask.md",
+  "walkthrough.agent.markdown": "media/walkthrough/fa/agent.md",
+  "walkthrough.attach.markdown": "media/walkthrough/fa/attach.md",
+  "walkthrough.review.markdown": "media/walkthrough/fa/review.md",
+  "walkthrough.pullRequest.markdown": "media/walkthrough/fa/pull-request.md",
+  "walkthrough.extras.markdown": "media/walkthrough/fa/extras.md"
 }

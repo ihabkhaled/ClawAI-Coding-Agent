@@ -107,6 +107,8 @@
   "config.commandSandbox.mode": "Sandbox para os comandos de shell do agente. off: apenas limitado. auto: o mais forte disponível (bubblewrap no Linux, sandbox-exec no macOS, senão docker quando há uma imagem definida), informando 'none' quando nada existe. Um mecanismo nomeado é obrigatório: os comandos são recusados se ele não estiver disponível.",
   "config.commandSandbox.dockerImage": "Imagem de contêiner usada quando o sandbox de comandos é docker (ou o auto não encontra um sandbox do sistema). Vazio desativa o docker.",
   "config.commandSandbox.allowNetwork": "Permitir acesso à rede dentro do sandbox de comandos. Desativado por padrão.",
+  "config.commandSandbox.allowedHosts": "Hosts que o sandbox de comandos deve alcançar quando o acesso à rede é permitido, como registry.npmjs.org. Vazio significa todos os hosts, como antes de esta configuração existir. Ainda não é aplicado na camada de rede por nenhum mecanismo de sandbox: um comando em sandbox ainda pode alcançar qualquer endereço diretamente. Apenas suas próprias configurações de usuário contam; um projeto não pode alterar isso.",
+  "config.notifications.suppressLimitRefusals": "Mostrar um aviso de limite recusado (limite de taxa, cota, crédito gasto) na barra de status em vez de um pop-up. Desativado por padrão. O aviso nunca é descartado, apenas fica mais discreto.",
   "config.fallbackModels": "Modelos para os quais mudar, em ordem, quando o modelo escolhido continua limitado por taxa (HTTP 429). Use provedor/modelo ou apenas um modelo. Cada um é tentado uma vez; deixe vazio para encerrar a execução com uma mensagem clara.",
   "config.selectedModel": "Seleção manual do modelo, codificada como provedor:modelo.",
   "config.autosave": "Salvar as alterações não salvas nos arquivos que uma edição toca antes de o ClawAI revisá-los.",
@@ -143,5 +145,12 @@
   "walkthrough.pullRequest.title": "Faça commit e abra um pull request",
   "walkthrough.pullRequest.description": "Peça ao agente para fazer commit e abrir um pull request. Você revisa antes o título e a descrição exatos.\n[Revisar código](command:clawAI.reviewCode)",
   "walkthrough.extras.title": "Descubra habilidades, plugins, MCP e tarefas agendadas",
-  "walkthrough.extras.description": "Adicione habilidades e plugins, conecte servidores MCP e agende tarefas recorrentes.\n[Gerenciar plugins](command:clawAI.managePlugins)\n[Tarefas agendadas](command:clawAI.manageScheduledTasks)"
+  "walkthrough.extras.description": "Adicione habilidades e plugins, conecte servidores MCP e agende tarefas recorrentes.\n[Gerenciar plugins](command:clawAI.managePlugins)\n[Tarefas agendadas](command:clawAI.manageScheduledTasks)",
+  "walkthrough.connect.markdown": "media/walkthrough/pt/connect.md",
+  "walkthrough.ask.markdown": "media/walkthrough/pt/ask.md",
+  "walkthrough.agent.markdown": "media/walkthrough/pt/agent.md",
+  "walkthrough.attach.markdown": "media/walkthrough/pt/attach.md",
+  "walkthrough.review.markdown": "media/walkthrough/pt/review.md",
+  "walkthrough.pullRequest.markdown": "media/walkthrough/pt/pull-request.md",
+  "walkthrough.extras.markdown": "media/walkthrough/pt/extras.md"
 }

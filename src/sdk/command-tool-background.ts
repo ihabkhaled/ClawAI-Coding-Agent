@@ -10,7 +10,12 @@ import {
   COMMAND_STOP_SETTLE_MS,
 } from './command-tool.constants';
 
-import type { BackgroundProcess, CommandRequest, CommandRuntime } from './command-tool.types';
+import type {
+  BackgroundProcess,
+  BackgroundProcessSummary,
+  CommandRequest,
+  CommandRuntime,
+} from './command-tool.types';
 
 /** What `output`, `wait` and `stop` report about one background process. */
 export interface BackgroundReport {
@@ -54,6 +59,7 @@ export class BackgroundCommands {
     this.counter += 1;
     const entry: BackgroundProcess = {
       processId: `bg-${String(this.counter)}`,
+      executable: request.executable,
       child,
       startedAt: Date.now(),
       droppedChars: 0,
@@ -92,6 +98,20 @@ export class BackgroundCommands {
       await this.settled(entry, COMMAND_STOP_SETTLE_MS, undefined);
     }
     return this.report(entry, 0, limit);
+  }
+
+  /**
+   * Every background process still tracked (alive or finished, up to the
+   * retained limit), so a caller that lost a `processId` can recover it
+   * instead of being stuck.
+   */
+  public list(): readonly BackgroundProcessSummary[] {
+    return [...this.processes.values()].map((entry) => ({
+      processId: entry.processId,
+      executable: entry.executable,
+      startedAt: entry.startedAt,
+      status: !entry.finished ? 'running' : entry.error !== undefined ? 'error' : 'exited',
+    }));
   }
 
   /** Kills everything still alive; called when the run ends. */

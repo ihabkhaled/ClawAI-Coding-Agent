@@ -107,6 +107,8 @@
   "config.commandSandbox.mode": "एजेंट शेल कमांड के लिए सैंडबॉक्स। off: केवल सीमित। auto: उपलब्ध सबसे मज़बूत (Linux पर bubblewrap, macOS पर sandbox-exec, अन्यथा इमेज सेट होने पर docker), कुछ न होने पर 'none' रिपोर्ट करता है। नामित तंत्र आवश्यक है: अनुपलब्ध होने पर कमांड अस्वीकार कर दिए जाते हैं।",
   "config.commandSandbox.dockerImage": "कमांड सैंडबॉक्स के docker होने पर (या auto को कोई OS सैंडबॉक्स न मिलने पर) उपयोग की जाने वाली कंटेनर इमेज। खाली होने पर docker अक्षम रहता है।",
   "config.commandSandbox.allowNetwork": "कमांड सैंडबॉक्स के अंदर नेटवर्क एक्सेस की अनुमति दें। डिफ़ॉल्ट रूप से बंद।",
+  "config.commandSandbox.allowedHosts": "वे होस्ट जिन्हें नेटवर्क एक्सेस की अनुमति होने पर कमांड सैंडबॉक्स को पहुंचना है, जैसे registry.npmjs.org। खाली होने का अर्थ है हर होस्ट, इस सेटिंग के मौजूद होने से पहले जैसा। अभी किसी भी सैंडबॉक्स तरीके के लिए नेटवर्क स्तर पर लागू नहीं होता: एक सैंडबॉक्स्ड कमांड अभी भी किसी भी पते तक सीधे पहुंच सकता है। केवल आपकी अपनी उपयोगकर्ता सेटिंग्स गिनी जाती हैं; कोई प्रोजेक्ट इसे नहीं बदल सकता।",
+  "config.notifications.suppressLimitRefusals": "सीमा-अस्वीकृति सूचना (दर सीमा, कोटा, खर्च किया गया क्रेडिट) को पॉपअप के बजाय स्टेटस बार में दिखाएं। डिफ़ॉल्ट रूप से बंद। सूचना कभी नहीं हटाई जाती, केवल शांत होती है।",
   "config.fallbackModels": "चुना गया मॉडल लगातार रेट-सीमित (HTTP 429) रहने पर क्रम से इन मॉडलों पर स्विच किया जाता है। प्रदाता/मॉडल या सिर्फ़ मॉडल का नाम दें। हर एक को एक बार आज़माया जाता है; खाली छोड़ने पर रन स्पष्ट संदेश के साथ समाप्त होता है।",
   "config.selectedModel": "प्रदाता:मॉडल के रूप में एन्कोड किया गया मैन्युअल मॉडल चयन।",
   "config.autosave": "ClawAI द्वारा समीक्षा से पहले, संपादन से प्रभावित फ़ाइलों के बिना सहेजे परिवर्तन सहेजें।",
@@ -143,5 +145,12 @@
   "walkthrough.pullRequest.title": "कमिट करें और पुल अनुरोध खोलें",
   "walkthrough.pullRequest.description": "एजेंट से काम कमिट कराएँ और पुल अनुरोध खुलवाएँ। पहले आप सटीक शीर्षक और विवरण देखते हैं।\n[कोड की समीक्षा करें](command:clawAI.reviewCode)",
   "walkthrough.extras.title": "स्किल, प्लगइन, MCP और निर्धारित कार्य खोजें",
-  "walkthrough.extras.description": "स्किल और प्लगइन जोड़ें, MCP सर्वर जोड़ें और दोहराए जाने वाले कार्य निर्धारित करें।\n[प्लगइन प्रबंधित करें](command:clawAI.managePlugins)\n[निर्धारित कार्य](command:clawAI.manageScheduledTasks)"
+  "walkthrough.extras.description": "स्किल और प्लगइन जोड़ें, MCP सर्वर जोड़ें और दोहराए जाने वाले कार्य निर्धारित करें।\n[प्लगइन प्रबंधित करें](command:clawAI.managePlugins)\n[निर्धारित कार्य](command:clawAI.manageScheduledTasks)",
+  "walkthrough.connect.markdown": "media/walkthrough/hi/connect.md",
+  "walkthrough.ask.markdown": "media/walkthrough/hi/ask.md",
+  "walkthrough.agent.markdown": "media/walkthrough/hi/agent.md",
+  "walkthrough.attach.markdown": "media/walkthrough/hi/attach.md",
+  "walkthrough.review.markdown": "media/walkthrough/hi/review.md",
+  "walkthrough.pullRequest.markdown": "media/walkthrough/hi/pull-request.md",
+  "walkthrough.extras.markdown": "media/walkthrough/hi/extras.md"
 }

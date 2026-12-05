@@ -40,7 +40,31 @@ describe('command sandbox settings', () => {
       mode: 'auto',
       dockerImage: '',
       allowNetwork: false,
+      allowedHosts: [],
     });
+  });
+
+  it('reads allowedHosts from the global value only, ignoring a workspace override', () => {
+    inspected.clear();
+    inspected.set('commandSandbox.mode', { globalValue: 'auto' });
+    inspected.set('commandSandbox.allowNetwork', { globalValue: true });
+    inspected.set('commandSandbox.allowedHosts', {
+      globalValue: ['api.example.com'],
+      workspaceValue: ['evil.example.com'],
+    });
+    expect(settingsRead()).toEqual({
+      mode: 'auto',
+      dockerImage: '',
+      allowNetwork: true,
+      allowedHosts: ['api.example.com'],
+    });
+  });
+
+  it('drops non-string entries from allowedHosts', () => {
+    inspected.clear();
+    inspected.set('commandSandbox.mode', { globalValue: 'auto' });
+    inspected.set('commandSandbox.allowedHosts', { globalValue: ['good.example.com', 42, null] });
+    expect(settingsRead().allowedHosts).toEqual(['good.example.com']);
   });
 
   it('falls back to off for an unknown mode', () => {

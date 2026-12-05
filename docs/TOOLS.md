@@ -23,8 +23,8 @@ The model pays for every offered definition on every turn, so tools stay off unt
 
 | Tool                | Operations | Characters | About tokens |
 | ------------------- | ---------- | ---------- | ------------ |
-| `workspace.file`    | 9          | 1916       | 479          |
-| `workspace.command` | 4          | 1198       | 300          |
+| `workspace.file`    | 9          | 2183       | 546          |
+| `workspace.command` | 5          | 1123       | 281          |
 | `workspace.git`     | 18         | 1530       | 383          |
 | `workspace.notes`   | 5          | 894        | 224          |
 | `task.plan`         | 4          | 983        | 246          |
@@ -61,17 +61,17 @@ The model pays for every offered definition on every turn, so tools stay off unt
 Read, search, create, change, delete and move files inside the workspace folder.
 
 - **Turn it on:** On by default (`read`); changing files needs `--allow-tools read,write`.
-- **Cost:** the definition is 1916 characters (about 479 tokens), sent on every turn the tool is offered.
+- **Cost:** the definition is 2183 characters (about 546 tokens), sent on every turn the tool is offered.
 
 **Operations**
 
 - `read` {path, startLine?, endLine?, maxChars?}: lines of a file; follow `nextLine` to continue.
 - `list` {path?, recursive?, depth?}: entries with type and size (max 400).
 - `glob` {pattern, path?}: file paths matching `**/*.ts` (max 500).
-- `search` {query | regex, path?, include?, caseSensitive?}: matching lines (max 100).
+- `search` {query | regex, path?, include?, exclude?, caseSensitive?, multiline?}: matching lines (max 100); multiline matches across line breaks.
 - `stat` {path}: exists, type, size, modified time.
 - `create` {path, content}: write a whole file; overwrites; makes folders.
-- `update` {path, oldText, newText, expectedCount?, replaceAll?}: exact text replace.
+- `update` {path, oldText, newText, expectedCount?, replaceAll?}: exact text replace, or {path, edits: [...]} for several pairs applied atomically.
 - `delete` {path}: delete one file.
 - `rename` {path, to}: move a file or folder; fails if the target exists.
 
@@ -107,17 +107,22 @@ Read, search, create, change, delete and move files inside the workspace folder.
 | `query`         | string  |                  |
 | `regex`         | string  |                  |
 | `include`       | string  |                  |
+| `exclude`       | string  |                  |
+| `multiline`     | boolean |                  |
 | `caseSensitive` | boolean |                  |
 | `oldText`       | string  | max 100000 chars |
 | `newText`       | string  | max 100000 chars |
 | `expectedCount` | integer |                  |
 | `replaceAll`    | boolean |                  |
+| `edits`         | array   | max 20 items     |
 
 **Limits**
 
 - A read returns 8,000 characters by default (48,000 at most) and is cut at a line.
 - Binary files are refused. Search skips files over 1 MB.
 - Every path must stay inside the workspace; `--write-scope` and `--write-deny` narrow changes further.
+- `update` with `edits` holds at most 20 pairs; nothing is written if any pair fails to match.
+- `search` with `multiline` cuts the file to 200,000 characters before matching, and each excerpt to 1,000 characters.
 
 **What the model sees when it fails**
 
@@ -141,7 +146,7 @@ createAgent({ auth: { token }, workspaceRoot: dir, permissions: { allow: ['read'
 Run one program (no shell) and read its exit code and output; long jobs can run in the background.
 
 - **Turn it on:** `--allow-tools command` (add programs with `--allow-command`; default `node`, `npm`, `npx`).
-- **Cost:** the definition is 1198 characters (about 300 tokens), sent on every turn the tool is offered.
+- **Cost:** the definition is 1123 characters (about 281 tokens), sent on every turn the tool is offered.
 
 **Operations**
 
@@ -149,6 +154,7 @@ Run one program (no shell) and read its exit code and output; long jobs can run 
 - `output` {processId, sinceOffset?}: read what a background process printed.
 - `wait` {processId, timeoutMs?}: block until it ends (600,000 ms at most).
 - `stop` {processId}: kill it and its children.
+- `list` {}: every tracked background process, with processId, executable, startedAt and status.
 
 **Who is asked, per permission mode** (`runs` = no prompt, `asks` = the approval callback, `removed` = the tool is refused in `plan`, `refused` = never allowed)
 
@@ -158,6 +164,7 @@ Run one program (no shell) and read its exit code and output; long jobs can run 
 | output    | `command` | removed | asks | asks         | asks              | asks   |
 | wait      | `command` | removed | asks | asks         | asks              | asks   |
 | stop      | `command` | removed | asks | asks         | asks              | asks   |
+| list      | `command` | removed | asks | asks         | asks              | asks   |
 
 **Arguments the model may send** (from the tool definition)
 

@@ -387,7 +387,19 @@ const digest = (secret: Uint8Array, payload: string): string =>
   createHmac('sha256', secret).update(payload).digest('base64url');
 
 export class OneShotCapabilityIssuer {
-  private readonly consumed = new Set<string>();
+  /**
+   * Hash of a consumed token to that token's own `expiresAt`: a replay must
+   * still be refused for exactly as long as the token would otherwise have
+   * been valid. Pruned by that expiry on every `consume` call (never by
+   * count, so a burst of calls cannot push a still-relevant entry out),
+   * mirroring `McpToolExecutor`'s `evicted` map in `mcp-tool-executor.ts`.
+   */
+  private readonly consumed = new Map<string, number>();
+
+  /** Entries currently tracked for replay detection, after the last prune. */
+  size(): number {
+    return this.consumed.size;
+  }
 
   constructor(
     private readonly secret: Uint8Array,
@@ -432,7 +444,12 @@ export class OneShotCapabilityIssuer {
     if (capability.expiresAt <= this.now()) throw new Error('Capability token expired');
     if (JSON.stringify(capability.request) !== JSON.stringify(expected))
       throw new Error('Capability token scope does not match the requested effect');
-    this.consumed.add(createHash('sha256').update(token).digest('hex'));
+    this.consumed.set(createHash('sha256').update(token).digest('hex'), capability.expiresAt);
+    const now = this.now();
+    for (const [staleHash, expiresAt] of this.consumed) {
+      if (expiresAt > now) break;
+      this.consumed.delete(staleHash);
+    }
     return capability;
   }
 }
