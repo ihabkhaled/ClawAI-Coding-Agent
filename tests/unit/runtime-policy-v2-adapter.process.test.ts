@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { RuntimePolicyV2Adapter } from '../../src/services/runtime-policy-v2-adapter';
 
+import type { PermissionMode } from '../../src/core/permission-policy.types';
 import type { PolicyRequest, ProjectPolicy } from '../../src/core/policy-v2';
 import type { ToolInvocation } from '../../src/core/runtime/runtime-tool-contracts';
 
@@ -14,7 +15,7 @@ const create = {
   title: 'harmless title',
 };
 
-function build(rules: ProjectPolicy['rules'] = []) {
+function build(rules: ProjectPolicy['rules'] = [], mode: PermissionMode = 'ASK') {
   const approve = vi.fn(async (_request: PolicyRequest) => true);
   const adapter = new RuntimePolicyV2Adapter(
     {
@@ -22,7 +23,7 @@ function build(rules: ProjectPolicy['rules'] = []) {
       backendOrigin: () => 'https://claw.local',
       workspaceId: () => 'workspace:test',
       workspaceRoot: () => 'D:/workspace',
-      mode: () => 'ASK',
+      mode: () => mode,
       workspaceTrusted: () => true,
       userPresent: () => true,
       organizationPolicy: () => undefined,
@@ -113,5 +114,43 @@ describe('workspace.process approval subject', () => {
     await adapter.evaluate(invocation('create', { executablePath: 7 }));
 
     expect(approve.mock.calls[0]?.[0].subject?.command).toBeUndefined();
+  });
+
+  it('allows a bare create with no environment once an autonomous mode would otherwise skip asking', async () => {
+    const { adapter, approve } = build([], 'AUTONOMOUS_SCOPED');
+
+    await expect(
+      adapter.evaluate(invocation('create', { executablePath: '/usr/bin/node', cwdRootKey: 'w' })),
+    ).resolves.toMatchObject({ decision: 'allow' });
+    expect(approve).not.toHaveBeenCalled();
+  });
+
+  it('still asks for a create that sets any environment variable, even under an autonomous mode', async () => {
+    const { adapter, approve } = build([], 'AUTONOMOUS_SCOPED');
+
+    await expect(
+      adapter.evaluate(
+        invocation('create', {
+          executablePath: '/usr/bin/node',
+          cwdRootKey: 'w',
+          environment: { NODE_OPTIONS: '--require=/tmp/evil.js' },
+        }),
+      ),
+    ).resolves.toMatchObject({ decision: 'allow' });
+    expect(approve).toHaveBeenCalled();
+  });
+
+  it('brings cwd into the paths a project rule can deny', async () => {
+    const { adapter, approve } = build(
+      [{ outcome: 'deny', reason: 'no outside the sandbox', pathGlob: '/outside/**' }],
+      'AUTONOMOUS_SCOPED',
+    );
+
+    await expect(
+      adapter.evaluate(
+        invocation('create', { executablePath: '/usr/bin/node', cwd: '/outside/anywhere' }),
+      ),
+    ).resolves.toMatchObject({ decision: 'deny' });
+    expect(approve).not.toHaveBeenCalled();
   });
 });

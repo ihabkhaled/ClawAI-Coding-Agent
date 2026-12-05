@@ -119,6 +119,7 @@ const pathBearingArgumentsSchema = z
     script: z.string().min(1).max(32_768).optional(),
     method: z.string().min(1).max(16).optional(),
     executablePath: z.string().min(1).max(4_096).optional(),
+    cwd: z.string().min(1).max(4_096).optional(),
     data: z.string().max(65_536).optional(),
     lines: z.number().int().optional(),
     host: z.string().max(255).optional(),
@@ -274,12 +275,30 @@ function subjectCommand(
 function subjectPaths(parsed: z.infer<typeof pathBearingArgumentsSchema>): string[] {
   const paths = new Set<string>();
   if (parsed.path !== undefined) paths.add(parsed.path);
+  if (parsed.cwd !== undefined) paths.add(parsed.cwd);
   for (const value of parsed.paths ?? []) paths.add(value);
   for (const operation of parsed.transaction?.operations ?? []) {
     if (operation.path !== undefined) paths.add(operation.path);
     if (operation.destination !== undefined) paths.add(operation.destination);
   }
   return [...paths];
+}
+
+/**
+ * True for a `workspace.process create` that sets any environment variable.
+ *
+ * A command rule matches the executable and its arguments, never what it is
+ * launched with: `NODE_OPTIONS`, `LD_PRELOAD`, `PATH` and the like can change
+ * what actually runs underneath an otherwise-approved command. Rather than
+ * guess which variable names are dangerous, any environment at all routes a
+ * process create through the approval card, where it is shown in full.
+ */
+function processSetsEnvironment(invocation: ToolInvocation): boolean {
+  if (invocation.toolName !== PROCESS_TOOL_NAME || invocation.operation !== 'create') {
+    return false;
+  }
+  const parsed = processApprovalSchema.safeParse(invocation.arguments);
+  return parsed.success && Object.keys(parsed.data.environment).length > 0;
 }
 
 /**
@@ -390,8 +409,10 @@ export class RuntimePolicyV2Adapter implements RuntimeToolPolicyPort {
     if (outrunsCommandRules(invocation, project, organization)) {
       return denied('COMMAND_TOO_LONG_FOR_RULES');
     }
-    if (decision.outcome === 'ask') {
-      return this.askUser(invocation, request, decision.code, signal);
+    if (decision.outcome === 'ask' || processSetsEnvironment(invocation)) {
+      const code =
+        decision.outcome === 'ask' ? decision.code : 'PROCESS_ENVIRONMENT_NOT_PRE_APPROVED';
+      return this.askUser(invocation, request, code, signal);
     }
     signal?.throwIfAborted();
     return allowed(decision.code);

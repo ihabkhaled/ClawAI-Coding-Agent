@@ -56,8 +56,28 @@ const CASES = [
   ['frontendEnvironment', 'CUSTOM', (config) => config.frontendEnvironment],
 ];
 
+// Mirrors src/core/context-defaults.constants.ts DEFAULT_CONTEXT_EXCLUDES.
+const DEFAULT_CONTEXT_EXCLUDES = [
+  '**/.git/**',
+  '**/node_modules/**',
+  '**/dist/**',
+  '**/build/**',
+  '**/coverage/**',
+  '**/.env*',
+  '**/*secret*',
+  '**/*credential*',
+];
+
 const LIST_CASES = [
-  ['exclude', ['**/never-scanned/**'], (config) => config.exclude],
+  // A workspace may only ever add to the user's own `exclude`, never replace it
+  // (a repo must not be able to narrow what protects the user): the resolved
+  // value is the safety defaults plus whatever this workspace-scoped write adds.
+  [
+    'exclude',
+    ['**/never-scanned/**'],
+    (config) => config.exclude,
+    [...DEFAULT_CONTEXT_EXCLUDES, '**/never-scanned/**'],
+  ],
   ['browserOrigins', ['https://allowed.example.test'], (config) => config.browserOrigins],
 ];
 
@@ -78,11 +98,15 @@ async function runSettings(api) {
       report(`SETTING ${key}: resolved ${String(value)}`);
     }
 
-    for (const [key, value, read] of LIST_CASES) {
+    for (const [key, value, read, expected = value] of LIST_CASES) {
       restore.push(key);
       await configuration().update(key, value, targetFor(key));
-      assert.deepEqual(read(api.configuration()), value, `clawAI.${key} did not resolve its list`);
-      report(`SETTING ${key}: resolved ${JSON.stringify(value)}`);
+      assert.deepEqual(
+        read(api.configuration()),
+        expected,
+        `clawAI.${key} did not resolve its list`,
+      );
+      report(`SETTING ${key}: resolved ${JSON.stringify(expected)}`);
     }
 
     // A custom backend environment must actually redirect the resolved URL, or

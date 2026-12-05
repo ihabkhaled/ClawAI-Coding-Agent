@@ -2,6 +2,10 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.141.0
+
+- Automated delivery version for this main-bound change. Replace this line with user-facing release notes when the change needs more detail.
+
 ## 1.140.0
 
 - **Security: a repository's settings can no longer loosen the approval mode. Please update.** A project's `.vscode/settings.json` could set an autonomous mode in a trusted workspace without the enable question. Your mode now comes from the Approval selector (kept on this computer, per workspace) or your user setting; workspace and folder values can only make it stricter. The same files can no longer take you out of your own Plan mode, local-only or privacy routing, or remove your context exclusions.

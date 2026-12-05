@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { mcpServerNameSchema } from '../core/mcp/mcp-config';
 import { mcpServerFingerprint } from '../core/mcp/mcp-fingerprint';
 import {
+  MCP_EVICTED_RETENTION_MS,
   MCP_MAX_PENDING_APPROVALS,
   MCP_UNSHOWN_FINGERPRINT,
 } from '../core/mcp/mcp-launch.constants';
@@ -41,8 +42,12 @@ export class McpToolExecutor implements RuntimeToolExecutorPort {
   /** Invocation id to the fingerprint of the server its approval card showed. */
   private readonly shown = new Map<string, string>();
 
-  /** Invocation ids whose remembered fingerprint was evicted before `execute` ran: refuse, never fail open. */
-  private readonly evicted = new Set<string>();
+  /**
+   * Invocation id to when it was evicted from `shown` before `execute` ran:
+   * refuse it, never fail open. Pruned by age (`MCP_EVICTED_RETENTION_MS`),
+   * never by count, so a burst of approvals cannot push an entry out of here.
+   */
+  private readonly evicted = new Map<string, number>();
 
   constructor(
     private readonly mcp: McpToolPort,
@@ -73,15 +78,16 @@ export class McpToolExecutor implements RuntimeToolExecutorPort {
   private remember(invocationId: string, fingerprint: string): void {
     this.evicted.delete(invocationId);
     this.shown.set(invocationId, fingerprint);
+    const now = Date.now();
     for (const oldest of this.shown.keys()) {
       if (this.shown.size <= MCP_MAX_PENDING_APPROVALS) break;
       this.shown.delete(oldest);
       // Evicted while still unexecuted: `execute` must refuse it, not treat it as never approved.
-      this.evicted.add(oldest);
-      for (const staleEviction of this.evicted) {
-        if (this.evicted.size <= MCP_MAX_PENDING_APPROVALS) break;
-        this.evicted.delete(staleEviction);
-      }
+      this.evicted.set(oldest, now);
+    }
+    for (const [staleId, evictedAt] of this.evicted) {
+      if (now - evictedAt <= MCP_EVICTED_RETENTION_MS) break;
+      this.evicted.delete(staleId);
     }
   }
 
