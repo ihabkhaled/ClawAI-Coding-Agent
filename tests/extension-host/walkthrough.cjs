@@ -32,7 +32,9 @@ async function runWalkthrough() {
 
   const registered = new Set(await vscode.commands.getCommands(true));
   for (const step of walkthrough.steps) {
-    const media = step.media.markdown;
+    // media.markdown is an %nls% placeholder VS Code's real extension host resolves against
+    // the active locale's package.nls.*.json; a plain `require` of package.json never does.
+    const media = nls[step.media.markdown.replaceAll('%', '')] ?? step.media.markdown;
     assert.ok(existsSync(join(extensionRoot(), media)), `${step.id}: media file ${media} exists`);
     const commands = commandsOf(step);
     assert.ok(commands.length > 0, `${step.id}: points at a command`);

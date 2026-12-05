@@ -2,6 +2,10 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.144.0
+
+- Automated delivery version for this main-bound change. Replace this line with user-facing release notes when the change needs more detail.
+
 ## 1.143.0
 
 - Automated delivery version for this main-bound change. Replace this line with user-facing release notes when the change needs more detail.
