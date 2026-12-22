@@ -9,6 +9,7 @@ const labels = {
   linkHeading: 'Or open',
   copyLink: 'Copy Link',
   noQr: 'Too long',
+  rightsReserved: 'Rights <kept>.',
 };
 
 describe('pairing panel html', () => {
@@ -21,6 +22,12 @@ describe('pairing panel html', () => {
     expect(html).toContain("script-src 'nonce-abc'");
     expect(html).not.toMatch(/https?:\/\/[^"' <]*\.(js|css|png)/u);
     expect(html).toContain('Pair &lt;this&gt;');
+  });
+
+  it('shows the copyright notice, translated and escaped', () => {
+    const html = pairingPanelHtml({ url: 'https://claw.local/pair', nonce: 'abc', labels });
+    expect(html).toContain('href="https://claw-ai.co"');
+    expect(html).toContain('© 2026 ClawAI (claw-ai.co).</bdi> Rights &lt;kept&gt;.</a>');
   });
 
   it('falls back to the link alone when the text is too long for a QR code', () => {

@@ -152,7 +152,7 @@ native packages above. Everything else is a development tool and is not in the V
 
 ## Packaging
 
-- `npm run package` is `npm run build` then `scripts/package-extension.mjs`, which calls `@vscode/vsce ^3.9.2`. `.vscodeignore` keeps
+- `npm run package` is `npm run build` then `scripts/package-extension.mjs`, which calls `@vscode/vsce ^4.1.1`. `.vscodeignore` keeps
   source, tests, docs, scripts, workflows, source maps and the knowledge folders (`context/`, `memory/`) out of the VSIX.
 - Because `dist/prebuilds` is not excluded except for `*.pdb`, one VSIX carries every platform's prebuilds. The VSIX was 6.86 MB at
   1.98.0 ([DETAILED_CHANGELOG](../../releases/DETAILED_CHANGELOG.md)).
@@ -166,11 +166,12 @@ native packages above. Everything else is a development tool and is not in the V
 - **Batch the upgrades.** All open advisories and updates go into one change, not one release each. Evidence: 1.116.0 fixed all 23
   open advisories at once (vitest and its coverage plugin to 5.1.2, typescript-eslint 8.74, eslint-plugin-import-x 4.18, the rest by
   `npm audit fix`) and pinned `@vscode/vsce`'s `glob` and `minimatch` to patched versions through `overrides` in `package.json`.
+  1.145.0 dropped the `glob` override: vsce 4 does not use it.
   A real finding is fixed by upgrading; only a false positive is dismissed, with a written reason ([RULES](../../RULES.md) rule 14b).
 - **Upgrade linters in their own reviewed change.** eslint-plugin-import-x 4.18 raised 347 auto-fixable errors and typescript-eslint
   8.74 found 38 real issues, which a feature change would have hidden
   ([memory](../../../memory/README.md), [secure-every-change](../../../skills/secure-every-change/SKILL.md)).
-- **`npm audit` must reach 0.** 1.116.0 reports 0 vulnerabilities. The gates fail at moderate and above: `npm audit --audit-level=moderate`
+- **`npm audit` must reach 0.** 1.116.0 and 1.145.0 report 0 vulnerabilities. The gates fail at moderate and above: `npm audit --audit-level=moderate`
   over every dependency in `.githooks/pre-push` and the Security scan workflow, and `npm audit --omit=dev --audit-level=high` in the
   CI audit lane. OSV-Scanner runs in the same workflow, on every push and pull request and weekly. Dependabot alerts and security updates are on since 2026-11-28, and there
   is no `.github/dependabot.yml`. Whether a low-severity finding may stay open:

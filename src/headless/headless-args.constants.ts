@@ -1,3 +1,5 @@
+import { COPYRIGHT_CLI_LINE } from '../core/copyright.constants';
+
 import type { ContextMode } from '../core/context-mode';
 import type { AgentToolCategory } from '../sdk/workspace-toolkit.types';
 import type { HeadlessOutputFormat } from './headless-args.types';
@@ -203,5 +205,7 @@ export const HEADLESS_USAGE = [
   'Auth: CLAW_TOKEN, or CLAW_EMAIL and CLAW_PASSWORD. Never printed.',
   'Exit codes: 0 success, 1 run failed, 2 usage error, 3 auth error,',
   '            4 permission denied, 5 budget exhausted, 130 aborted.',
+  '',
+  COPYRIGHT_CLI_LINE,
   '',
 ].join('\n');

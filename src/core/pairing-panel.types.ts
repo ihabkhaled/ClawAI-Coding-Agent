@@ -6,6 +6,7 @@ export interface PairingPanelLabels {
   readonly linkHeading: string;
   readonly copyLink: string;
   readonly noQr: string;
+  readonly rightsReserved: string;
 }
 
 export interface PairingPanelInput {

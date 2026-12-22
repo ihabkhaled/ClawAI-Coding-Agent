@@ -41,9 +41,9 @@ scars.
 | `@types/vscode`                           | `^1.106.0` | dev     | `package.json` | -                                                |
 | `@vitest/coverage-v8`                     | `5.1.2`    | dev     | `package.json` | -                                                |
 | `@vscode/test-electron`                   | `^3.1.0`   | dev     | `package.json` | -                                                |
-| `@vscode/vsce`                            | `^3.9.2`   | dev     | `package.json` | -                                                |
+| `@vscode/vsce`                            | `^4.1.1`   | dev     | `package.json` | -                                                |
 | `chromium-bidi`                           | `0.4.33`   | runtime | `package.json` | -                                                |
-| `cross-spawn`                             | `^7.0.6`   | runtime | `package.json` | -                                                |
+| `cross-spawn`                             | `^7.1.1`   | runtime | `package.json` | -                                                |
 | `esbuild`                                 | `^0.28.1`  | dev     | `package.json` | -                                                |
 | `eslint`                                  | `^9.39.4`  | dev     | `package.json` | -                                                |
 | `eslint-plugin-import-x`                  | `^4.18.1`  | dev     | `package.json` | -                                                |

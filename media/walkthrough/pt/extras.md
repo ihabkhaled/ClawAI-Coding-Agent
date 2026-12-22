@@ -4,3 +4,5 @@ As habilidades ensinam ao agente as suas convenções. Os plugins adicionam ferr
 As tarefas agendadas executam um prompt conforme uma programação e informam o resultado.
 
 Abra "Gerenciar plugins" ou "Gerenciar tarefas agendadas" para começar.
+
+[© 2026 ClawAI (claw-ai.co). Todos os direitos reservados.](https://claw-ai.co)

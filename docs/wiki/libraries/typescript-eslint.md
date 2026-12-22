@@ -5,7 +5,7 @@
      is rewritten on every run; write outside it. -->
 
 - **Ecosystem:** npm
-- **Version:** `^8.65.0`
+- **Version:** `^8.74.0`
 - **Kind:** dev
 - **Declared in:** `package.json`
 - **Used in:** 2 files

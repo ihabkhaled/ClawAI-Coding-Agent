@@ -64,6 +64,7 @@
 - 2026-10-31: fallback when credit is spent (1.101.0).
 - 2026-11-01: loops, hung streams and flaky calls stop cleanly (1.102.0); fallback also when the provider is busy (1.103.0).
 - 2026-11-02: audio and video read through a billed backend call (1.111.0); plan or credit limit stops at once (1.110.0).
+- 2026-12-22: `--help` ends with the copyright notice, in both programs; run output is unchanged (1.145.0, [ADR 0013](../../adr/0013-source-available-licence-and-visible-copyright.md)).
 
 ## Tests and evidence
 

@@ -4,6 +4,7 @@ import { cwd, stdout } from 'node:process';
 
 import { authorizationPageTranslations } from './authorization-page-translations.mjs';
 import { featureBacklogTranslations } from './feature-backlog-translations.mjs';
+import { copyrightTranslations } from './copyright-translations.mjs';
 import { conversationRewindTranslations } from './conversation-rewind-translations.mjs';
 import { integrationTranslations } from './integration-translations.mjs';
 import { pairingRetentionTranslations } from './pairing-retention-translations.mjs';
@@ -4832,6 +4833,7 @@ const marketplaceDescriptionTranslations = {
 
 function translate(locale, message) {
   return (
+    copyrightTranslations[locale][message] ??
     featureBacklogTranslations[locale][message] ??
     mcpApprovalTranslations[locale][message] ??
     optInWaveTranslations[locale][message] ??

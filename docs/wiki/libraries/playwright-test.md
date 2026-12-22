@@ -8,10 +8,11 @@
 - **Version:** `^1.62.0`
 - **Kind:** dev
 - **Declared in:** `package.json`
-- **Used in:** 37 files
+- **Used in:** 39 files
   - `playwright.config.ts`
   - `playwright.vscode.config.ts`
   - `scripts/capture-screenshots.mjs`
+  - `tests/playwright/account-usage.e2e.ts`
   - `tests/playwright/authorization-callback.e2e.ts`
   - `tests/playwright/compaction-offer.e2e.ts`
   - `tests/playwright/compare-live.e2e.ts`
@@ -33,8 +34,7 @@
   - `tests/playwright/question.e2e.ts`
   - `tests/playwright/queued-approval.e2e.ts`
   - `tests/playwright/retry.e2e.ts`
-  - `tests/playwright/rewind.e2e.ts`
-  - ... and 12 more
+  - ... and 14 more
 - **Decisions and incidents:** none recorded
 - Regenerate with: `python skills/akinator/scripts/extract_libraries.py --write`
 

@@ -17,6 +17,9 @@ plan provenance visible while the conversation remains primary.
   link.
 - Support keyboard-only operation, narrow sidebars, zoom, and RTL layouts.
 - Render untrusted strings as text.
+- Keep the copyright notice visible on every surface and at every size
+  ([rule 28](RULES.md)). In the panel it sits under the header, where the
+  composer cannot cover it.
 
 The webview collapses the detailed route rail at narrow widths without hiding
 the active route summary. Model comparison appears only in compare/judge mode

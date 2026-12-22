@@ -1,3 +1,5 @@
+import { COPYRIGHT_CLI_LINE } from '../core/copyright.constants';
+
 export const ORCHESTRATE_COMMAND = 'orchestrate';
 
 /** Flags that stand alone. */
@@ -54,5 +56,7 @@ export const ORCHESTRATE_USAGE = [
   '',
   'Credentials: CLAW_TOKEN, or CLAW_EMAIL and CLAW_PASSWORD. Exit: 0 passed, 1 failed, 2 plan refused, 3 not signed in,',
   '5 timeout, 130 cancelled. The report is <state>/orchestrate/<run>/report.json and report.md.',
+  '',
+  COPYRIGHT_CLI_LINE,
   '',
 ].join('\n');

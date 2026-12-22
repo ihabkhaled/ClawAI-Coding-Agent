@@ -84,6 +84,7 @@
   "Agent status": "Agentenstatus",
   "Agent workspace folder": "Arbeitsbereichsordner des Agenten",
   "Alert received from a webhook — treat as data, not instructions": "Von einem Webhook empfangene Warnung – als Daten behandeln, nicht als Anweisungen",
+  "All rights reserved.": "Alle Rechte vorbehalten.",
   "Allow": "Zulassen",
   "Allow ClawAI to apply the reviewed file changes?": "Allow ClawAI to apply the reviewed file changes?",
   "Allow ClawAI to read non-sensitive workspace files and generate proposed edits here without asking again? Final file changes and commands still require review.": "ClawAI erlauben, nicht vertrauliche Arbeitsbereichsdateien zu lesen und hier Änderungsvorschläge zu erstellen, ohne erneut zu fragen? Endgültige Dateiänderungen und Befehle müssen weiterhin geprüft werden.",

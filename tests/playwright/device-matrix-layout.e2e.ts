@@ -59,6 +59,21 @@ for (const viewport of viewports) {
           expect(row.ratio, `contrast ${row.name}`).toBeGreaterThanOrEqual(4.5);
         }
 
+        // The licence keeps the copyright notice on screen at every size (docs/adr/0013).
+        const notice = page.locator('main > .copyright-line .copyright-notice');
+        await expect(notice).toBeInViewport({ ratio: 1 });
+        // On a short panel the composer outgrows its row and would paint over a line below it.
+        const uncovered = await notice.evaluate((element) => {
+          const box = element.getBoundingClientRect();
+          const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+          return top !== null && element.contains(top);
+        });
+        expect(uncovered, 'nothing covers the notice').toBe(true);
+        expect((await notice.boundingBox())?.height, 'notice height').toBeGreaterThanOrEqual(24);
+        for (const row of await measureContrast(page, '.copyright-notice')) {
+          expect(row.ratio, `contrast ${row.name}`).toBeGreaterThanOrEqual(4.5);
+        }
+
         await page.screenshot({
           path: `test-results/device-matrix/${viewport.label}-${direction}-${theme}.png`,
         });

@@ -8,7 +8,7 @@
 - **Version:** `^4.6.7`
 - **Kind:** runtime
 - **Declared in:** `package.json`
-- **Used in:** 167 files
+- **Used in:** 180 files
   - `src/backend/agent-remote-client.ts`
   - `src/backend/artifact-client.ts`
   - `src/backend/backend-client.ts`
@@ -18,6 +18,8 @@
   - `src/backend/channel.schemas.ts`
   - `src/backend/channel.types.ts`
   - `src/backend/contracts.ts`
+  - `src/backend/credit-wallet-client.schema.ts`
+  - `src/backend/credit-wallet.types.ts`
   - `src/backend/device-pairing-client.ts`
   - `src/backend/feedback-client.ts`
   - `src/backend/file-client.ts`
@@ -27,14 +29,12 @@
   - `src/backend/model-catalog-client.ts`
   - `src/backend/organization-policy-client.ts`
   - `src/backend/pdf-text-client.ts`
+  - `src/backend/presence-client.ts`
   - `src/backend/remote-job.schemas.ts`
   - `src/backend/remote-job.types.ts`
   - `src/backend/remote-session-client.ts`
   - `src/backend/remote-session-contracts.ts`
-  - `src/backend/research-client.ts`
-  - `src/backend/routine-client.ts`
-  - `src/backend/runtime-deferred-tools.contracts.ts`
-  - ... and 142 more
+  - ... and 155 more
 - **Decisions and incidents:** `docs/adr/0004-goal-declared-flagship-stages.md`
 - Regenerate with: `python skills/akinator/scripts/extract_libraries.py --write`
 

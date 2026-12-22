@@ -1,0 +1,178 @@
+# 2026-12-22: source-available licence and a visible copyright notice
+
+- **Who and when:** requested by the owner; built by a Claude agent; 2026-12-22; release 1.145.0.
+- **What:** the licence moves from MIT to the Apache License 2.0 with the Commons Clause and a copyright notice condition; the notice is shown on every surface; `LICENSE` and `NOTICE` ship in the package.
+- **Also:** `@vscode/vsce` 3.9.2 to 4.1.1 and `semver` to 7.8.6 and 5.7.3 close 8 development-tool advisories that blocked the push ([why this way](../wiki/libraries/vscode-vsce.md)).
+- **Business why:** free to use and host, not to be sold; copies on other domains still name ClawAI.
+- **Product why:** a user can always see whose product it is and reach claw-ai.co.
+- **Technical why:** one markup function and one constant feed every surface, so a test can hold them all.
+- **Before:** plain MIT, and no notice in the extension or the command line.
+- **Now:** [ADR 0013](../adr/0013-source-available-licence-and-visible-copyright.md) and [rule 28](../RULES.md).
+- **Alternatives rejected:** see the ADR; also a line at the bottom of the panel, which the composer covered on short panels, and a new `--version` flag, which was not needed.
+- **Consequences:** versions 1.144.0 and earlier stay under MIT; tools that accept only OSI licences may refuse the agent. Rollback: revert the release; copies given out under this licence keep it.
+- **Verification:** see the list in [CHANGELOG](../../CHANGELOG.md), 1.145.0.
+- **Not verified:** a legal review; native review of the translations; a real editor window; the extension-host and click-through lanes; macOS; GitHub CI.
+- **Stale when:** the year changes, a surface is added, or the licence changes.
+
+## Paths covered
+
+- `CHANGELOG.md`
+- `LICENSE`
+- `NOTICE`
+- `README.md`
+- `context/stack.md`
+- `docs/HEADLESS.md`
+- `docs/PUBLISHING.md`
+- `docs/RULES.md`
+- `docs/UX_GUIDELINES.md`
+- `docs/adr/0013-source-available-licence-and-visible-copyright.md`
+- `docs/adr/README.md`
+- `docs/changes/2026-12-22-licence-and-copyright-notice.md`
+- `docs/parity/SURFACE_INVENTORY.md`
+- `docs/wiki/decisions/README.md`
+- `docs/wiki/features/headless-cli.md`
+- `docs/wiki/features/localization-accessibility.md`
+- `docs/wiki/index.md`
+- `docs/wiki/libraries/README.md`
+- `docs/wiki/libraries/cross-spawn.md`
+- `docs/wiki/libraries/esbuild.md`
+- `docs/wiki/libraries/eslint-plugin-import-x.md`
+- `docs/wiki/libraries/playwright-test.md`
+- `docs/wiki/libraries/typescript-eslint.md`
+- `docs/wiki/libraries/vitest-coverage-v8.md`
+- `docs/wiki/libraries/vitest.md`
+- `docs/wiki/libraries/vscode-vsce.md`
+- `docs/wiki/libraries/zod.md`
+- `docs/wiki/risks/README.md`
+- `docs/wiki/stack/README.md`
+- `l10n/bundle.l10n.ar.json`
+- `l10n/bundle.l10n.de.json`
+- `l10n/bundle.l10n.es.json`
+- `l10n/bundle.l10n.fa.json`
+- `l10n/bundle.l10n.fr.json`
+- `l10n/bundle.l10n.hi.json`
+- `l10n/bundle.l10n.it.json`
+- `l10n/bundle.l10n.ja.json`
+- `l10n/bundle.l10n.json`
+- `l10n/bundle.l10n.pt.json`
+- `l10n/bundle.l10n.ru.json`
+- `l10n/bundle.l10n.th.json`
+- `l10n/bundle.l10n.zh.json`
+- `media/chat.css`
+- `media/walkthrough/agent.md`
+- `media/walkthrough/ar/agent.md`
+- `media/walkthrough/ar/ask.md`
+- `media/walkthrough/ar/attach.md`
+- `media/walkthrough/ar/connect.md`
+- `media/walkthrough/ar/extras.md`
+- `media/walkthrough/ar/pull-request.md`
+- `media/walkthrough/ar/review.md`
+- `media/walkthrough/ask.md`
+- `media/walkthrough/attach.md`
+- `media/walkthrough/connect.md`
+- `media/walkthrough/de/agent.md`
+- `media/walkthrough/de/ask.md`
+- `media/walkthrough/de/attach.md`
+- `media/walkthrough/de/connect.md`
+- `media/walkthrough/de/extras.md`
+- `media/walkthrough/de/pull-request.md`
+- `media/walkthrough/de/review.md`
+- `media/walkthrough/es/agent.md`
+- `media/walkthrough/es/ask.md`
+- `media/walkthrough/es/attach.md`
+- `media/walkthrough/es/connect.md`
+- `media/walkthrough/es/extras.md`
+- `media/walkthrough/es/pull-request.md`
+- `media/walkthrough/es/review.md`
+- `media/walkthrough/extras.md`
+- `media/walkthrough/fa/agent.md`
+- `media/walkthrough/fa/ask.md`
+- `media/walkthrough/fa/attach.md`
+- `media/walkthrough/fa/connect.md`
+- `media/walkthrough/fa/extras.md`
+- `media/walkthrough/fa/pull-request.md`
+- `media/walkthrough/fa/review.md`
+- `media/walkthrough/fr/agent.md`
+- `media/walkthrough/fr/ask.md`
+- `media/walkthrough/fr/attach.md`
+- `media/walkthrough/fr/connect.md`
+- `media/walkthrough/fr/extras.md`
+- `media/walkthrough/fr/pull-request.md`
+- `media/walkthrough/fr/review.md`
+- `media/walkthrough/hi/agent.md`
+- `media/walkthrough/hi/ask.md`
+- `media/walkthrough/hi/attach.md`
+- `media/walkthrough/hi/connect.md`
+- `media/walkthrough/hi/extras.md`
+- `media/walkthrough/hi/pull-request.md`
+- `media/walkthrough/hi/review.md`
+- `media/walkthrough/it/agent.md`
+- `media/walkthrough/it/ask.md`
+- `media/walkthrough/it/attach.md`
+- `media/walkthrough/it/connect.md`
+- `media/walkthrough/it/extras.md`
+- `media/walkthrough/it/pull-request.md`
+- `media/walkthrough/it/review.md`
+- `media/walkthrough/ja/agent.md`
+- `media/walkthrough/ja/ask.md`
+- `media/walkthrough/ja/attach.md`
+- `media/walkthrough/ja/connect.md`
+- `media/walkthrough/ja/extras.md`
+- `media/walkthrough/ja/pull-request.md`
+- `media/walkthrough/ja/review.md`
+- `media/walkthrough/pt/agent.md`
+- `media/walkthrough/pt/ask.md`
+- `media/walkthrough/pt/attach.md`
+- `media/walkthrough/pt/connect.md`
+- `media/walkthrough/pt/extras.md`
+- `media/walkthrough/pt/pull-request.md`
+- `media/walkthrough/pt/review.md`
+- `media/walkthrough/pull-request.md`
+- `media/walkthrough/review.md`
+- `media/walkthrough/ru/agent.md`
+- `media/walkthrough/ru/ask.md`
+- `media/walkthrough/ru/attach.md`
+- `media/walkthrough/ru/connect.md`
+- `media/walkthrough/ru/extras.md`
+- `media/walkthrough/ru/pull-request.md`
+- `media/walkthrough/ru/review.md`
+- `media/walkthrough/th/agent.md`
+- `media/walkthrough/th/ask.md`
+- `media/walkthrough/th/attach.md`
+- `media/walkthrough/th/connect.md`
+- `media/walkthrough/th/extras.md`
+- `media/walkthrough/th/pull-request.md`
+- `media/walkthrough/th/review.md`
+- `media/walkthrough/zh/agent.md`
+- `media/walkthrough/zh/ask.md`
+- `media/walkthrough/zh/attach.md`
+- `media/walkthrough/zh/connect.md`
+- `media/walkthrough/zh/extras.md`
+- `media/walkthrough/zh/pull-request.md`
+- `media/walkthrough/zh/review.md`
+- `package-lock.json`
+- `package.json`
+- `scripts/copyright-translations.mjs`
+- `scripts/generate-locales.mjs`
+- `scripts/package-audit.mjs`
+- `src/core/copyright-markup.ts`
+- `src/core/copyright.constants.ts`
+- `src/core/loopback-authorization.ts`
+- `src/core/pairing-panel-html.ts`
+- `src/core/pairing-panel.types.ts`
+- `src/headless/headless-args.constants.ts`
+- `src/headless/orchestrate-cli.constants.ts`
+- `src/services/pairing-qr-panel.ts`
+- `src/webview/chat-markup.ts`
+- `tests/playwright/connection.e2e.ts-snapshots/connect-gateway-dark-win32.png`
+- `tests/playwright/device-matrix-layout.e2e.ts`
+- `tests/playwright/signal-desk.e2e.ts-snapshots/signal-desk-compare-win32.png`
+- `tests/playwright/signal-desk.e2e.ts-snapshots/signal-desk-narrow-win32.png`
+- `tests/playwright/signal-desk.e2e.ts-snapshots/signal-desk-parallel-win32.png`
+- `tests/playwright/webview.e2e.ts-snapshots/workbench-agent-run-win32.png`
+- `tests/playwright/webview.e2e.ts-snapshots/workbench-dark-win32.png`
+- `tests/playwright/webview.e2e.ts-snapshots/workbench-light-win32.png`
+- `tests/playwright/webview.e2e.ts-snapshots/workbench-narrow-win32.png`
+- `tests/unit/copyright-notice.test.ts`
+- `tests/unit/loopback-authorization.test.ts`
+- `tests/unit/pairing-panel-html.test.ts`

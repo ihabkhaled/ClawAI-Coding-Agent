@@ -67,6 +67,11 @@ Re-run the failed Release run on GitHub. It resumes only for the same commit: th
 files uploaded again, and a store that already has this version is skipped (`--skip-duplicate`). A tag that names another
 commit still stops the run, so a new change always needs a new version. `npm run package:audit` keeps both rules.
 
+## Licence files
+
+`LICENSE` and `NOTICE` ship in the VSIX, and `package.json` says `SEE LICENSE IN LICENSE`, so the Marketplace shows the
+file and not a licence badge. `npm run package:audit` fails when either file is missing.
+
 ## Shipping
 
 Use `npm run ship`, never a direct push to main. Done means CI green, Release

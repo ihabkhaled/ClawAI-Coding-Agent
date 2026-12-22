@@ -4,3 +4,5 @@ Beschreiben Sie eine Änderung, zum Beispiel: „Füge dem Anmeldeformular eine 
 Der Agent plant, bearbeitet und führt Prüfungen aus. Jede Dateiänderung wird als Diff angezeigt und benötigt zuerst Ihre Freigabe.
 
 Verwenden Sie den Plan-Modus, wenn Sie nur einen Plan ohne Änderungen möchten.
+
+[© 2026 ClawAI (claw-ai.co). Alle Rechte vorbehalten.](https://claw-ai.co)

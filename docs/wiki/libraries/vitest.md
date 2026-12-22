@@ -5,11 +5,14 @@
      is rewritten on every run; write outside it. -->
 
 - **Ecosystem:** npm
-- **Version:** `5.0.1`
+- **Version:** `5.1.2`
 - **Kind:** dev
 - **Declared in:** `package.json`
-- **Used in:** 646 files
+- **Used in:** 749 files
+  - `tests/helpers/editor-proxy.ts`
   - `tests/helpers/orchestrate-fixture.ts`
+  - `tests/helpers/rebinding.ts`
+  - `tests/helpers/runtime-resume-harness.ts`
   - `tests/helpers/team-fixture.ts`
   - `tests/integration/attachment-backend-client.test.ts`
   - `tests/integration/backend-client.test.ts`
@@ -31,10 +34,7 @@
   - `tests/live/live-api-runtime.live.test.ts`
   - `tests/setup/unhandled-rejection.setup.ts`
   - `tests/unit/access-token-expiry.test.ts`
-  - `tests/unit/activation-idle.test.ts`
-  - `tests/unit/adv-knowledge.test.ts`
-  - `tests/unit/adv-plan.test.ts`
-  - ... and 621 more
+  - ... and 724 more
 - **Decisions and incidents:** none recorded
 - Regenerate with: `python skills/akinator/scripts/extract_libraries.py --write`
 

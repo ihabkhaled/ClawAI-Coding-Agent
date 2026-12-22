@@ -5,15 +5,13 @@
      is rewritten on every run; write outside it. -->
 
 - **Ecosystem:** npm
-- **Version:** `^7.0.6`
+- **Version:** `^7.1.1`
 - **Kind:** runtime
 - **Declared in:** `package.json`
-- **Used in:** 5 files
-  - `src/infrastructure/bounded-command-runner.ts`
-  - `src/infrastructure/mcp/mcp-stdio-transport.ts`
-  - `src/infrastructure/process-terminator.ts`
-  - `src/sdk/command-tool-spawn.ts`
+- **Used in:** 3 files
+  - `src/infrastructure/spawn-from-path.ts`
   - `tests/unit/git-hardening.test.ts`
+  - `tests/unit/planted-program.test.ts`
 - **Decisions and incidents:** none recorded
 - Regenerate with: `python skills/akinator/scripts/extract_libraries.py --write`
 

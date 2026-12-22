@@ -29,6 +29,7 @@ export function showPairingPanel(url: string): vscode.Disposable {
       linkHeading: vscode.l10n.t('Or open this link'),
       copyLink: vscode.l10n.t('Copy Link'),
       noQr: vscode.l10n.t('This link is too long for a QR code. Copy it instead.'),
+      rightsReserved: vscode.l10n.t('All rights reserved.'),
     },
   });
   panel.webview.onDidReceiveMessage((message: unknown) => {

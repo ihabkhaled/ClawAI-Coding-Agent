@@ -5,6 +5,7 @@ import {
   FRONTEND_CLOUD_URL,
   FRONTEND_LOCAL_URL,
 } from '../core/configuration';
+import { copyrightMarkup } from '../core/copyright-markup';
 import { DICTATION_MAX_SECONDS } from '../core/voice-dictation';
 
 import { renderComposerMarkup } from './chat-composer-markup';
@@ -91,6 +92,7 @@ export function renderChatMarkup(input: ChatMarkupInput): string {
         </div>
       </div>
     </header>
+    <p class="copyright-line">${copyrightMarkup(translated('All rights reserved.'))}</p>
 
     <section id="connectionGate" class="connection-gate" aria-labelledby="connectionTitle">
       <div class="connection-card">
@@ -242,6 +244,7 @@ export function renderChatMarkup(input: ChatMarkupInput): string {
         <label><input id="settingsFrontendCustom" type="radio" name="settingsFrontendEnvironment" value="CUSTOM"><span><strong>${translated('Custom')}</strong></span></label>
       </div><label id="settingsFrontendCustomWrap" class="custom-endpoint" for="settingsFrontendUrl" hidden>${translated('Custom frontend URL')}<input id="settingsFrontendUrl" type="url" placeholder="${FRONTEND_LOCAL_URL}" maxlength="2000"></label></fieldset>
       <div class="approval-actions"><button id="connectionSettingsCancel" class="quiet-button" type="button">${translated('Cancel')}</button><button class="send-button" type="submit">${translated('Save connections')}</button></div>
+      <p class="copyright-line">${copyrightMarkup(translated('All rights reserved.'))}</p>
     </form>
   </section>
   <section id="approvalPanel" class="approval-panel" role="dialog" aria-modal="true" aria-labelledby="approvalTitle" hidden>

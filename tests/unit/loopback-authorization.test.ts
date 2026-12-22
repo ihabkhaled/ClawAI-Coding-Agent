@@ -31,6 +31,8 @@ describe('LoopbackAuthorizationServer', () => {
       const body = await response.text();
       expect(body).toContain('Connected to ClawAI');
       expect(body).toContain('You can safely close this tab');
+      expect(body).toContain('© 2026 ClawAI (claw-ai.co).</bdi> All rights reserved.</a>');
+      expect(body).toContain('href="https://claw-ai.co"');
       expect(body).toContain('Your browser kept this tab open');
       expect(body).not.toContain('close automatically');
       expect(body).not.toContain('authorization-code');

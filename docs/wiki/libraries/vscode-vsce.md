@@ -5,7 +5,7 @@
      is rewritten on every run; write outside it. -->
 
 - **Ecosystem:** npm
-- **Version:** `^3.9.2`
+- **Version:** `^4.1.1`
 - **Kind:** dev
 - **Declared in:** `package.json`
 - **Used in:** 0 files - no import found. It may be a CLI, a type package, a plugin loaded by configuration, or unused.
@@ -28,4 +28,9 @@ _Unknown - ask the owner and record the answer._
 
 ## Upgrade and security notes
 
-_Unknown - ask the owner and record the answer._
+- 2026-12-22 (1.145.0): 3.9.2 to 4.1.1. Version 3 pulls in `cheerio` 1.2.0, the latest one, which needs `parse5` 7 and
+  `css-what` 6; both had advisories and no patched release in range. Version 4 dropped `cheerio` and takes `parse5` 8.
+  Rejected: forcing new majors under `cheerio` through `overrides`, which it was not written for.
+- Version 4 needs Node 22 or newer, as this repository does. 130 packages left the lockfile.
+- Checked: 3.9.2 and 4.1.1 packaged the same tree into the same 664 files with identical bytes.
+- `overrides` keeps `minimatch` at 11 for vsce, so the upgrade downgrades nothing.

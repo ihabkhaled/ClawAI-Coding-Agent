@@ -68,7 +68,7 @@ Each line names what would settle the row. R1 to R3, R12 and R17 come from the c
 ## Closed or retired
 
 - 2026-11-28: the fake OpenAI-shaped value is removed from the tree and, by the owner's order, from the whole history. No real credential was exposed ([incident](../../incidents/2026-11-28-fake-openai-key-flagged.md)). The recurrence risk stays as R10.
-- 1.116.0: the 23 open dependency advisories were fixed and `npm audit` reported none. The recurrence risk stays as R19.
+- 1.116.0: the 23 open dependency advisories were fixed and `npm audit` reported none. It recurred on 2026-12-22 (8 advisories, fixed in 1.145.0). The recurrence risk stays as R19.
 - Between 1.79.0 and 1.84.0: twelve red pushes led to the Linux ship gate. The residual stays as R16.
 - A statement that the plugin signature code was uncommitted is stale: signatures shipped in 1.84.0 ([ADR 0006](../../adr/0006-plugin-publisher-signatures.md)). It is listed in [Security](../security/README.md) so the threat model gets fixed.
 

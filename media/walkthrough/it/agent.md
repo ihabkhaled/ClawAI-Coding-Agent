@@ -4,3 +4,5 @@ Descrivi una modifica, ad esempio: "Aggiungi la validazione degli input al modul
 L'agente pianifica, modifica ed esegue i controlli. Ogni modifica ai file viene mostrata come diff e richiede prima la tua approvazione.
 
 Usa la modalità Plan quando vuoi solo un piano senza modifiche.
+
+[© 2026 ClawAI (claw-ai.co). Tutti i diritti riservati.](https://claw-ai.co)

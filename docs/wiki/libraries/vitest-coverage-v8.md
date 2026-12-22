@@ -5,7 +5,7 @@
      is rewritten on every run; write outside it. -->
 
 - **Ecosystem:** npm
-- **Version:** `5.0.1`
+- **Version:** `5.1.2`
 - **Kind:** dev
 - **Declared in:** `package.json`
 - **Used in:** 0 files - no import found. It may be a CLI, a type package, a plugin loaded by configuration, or unused.

@@ -2,6 +2,14 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.145.0
+
+- **The licence changed.** ClawAI Coding Agent is free to download, use, change and host, but it may not be sold. The licence is now the Apache License 2.0 with the Commons Clause and a condition that the copyright notice stays visible; it was MIT. Versions 1.144.0 and earlier stay under MIT. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+- **New: the copyright notice is visible.** "© 2026 ClawAI (claw-ai.co). All rights reserved." links to claw-ai.co under the panel header, in App connections, in the phone pairing panel, on the page that ends a browser sign-in, and in every walkthrough step, in all 13 languages. `clawai-headless --help` and `orchestrate --help` end with it, in English. Run output, JSON and JSONL are unchanged.
+- LICENSE and NOTICE are both inside the installed extension.
+- **Security: 8 advisories in development tools are closed** (`parse5`, `css-what`, `semver` and packages that use them). The packaging tool `@vscode/vsce` moves from 3.9.2 to 4.1.1, which no longer needs most of them. None of them shipped in the extension, and `npm audit` reports 0.
+- Tested, 2026-12-22, on Windows: type check, lint, the unit and integration suites (9440 passed, 8 skipped), the webview suite in a hidden browser (180 passed), the build, both help outputs, the package audit, a clean install and a locally built package. Not run: a real editor window, the extension-host and click-through lanes, macOS, GitHub CI. The licence was not reviewed by a lawyer and the translations not by native speakers. Why: [ADR 0013](docs/adr/0013-source-available-licence-and-visible-copyright.md).
+
 ## 1.144.0
 
 - Automated delivery version for this main-bound change. Replace this line with user-facing release notes when the change needs more detail.

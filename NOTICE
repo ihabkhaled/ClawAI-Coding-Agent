@@ -1,0 +1,19 @@
+ClawAI Coding Agent
+Copyright (c) 2026 ClawAI (claw-ai.co). All rights reserved.
+https://claw-ai.co
+
+ClawAI Coding Agent is licensed under the Apache License, Version 2.0, with the
+Commons Clause License Condition v1.0 and a Copyright Notice Condition. See the
+LICENSE file. It is free to download, use and host, it may not be sold, and the
+copyright notice and the link to https://claw-ai.co must stay visible in the
+user interface and in the command-line help.
+
+Earlier versions
+Versions released before this change (1.144.0 and earlier) were published under
+the plain MIT License, and they stay under it. This licence applies to version
+1.145.0 and later ones.
+
+Parts with their own licences
+Third-party packages that ship in the extension keep their own licences; nothing
+here changes them. In the source repository, skills/akinator/ is under its own
+MIT License.

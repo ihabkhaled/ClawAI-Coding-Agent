@@ -14,27 +14,27 @@ for the owner - ask, then record the answer in place of the marker.
 | Library                                 | Ecosystem | Version    | Kind    | Used in   | Page                                                                                   |
 | --------------------------------------- | --------- | ---------- | ------- | --------- | -------------------------------------------------------------------------------------- |
 | @homebridge/node-pty-prebuilt-multiarch | npm       | `^0.14.1`  | runtime | 1 file    | [homebridge-node-pty-prebuilt-multiarch.md](homebridge-node-pty-prebuilt-multiarch.md) |
-| @playwright/test                        | npm       | `^1.62.0`  | dev     | 37 files  | [playwright-test.md](playwright-test.md)                                               |
+| @playwright/test                        | npm       | `^1.62.0`  | dev     | 39 files  | [playwright-test.md](playwright-test.md)                                               |
 | @types/cross-spawn                      | npm       | `^6.0.6`   | dev     | 0 files   | [types-cross-spawn.md](types-cross-spawn.md)                                           |
 | @types/node                             | npm       | `^24.0.0`  | dev     | 0 files   | [types-node.md](types-node.md)                                                         |
 | @types/vscode                           | npm       | `^1.106.0` | dev     | 0 files   | [types-vscode.md](types-vscode.md)                                                     |
-| @vitest/coverage-v8                     | npm       | `5.0.1`    | dev     | 0 files   | [vitest-coverage-v8.md](vitest-coverage-v8.md)                                         |
+| @vitest/coverage-v8                     | npm       | `5.1.2`    | dev     | 0 files   | [vitest-coverage-v8.md](vitest-coverage-v8.md)                                         |
 | @vscode/test-electron                   | npm       | `^3.1.0`   | dev     | 3 files   | [vscode-test-electron.md](vscode-test-electron.md)                                     |
-| @vscode/vsce                            | npm       | `^3.9.2`   | dev     | 0 files   | [vscode-vsce.md](vscode-vsce.md)                                                       |
+| @vscode/vsce                            | npm       | `^4.1.1`   | dev     | 0 files   | [vscode-vsce.md](vscode-vsce.md)                                                       |
 | chromium-bidi                           | npm       | `0.4.33`   | runtime | 0 files   | [chromium-bidi.md](chromium-bidi.md)                                                   |
-| cross-spawn                             | npm       | `^7.0.6`   | runtime | 5 files   | [cross-spawn.md](cross-spawn.md)                                                       |
-| esbuild                                 | npm       | `^0.28.1`  | dev     | 7 files   | [esbuild.md](esbuild.md)                                                               |
+| cross-spawn                             | npm       | `^7.1.1`   | runtime | 3 files   | [cross-spawn.md](cross-spawn.md)                                                       |
+| esbuild                                 | npm       | `^0.28.1`  | dev     | 8 files   | [esbuild.md](esbuild.md)                                                               |
 | eslint                                  | npm       | `^9.39.4`  | dev     | 0 files   | [eslint.md](eslint.md)                                                                 |
-| eslint-plugin-import-x                  | npm       | `^4.17.1`  | dev     | 1 file    | [eslint-plugin-import-x.md](eslint-plugin-import-x.md)                                 |
+| eslint-plugin-import-x                  | npm       | `^4.18.1`  | dev     | 1 file    | [eslint-plugin-import-x.md](eslint-plugin-import-x.md)                                 |
 | eslint-plugin-security                  | npm       | `^4.0.1`   | dev     | 1 file    | [eslint-plugin-security.md](eslint-plugin-security.md)                                 |
 | jszip                                   | npm       | `^3.10.1`  | runtime | 6 files   | [jszip.md](jszip.md)                                                                   |
 | node-pty                                | npm       | `^1.1.0`   | runtime | 1 file    | [node-pty.md](node-pty.md)                                                             |
 | playwright-core                         | npm       | `^1.62.0`  | runtime | 12 files  | [playwright-core.md](playwright-core.md)                                               |
 | prettier                                | npm       | `^3.9.6`   | dev     | 3 files   | [prettier.md](prettier.md)                                                             |
 | typescript                              | npm       | `6.0.3`    | dev     | 2 files   | [typescript.md](typescript.md)                                                         |
-| typescript-eslint                       | npm       | `^8.65.0`  | dev     | 2 files   | [typescript-eslint.md](typescript-eslint.md)                                           |
-| vitest                                  | npm       | `5.0.1`    | dev     | 646 files | [vitest.md](vitest.md)                                                                 |
-| zod                                     | npm       | `^4.6.7`   | runtime | 167 files | [zod.md](zod.md)                                                                       |
+| typescript-eslint                       | npm       | `^8.74.0`  | dev     | 2 files   | [typescript-eslint.md](typescript-eslint.md)                                           |
+| vitest                                  | npm       | `5.1.2`    | dev     | 749 files | [vitest.md](vitest.md)                                                                 |
+| zod                                     | npm       | `^4.6.7`   | runtime | 180 files | [zod.md](zod.md)                                                                       |
 
 Regenerate with: `python skills/akinator/scripts/extract_libraries.py --write` - when a dependency is added, removed
 or repinned, or when imports move.
@@ -52,10 +52,7 @@ This page is the curated "why" for the libraries declared in `package.json` (7 r
 library still has its own page in this folder with generated facts. Their four curated sections
 (why, how we use it, pitfalls, upgrade notes) still hold the gap marker; this page holds what could
 be found in the code and docs, and the per-library pages link here. `package.json`, the lockfile and
-`context/stack.md` are authoritative for versions. The generated table above is older: it shows `vitest`
-and `@vitest/coverage-v8` `5.0.1`, `typescript-eslint` `^8.65.0` and `eslint-plugin-import-x` `^4.17.1`,
-while `package.json` has `5.1.2`, `5.1.2`, `^8.74.0` and `^4.18.1` (the 1.116.0 upgrade). The
-`node_modules` of the checkout this page was written from also still holds `vitest` 5.0.1.
+`context/stack.md` are authoritative for versions.
 
 ## Runtime libraries
 
@@ -163,8 +160,9 @@ critical files. `coverage:scope` reads tracked files, so a new file must be stag
 needs `npx playwright install chromium`. **[@vscode/test-electron](vscode-test-electron.md)** `^3.1.0`:
 `npm run test:host` downloads the declared VS Code and checks activation.
 
-**[@vscode/vsce](vscode-vsce.md)** `^3.9.2`: builds the VSIX (`scripts/package-extension.mjs`) and backs
-`vsce ls` in `package:audit`. 1.116.0 pinned patched `glob` and `minimatch` through `overrides`. The
+**[@vscode/vsce](vscode-vsce.md)** `^4.1.1`: builds the VSIX (`scripts/package-extension.mjs`) and backs
+`vsce ls` in `package:audit`. 1.116.0 pinned patched `glob` and `minimatch` through `overrides`; 1.145.0
+keeps only the `minimatch` one, because vsce 4 no longer uses `glob`. The
 release job runs `npx --yes @vscode/vsce publish` and `npx --yes ovsx publish`; neither is version-pinned there.
 
 ## Upgrade policy
@@ -177,6 +175,7 @@ No written policy was found. What the repository enforces:
 - `ci.yml` runs `npm audit --omit=dev --audit-level=high`. `security-scan.yml` runs
   `npm audit --audit-level=moderate` and OSV-Scanner on every push and weekly.
 - Advisories are fixed in one batch: 1.116.0 closed 23 (dev tools only) and `npm audit` reported 0.
+  1.145.0 closed the next 8 (dev tools only) by moving vsce to 4.1.1 and `semver` to 7.8.6; 0 again.
 - After any upgrade run `npm run preflight` (Linux, unprivileged). The webview and host lanes run only
   on GitHub ([CI_FAILURES](../../CI_FAILURES.md)).
 - Every change on `main` is a new minor version; a published version is immutable.

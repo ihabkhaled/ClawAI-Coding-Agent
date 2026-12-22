@@ -1,3 +1,4 @@
+import { copyrightMarkup } from './copyright-markup';
 import { encodeQr } from './qr-code';
 import { qrToSvg } from './qr-svg';
 
@@ -39,6 +40,8 @@ body{font-family:var(--vscode-font-family);color:var(--vscode-foreground);paddin
 svg{width:100%;max-width:320px;height:auto;display:block;margin:16px 0;border-radius:8px}
 code{display:block;word-break:break-all;padding:8px;background:var(--vscode-textCodeBlock-background);border-radius:4px}
 button{margin-top:12px;padding:6px 14px;color:var(--vscode-button-foreground);background:var(--vscode-button-background);border:0;border-radius:2px;cursor:pointer}
+footer{margin-top:32px;font-size:12px}
+.copyright-notice{color:var(--vscode-descriptionForeground)}
 </style>
 </head>
 <body>
@@ -48,6 +51,7 @@ ${qrMarkup(input)}
 <h2>${escapeHtml(labels.linkHeading)}</h2>
 <code>${escapeHtml(input.url)}</code>
 <button id="copy" type="button">${escapeHtml(labels.copyLink)}</button>
+<footer>${copyrightMarkup(escapeHtml(labels.rightsReserved))}</footer>
 <script nonce="${nonce}">
 const vscodeApi = acquireVsCodeApi();
 document.getElementById('copy').addEventListener('click', () => vscodeApi.postMessage({ type: 'copy' }));

@@ -43,6 +43,7 @@
 - 2026-09-30: more menus and settings translated in all 12 languages (1.85.0); first-run walkthrough added.
 - 2026-10-01: Compare card status words translated; they were English in every other language (1.90.0).
 - 2026-11-02: the "run stopped responding" message translated in 12 locales (1.111.0).
+- 2026-12-22: the copyright notice is on every surface, translated in 12 locales, at least 24 pixels high and with contrast of at least 4.5 (1.145.0, [ADR 0013](../../adr/0013-source-available-licence-and-visible-copyright.md)).
 - Known partial: the repeat-stop message and the headless plan or credit message are English only (1.102.0, 1.110.0).
 
 ## Tests and evidence

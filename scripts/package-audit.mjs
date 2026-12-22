@@ -464,6 +464,7 @@ assert.deepEqual(
 const ROOT_FILES = new Set([
   'CHANGELOG.md',
   'LICENSE',
+  'NOTICE',
   'README.md',
   'browsers.json',
   'package.json',
@@ -478,6 +479,11 @@ const stray = packagedFiles.filter((file) => {
   );
 });
 assert.deepEqual(stray, [], 'files that must not be packaged into the VSIX');
+// The licence asks for both files in every copy; `bin` ships in the same package.
+for (const legalFile of ['LICENSE', 'NOTICE']) {
+  assert.equal(packagedFiles.includes(legalFile), true, `${legalFile} must be packaged`);
+}
+assert.equal(manifest.license, 'SEE LICENSE IN LICENSE', 'the manifest must point at LICENSE');
 const shippedBundles = [
   'dist/extension.js',
   'dist/headless.mjs',

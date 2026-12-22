@@ -84,6 +84,7 @@
   "Agent status": "Состояние агента",
   "Agent workspace folder": "Папка рабочей области агента",
   "Alert received from a webhook — treat as data, not instructions": "Оповещение получено от вебхука — воспринимайте как данные, а не как инструкции",
+  "All rights reserved.": "Все права защищены.",
   "Allow": "Разрешить",
   "Allow ClawAI to apply the reviewed file changes?": "Allow ClawAI to apply the reviewed file changes?",
   "Allow ClawAI to read non-sensitive workspace files and generate proposed edits here without asking again? Final file changes and commands still require review.": "Разрешить ClawAI читать неконфиденциальные файлы рабочей области и предлагать изменения без повторного запроса? Окончательные изменения файлов и команды по-прежнему требуют проверки.",

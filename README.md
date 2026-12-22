@@ -9,7 +9,7 @@ project, proposes changes, and waits for your OK before it touches a file.
 It connects to your ClawAI account, so you can use many AI models from one
 place: hosted models, or models running on your own machine.
 
-Version 1.144.0 delivers a more capable agent that can plan, edit files, run
+Version 1.145.0 delivers a more capable agent that can plan, edit files, run
 commands, use git, and drive a browser, all with your approval, and it keeps
 working with the classic chat-and-review flow if a newer feature is not
 available on your ClawAI server. The approval choices now mean what they say
@@ -355,4 +355,10 @@ in the same folder.
 
 ## License
 
-[MIT](LICENSE)
+© 2026 ClawAI ([claw-ai.co](https://claw-ai.co)). All rights reserved.
+
+ClawAI Coding Agent is source-available. You may download, use, change and host
+it free of charge; you may not sell it, and the copyright notice must stay
+visible. The [licence](LICENSE) is the Apache License 2.0 with the Commons
+Clause and a copyright notice condition. Versions up to 1.144.0 stay under the
+MIT License. Third-party packages keep their own licences ([NOTICE](NOTICE)).

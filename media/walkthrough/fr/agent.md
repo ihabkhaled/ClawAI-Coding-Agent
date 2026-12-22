@@ -4,3 +4,5 @@ Décrivez un changement, par exemple : « Ajoute une validation des entrées au 
 L'agent planifie, modifie et exécute des vérifications. Chaque modification de fichier est affichée sous forme de diff et nécessite d'abord votre approbation.
 
 Utilisez le mode Plan lorsque vous voulez seulement un plan, sans modification.
+
+[© 2026 ClawAI (claw-ai.co). Tous droits réservés.](https://claw-ai.co)

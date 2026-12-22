@@ -4,3 +4,5 @@ Les compétences enseignent vos conventions à l'agent. Les plugins ajoutent des
 Les tâches planifiées exécutent une invite selon un calendrier et vous en rendent compte.
 
 Ouvrez « Gérer les plugins » ou « Gérer les tâches planifiées » pour commencer.
+
+[© 2026 ClawAI (claw-ai.co). Tous droits réservés.](https://claw-ai.co)

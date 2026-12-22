@@ -4,3 +4,5 @@
 Eine Frage liest nur den Kontext. Sie ändert nie eine Datei.
 
 Wählen Sie AUTO-Routing oder ein bestimmtes Modell in der Routenleiste.
+
+[© 2026 ClawAI (claw-ai.co). Alle Rechte vorbehalten.](https://claw-ai.co)

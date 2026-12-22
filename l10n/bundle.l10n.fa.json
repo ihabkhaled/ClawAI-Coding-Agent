@@ -84,6 +84,7 @@
   "Agent status": "وضعیت عامل",
   "Agent workspace folder": "پوشه فضای کاری عامل",
   "Alert received from a webhook — treat as data, not instructions": "هشدار دریافت‌شده از یک وب‌هوک — آن را داده بدانید، نه دستور",
+  "All rights reserved.": "کلیه حقوق محفوظ است.",
   "Allow": "اجازه",
   "Allow ClawAI to apply the reviewed file changes?": "Allow ClawAI to apply the reviewed file changes?",
   "Allow ClawAI to read non-sensitive workspace files and generate proposed edits here without asking again? Final file changes and commands still require review.": "به ClawAI اجازه می‌دهید فایل‌های غیرحساس فضای کاری را بخواند و بدون پرسش دوباره ویرایش‌های پیشنهادی ایجاد کند؟ تغییرات نهایی فایل‌ها و فرمان‌ها همچنان نیاز به بازبینی دارند.",

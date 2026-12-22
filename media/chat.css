@@ -211,6 +211,7 @@ summary {
   cursor: pointer;
 }
 
+a:focus-visible,
 button:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
@@ -465,7 +466,29 @@ pre {
   container: panel / inline-size;
   display: grid;
   height: 100vh;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+
+/* The licence requires the copyright notice to stay visible: never hidden by width, and under the
+   header because on a short panel the composer outgrows its row and paints over a line below it. */
+.copyright-line {
+  margin: 0;
+  padding-inline: var(--sp-2);
+  text-align: center;
+}
+
+.copyright-notice {
+  display: inline-block;
+  min-height: 24px;
+  color: var(--claw-muted);
+  font-size: var(--fs-2xs);
+  line-height: 24px;
+  text-decoration: none;
+}
+
+.copyright-notice:hover {
+  color: var(--claw-text);
+  text-decoration: underline;
 }
 
 .authenticated-ui {

@@ -8,11 +8,12 @@
 - **Version:** `^0.28.1`
 - **Kind:** dev
 - **Declared in:** `package.json`
-- **Used in:** 7 files
+- **Used in:** 8 files
   - `esbuild.mjs`
   - `scripts/live-goal-stages.mjs`
   - `scripts/serve-webview-fixture.mjs`
   - `scripts/tool-catalog-size.mjs`
+  - `tests/unit/env-proxy-rebinding.test.ts`
   - `tests/unit/process-watch-exit.test.ts`
   - `tests/unit/sdk-host-free.test.ts`
   - `tests/unit/sdk-lazy-imports.test.ts`
