@@ -1,0 +1,32 @@
+/* next-prompt: colours come from the panel's own theme tokens. */
+.next-prompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
+  padding-block: var(--sp-1);
+  padding-inline: var(--sp-2);
+  color: var(--claw-muted);
+  font-size: var(--fs-xs);
+}
+
+.next-prompt[hidden] {
+  display: none;
+}
+
+.next-prompt-suggestion {
+  display: grid;
+  flex: 1 1 12em;
+  gap: var(--sp-1);
+  min-inline-size: 0;
+}
+
+.next-prompt-text {
+  overflow-wrap: anywhere;
+  font-style: italic;
+}
+
+.next-prompt button:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: 2px;
+}

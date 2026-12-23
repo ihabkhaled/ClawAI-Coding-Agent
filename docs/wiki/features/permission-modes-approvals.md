@@ -66,6 +66,20 @@
 - Tests: `repository-settings-boundary`, `review-fixes`, `configuration-service`. The first new tests failed before the fix partly because the store function did not exist yet, so not every behaviour was reproduced separately.
 - Requested by the owner (coding agent wave, 2026-12-05). Tested, 2026-12-05, on Windows, mocked or on temporary repositories: type check, the unit suite (9107 passed, 8 skipped) and the build. Not run: a real editor window, the extension-host and click-through lanes, a live ClawAI backend or model, a live SSH server, a live API for the contract checks, the Linux gate, macOS.
 
+## Change 2026-12-23: every approval card shows the real effect
+
+- Business why: a yes only protects a company if the person could see what they said yes to.
+- Product why: in 1.140.0 only process and MCP cards showed everything. A web request hid its body, a database write showed only a hash, a long diff was cut.
+- Technical why: one pure module, `src/core/approval-card.ts`, writes every argument of any tool, so a new tool cannot be forgotten.
+- Before: a purpose, a host or path and at most the command. After: the host contacted, every argument by name (program, folder, variables, headers, body, statement, typed text), the fixed command behind an SSH operation, the page a browser action acts on, and a fingerprint of the arguments.
+- Hidden, zero-width and direction-changing characters are spelled out (`\u{202e}`), long padding is counted, and several lines are barred so they cannot pose as another field.
+- Too long for the card: the full text opens in a read-only document (`src/services/runtime-approval-document.ts`) and the card says so. It closes after the answer.
+- How it fails: closed. If that document cannot open, the call is refused.
+- Security: secrets are hidden by the shared redactor. In text that is run (shell, commands, containers, databases, services), a hidden part that could itself run refuses the call; a computed value such as `$(...)` is shown. So a password written into a script together with `;` or `|` is refused: pass it in a file or a variable.
+- Binding: a changed call never uses an earlier yes. A commit reads the staged diff again after the yes and refuses if it changed or could not be read whole. The receipt format has an optional `argumentHash`.
+- Not verified: tests were written but not run by the author; no real editor window. The SSH card shows the name from the user's inventory, not its address. A page may move after it was last seen.
+- Tests: `approval-card`, `runtime-approval-document`, `git-agent-service.fresh-repository`, `browser-coordinate-operations`.
+
 ## Tests and evidence
 
 - `tests/unit/permission-matrix.test.ts`: asserts invariants and that `PERMISSION_MATRIX.md` is current. `permission-mode-ceiling`, `organization-permission-floor`, `organization-trust`, `session-control-service`.

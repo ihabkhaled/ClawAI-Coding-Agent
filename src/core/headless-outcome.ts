@@ -1,6 +1,7 @@
 import { RuntimeHttpError } from '../headless/runtime-http-error';
 
 import { HEADLESS_AUTH_STATUSES, HEADLESS_EXIT_CODES } from './headless-outcome.constants';
+import { isPasswordChangeRequired } from './password-change';
 
 import type { HeadlessExitCode, HeadlessOutcome } from './headless-outcome.types';
 
@@ -25,9 +26,11 @@ import type { HeadlessExitCode, HeadlessOutcome } from './headless-outcome.types
  *   declined. Retrying unchanged will block again.
  * - `5` exhausted — a budget ran out: turns, tool calls, or time. The work may
  *   be fine and simply larger than the allowance it was given.
+ * - `6` password change required — the account must change its password in the web
+ *   app first. The credential was accepted, so a new one is not the remedy.
  * - `130` cancelled — a person or a signal stopped it (the shell's SIGINT code).
  *
- * `3`, `4`, `5` and `130` are deliberately not `1`. Each has a different
+ * `3`, `4`, `5`, `6` and `130` are deliberately not `1`. Each has a different
  * remedy, and collapsing them loses the only information the pipeline had.
  */
 export function headlessExitCode(outcome: HeadlessOutcome): HeadlessExitCode {
@@ -64,6 +67,8 @@ export function describeHeadlessOutcome(outcome: HeadlessOutcome): string {
       'The run needed something that was not granted, and retrying unchanged will block again.',
     cancelled: 'The run was stopped deliberately.',
     exhausted: 'The run ran out of budget before it finished.',
+    'password-change-required':
+      'The run was refused, because this account must change its password in the web app first.',
   };
   return messages[outcome];
 }
@@ -81,6 +86,7 @@ export function outcomeFromError(
   context: { aborted: boolean; signingIn: boolean },
 ): HeadlessOutcome {
   if (context.aborted) return 'cancelled';
+  if (isPasswordChangeRequired(error)) return 'password-change-required';
   if (!(error instanceof RuntimeHttpError)) return 'failed';
   if (context.signingIn && error.status >= 400 && error.status < 500) return 'unauthenticated';
   return HEADLESS_AUTH_STATUSES.includes(error.status) ? 'unauthenticated' : 'failed';

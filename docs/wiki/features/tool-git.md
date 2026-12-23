@@ -61,6 +61,29 @@
 - Tests: `git-hardening`, `git-hardening-config`.
 - Requested by the owner (coding agent wave, 2026-12-05). Tested, 2026-12-05, on Windows, mocked or on temporary repositories: type check, the unit suite (9107 passed, 8 skipped) and the build. Not run: a real editor window, the extension-host and click-through lanes, a live ClawAI backend or model, a live SSH server, a live API for the contract checks, the Linux gate, macOS.
 
+## Change 2026-12-23: root causes, no bypass, and a first push that is believed
+
+- Business and product why: a hook is the customer's own quality gate. A failure that only says "failed" makes the agent
+  retry or guess; a push reported as failed after it landed makes it push again.
+- First push (CLI and SDK). Before: recording the upstream wrote `.git/config`, the write guard undid it and failed the
+  call although the commits were on the remote. After: the guard accepts `remote` and `merge` of that one branch, once
+  each, with the exact values our push asked for, and only when every other line is unchanged. Anything else in the same
+  call (a hook editing config) puts the whole file back and fails the call, and the message says the push already landed.
+  `branch.autoSetupRebase` is pinned off for the push so git adds no third line.
+- Root cause (editor, CLI, SDK). A failed commit, push, merge, rebase or pull names a kind (`hook`, `gate`,
+  `non-fast-forward`, `missing-identity`, `conflict`, `local-changes`, `nothing-to-commit`, `authentication`, `timeout`,
+  `unknown`), the last lines with secrets removed, and the usual fix. In the SDK this is `cause`; in the editor it is in
+  the error text, because that is all the runtime shows the model. The kind is read from git's English messages, so the
+  child runs with `LANGUAGE=en`; the output only picks between fixed answers.
+- No bypass. A git call that asks for `--no-verify`, `-n` on a commit, `core.hooksPath`, `HUSKY=0` or similar is refused
+  with a clear message. It was ignored silently before. Commit messages, paths and branch names may still mention them.
+- Hooks in the editor. The editor's git has always run with hooks switched off, so a commit made there skipped them
+  silently. `clawAI.git.runRepositoryHooks` (user setting, off by default, trusted workspace only) lets them run; every
+  receipt of an operation that can trigger a hook now carries `hooksEnabled`. A pre-commit hook that rewrites staged
+  files changes what is committed after the staged diff was approved.
+- Not verified: written without running the tests, a real editor, macOS, or a git with translated messages.
+- Tests: `git-failure`, `git-bypass`, `write-scope-guard-upstream`, `git-agent-service.failures`.
+
 ## Tests and evidence
 
 - `tests/unit/git-tool-executor.test.ts`, `git-agent-service.fresh-repository`, `git-agent-service.worktrees`, `git-hardening`, `git-outcome-ok`: operations, fresh-repository and worktree cases, outcome handling.

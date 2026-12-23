@@ -26,13 +26,13 @@ import { loadSshInventory, userOwnedFile } from './ssh-read-inventory-file';
 import { runSshProcess } from './ssh-read-process';
 import { SSH_READ_INPUT_SCHEMA, SSH_READ_TOOL_DESCRIPTION } from './ssh-read-tool.constants';
 
-import type { ToolDefinition, ToolInvocation } from '../core/runtime/runtime-tool-contracts';
+import type { ToolDefinition } from '../core/runtime/runtime-tool-contracts';
 import type { SshReadRequest } from '../core/ssh-read.types';
 import type {
   RuntimeToolExecutionOutput,
   RuntimeToolExecutorPort,
 } from '../services/runtime-tool-dispatcher';
-import type { SshProcessResult, SshReadToolOptions } from './ssh-read.types';
+import type { SshProcessResult, SshReadToolCall, SshReadToolOptions } from './ssh-read.types';
 
 export const sshReadToolDefinition: ToolDefinition = {
   schemaVersion: '2.0',
@@ -93,7 +93,7 @@ export class SshReadToolExecutor implements RuntimeToolExecutorPort {
   constructor(private readonly options: SshReadToolOptions) {}
 
   async execute(
-    invocation: ToolInvocation,
+    invocation: SshReadToolCall,
     signal?: AbortSignal,
   ): Promise<RuntimeToolExecutionOutput> {
     if (invocation.toolName !== SSH_READ_TOOL_NAME) throw new Error('Unknown SSH tool');

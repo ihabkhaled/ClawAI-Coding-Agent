@@ -29,6 +29,7 @@ This page does not copy the ADRs. Titles and status are read from each file on 2
 | [0008](../../adr/0008-ship-gate-ci-parity.md)                            | `npm run ship` is the only way to main, and its gate mirrors CI                  | 2026-09-30 | accepted              | Twelve pushes went red between 1.79.0 and 1.84.0. One command now proves the commit on Linux before it leaves the machine                                   |
 | [0009](../../adr/0009-akinator-runs-on-every-change.md)                  | Akinator is vendored and runs on every change, with no command                   | 2026-11-28 | accepted              | The owner no longer has to repeat the instruction: every agent and tool does the knowledge pass, and the wiki lives in the repository                       |
 | [0013](../../adr/0013-source-available-licence-and-visible-copyright.md) | The licence is Apache 2.0 with the Commons Clause and a visible copyright notice | 2026-12-22 | accepted              | Free to use and host, not to be sold; every copy shows whose product it is                                                                                  |
+| [0015](../../adr/0015-mcp-oauth-discovery-and-dynamic-registration.md)   | MCP OAuth finds the authorization server and registers its own client            | 2026-12-23 | accepted              | Hosted MCP servers connect without a hand-made client id; a server that breaks the PKCE or issuer rules is refused                                          |
 
 ## Decisions recorded outside an ADR (current and history)
 

@@ -39,14 +39,19 @@ export const TEST_TOOL_NOTES: readonly ToolNote[] = [
   {
     tool: 'workspace.pr',
     purpose:
-      'Read, review and merge an existing GitHub pull request, and read GitHub Actions runs and their failed logs, through the signed-in `gh` CLI, as you.',
+      'Read, review and merge an existing GitHub pull request, and read GitHub Actions runs, their failed logs, deployments, issues and releases, through the signed-in `gh` CLI, as you.',
     enable:
-      '`--pull-requests` (SDK `pullRequests: true`). `view`, `runs`, `jobs` and `logs` are `http`, `review` and `merge` are `http-write`; the flag adds `http`, and `http-write` only under `--permission-mode`. Needs `gh auth login`.',
+      '`--pull-requests` (SDK `pullRequests: true`). Every read is `http`; `review` and `merge` are `http-write`; the flag adds `http`, and `http-write` only under `--permission-mode`. Needs `gh auth login`.',
     operations: {
       view: '{number, diff?}: the title, state, files, comments and reviews (bounded), and the diff when asked.',
       runs: '{branch?, commit?}: the 20 latest GitHub Actions runs of this repository; `commit` is a full 40-character id, to check exactly that commit.',
       jobs: '{id}: one run with its jobs and the names of the steps that failed.',
       logs: '{id}: the last 12,000 characters of the logs of the failed steps, with secrets and colour codes removed.',
+      deployments:
+        '{id?}: the 20 latest deployments, or the statuses of one. A deployment’s payload is never shown.',
+      issues:
+        '{number?, state?}: the 20 latest issues (`state` is `open`, `closed` or `all`), or one issue with its latest comments.',
+      releases: '{tag?}: the 20 latest releases, or one release with its notes and file names.',
       review:
         '{number, event, body}: post one review; `event` is `comment`, `approve` or `request-changes`. A comment or change request needs text.',
       merge:
@@ -196,7 +201,7 @@ export const TEST_TOOL_NOTES: readonly ToolNote[] = [
     enable:
       '`--allow-tools browser`, or `--browser-allow-host <host>` (which grants `browser` too). Needs `playwright-core` and a Chromium.',
     operations: {
-      open: '{url}: go to a page; returns the final url, title and HTTP status. `device` {name: phone-s (320x568), phone (390x844), phone-l (430x932), tablet (768x1024), laptop (1280x720), desktop (1440x900) or desktop-l (1920x1080); landscape; zoom 1-4; scheme dark or light; locale such as ar} tests another screen: phones and tablets have touch and dense pixels; the page restarts with its cookies and local storage.',
+      open: '{url}: go to a page; returns the final url, title and HTTP status. `device` {name: phone-s (320x568), phone (390x844), phone-l (430x932), tablet (768x1024), laptop (1280x720), desktop (1440x900) or desktop-l (1920x1080); landscape; zoom 1-4; scheme dark or light; locale such as ar; rtl forces right-to-left; engine firefox, chrome or msedge} tests another screen or browser: phones and tablets have touch and dense pixels; the page restarts with its cookies and local storage.',
       snapshot:
         '{selector?, maxChars?}: visible text and an accessibility tree with `[ref=eN]`, focus, viewport and sideways overflow.',
       click: '{ref | selector | text}: click.',
@@ -281,5 +286,67 @@ export const TEST_TOOL_NOTES: readonly ToolNote[] = [
     ],
     cli: 'clawai -p "Build modules a, b and c in separate folders, then run all tests" --allow-tools read,write,command,agents --max-agents 3',
     sdk: "createAgent({ auth: { token }, workspaceRoot: dir, permissions: { allow: ['read', 'write', 'command', 'agents'] }, maxAgents: 3 })",
+  },
+  {
+    tool: 'ssh.read',
+    purpose:
+      'Look at a Linux server you listed, read-only: load, disk, memory, processes, ports, containers and the logs of named services.',
+    enable:
+      '`--ssh-read` with `--permission-mode` (SDK `sshRead: true` and the `ssh` grant). The servers are in `~/.clawai/ssh-hosts.json` in your home, never in a repository.',
+    operations: {
+      hosts: '{}: the names and services you listed; connects to nothing.',
+      uptime: '{host}: how long it has run, and its load.',
+      disk: '{host}: space per file system.',
+      memory: '{host}: memory in use.',
+      processes: '{host}: the running processes.',
+      os: '{host}: the system and kernel version.',
+      ports: '{host}: the listening ports.',
+      containers: '{host}: the containers.',
+      'service-status': '{host, service}: the state of one listed service.',
+      'service-logs': '{host, service, lines?}: the latest lines of one listed service.',
+    },
+    limits: [
+      'No free command: the model chooses a name from this list, and the command behind it is fixed.',
+      'Every connection is asked about in every permission mode; with nobody to ask it is denied. `hosts` runs.',
+      'The server key must match the one in your list. An inventory or key file inside the workspace is refused.',
+      'A sub-agent does not get it unless its spawn names `ssh`.',
+    ],
+    failures: [
+      {
+        message: 'ssh.read is off. The user turns it on in ~/.clawai/ssh-hosts.json.',
+        meaning: 'There is no inventory, or it says `enabled: false`.',
+      },
+      {
+        message: 'Unknown host. Use operation "hosts" for the names the user listed.',
+        meaning: 'The model asked for a server you did not list.',
+      },
+    ],
+    cli: 'clawai -p "Why is the web server slow? Look at load, memory and the nginx logs" --ssh-read --permission-mode ask',
+    sdk: "createAgent({ auth: { token }, workspaceRoot: dir, sshRead: true, permissions: { allow: ['read', 'ssh'], approve } })",
+  },
+  {
+    tool: 'workspace.contract',
+    purpose: 'Check a running API against the OpenAPI 3 or Postman v2 JSON file in the workspace.',
+    enable:
+      '`--contract-checks` with `--http-allow-host` (SDK `contractChecks: true`, the `contract` grant and `httpAllowHosts`).',
+    operations: {
+      list: '{path}: the operations in the file; sends nothing.',
+      check:
+        '{path, url}: send every GET and HEAD to the base url and compare the status, the content type, the required keys and the types of top-level properties.',
+    },
+    limits: [
+      'GET and HEAD only: an operation that changes data is reported as skipped, never sent.',
+      'Only the hosts you listed are reached, and an operation that names another host is not sent.',
+      'Types are checked for top-level properties with a plain `type`; nested fields, formats and `oneOf` are not.',
+      'A cancelled request counts as not run, not as failed. `ok` is true only when every operation ran and matched.',
+    ],
+    failures: [
+      {
+        message: 'needs url, the base URL to check.',
+        meaning: '`check` was called without `url`.',
+      },
+    ],
+    cli: 'clawai -p "Check http://127.0.0.1:3000 against openapi.json and list what differs" --contract-checks --http-allow-host 127.0.0.1:3000',
+    sdk: "createAgent({ auth: { token }, workspaceRoot: dir, contractChecks: true, permissions: { allow: ['read', 'contract'], httpAllowHosts: ['127.0.0.1:3000'] } })",
   },
 ];

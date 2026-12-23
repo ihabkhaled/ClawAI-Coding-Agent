@@ -5,13 +5,15 @@ import { headlessStateDirectory } from '../headless/headless-session-store';
 
 import { scopeGatesTool } from './code-gates-scope-guard';
 import { createGatesTool } from './code-gates-tool';
+import { sandboxedCommandRuntime } from './command-tool';
 import { httpToolPart } from './http-tool-toolkit';
-import { isApproved } from './permission-modes';
+import { authorizeWithProtectedPaths } from './protected-write-check';
 import { createShellTool } from './shell-tool';
 import { createPlanStore } from './task-plan-store';
 import { createPlanTool } from './task-plan-tool';
 
 import type { ToolLimits } from '../headless/headless-main.types';
+import type { CommandRuntime } from './command-tool.types';
 import type { ShellTool } from './shell-tool.types';
 import type { PlanToolDeps } from './task-plan-tool.types';
 import type { WorkspaceToolExtras } from './workspace-tool-extras.types';
@@ -31,26 +33,24 @@ function planDeps(
   permissions: AgentPermissions,
   memory: WorkspaceMemory,
 ): PlanToolDeps {
-  const { approve } = permissions;
   return {
     workspace,
+    runtime: sandboxedCommandRuntime(permissions.sandbox, workspace),
     onChanged: memory.onPlanChanged,
     modelChecks: {
       allowed: permissions.allow.includes('command'),
       executables: allowedExecutables(permissions.allowedExecutables ?? []),
-      ...(approve === undefined
-        ? {}
-        : {
-            approve: async (check, id) =>
-              isApproved(
-                await approve({
-                  toolName: 'workspace.command',
-                  operation: 'run',
-                  arguments: { executable: check.executable, arguments: check.args, plan: id },
-                  category: 'command',
-                }),
-              ),
-          }),
+      approve: (check, id) =>
+        authorizeWithProtectedPaths(
+          {
+            toolName: 'workspace.command',
+            operation: 'run',
+            arguments: { executable: check.executable, arguments: check.args, plan: id },
+          },
+          'command',
+          workspace,
+          permissions,
+        ),
     },
   };
 }
@@ -66,6 +66,7 @@ export function grantedCategories(permissions: AgentPermissions): readonly Agent
 export function shellToolFor(
   permissions: AgentPermissions,
   scope: ToolLimits['writeScope'],
+  runtime?: CommandRuntime,
 ): ShellTool {
   return createShellTool(
     {
@@ -73,6 +74,7 @@ export function shellToolFor(
       logDirectory: permissions.shell?.logDirectory ?? headlessStateDirectory(env),
     },
     scope,
+    runtime,
   );
 }
 
@@ -97,9 +99,11 @@ export function workspaceExtras(input: {
       }),
     planDeps(limits.workspace, permissions, memory),
   );
-  const gates = scope === undefined ? createGatesTool() : scopeGatesTool(createGatesTool(), scope);
+  const runtime = sandboxedCommandRuntime(permissions.sandbox, limits.workspace);
+  const baseGates = createGatesTool(runtime);
+  const gates = scope === undefined ? baseGates : scopeGatesTool(baseGates, scope);
   const http = httpToolPart(permissions);
-  const shell = granted.includes('shell') ? shellToolFor(permissions, scope) : undefined;
+  const shell = granted.includes('shell') ? shellToolFor(permissions, scope, runtime) : undefined;
   return {
     extras: { plan, gates, http: http.tool, shell, documents: memory.documents },
     httpDefinitions: http.definitions,

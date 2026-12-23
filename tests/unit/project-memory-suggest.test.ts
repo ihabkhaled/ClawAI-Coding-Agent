@@ -84,4 +84,14 @@ describe('project memory suggestion gate', () => {
       'sk-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
     );
   });
+
+  it('removes hidden characters, so the text shown is the whole text saved', () => {
+    const result = evaluateMemorySuggestion({
+      text: 'Tests run\u200b with\u202e vitest.',
+      source: 'final-answer',
+      zeroRetention: false,
+    });
+
+    expect(result).toEqual({ accepted: true, text: 'Tests run with vitest.' });
+  });
 });

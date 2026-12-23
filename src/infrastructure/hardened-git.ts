@@ -220,6 +220,14 @@ export function prepareGitSpawn(
   };
 }
 
+/** The editor's hook-running git write; refused unless the user trusts the workspace. */
+export function prepareHookedGitSpawn(
+  args: readonly string[],
+  base: Readonly<Record<string, string | undefined>>,
+): HardenedGitCommand {
+  return prepareTrustedGitWriteSpawn(args, base, trustProbe());
+}
+
 /**
  * Prepares a git write the caller explicitly granted: hooks run, program-naming
  * config stays pinned. Refuses outright unless the workspace is trusted, because

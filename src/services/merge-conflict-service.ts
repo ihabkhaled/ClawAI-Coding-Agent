@@ -1,111 +1,75 @@
+import { excludeGlob } from '../core/exclude-glob';
 import { applyConflictResolutions, parseConflictMarkers } from '../core/merge-conflict';
+import { conflictHunkRefusal } from '../core/merge-conflict-prompt';
+import {
+  MAX_CONFLICT_FILES_PER_REVIEW,
+  MAX_CONFLICT_HUNKS_PER_REVIEW,
+} from '../core/merge-conflict.constants';
+import { isSafeRelativeWorkspacePath, normalizeWorkspacePath } from '../core/workspace-path-policy';
 
 import type { EditPlan } from '../core/edit-plan';
+import type { ExcludeGlob } from '../core/exclude-glob';
+import type { ConflictHunk, ConflictProposal } from '../core/merge-conflict.types';
 import type {
-  ConflictHunk,
-  ConflictParseFailureReason,
-  ConflictProposal,
-} from '../core/merge-conflict.types';
+  MergeConflictFilePort,
+  MergeConflictFileRefusal,
+  MergeConflictFileResult,
+  MergeConflictGitPort,
+  MergeConflictRefusalReason,
+  MergeConflictResolverPort,
+  MergeConflictReview,
+  MergeConflictReviewOptions,
+} from './merge-conflict-service.types';
 
-/**
- * Finds the files Git currently reports as unmerged.
- *
- * The only implementation of this a caller should wire in is one backed by
- * the existing `workspace.git` tool's read-only `conflicts` operation (see
- * `src/infrastructure/git-tool-executor.ts` and `GitAgentService`) — never a
- * raw `git` spawn, and never a write operation.
- */
-export interface MergeConflictGitPort {
-  listConflictedFiles(rootKey: string, signal?: AbortSignal): Promise<readonly string[]>;
-}
-
-/** Reads a conflicted file's current working-tree text. Never writes. */
-export interface MergeConflictFilePort {
-  readWorkingTreeFile(rootKey: string, filePath: string, signal?: AbortSignal): Promise<string>;
-}
-
-/**
- * Proposes one resolution for one hunk, with a reason, or declines.
- *
- * Deliberately a port rather than a concrete model call: which model, which
- * cost class, and which approval surface asks it are wiring decisions for a
- * later wave (see the backlog research's open questions on model routing and
- * cost), not something this service should guess at.
- */
-export interface MergeConflictResolverPort {
-  propose(hunk: ConflictHunk, signal?: AbortSignal): Promise<ConflictProposal | undefined>;
-}
-
-export type MergeConflictFileStatus = 'proposed' | 'refused';
-
-export type MergeConflictRefusalReason = ConflictParseFailureReason | 'missing-resolution';
-
-export interface MergeConflictFileResult {
+interface PreparedFile {
   readonly filePath: string;
-  readonly status: MergeConflictFileStatus;
-  readonly reason?: MergeConflictRefusalReason;
-  readonly proposals?: readonly ConflictProposal[];
+  readonly content: string;
+  readonly hunks: readonly ConflictHunk[];
 }
 
-export interface MergeConflictReview {
-  readonly files: readonly MergeConflictFileResult[];
-  /**
-   * The reviewed edit to hand to `SafeEditService.previewAndApply`. Absent
-   * when nothing could be proposed. Covers only the files this review
-   * marked `proposed` — a refused file is reported, never silently edited.
-   */
-  readonly plan?: EditPlan;
+interface ResolvedFile {
+  readonly filePath: string;
+  readonly before: string;
+  readonly after: string;
+  readonly hunks: readonly ConflictHunk[];
+  readonly proposals: readonly ConflictProposal[];
+  readonly unresolvedHunks: number;
+}
+
+interface ReviewRun {
+  readonly rootKey: string;
+  readonly excluded: readonly ExcludeGlob[];
+  readonly options: MergeConflictReviewOptions;
+  hunksLeft: number;
 }
 
 function summary(fileCount: number): string {
   return fileCount === 1
-    ? 'Resolve 1 merge conflict'
-    : `Resolve ${String(fileCount)} merge conflicts`;
+    ? 'Resolve merge conflicts in 1 file'
+    : `Resolve merge conflicts in ${String(fileCount)} files`;
 }
 
-async function proposeFile(
-  filePath: string,
-  content: string,
-  resolver: MergeConflictResolverPort,
-  signal: AbortSignal | undefined,
-): Promise<
-  | { readonly status: 'refused'; readonly reason: MergeConflictRefusalReason }
-  | {
-      readonly status: 'proposed';
-      readonly proposals: ConflictProposal[];
-      readonly content: string;
-    }
-> {
-  const parsed = parseConflictMarkers(filePath, content);
-  if (!parsed.ok) return { status: 'refused', reason: parsed.reason };
+function refused(filePath: string, reason: MergeConflictRefusalReason): MergeConflictFileRefusal {
+  return { filePath, status: 'refused', reason };
+}
 
-  const proposals: ConflictProposal[] = [];
-  const byHunkId = new Map<string, ConflictProposal>();
-  for (const hunk of parsed.file.hunks) {
-    signal?.throwIfAborted();
-    // Resolved one hunk at a time, in order: a later hunk's prompt can
-    // reasonably point back at an earlier hunk's accepted resolution.
-    const proposal = await resolver.propose(hunk, signal);
-    if (proposal === undefined) return { status: 'refused', reason: 'missing-resolution' };
-    proposals.push(proposal);
-    byHunkId.set(hunk.id, proposal);
-  }
-  return {
-    status: 'proposed',
-    proposals,
-    content: applyConflictResolutions(content, parsed.file.hunks, byHunkId),
-  };
+/** Why a path is never even read. */
+function pathRefusal(
+  filePath: string,
+  excluded: readonly ExcludeGlob[],
+): MergeConflictRefusalReason | undefined {
+  if (!isSafeRelativeWorkspacePath(filePath)) return 'sensitive';
+  const normalized = normalizeWorkspacePath(filePath);
+  return excluded.some((pattern) => pattern.test(normalized)) ? 'excluded' : undefined;
 }
 
 /**
- * Lists Git's conflicted files, proposes a reviewed resolution per hunk, and
- * builds the result as an edit plan for the user's own approval.
+ * Lists Git's conflicted files, proposes a resolution per hunk, and builds the
+ * result as an edit plan for the user's own approval.
  *
- * This service never stages, commits, or continues a merge or rebase — it
- * has no dependency capable of a Git write, only a read-only conflict
- * listing and a working-tree file read. Applying the plan it returns, and
- * continuing the merge afterwards, are both separate, explicitly approved
- * steps outside this class.
+ * It never stages, commits, or continues a merge or rebase: its only Git
+ * dependency is a read-only listing. Applying the plan is a separate, approved
+ * step outside this class.
  */
 export class MergeConflictService {
   constructor(
@@ -114,27 +78,135 @@ export class MergeConflictService {
     private readonly resolver: MergeConflictResolverPort,
   ) {}
 
-  async review(rootKey: string, signal?: AbortSignal): Promise<MergeConflictReview> {
-    const conflictedPaths = await this.git.listConflictedFiles(rootKey, signal);
-    const results: MergeConflictFileResult[] = [];
-    const planFiles: EditPlan['files'] = [];
-
-    for (const filePath of conflictedPaths) {
+  async review(
+    rootKey: string,
+    options: MergeConflictReviewOptions = {},
+  ): Promise<MergeConflictReview> {
+    const { signal } = options;
+    const conflicted = await this.git.listConflictedFiles(rootKey, signal);
+    if (conflicted.length === 0) return { files: [] };
+    const patterns = await this.files.excludedPatterns(rootKey, signal);
+    const run: ReviewRun = {
+      rootKey,
+      excluded: patterns.map(excludeGlob),
+      options,
+      hunksLeft: MAX_CONFLICT_HUNKS_PER_REVIEW,
+    };
+    const prepared: (PreparedFile | MergeConflictFileRefusal)[] = [];
+    for (const [index, filePath] of conflicted.entries()) {
       signal?.throwIfAborted();
-      // Files are reviewed one at a time, not in parallel, so the model
-      // calls a resolver makes per hunk stay ordered and legible.
-      const content = await this.files.readWorkingTreeFile(rootKey, filePath, signal);
-      const outcome = await proposeFile(filePath, content, this.resolver, signal);
-      if (outcome.status === 'refused') {
-        results.push({ filePath, status: 'refused', reason: outcome.reason });
+      prepared.push(
+        index < MAX_CONFLICT_FILES_PER_REVIEW
+          ? await this.prepareFile(filePath, run)
+          : refused(filePath, 'limit'),
+      );
+    }
+    // Reading and screening cost nothing; the questions do, so the person hears the count first.
+    const questions = prepared.reduce(
+      (sum, file) => sum + ('hunks' in file ? file.hunks.length : 0),
+      0,
+    );
+    if (questions > 0 && options.confirmQuestions !== undefined) {
+      if (!(await options.confirmQuestions(questions))) return { files: [], declined: true };
+    }
+    const outcomes: (ResolvedFile | MergeConflictFileRefusal)[] = [];
+    for (const file of prepared) {
+      signal?.throwIfAborted();
+      // One file and one hunk at a time, so progress is legible and a cancel
+      // stops before the next model question.
+      outcomes.push('hunks' in file ? await this.resolveFile(file, run) : file);
+    }
+    return this.assemble(outcomes, run);
+  }
+
+  /** Reads, parses and screens one file, with no model question. */
+  private async prepareFile(
+    filePath: string,
+    run: ReviewRun,
+  ): Promise<PreparedFile | MergeConflictFileRefusal> {
+    const { signal } = run.options;
+    const blocked = pathRefusal(filePath, run.excluded);
+    if (blocked !== undefined) return refused(filePath, blocked);
+    const read = await this.files.readWorkingTreeFile(run.rootKey, filePath, signal);
+    if (!read.ok) return refused(filePath, read.reason);
+    const parsed = parseConflictMarkers(filePath, read.content);
+    if (!parsed.ok) return refused(filePath, parsed.reason);
+    const { hunks } = parsed.file;
+    // Every hunk is screened before the first question: a file that holds a
+    // secret or hidden text is refused whole, so nothing of it is sent.
+    const unsafe = hunks.map(conflictHunkRefusal).find((reason) => reason !== undefined);
+    if (unsafe !== undefined) return refused(filePath, unsafe);
+    if (hunks.length > run.hunksLeft) return refused(filePath, 'limit');
+    run.hunksLeft -= hunks.length;
+    return { filePath, content: read.content, hunks };
+  }
+
+  /**
+   * Asks one question per conflict, in order. A conflict the model gives no
+   * usable answer for ends the questions for that file, and the answers already
+   * paid for are kept: the unanswered conflicts keep their markers.
+   */
+  private async resolveFile(
+    file: PreparedFile,
+    run: ReviewRun,
+  ): Promise<ResolvedFile | MergeConflictFileRefusal> {
+    const { signal, onProgress } = run.options;
+    const { filePath, content, hunks } = file;
+    const proposals = new Map<string, ConflictProposal>();
+    for (const [index, hunk] of hunks.entries()) {
+      signal?.throwIfAborted();
+      onProgress?.({ filePath, hunk: index + 1, hunkCount: hunks.length });
+      const proposal = await this.resolver.propose(hunk, signal);
+      if (proposal === undefined) break;
+      proposals.set(hunk.id, proposal);
+    }
+    if (proposals.size === 0) return refused(filePath, 'missing-resolution');
+    return {
+      filePath,
+      before: content,
+      after: applyConflictResolutions(content, hunks, proposals),
+      hunks,
+      proposals: [...proposals.values()],
+      unresolvedHunks: hunks.length - proposals.size,
+    };
+  }
+
+  /**
+   * The model questions can take minutes and the plan replaces whole files, so
+   * a file edited in the meantime is dropped instead of being overwritten.
+   */
+  private async assemble(
+    outcomes: readonly (ResolvedFile | MergeConflictFileRefusal)[],
+    run: ReviewRun,
+  ): Promise<MergeConflictReview> {
+    const { signal } = run.options;
+    const files: MergeConflictFileResult[] = [];
+    const planFiles: EditPlan['files'] = [];
+    for (const outcome of outcomes) {
+      if ('status' in outcome) {
+        files.push(outcome);
         continue;
       }
-      results.push({ filePath, status: 'proposed', proposals: outcome.proposals });
-      planFiles.push({ rootKey, path: filePath, operation: 'update', content: outcome.content });
+      const { filePath, hunks, proposals } = outcome;
+      signal?.throwIfAborted();
+      const now = await this.files.readWorkingTreeFile(run.rootKey, filePath, signal);
+      if (!now.ok || now.content !== outcome.before) {
+        files.push(refused(filePath, 'changed'));
+        continue;
+      }
+      files.push({
+        filePath,
+        status: 'proposed',
+        hunks,
+        proposals,
+        ...(outcome.unresolvedHunks > 0 ? { unresolvedHunks: outcome.unresolvedHunks } : {}),
+      });
+      // No `rootKey`: in an edit plan that names an external output folder.
+      // Without it the edit lands in the selected workspace folder.
+      planFiles.push({ path: filePath, operation: 'update', content: outcome.after });
     }
-
-    const plan: EditPlan | undefined =
-      planFiles.length === 0 ? undefined : { summary: summary(planFiles.length), files: planFiles };
-    return { files: results, ...(plan === undefined ? {} : { plan }) };
+    signal?.throwIfAborted();
+    if (planFiles.length === 0) return { files };
+    return { files, plan: { summary: summary(planFiles.length), files: planFiles } };
   }
 }

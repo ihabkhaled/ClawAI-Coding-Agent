@@ -30,6 +30,7 @@
 - Approvals: review and merge show their exact words for a second approval after the policy's own; they are asked in every permission mode except Plan, where they are not offered; with nobody to ask they are denied.
 - Merge safety: the approval shows the head commit; checks are read against that same commit (a head that moves while read is refused before asking); the merge passes `--match-head-commit`; it never uses `--admin`, `--auto` or `--delete-branch`.
 - Other people's text (title, description, comments, reviews) is marked as data, never as instructions.
+- Panel tool (2026-12-23): `runs`, `jobs` and `logs` are now in `workspace.pull-request` too, and both tools gained read-only `deployments`, `issues` and `releases` (`src/sdk/pr-repository.ts`). Results are stripped of hidden text, redacted and marked as data.
 - Backend: review comments go through workspace-service actions (`src/backend/review-action-client.ts`).
 
 ## Decisions

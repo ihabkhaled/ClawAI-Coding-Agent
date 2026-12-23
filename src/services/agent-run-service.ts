@@ -6,8 +6,10 @@ import { sendAgentRunChat } from './agent-run-chat-retry';
 import {
   enforcePostEditCancellation,
   hasNoPlannedActions,
+  isConversationalRequest,
   shouldRunCommands,
 } from './agent-run-guards';
+import { RejectedChangeNotes } from './rejected-change-notes';
 import { buildToolResultPrompt, isDiagnosticToolPlan } from './tool-result-prompt';
 import {
   buildAnalysisPrompt,
@@ -28,6 +30,7 @@ import type {
   AgentRunSessionPort,
   CommandExecutionResult,
 } from './agent-run-service.types';
+import type { SafeEditResult } from './safe-edit-service';
 
 interface CommandExecutionOutcome {
   commandError?: string;
@@ -94,12 +97,6 @@ function transportedContext(
     : { ...context, receipt: response.contextReceipt };
 }
 
-function isConversationalRequest(content: string): boolean {
-  return /^(?:(?:please\s+)?say\s+(?:hi|hello|hey)(?:\s+(?:back|to\s+me))?|(?:hi|hello|hey)(?:\s+(?:clawai|there))?|good\s+(?:morning|afternoon|evening)|thanks|thank\s+you)[!,.?\s]*$/iu.test(
-    content.trim(),
-  );
-}
-
 async function collectContext(
   input: AgentRunInput,
   context: AgentRunContextPort,
@@ -125,6 +122,8 @@ async function prepareFileIds(input: AgentRunInput): Promise<string[] | undefine
 }
 
 export class AgentRunService {
+  private readonly rejectedChanges = new RejectedChangeNotes();
+
   constructor(
     private readonly context: AgentRunContextPort,
     private readonly session: AgentRunSessionPort,
@@ -141,7 +140,7 @@ export class AgentRunService {
       }
       callbacks.onPhase(createAgentRunSnapshot('reading'));
       const context = await collectContext(input, this.context, session);
-      const rules = await this.context.projectRules();
+      const rules = await this.context.projectRules(input.content);
       input.signal.throwIfAborted();
       if (session.isPlanMode()) {
         return await this.runPlan(
@@ -370,10 +369,11 @@ export class AgentRunService {
       };
     }
     callbacks.onPhase(createAgentRunSnapshot('reviewing', plan, plan.summary));
-    const editResult =
+    const editResult: SafeEditResult =
       plan.files.length === 0
         ? { applied: true, previews: [] }
         : await this.edits.previewAndApply(plan, signal, session, prompt);
+    this.rejectedChanges.record(threadId, editResult.rejected, editResult.modelNote);
     const filesApplied = plan.files.length > 0 && editResult.applied;
     enforcePostEditCancellation(signal, filesApplied);
     const commandOutcome = await this.attemptCommands(
@@ -391,8 +391,10 @@ export class AgentRunService {
       status,
       content,
       context,
-      editPlan: plan,
+      editPlan: editResult.plan ?? plan,
       filesApplied,
+      ...(editResult.rejected === undefined ? {} : { rejectedChanges: editResult.rejected }),
+      ...(editResult.newErrors === undefined ? {} : { newErrors: editResult.newErrors }),
       ...(editResult.previewId === undefined ? {} : { previewId: editResult.previewId }),
       ...commandMetadata(commandOutcome),
       ...runMetadata(threadId, tokens),
@@ -492,7 +494,7 @@ export class AgentRunService {
     };
   }
 
-  private async send(
+  private send(
     input: AgentRunInput,
     content: string,
     callbacks: AgentRunCallbacks,
@@ -501,15 +503,17 @@ export class AgentRunService {
     threadId?: string,
     context?: CollectedContext,
   ): ReturnType<AgentRunChatPort['send']> {
-    return sendAgentRunChat({
-      chat: this.chat,
-      run: input,
-      content,
-      callbacks,
-      session,
-      fileIds,
-      ...(threadId === undefined ? {} : { threadId }),
-      ...(context === undefined ? {} : { context }),
-    });
+    return this.rejectedChanges.tell(threadId ?? input.threadId, content, (noted) =>
+      sendAgentRunChat({
+        chat: this.chat,
+        run: input,
+        content: noted,
+        callbacks,
+        session,
+        fileIds,
+        ...(threadId === undefined ? {} : { threadId }),
+        ...(context === undefined ? {} : { context }),
+      }),
+    );
   }
 }

@@ -114,6 +114,7 @@ describe('which results are filtered', () => {
     'workspace.browser',
     'browser.page',
     'workspace.pr',
+    'workspace.pull-request',
     'http.request',
     'runtime.mcp',
   ])('filters %s', (toolName) => {

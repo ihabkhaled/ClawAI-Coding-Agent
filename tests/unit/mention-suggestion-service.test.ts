@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { PANEL_COMMAND_NAMES } from '../../src/core/panel-commands.constants';
 import { MentionSuggestionService } from '../../src/services/mention-suggestion-service';
 
 function service(paths: string[], skills: string[] = []): MentionSuggestionService {
@@ -44,9 +45,19 @@ describe('MentionSuggestionService', () => {
 
 describe('MentionSuggestionService slash commands', () => {
   it('offers every command the moment a slash is typed', async () => {
-    const suggestions = await service([], ['audit', 'review']).suggest('/', 1);
+    const suggestions = await service([], ['audit', 'zebra']).suggest('/', 1);
 
-    expect(suggestions.paths).toEqual(['/audit', '/review']);
+    expect(suggestions.paths).toEqual([
+      '/audit',
+      ...PANEL_COMMAND_NAMES.map((name) => `/${name}`),
+      '/zebra',
+    ]);
+  });
+
+  it('offers a name once when the user has a skill called like a panel command', async () => {
+    const suggestions = await service([], ['compact']).suggest('/comp', 5);
+
+    expect(suggestions.paths).toEqual(['/compact']);
   });
 
   it('narrows by prefix as the name is typed', async () => {

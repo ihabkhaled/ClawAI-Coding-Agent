@@ -25,8 +25,8 @@ Status: accepted, 2026-12-05. Requested by the owner (2026-12-05 feature backlog
    routing mode (`AUTO` included), so `contextMeter` does not take or re-derive a routing mode; it trusts the
    one function that already decides this. Alternative rejected: accepting a `RoutingMode` parameter and
    duplicating `isRouterSelectedMode`'s check inside the meter.
-3. **Breakdown categories are a fixed, closed set** (`systemPrompt | tools | history | attachments | other`),
-   not a free string. A free string would let a future caller invent a category the markup has no translated
+3. **Breakdown categories are a fixed, closed set** (`messages | answers | rest` since 2026-12-23; the first
+   five named parts nothing can measure), not a free string. A free string would let a future caller invent a category the markup has no translated
    label for, silently rendering an untranslated or missing entry.
 4. **The displayed percent is of the whole window; the compaction offer is decided against the narrower
    prompt allowance.** These are allowed to cross their respective thresholds at different moments: "used and
@@ -40,8 +40,6 @@ Status: accepted, 2026-12-05. Requested by the owner (2026-12-05 feature backlog
 
 - The meter and the auto-compaction trigger cannot disagree about "nearly full" as long as both keep calling
   `shouldCompact`; a future change to the threshold only has one place to change.
-- The meter has no breakdown data source yet (`src/core/context-meter.ts` only carries through whatever the
-  caller supplies). Wiring a real breakdown, mounting the markup in the composer, and the panel/host message
-  round trip are left to a later wave (`docs/wiki/features/context-meter.md`, Known gaps).
-- No new l10n bundle was generated this wave (see the build report's `localeKeysNeeded`), so the new strings
-  exist in English only until a later change runs `npm run l10n:build`.
+- Since 2026-12-23 the meter is wired as the chat extra `context-meter`
+  (`docs/wiki/features/context-meter.md`): the panel measures its own text and the host owns the window and the
+  thresholds.

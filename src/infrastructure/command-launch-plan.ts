@@ -1,11 +1,25 @@
 import { commandSandboxReport, sandboxRefusesCommand } from '../core/command-sandbox';
+import { usesEgressProxy } from '../core/command-sandbox-egress';
 import { wrapForSandbox } from '../core/command-sandbox-wrappers';
 
+import type { CommandSandboxMechanism, SandboxEgressRoute } from '../core/command-sandbox.types';
 import type {
   CommandLaunch,
   CommandLaunchInput,
+  CommandSandboxBinding,
   ExecutableResolver,
 } from './command-launch-plan.types';
+
+/** The way to the proxy when domain rules apply. Without one the command must not run. */
+async function egressRoute(
+  binding: CommandSandboxBinding,
+  mechanism: CommandSandboxMechanism,
+): Promise<SandboxEgressRoute | undefined> {
+  if (!usesEgressProxy(mechanism, binding.plan.settings)) return undefined;
+  if (binding.egress === undefined)
+    throw new Error('SANDBOX_EGRESS_UNAVAILABLE: domain rules are set but no proxy applies them.');
+  return binding.egress.route(mechanism);
+}
 
 /**
  * Turns a resolved command into what is actually spawned.
@@ -41,6 +55,7 @@ export async function planCommandLaunch(
   }
   const inner =
     mechanism === 'docker' ? input.executable : await resolve(input.executable, input.environment);
+  const route = await egressRoute(input.sandbox, mechanism);
   const wrapped = wrapForSandbox(
     mechanism,
     {
@@ -52,12 +67,14 @@ export async function planCommandLaunch(
     },
     plan.host,
     plan.settings,
+    route,
   );
   const spawnPath = await resolve(wrapped.executable, input.environment);
   return {
     executablePath: mechanism === 'docker' ? spawnPath : inner,
     spawnPath,
     spawnArguments: wrapped.arguments,
+    ...(wrapped.environment === undefined ? {} : { environment: wrapped.environment }),
     sandbox: report,
   };
 }

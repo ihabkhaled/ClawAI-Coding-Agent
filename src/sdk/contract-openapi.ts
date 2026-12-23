@@ -1,7 +1,9 @@
 import {
+  CONTRACT_JSON_TYPES,
   CONTRACT_MAX_DEPTH,
   CONTRACT_MAX_OPERATIONS,
   CONTRACT_MAX_PARAMETERS,
+  CONTRACT_MAX_PROPERTIES,
   CONTRACT_MAX_RESPONSES,
   CONTRACT_MAX_TARGET_CHARS,
   CONTRACT_OPENAPI_METHODS,
@@ -9,7 +11,11 @@ import {
 } from './contract-tool.constants';
 import { keepHeader, label, list, record, text } from './contract-values';
 
-import type { ContractCollection, ContractOperation } from './contract-tool.types';
+import type {
+  ContractCollection,
+  ContractOperation,
+  ContractPropertyType,
+} from './contract-tool.types';
 import type { ContractVariables, JsonRecord, OpenApiContext } from './contract-values.types';
 
 function pointed(root: JsonRecord, ref: string): unknown {
@@ -98,12 +104,45 @@ function targetOf(
   };
 }
 
-function successSchema(context: OpenApiContext, responses: JsonRecord): JsonRecord {
-  const code = Object.keys(responses).find((key) => /^2(?:\d\d|XX)$/iu.test(key));
-  if (code === undefined) return {};
-  const content = record(resolved(context, responses[code]).content);
+/**
+ * The JSON types a schema allows, or nothing when it does not say plainly: a
+ * composed schema (`anyOf`, `oneOf`), a missing type or a name this checker
+ * does not know is left unchecked rather than reported as a mismatch.
+ */
+function jsonTypes(schema: JsonRecord): readonly string[] {
+  const named = typeof schema.type === 'string' ? [schema.type] : list(schema.type);
+  const types = named.filter(
+    (type): type is string => typeof type === 'string' && CONTRACT_JSON_TYPES.includes(type),
+  );
+  if (types.length === 0 || types.length !== named.length) return [];
+  return schema.nullable === true ? [...new Set([...types, 'null'])] : [...new Set(types)];
+}
+
+function propertyTypes(
+  context: OpenApiContext,
+  schema: JsonRecord,
+): readonly ContractPropertyType[] {
+  return Object.entries(record(schema.properties))
+    .slice(0, CONTRACT_MAX_PROPERTIES)
+    .map(([name, property]) => ({ name, types: jsonTypes(resolved(context, property)) }))
+    .filter(({ types }) => types.length > 0);
+}
+
+/** What the first documented 2xx response says about its JSON body. */
+function documentedBody(
+  context: OpenApiContext,
+  responses: JsonRecord,
+): Pick<ContractOperation, 'requiredKeys' | 'propertyTypes' | 'bodyStatus'> {
+  const bodyStatus = Object.keys(responses).find((key) => /^2(?:\d\d|XX)$/iu.test(key));
+  const content =
+    bodyStatus === undefined ? {} : record(resolved(context, responses[bodyStatus]).content);
   const json = Object.keys(content).find((type) => type.includes('json'));
-  return json === undefined ? {} : resolved(context, record(content[json]).schema);
+  const schema = json === undefined ? {} : resolved(context, record(content[json]).schema);
+  return {
+    requiredKeys: list(schema.required).filter((key): key is string => typeof key === 'string'),
+    propertyTypes: propertyTypes(context, schema),
+    bodyStatus,
+  };
 }
 
 function responseTypes(context: OpenApiContext, responses: JsonRecord): readonly string[] {
@@ -160,9 +199,7 @@ function operationOf(
       .filter((key) => /^[1-5](?:\d\d|XX)$/iu.test(key))
       .slice(0, CONTRACT_MAX_RESPONSES),
     contentTypes: responseTypes(context, responses),
-    requiredKeys: list(successSchema(context, responses).required).flatMap((key) =>
-      typeof key === 'string' ? [key] : [],
-    ),
+    ...documentedBody(context, responses),
   };
 }
 

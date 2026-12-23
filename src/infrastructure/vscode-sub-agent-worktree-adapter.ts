@@ -3,6 +3,8 @@ import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 
 import { runCommandSpec } from './bounded-command-runner';
+import { pathExists, unlinkWorktreeLinks } from './worktree-links';
+import { worktreePreparation } from './worktree-preparation';
 
 import type { SubAgentTask } from '../core/multi-agent-dag';
 import type { SubAgentWorktreePort } from '../services/sub-agent-worktree-service';
@@ -38,6 +40,10 @@ export class VscodeSubAgentWorktreeAdapter implements SubAgentWorktreePort {
     await this.git(source, ['worktree', 'add', '-b', branch, worktreePath, 'HEAD'], signal);
     this.active.set(task.worktreeId, { branch, path: worktreePath, source });
     this.roots.registerRuntimeRoot(task.worktreeId, worktreePath);
+    await worktreePreparation.created(
+      { source, path: worktreePath, rootKey: task.worktreeId },
+      signal,
+    );
   }
 
   async changes(task: SubAgentTask, signal: AbortSignal): Promise<readonly string[]> {
@@ -52,7 +58,10 @@ export class VscodeSubAgentWorktreeAdapter implements SubAgentWorktreePort {
       ['ls-files', '--others', '--exclude-standard', '-z'],
       signal,
     );
-    return [...new Set([...this.paths(tracked), ...this.paths(untracked)])].sort();
+    const changed = [...new Set([...this.paths(tracked), ...this.paths(untracked)])].sort();
+    // Asked once the agent has ended: with nothing changed, nobody comes back to this worktree.
+    if (changed.length === 0) worktreePreparation.finished(worktree.path);
+    return changed;
   }
 
   async commit(
@@ -76,7 +85,16 @@ export class VscodeSubAgentWorktreeAdapter implements SubAgentWorktreePort {
     if (worktree === undefined) return;
     this.active.delete(worktreeId);
     this.roots.unregisterRuntimeRoot(worktreeId);
-    await this.git(worktree.source, ['worktree', 'remove', '--force', worktree.path]);
+    worktreePreparation.finished(worktree.path);
+    const present = await pathExists(worktree.path);
+    // Git on Windows would follow a junction and empty the real folder behind it.
+    await unlinkWorktreeLinks(worktree.path);
+    try {
+      await this.git(worktree.source, ['worktree', 'remove', '--force', worktree.path]);
+    } catch (error) {
+      // Already removed by the user's own clean-up; only the branch is left to delete.
+      if (present) throw error;
+    }
     await this.git(worktree.source, ['branch', '-D', worktree.branch]);
   }
 

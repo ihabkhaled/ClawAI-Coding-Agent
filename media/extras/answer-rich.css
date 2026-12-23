@@ -1,0 +1,157 @@
+.rich-block {
+  margin-block: var(--sp-2);
+  white-space: normal;
+}
+
+.rich-canvas {
+  max-inline-size: 100%;
+  padding: var(--sp-2);
+  overflow-x: auto;
+  border: 1px solid var(--claw-line-soft);
+  border-radius: var(--radius-sm);
+  background: var(--claw-surface);
+}
+
+.rich-canvas:focus-visible,
+.rich-code:focus-visible,
+.rich-source > summary:focus-visible {
+  outline: 2px solid var(--vscode-focusBorder, var(--claw-accent));
+  outline-offset: 1px;
+}
+
+/* A picture keeps its own left-to-right coordinates in every language. */
+.rich-canvas > svg {
+  display: block;
+  margin-inline: auto;
+  direction: ltr;
+}
+
+/* The host estimates label widths for 12px text; see src/core/diagram.constants.ts. */
+.rich-label {
+  fill: var(--claw-text);
+  font-family: var(--vscode-font-family);
+  font-size: 12px;
+  unicode-bidi: plaintext;
+}
+
+.rich-node {
+  fill: var(--claw-tint);
+  stroke: var(--claw-accent);
+}
+
+.rich-note {
+  fill: var(--claw-surface-raised);
+  stroke: var(--claw-border);
+}
+
+.rich-frame {
+  fill: none;
+  stroke: var(--claw-border);
+}
+
+.rich-label-box {
+  fill: var(--claw-surface);
+}
+
+.rich-lifeline {
+  fill: none;
+  stroke: var(--claw-border);
+  stroke-dasharray: 3 4;
+}
+
+.rich-edge,
+.rich-edge-dotted,
+.rich-edge-thick {
+  fill: none;
+  stroke: var(--claw-muted);
+  stroke-width: 1.4px;
+}
+
+.rich-edge-dotted {
+  stroke-dasharray: 4 3;
+}
+
+.rich-edge-thick {
+  stroke-width: 2.8px;
+}
+
+.rich-arrow {
+  fill: var(--claw-muted);
+}
+
+.rich-math {
+  color: var(--claw-text);
+  font-size: 1.1em;
+  white-space: normal;
+  direction: ltr;
+}
+
+.rich-math-matrix mtd,
+.rich-math-cases mtd {
+  padding-inline: 0.4em;
+}
+
+.rich-math-cases mtd {
+  text-align: start;
+}
+
+.rich-math-align mtd {
+  padding-inline: 0;
+  text-align: start;
+}
+
+.rich-math-align mtd:nth-child(odd) {
+  text-align: end;
+}
+
+.rich-source {
+  margin-block-start: var(--sp-1);
+  color: var(--claw-muted);
+  font-family: var(--vscode-font-family);
+  font-size: var(--fs-xs);
+}
+
+.rich-source > summary {
+  inline-size: fit-content;
+  cursor: pointer;
+}
+
+.rich-words {
+  margin: var(--sp-1) 0;
+  padding-inline-start: var(--sp-4);
+}
+
+.rich-code {
+  max-inline-size: 100%;
+  margin: var(--sp-2) 0;
+  padding: var(--sp-2);
+  overflow-x: auto;
+  border-radius: var(--radius-sm);
+  background: var(--vscode-textCodeBlock-background, var(--claw-surface-sunken));
+  color: var(--claw-text);
+  font-size: var(--fs-sm);
+  white-space: pre;
+}
+
+@media (forced-colors: active) {
+  .rich-node,
+  .rich-note,
+  .rich-label-box {
+    fill: Canvas;
+  }
+
+  .rich-node,
+  .rich-note,
+  .rich-frame,
+  .rich-lifeline,
+  .rich-edge,
+  .rich-edge-dotted,
+  .rich-edge-thick {
+    stroke: CanvasText;
+  }
+
+  .rich-arrow,
+  .rich-label {
+    fill: CanvasText;
+  }
+}

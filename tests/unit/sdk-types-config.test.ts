@@ -25,10 +25,32 @@ const HOST_FREE_ROOTS = [
   'src/infrastructure/spawn-from-path',
   'src/infrastructure/hardened-git',
   'src/services/mcp-server-registry',
+  // Only zod: the account routes the run spend guard reads.
+  'src/backend/contracts',
+  'src/backend/credit-wallet-client.',
   // Only zod: the research routes the web tool calls.
   'src/backend/research-client',
   // Only zod and research-client: the extract-text route `workspace.file read` calls.
   'src/backend/pdf-text-client',
+  // File and media creation: fetch, retry and the download lease; none of them imports the editor.
+  'src/backend/backend-errors',
+  'src/backend/backend-retry',
+  'src/backend/backend-fetch',
+  'src/backend/backend-response',
+  'src/backend/response-lease',
+  'src/backend/zero-retention-guard',
+  'src/backend/file-creation-',
+  'src/backend/media-creation-',
+  'src/infrastructure/protected-path-landing',
+  // The read-only SSH tool and the sandbox probe use Node only.
+  'src/infrastructure/ssh-read',
+  'src/infrastructure/vscode-sandbox-probe',
+  'src/infrastructure/command-sandbox-host-probe',
+  // The tool dispatcher and its two guards, and the hook port types it names.
+  'src/services/runtime-tool-dispatcher',
+  'src/services/runtime-tool-repetition',
+  'src/services/runtime-tool-time-limit-run',
+  'src/services/lifecycle-hook.types',
 ];
 
 function fromRoot(path: string): string {

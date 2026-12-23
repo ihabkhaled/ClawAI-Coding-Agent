@@ -103,25 +103,47 @@ describe('commandSandboxReport', () => {
     expect(sandboxRefusesCommand(decision)).toBe(false);
   });
 
-  it('admits allowedHosts is not enforced at the network layer, for every mechanism', () => {
-    const restricted = settings({ allowNetwork: true, allowedHosts: ['api.example.com'] });
-    for (const mechanism of ['docker', 'bubblewrap', 'seatbelt'] as const) {
-      const report = commandSandboxReport({
-        settings: restricted,
-        host: host(),
-        decision: { mechanism },
-      });
-      expect(report.detail).toContain('not enforced at the network layer');
-      expect(report.network).toBe('on');
+  it('says the proxy is the only way out when domain rules apply', () => {
+    for (const rules of [{ allowedHosts: ['api.example.com'] }, { deniedHosts: ['bad.example'] }]) {
+      for (const mechanism of ['bubblewrap', 'seatbelt'] as const) {
+        const report = commandSandboxReport({
+          settings: settings({ allowNetwork: true, ...rules }),
+          host: host(),
+          decision: { mechanism },
+        });
+        expect(report.network).toBe('listed-hosts');
+        expect(report.detail).toContain('only way out is a local proxy');
+      }
     }
   });
 
-  it('says nothing extra when allowedHosts is empty, the unchanged default', () => {
+  it('admits docker cannot apply domain rules, and reports the network as off', () => {
+    const report = commandSandboxReport({
+      settings: settings({ allowNetwork: true, allowedHosts: ['api.example.com'] }),
+      host: host(),
+      decision: { mechanism: 'docker' },
+    });
+    expect(report.network).toBe('off');
+    expect(report.detail).toContain('cannot be enforced for docker');
+  });
+
+  it('ignores domain rules while the network is off', () => {
+    const report = commandSandboxReport({
+      settings: settings({ allowedHosts: ['api.example.com'] }),
+      host: host(),
+      decision: { mechanism: 'bubblewrap' },
+    });
+    expect(report.network).toBe('off');
+    expect(report.detail).not.toContain('proxy');
+  });
+
+  it('says the network is fully open when it is on with no rule', () => {
     const report = commandSandboxReport({
       settings: settings({ allowNetwork: true }),
       host: host(),
       decision: { mechanism: 'bubblewrap' },
     });
-    expect(report.detail).not.toContain('allowed host');
+    expect(report.network).toBe('on');
+    expect(report.detail).toContain('fully open');
   });
 });

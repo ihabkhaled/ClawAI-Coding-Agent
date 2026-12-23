@@ -8,6 +8,7 @@ import { redactText, vendorKeyPattern } from '../../core/redaction';
 import { trustedExecutable } from '../spawn-from-path';
 
 import { resolveStdioCwd } from './mcp-connection-factory';
+import { credentialName } from './mcp-credential-connection';
 
 import type {
   McpHttpServerConfig,
@@ -61,8 +62,9 @@ function shownArguments(args: readonly string[]): string {
   return shown.length === 0 ? '-' : shown.join(' ');
 }
 
-function names(record: Readonly<Record<string, string>>): string {
-  const keys = Object.keys(record);
+/** `tokenName` is where the user's saved token goes; it belongs in the list, the token does not. */
+function names(record: Readonly<Record<string, string>>, tokenName: string | undefined): string {
+  const keys = [...Object.keys(record), ...(tokenName === undefined ? [] : [tokenName])];
   return keys.length === 0 ? '-' : visible(keys.join(', '));
 }
 
@@ -94,13 +96,16 @@ function stdioLines(
   return [
     labels.command(visible(resolvedCommand(server, cwd))),
     labels.cwd(visible(cwd ?? process.cwd())),
-    labels.env(names(server.env)),
+    labels.env(names(server.env, credentialName(server))),
     labels.args(shownArguments(server.args)),
   ];
 }
 
 function httpLines(server: McpHttpServerConfig, labels: McpLaunchLabels): string[] {
-  return [labels.url(shownUrl(server.url)), labels.headers(names(server.headers))];
+  return [
+    labels.url(shownUrl(server.url)),
+    labels.headers(names(server.headers, credentialName(server))),
+  ];
 }
 
 /**

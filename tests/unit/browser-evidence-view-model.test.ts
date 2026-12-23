@@ -11,7 +11,7 @@ import {
   addBrowserEvidenceComment,
   buildBrowserEvidenceReport,
 } from '../../src/core/browser-evidence-report';
-import { toBrowserEvidenceViewModel } from '../../src/webview/browser-evidence-view-model';
+import { toBrowserEvidenceViewModel } from '../../src/services/browser-evidence-view-model';
 
 import type { BrowserEvidenceReportInput } from '../../src/core/browser-evidence-report.types';
 

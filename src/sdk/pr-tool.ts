@@ -6,8 +6,10 @@ import {
   PULL_REQUEST_REVIEW_EVENTS,
   PULL_REQUEST_UNTRUSTED_NOTICE,
 } from '../core/pull-request-actions.constants';
+import { sealGitHubResult } from '../core/pull-request-text';
 import { redactText } from '../core/redaction';
 
+import { readDeployments, readIssues, readReleases } from './pr-repository';
 import { failedLogs, listRuns, viewRun } from './pr-runs';
 import { failureDetail, readChecks, readPullRequest, runGh } from './pr-tool-gh';
 import { PR_MAX_NUMBER, PR_TOOL_NAME } from './pr-tool.constants';
@@ -115,24 +117,37 @@ async function merge(run: GhRunner, args: Args, context: PrToolContext): Promise
   };
 }
 
+type Operation = (run: GhRunner, args: Args, context: PrToolContext) => Promise<Result>;
+
+/** Every operation there is; a Map, so a name like `constructor` finds nothing. */
+const OPERATIONS: ReadonlyMap<string, Operation> = new Map([
+  ['view', view],
+  ['runs', listRuns],
+  ['jobs', viewRun],
+  ['logs', failedLogs],
+  ['deployments', readDeployments],
+  ['issues', readIssues],
+  ['releases', readReleases],
+  ['review', review],
+  ['merge', merge],
+]);
+
 /**
- * View, review and merge an existing pull request through the signed-in `gh`.
+ * Read a repository's GitHub side, and review or merge an existing pull
+ * request, through the signed-in `gh`.
  *
  * Every argument list is fixed here; only a validated number, a verdict or
  * method from a closed list, and a bounded review text are placed in it, the
  * text as the value of `--body`. A refusal is a result the model can act on.
- * The caller's permission code decides whether a review or a merge runs at all.
+ * Whatever comes back is stripped of hidden text and redacted. The caller's
+ * permission code decides whether a review or a merge runs at all.
  */
 export function createPrTool(run: GhRunner = runGh): PrTool {
   return {
-    execute: (operation, args, context) => {
-      if (operation === 'view') return view(run, args, context);
-      if (operation === 'runs') return listRuns(run, args, context);
-      if (operation === 'jobs') return viewRun(run, args, context);
-      if (operation === 'logs') return failedLogs(run, args, context);
-      if (operation === 'review') return review(run, args, context);
-      if (operation === 'merge') return merge(run, args, context);
-      return Promise.reject(new Error(`${PR_TOOL_NAME} ${operation} is not available.`));
+    execute: async (operation, args, context) => {
+      const action = OPERATIONS.get(operation);
+      if (action === undefined) throw new Error(`${PR_TOOL_NAME} ${operation} is not available.`);
+      return sealGitHubResult(PR_TOOL_NAME, await action(run, args, context));
     },
   };
 }

@@ -18,6 +18,7 @@ import {
 } from './command-tool.constants';
 
 import type { ToolLimits } from '../headless/headless-main.types';
+import type { AgentCommandSandbox } from './command-confinement.types';
 import type { CommandTool, CommandRuntime } from './command-tool.types';
 
 type ToolArguments = Readonly<Record<string, unknown>>;
@@ -35,6 +36,15 @@ export function systemCommandRuntime(): CommandRuntime {
       }
     },
   };
+}
+
+/** The real machine, with every program confined by `sandbox` when there is one. */
+export function sandboxedCommandRuntime(
+  sandbox: AgentCommandSandbox | undefined,
+  workspaceRoot: string,
+): CommandRuntime {
+  const confine = sandbox?.bind(workspaceRoot);
+  return { ...systemCommandRuntime(), ...(confine === undefined ? {} : { confine }) };
 }
 
 /**

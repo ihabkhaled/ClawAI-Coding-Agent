@@ -10,7 +10,7 @@ const providerCommands: Readonly<Record<SymbolQueryKind, string>> = {
   implementations: 'vscode.executeImplementationProvider',
 };
 
-interface ProviderLocation {
+export interface ProviderLocation {
   readonly uri?: vscode.Uri;
   readonly range?: vscode.Range;
   readonly targetUri?: vscode.Uri;
@@ -24,7 +24,9 @@ interface ProviderLocation {
  * `uri`/`range` therefore produced an empty answer for the language this
  * extension is mostly used on, which looks exactly like "no definition found".
  */
-function positionOf(entry: ProviderLocation): { uri: vscode.Uri; range: vscode.Range } | undefined {
+export function positionOf(
+  entry: ProviderLocation,
+): { uri: vscode.Uri; range: vscode.Range } | undefined {
   const uri = entry.uri ?? entry.targetUri;
   const range = entry.range ?? entry.targetSelectionRange ?? entry.targetRange;
   return uri === undefined || range === undefined ? undefined : { uri, range };

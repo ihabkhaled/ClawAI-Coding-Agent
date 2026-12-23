@@ -1,4 +1,5 @@
 import { contentDigest } from './context-freshness';
+import { excludeGlob } from './exclude-glob';
 import { isSensitiveWorkspacePath, normalizeWorkspacePath } from './workspace-path-policy';
 
 export interface ContextCandidate {
@@ -48,31 +49,6 @@ export interface CollectedContext {
   receipt: ContextReceipt;
 }
 
-export function workspaceGlobToRegExp(glob: string): RegExp {
-  let pattern = '^';
-  for (let index = 0; index < glob.length; index += 1) {
-    const character = glob[index];
-    const next = glob[index + 1];
-    if (character === '*' && next === '*') {
-      const following = glob[index + 2];
-      if (following === '/') {
-        pattern += '(?:.*/)?';
-        index += 2;
-      } else {
-        pattern += '.*';
-        index += 1;
-      }
-    } else if (character === '*') {
-      pattern += '[^/]*';
-    } else if (character === '?') {
-      pattern += '[^/]';
-    } else if (character !== undefined) {
-      pattern += character.replace(/[\\^$.[\]{}()+|]/gu, '\\$&');
-    }
-  }
-  return new RegExp(`${pattern}$`, 'u');
-}
-
 function isBinaryContent(content: string): boolean {
   return content.includes('\0');
 }
@@ -81,7 +57,7 @@ export function collectContext(
   candidates: ContextCandidate[],
   options: ContextCollectionOptions,
 ): CollectedContext {
-  const excludePatterns = options.exclude.map(workspaceGlobToRegExp);
+  const excludePatterns = options.exclude.map(excludeGlob);
   const excluded: ContextReceipt['excluded'] = [];
   const eligible: ContextCandidate[] = [];
 

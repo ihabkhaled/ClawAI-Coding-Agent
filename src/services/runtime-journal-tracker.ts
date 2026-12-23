@@ -127,8 +127,9 @@ export class RuntimeJournalTracker implements ApprovalReceiptSink {
     }
     if (event.type === 'run.completed') next = { ...next, lifecycle: 'completed' };
     if (event.type === 'run.cancelled') next = { ...next, lifecycle: 'cancelled' };
-    // `run.paused` is a credit refusal that ends the run: there is nothing to resume.
-    if (event.type === 'run.failed' || event.type === 'run.paused') {
+    // `run.paused` is a credit refusal and `run.blocked` a denied tool. Both end
+    // the run on the server: there is nothing to resume.
+    if (['run.failed', 'run.paused', 'run.blocked'].includes(event.type)) {
       next = { ...next, lifecycle: 'needs-revalidation' };
     }
     if (event.type === 'run.budget.updated' && next.recovery !== undefined) {

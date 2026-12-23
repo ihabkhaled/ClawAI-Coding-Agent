@@ -84,6 +84,40 @@ describe('contract import: OpenAPI 3', () => {
     expect(second?.unresolved).toContain('ownerId');
   });
 
+  it('reads the plain types of top-level properties and leaves unclear ones unchecked', () => {
+    const properties = {
+      id: { type: 'integer' },
+      name: { type: 'string', nullable: true },
+      tags: { type: ['array', 'null'] },
+      owner: { $ref: '#/components/schemas/Owner' },
+      mixed: { oneOf: [{ type: 'string' }] },
+      odd: { type: 'file' },
+      half: { type: ['string', 'file'] },
+    };
+    const [operation] = parseContract(
+      JSON.stringify({
+        openapi: '3.1.0',
+        components: { schemas: { Owner: { type: 'object' } } },
+        paths: {
+          '/pets': {
+            get: {
+              responses: {
+                '201': { content: { 'application/json': { schema: { properties } } } },
+              },
+            },
+          },
+        },
+      }),
+    ).operations;
+    expect(operation).toMatchObject({ bodyStatus: '201' });
+    expect(operation?.propertyTypes).toEqual([
+      { name: 'id', types: ['integer'] },
+      { name: 'name', types: ['string', 'null'] },
+      { name: 'tags', types: ['array', 'null'] },
+      { name: 'owner', types: ['object'] },
+    ]);
+  });
+
   it('caps the number of operations and counts the rest', () => {
     const paths = Object.fromEntries(
       Array.from({ length: CONTRACT_MAX_OPERATIONS + 3 }, (_, i) => [

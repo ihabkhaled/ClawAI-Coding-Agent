@@ -3,8 +3,10 @@ import path from 'node:path';
 
 import { containedPath } from '../core/workspace-containment';
 
+import { readFileAgents } from './agent-file-source';
 import { parseSpawn } from './agent-team-args';
 import { childConfig, childPrompt, launchChild } from './agent-team-child';
+import { applyAgentFile } from './agent-team-file';
 import { globInsideAny, scopesOverlap } from './agent-team-glob';
 import { carveBudget, narrowGrant } from './agent-team-narrow';
 import { isOver } from './agent-team-report';
@@ -12,6 +14,7 @@ import { TEAM_MAX_TOTAL, TEAM_PARENT_RESERVE_CALLS } from './agent-team-tool.con
 import { createWorktree, removeWorktree } from './agent-team-worktree';
 import { createWriteScope, pathInScope } from './write-scope';
 
+import type { AppliedAgentFile } from './agent-team-file.types';
 import type { ChildGrant, BudgetRoom, ParentGrant } from './agent-team-narrow';
 import type {
   ChildLaunch,
@@ -146,8 +149,7 @@ function makeChild(input: {
   return { child, settle };
 }
 
-interface Plan {
-  readonly request: SpawnRequest;
+interface Plan extends AppliedAgentFile {
   readonly grant: ChildGrant;
   readonly toolCalls: number;
   readonly durationMs: number;
@@ -168,25 +170,30 @@ function parentGrant(context: TeamContext): ParentGrant {
 
 /**
  * Every refusal, before anything exists: the arguments are checked, then the
- * name and the run's total, then the grant (which can only narrow), the file
+ * name and the run's total, then the agent file (when one is named), then the grant (which can only narrow), the file
  * overlap with children still working, and the budget carved from what is left.
  */
 function plan(context: TeamContext, args: Args): Plan {
   const parsed = parseSpawn(args);
   if ('problem' in parsed) throw new Error(parsed.problem);
-  const { request } = parsed;
-  const { hub } = context;
+  const { hub, config } = context;
   if (context.binding === undefined) throw new Error('The team is not attached to a run.');
-  if (hub.spawned >= TEAM_MAX_TOTAL || hub.children.has(request.name)) {
-    refuseName(context, request.name);
-  }
+  const { name } = parsed.request;
+  if (hub.spawned >= TEAM_MAX_TOTAL || hub.children.has(name)) refuseName(context, name);
+  const applied = applyAgentFile(
+    { allow: context.grants, tools: config.teamLink?.tools },
+    parsed.request,
+    () => readFileAgents(config.workspaceRoot),
+  );
+  if (typeof applied === 'string') throw new Error(applied);
+  const { request } = applied;
   const grant = narrowGrant(parentGrant(context), request);
   if (typeof grant === 'string') throw new Error(grant);
   const clash = overlapProblem(context, request, grant);
   if (clash !== undefined) throw new Error(clash);
   const budget = carveBudget(budgetRoom(context, TEAM_PARENT_RESERVE_CALLS), request);
   if (typeof budget === 'string') throw new Error(budget);
-  return { request, grant, toolCalls: budget.toolCalls, durationMs: budget.durationMs ?? 0 };
+  return { ...applied, grant, toolCalls: budget.toolCalls, durationMs: budget.durationMs ?? 0 };
 }
 
 /** The checkout (when isolated) and the folder the child is rooted at; a failure removes what was made. */
@@ -235,6 +242,16 @@ function spawnedEvent(child: TeamChild, made: Plan): AgentEvent {
   };
 }
 
+/** What the parent is told about the agent file: which one, and what in it had no effect. */
+function agentFileView(made: Plan): Record<string, unknown> {
+  if (made.request.agentFile === undefined) return {};
+  return {
+    agent: made.request.agentFile,
+    ...(made.ignoredTools.length === 0 ? {} : { ignoredTools: made.ignoredTools }),
+    ...(made.modelIgnored ? { modelIgnored: true } : {}),
+  };
+}
+
 /** Starts a child, or throws the reason it cannot be started. */
 export function spawnChild(context: TeamContext, args: Args): Record<string, unknown> {
   const made = plan(context, args);
@@ -263,7 +280,13 @@ export function spawnChild(context: TeamContext, args: Args): Record<string, unk
     factory: context.factory,
     config: childConfig({
       parent: config,
-      link: { hub, name: child.name, depth: child.depth },
+      link: {
+        hub,
+        name: child.name,
+        depth: child.depth,
+        tools: made.tools,
+        roots: [...(config.teamLink?.roots ?? []), config.workspaceRoot],
+      },
       grant,
       request,
       root: placed.root,
@@ -275,6 +298,7 @@ export function spawnChild(context: TeamContext, args: Args): Record<string, unk
       request,
       grant,
       isolated: placed.worktree !== undefined,
+      instructions: made.instructions,
     }),
     maxToolCalls: made.toolCalls,
     emit,
@@ -288,6 +312,7 @@ export function spawnChild(context: TeamContext, args: Args): Record<string, unk
     state: child.state,
     granted: grant.granted,
     ...(grant.notGranted.length === 0 ? {} : { notGranted: grant.notGranted }),
+    ...agentFileView(made),
     writeScope: grant.writeScope ?? 'anywhere in its workspace',
     budget: {
       maxToolCalls: made.toolCalls,

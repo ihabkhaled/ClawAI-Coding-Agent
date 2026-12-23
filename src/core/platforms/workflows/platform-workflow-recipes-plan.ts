@@ -1,0 +1,171 @@
+import type { WorkflowRecipe } from './platform-workflow.types';
+
+/** Recipes about tickets, pages, meetings and messages. */
+export const PLANNING_WORKFLOWS: readonly WorkflowRecipe[] = [
+  {
+    id: 'ticket-to-code',
+    goal: 'Plan and implement one ticket in this repository.',
+    slots: [{ group: 'tickets', access: 'read', purpose: 'the ticket and its linked items' }],
+    inputs: [{ id: 'ticket' }, { id: 'scope', optional: true }],
+    steps: [
+      'Read the ticket, its comments, acceptance criteria and directly linked items.',
+      'Read the code it affects, then write a short plan that maps each acceptance criterion to a change and a test. List open questions.',
+      'Implement the plan in small steps, with tests, following the conventions of this repository.',
+      'Run the relevant checks and report each acceptance criterion as met, not met or not checked.',
+    ],
+    changesFiles: true,
+  },
+  {
+    id: 'ticket-to-plan',
+    goal: 'Turn one ticket into an implementation plan, without writing code.',
+    slots: [{ group: 'tickets', access: 'read', purpose: 'the ticket and its linked items' }],
+    inputs: [{ id: 'ticket' }],
+    steps: [
+      'Read the ticket, its comments and directly linked items.',
+      'Read the code it affects and find similar work already in this repository.',
+      'Write a plan: files to change, order, tests, risks, and questions the ticket leaves open.',
+    ],
+    changesFiles: false,
+  },
+  {
+    id: 'change-to-ticket',
+    goal: 'Update a ticket with what the current code change really does.',
+    slots: [{ group: 'tickets', access: 'write', purpose: 'the ticket to comment on' }],
+    inputs: [{ id: 'ticket' }, { id: 'range', optional: true }],
+    steps: [
+      'Read the ticket and its latest comments.',
+      'Read the given commit range, or the uncommitted changes and the commits of this branch when none is given.',
+      'Compare the change with the acceptance criteria: done, partly done, missing.',
+      'Propose one comment with the summary, how it was tested and what is left. Do not change the status; suggest the next one in the chat.',
+    ],
+    changesFiles: false,
+  },
+  {
+    id: 'spec-to-backlog',
+    goal: 'Turn a specification page into a backlog of tickets.',
+    slots: [
+      { group: 'pages', access: 'read', purpose: 'the specification page' },
+      { group: 'tickets', access: 'write', purpose: 'the new tickets' },
+    ],
+    inputs: [{ id: 'page' }, { id: 'destination' }],
+    steps: [
+      'Read the whole page. List its requirements, and what it leaves unclear.',
+      'Check this repository for parts that already exist.',
+      'Propose the full list first: one parent item if the platform has them, then small tickets with a title, context, acceptance criteria and dependencies.',
+      'Create the tickets one by one, each linked to the page and to its parent where the platform allows it.',
+    ],
+    changesFiles: false,
+  },
+  {
+    id: 'spec-check',
+    goal: 'Check this repository against a specification page.',
+    slots: [{ group: 'pages', access: 'read', purpose: 'the specification page' }],
+    inputs: [{ id: 'page' }, { id: 'scope', optional: true }],
+    steps: [
+      'Read the page and number every requirement in it.',
+      'For each requirement find the code and the test that prove it.',
+      'Report each one as met, partly met, missing or different, with file and line. Do not fix anything.',
+    ],
+    changesFiles: false,
+  },
+  {
+    id: 'release-notes-page',
+    goal: 'Write release notes from the commits and put them on a page.',
+    slots: [{ group: 'pages', access: 'write', purpose: 'the release notes page' }],
+    inputs: [{ id: 'range' }, { id: 'pageLocation' }],
+    steps: [
+      'Read the commits and the changelog for the given range, and the diff wherever a message is unclear.',
+      'Look at an earlier release notes page in that place and follow its layout.',
+      'Write notes for ordinary users: new, changed, fixed, and anything they must do. Leave out internal work.',
+      'Create the page, or update the one that already exists for this release.',
+    ],
+    changesFiles: false,
+  },
+  {
+    id: 'architecture-page',
+    goal: 'Write an architecture page from the code that is really here.',
+    slots: [{ group: 'pages', access: 'write', purpose: 'the architecture page' }],
+    inputs: [{ id: 'pageLocation' }, { id: 'scope', optional: true }],
+    steps: [
+      'Read the entry points, modules, data stores and outside services in the code. Do not rely on old documents.',
+      'Describe the purpose, the parts, how a request flows through them, the data and the main risks, with file paths as evidence.',
+      'Mark anything you concluded without direct evidence as an assumption.',
+      'Create the page, or update the one that already exists.',
+    ],
+    changesFiles: false,
+  },
+  {
+    id: 'refresh-page',
+    goal: 'Correct an outdated page so it matches the code.',
+    slots: [{ group: 'pages', access: 'write', purpose: 'the page to correct' }],
+    inputs: [{ id: 'page' }],
+    steps: [
+      'Read the page and list every statement that this repository can prove or disprove.',
+      'Check each statement in the code and note the file that proves it.',
+      'Show the wrong passages next to the corrected text.',
+      'Update only those passages and keep the rest of the page unchanged.',
+    ],
+    changesFiles: false,
+  },
+  {
+    id: 'weekly-status',
+    goal: 'Write a status report from the commits and the tickets.',
+    slots: [
+      { group: 'tickets', access: 'read', purpose: 'ticket progress' },
+      { group: 'pages', access: 'write', purpose: 'the status page', optional: true },
+    ],
+    inputs: [{ id: 'period' }, { id: 'search' }, { id: 'pageLocation', optional: true }],
+    steps: [
+      'Read the commits of the period in this repository and the tickets that changed in it.',
+      'Match commits to tickets. Keep work without a ticket, and tickets without a commit, in separate lists.',
+      'Write a short report: finished, in progress, blocked, next, risks. Do not rate or compare people.',
+      'If a server and a place for the page were given, put the report there; otherwise leave it in the chat.',
+    ],
+    changesFiles: false,
+  },
+  {
+    id: 'meeting-notes-to-tasks',
+    goal: 'Turn meeting notes into tickets.',
+    slots: [
+      { group: 'meetings', access: 'read', purpose: 'the meeting notes' },
+      { group: 'tickets', access: 'write', purpose: 'the new tickets' },
+    ],
+    inputs: [{ id: 'page' }, { id: 'destination' }],
+    steps: [
+      'Read the notes and separate decisions, action items and open questions.',
+      'Propose one ticket per action item with the context and the due date from the notes. Name an owner only if the notes do, as text and not as an assignment.',
+      'Create the tickets one by one and link each to the notes.',
+      'List the decisions and open questions in the chat.',
+    ],
+    changesFiles: false,
+  },
+  {
+    id: 'inbox-to-issues',
+    goal: 'Turn bug reports from messages or mail into clear issues.',
+    slots: [
+      { group: 'messages', access: 'read', purpose: 'the messages with the reports' },
+      { group: 'tickets', access: 'write', purpose: 'the new issues' },
+    ],
+    inputs: [{ id: 'search' }, { id: 'destination' }],
+    steps: [
+      'Read only the messages that match the given place or search words. Do not open unrelated ones.',
+      'Group reports of the same bug, and look in this repository for the likely cause.',
+      'Propose one issue per bug: steps, expected, actual, version, likely files. Leave out names, addresses and other personal data.',
+      'Create the issues one by one. Do not answer, move or mark any message.',
+    ],
+    changesFiles: false,
+  },
+  {
+    id: 'discussion-to-decision',
+    goal: 'Record a decision made in a discussion as a document in this repository.',
+    slots: [{ group: 'messages', access: 'read', purpose: 'the discussion' }],
+    inputs: [{ id: 'search' }],
+    steps: [
+      'Read the discussion and find what was decided, the reasons and the options that were turned down.',
+      'If no clear decision was made, say so and stop.',
+      'Find where this repository keeps decisions and follow the format used there.',
+      'Write the decision record without names or private remarks.',
+    ],
+    changesFiles: true,
+  },
+];

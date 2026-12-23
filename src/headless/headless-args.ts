@@ -5,6 +5,9 @@ import { AGENT_ALL_TOOL_CATEGORIES } from '../sdk/permission-modes.constants';
 
 import { checkedExtras } from './headless-args-extras';
 import { checkedBudgets, loginFrom } from './headless-args-mcp';
+import { checkedOptIn } from './headless-args-opt-in';
+import { outputFlags } from './headless-args-output';
+import { checkedSandbox } from './headless-args-sandbox';
 import { checkedShell } from './headless-args-shell';
 import {
   HEADLESS_BARE_FLAGS,
@@ -85,13 +88,22 @@ function invocationFrom(
   if (typeof budgets === 'string') return { kind: 'usage', message: budgets };
   const shell = checkedShell(values, flags, checked.allowTools, extras.permissionMode);
   if (typeof shell === 'string') return { kind: 'usage', message: shell };
+  const optIn = checkedOptIn({ values, flags, mode: extras.permissionMode }, shell.allowTools);
+  if (typeof optIn === 'string') return { kind: 'usage', message: optIn };
+  const sandbox = checkedSandbox(values, flags);
+  if (typeof sandbox === 'string') return { kind: 'usage', message: sandbox };
+  const output = outputFlags(values, flags, cwd);
+  if (typeof output === 'string') return { kind: 'usage', message: output };
   return {
     kind: 'run',
     invocation: {
       ...checked,
       ...extras,
       ...shell,
+      ...optIn,
+      ...sandbox,
       ...budgets,
+      ...output,
       workspace: path.resolve(cwd, last('workspace') ?? '.'),
       ...connectionFrom(values, last, environment),
       allowCommands: values.get('allowCommand') ?? [],
@@ -169,8 +181,8 @@ export function parseToolList(
  * A host list is the request for its tool: `--browser-allow-host` adds
  * `browser`, `--http-allow-host` adds `http` (and `http-write`, but only under
  * a permission mode, where every write is put to an approver); `--pull-requests`
- * adds the same two for `workspace.pr`. `shell` and
- * `agents` are never a default: they need `--allow-tools` by name.
+ * adds the same two for `workspace.pr`. `shell`, `ssh`, `contract` and
+ * `agents` are never a default: they need `--allow-tools` by name or their own switch.
  */
 function defaultTools(
   last: (field: string) => string | undefined,

@@ -1,4 +1,5 @@
 import { branchName, revision } from './git-tools-args';
+import { operationOutcome } from './git-tools-failure';
 import { conflictedFiles } from './git-tools-remote';
 import { outcome, runGit } from './git-tools-run';
 import {
@@ -29,9 +30,15 @@ export async function mergeOperation(context: GitToolContext): Promise<ToolResul
   });
   if (result.exitCode === 0) return outcome(result, { branch: name, conflicts: [] });
   const conflicts = await conflictedFiles(context);
-  if (conflicts.length === 0) return outcome(result, { branch: name, conflicts });
+  if (conflicts.length === 0) {
+    return operationOutcome('merge', result, { branch: name, conflicts });
+  }
   const abort = await runGit(context, ['merge', '--abort'], QUICK);
-  return outcome(result, { branch: name, conflicts, mergeAborted: abort.exitCode === 0 });
+  return operationOutcome('merge', result, {
+    branch: name,
+    conflicts,
+    mergeAborted: abort.exitCode === 0,
+  });
 }
 
 /**
@@ -47,9 +54,15 @@ export async function rebaseOperation(context: GitToolContext): Promise<ToolResu
   });
   if (result.exitCode === 0) return outcome(result, { branch: name, conflicts: [] });
   const conflicts = await conflictedFiles(context);
-  if (conflicts.length === 0) return outcome(result, { branch: name, conflicts });
+  if (conflicts.length === 0) {
+    return operationOutcome('rebase', result, { branch: name, conflicts });
+  }
   const abort = await runGit(context, ['rebase', '--abort'], QUICK);
-  return outcome(result, { branch: name, conflicts, rebaseAborted: abort.exitCode === 0 });
+  return operationOutcome('rebase', result, {
+    branch: name,
+    conflicts,
+    rebaseAborted: abort.exitCode === 0,
+  });
 }
 
 /**

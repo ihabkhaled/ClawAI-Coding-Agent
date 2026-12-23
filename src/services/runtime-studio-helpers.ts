@@ -2,18 +2,27 @@ import { createHash, randomUUID } from 'node:crypto';
 
 import * as vscode from 'vscode';
 
+import { enforcedPermissionMode } from '../core/agent-mode';
 import { browserAllowedOrigins } from '../core/browser-origins';
 import { flagshipHostIdentityHash } from '../core/flagship-delivery';
 import { MCP_TOOL_NAME } from '../core/mcp/mcp.constants';
+import { PROCESS_TOOL_NAME } from '../core/process-tool.constants';
 import { browserToolDefinition } from '../infrastructure/browser-tool-executor';
 
-import { describeRuntimeEffect } from './runtime-approval-card';
+import { userProtectedPaths } from './feature-settings';
+import {
+  approvalPreviewText,
+  describeRuntimeEffect,
+  runtimeApprovalDetail,
+} from './runtime-approval-card';
+import { askWithFullText } from './runtime-approval-document';
 import { sendInSteeringOrder } from './runtime-steering-sender';
 import { TargetAwareToolRouter } from './target-aware-tool-router';
 
 import type { ApprovalBroker } from '../core/approval-broker';
 import type { BrowserScope } from '../core/browser-operation';
 import type { ExtensionState } from '../core/extension-state';
+import type { PermissionMode } from '../core/permission-policy.types';
 import type { PolicyRequest } from '../core/policy-v2';
 import type { CapabilityManifest } from '../core/runtime/capability-manifest';
 import type { ToolInvocation } from '../core/runtime/runtime-tool-contracts';
@@ -21,6 +30,7 @@ import type { BackendRuntimeTransport } from '../infrastructure/backend-runtime-
 import type { ConfigurationService, RuntimeConfiguration } from './configuration-service';
 import type { ExecutionTargetRegistry } from './execution-target-registry';
 import type { GitAgentService } from './git-agent-service';
+import type { LifecycleEventPort } from './lifecycle-hook.types';
 import type { McpToolRegistration } from './mcp-registration.types';
 import type { RuntimeRunService } from './runtime-run-service';
 import type { RuntimeStudioInput } from './runtime-studio.types';
@@ -38,17 +48,28 @@ export async function approveRuntimeEffect(
   signal?: AbortSignal,
   notify?: RuntimeStudioInput['onApproval'],
   detail?: string,
+  hooks?: LifecycleEventPort,
+  hookChecked = false,
 ): Promise<boolean> {
   notify?.('waiting', request.effect);
   try {
-    const approved = await approvals.request(
-      {
-        kind: 'runtimeEffect',
-        title: vscode.l10n.t('Approve agent effect'),
-        message: vscode.l10n.t('Review the exact scope before this operation runs.'),
-        effect: describeRuntimeEffect(request, detail),
-      },
-      signal,
+    if (!hookChecked && (await hookRefusesApproval(hooks, request, signal))) {
+      notify?.('rejected', request.effect);
+      return false;
+    }
+    const approved = await askWithFullText(approvalPreviewText(request, detail), (preview) =>
+      approvals.request(
+        {
+          kind: 'runtimeEffect',
+          title: vscode.l10n.t('Approve agent effect'),
+          message: vscode.l10n.t('Review the exact scope before this operation runs.'),
+          effect: {
+            ...describeRuntimeEffect(request, detail),
+            ...(preview === '' ? {} : { sanitizedPreview: preview }),
+          },
+        },
+        signal,
+      ),
     );
     notify?.(approved ? 'approved' : 'rejected', request.effect);
     return approved;
@@ -56,6 +77,32 @@ export async function approveRuntimeEffect(
     notify?.('rejected', request.effect);
     throw error;
   }
+}
+
+/**
+ * Asks the user's `approval-requested` hooks before the card is shown.
+ *
+ * A hook that passes changes nothing: the user is still asked. A refusal says so
+ * on screen, because otherwise the call would just appear to deny itself.
+ */
+async function hookRefusesApproval(
+  hooks: LifecycleEventPort | undefined,
+  request: PolicyRequest,
+  signal: AbortSignal | undefined,
+): Promise<boolean> {
+  if (hooks === undefined) return false;
+  const toolName = request.subject?.tool ?? request.effect;
+  const decision = await hooks.emit(
+    { event: 'approval-requested', toolName, effect: request.effect, risk: request.risk },
+    signal,
+  );
+  if (!decision.blocked) return false;
+  if (signal?.aborted !== true) {
+    void vscode.window.showWarningMessage(
+      vscode.l10n.t('Your approval hook refused {0}, so you were not asked.', toolName),
+    );
+  }
+  return true;
 }
 
 export function runtimeBrowserScope(configuration: RuntimeConfiguration): BrowserScope {
@@ -94,10 +141,27 @@ export function runtimeFlagshipHostIdentityHash(
     targetIdentity: targetManifestHash ?? 'target:unavailable',
     policyIdentity: [
       current.backendUrl,
-      current.permissionMode,
+      enforcedModeOf(configuration),
       String(vscode.workspace.isTrusted),
     ].join('|'),
   });
+}
+
+/** What the tool policy enforces right now: the approval mode, or Plan when the Plan agent is chosen. */
+export function enforcedModeOf(configuration: ConfigurationService): PermissionMode {
+  const { agentMode, permissionMode } = configuration.read();
+  return enforcedPermissionMode(permissionMode, agentMode);
+}
+
+/** Where the protected-file check resolves a path, and what the user added to its list. */
+export function protectedPathPorts(files: { workspaceRootUri(rootKey: string): vscode.Uri }) {
+  return {
+    protectedPaths: userProtectedPaths,
+    rootFolder: (rootKey: string): string | undefined => {
+      const uri = files.workspaceRootUri(rootKey);
+      return uri.scheme === 'file' ? uri.fsPath : undefined;
+    },
+  };
 }
 
 interface RuntimeFingerprintDependencies {
@@ -134,7 +198,7 @@ export async function runtimeFingerprint(
     account: dependencies.state.snapshot.user?.id ?? 'account:anonymous',
     workspace,
     target: 'target:workspace',
-    policy: hashRuntimeValue({ epochs, mode: dependencies.configuration.read().permissionMode }),
+    policy: hashRuntimeValue({ epochs, mode: enforcedModeOf(dependencies.configuration) }),
     files,
     gitHead,
   };
@@ -248,23 +312,61 @@ export function forgetWorkspaceScopedState(
   stores.clear();
 }
 
+type BrowserPageOrigin = (sessionId: string, pageId?: string) => string | undefined;
+
+/** The page a browser call would act on, when the browser has said where it is. */
+function browserPageOrigin(
+  invocation: ToolInvocation,
+  pageOrigin: BrowserPageOrigin | undefined,
+): string | undefined {
+  const { sessionId, pageId } = invocation.arguments;
+  if (typeof sessionId !== 'string') return undefined;
+  return pageOrigin?.(sessionId, typeof pageId === 'string' ? pageId : undefined);
+}
+
 /** The two ways the policy reaches a person: what the card adds, and the question itself. */
 export function studioApprovalPorts(
   approvals: ApprovalBroker,
   mcp: () => Pick<McpToolRegistration, 'approvalDetail'> | undefined,
   input: () => RuntimeStudioInput | undefined,
+  hooks?: LifecycleEventPort,
+  pageOrigin?: BrowserPageOrigin,
 ): {
   readonly describeApproval: (invocation: ToolInvocation) => Promise<string | undefined>;
+  readonly hookRefuses: (request: PolicyRequest, signal?: AbortSignal) => Promise<boolean>;
   readonly approve: (
     request: PolicyRequest,
     signal?: AbortSignal,
     detail?: string,
+    hookChecked?: true,
   ) => Promise<boolean>;
 } {
   return {
-    describeApproval: async (invocation) =>
-      invocation.toolName === MCP_TOOL_NAME ? mcp()?.approvalDetail(invocation) : undefined,
-    approve: (request, signal, detail) =>
-      approveRuntimeEffect(approvals, request, signal, input()?.onApproval, detail),
+    describeApproval: async (invocation) => {
+      if (invocation.toolName === MCP_TOOL_NAME) {
+        const server = await mcp()?.approvalDetail(invocation);
+        if (server === undefined || invocation.operation !== 'call') return server;
+        // The user approves what is sent, not only where it goes.
+        return `${server}\n${runtimeApprovalDetail(invocation)}`;
+      }
+      // The policy adapter writes the process card itself.
+      if (invocation.toolName === PROCESS_TOOL_NAME) return undefined;
+      return runtimeApprovalDetail(invocation, browserPageOrigin(invocation, pageOrigin));
+    },
+    hookRefuses: async (request, signal) => {
+      if (!(await hookRefusesApproval(hooks, request, signal))) return false;
+      input()?.onApproval?.('rejected', request.effect);
+      return true;
+    },
+    approve: (request, signal, detail, hookChecked) =>
+      approveRuntimeEffect(
+        approvals,
+        request,
+        signal,
+        input()?.onApproval,
+        detail,
+        hooks,
+        hookChecked === true,
+      ),
   };
 }

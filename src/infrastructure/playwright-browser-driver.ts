@@ -11,31 +11,31 @@ import {
   type BrowserScope,
 } from '../core/browser-operation';
 import { redactText } from '../core/redaction';
+import { withoutPasswords } from '../sdk/browser-page-view';
 import { BROWSER_EGRESS_HEADER } from '../sdk/browser-tool.constants';
 
 import { BROWSER_LIVE_PAGES } from './browser-live-pages.constants';
-import { navigateThroughGuard, startEditorBrowserEgress } from './browser-session-egress';
-import { BROWSER_REFUSAL_PREFIX } from './browser-session-egress.constants';
+import { navigateThroughGuard } from './browser-session-egress';
+import { launchEditorBrowser, newEditorContext } from './playwright-browser-launch';
 import { PAGE_ACTION_HANDLERS } from './playwright-page-actions.constants';
 
 import type {
   BrowserDriverPort,
   BrowserDriverResult,
 } from '../services/browser-controller-service';
-import type { EditorBrowserEgress } from './browser-session-egress.types';
-import type { PlaywrightBrowserDriverOptions } from './playwright-browser-driver.types';
+import type {
+  LaunchedEditorBrowser,
+  PlaywrightBrowserDriverOptions,
+} from './playwright-browser-driver.types';
 import type { VscodeFileTransactionAdapter } from './vscode-file-transaction-adapter';
-import type { Browser, BrowserContext, Locator, Page } from 'playwright-core';
+import type { BrowserContext, Locator, Page } from 'playwright-core';
 
 type AriaRole = Parameters<Page['getByRole']>[0];
 
-interface BrowserSession {
-  readonly browser: Browser;
+interface BrowserSession extends LaunchedEditorBrowser {
   readonly contexts: Map<string, BrowserContext>;
   readonly pages: Map<string, Page>;
   readonly consoleFailures: string[];
-  readonly networkFailures: string[];
-  readonly egress: EditorBrowserEgress;
 }
 
 export class PlaywrightBrowserDriver implements BrowserDriverPort {
@@ -86,30 +86,14 @@ export class PlaywrightBrowserDriver implements BrowserDriverPort {
     scope: BrowserScope,
   ): Promise<BrowserDriverResult> {
     if (this.sessions.has(operation.sessionId)) throw new Error('Browser session already exists');
-    const { chromium } = await import('playwright-core');
-    const networkFailures: string[] = [];
-    const egress = await startEditorBrowserEgress({
-      resolve: this.options.resolve,
-      onRefused: (reason) => networkFailures.push(redactText(`${BROWSER_REFUSAL_PREFIX}${reason}`)),
-    });
-    egress.allow(scope.privateOrigins);
-    const browser = await chromium
-      // Visible by default, so the user can watch and take over.
-      .launch({ headless: this.options.headless ?? false, ...egress.launchOptions })
-      .catch(async (error: unknown) => {
-        await egress.close();
-        throw error;
-      });
     const session: BrowserSession = {
-      browser,
+      ...(await launchEditorBrowser(operation, scope, this.options)),
       contexts: new Map(),
       pages: new Map(),
       consoleFailures: [],
-      networkFailures,
-      egress,
     };
     this.sessions.set(operation.sessionId, session);
-    return this.result(session, undefined, { launched: true });
+    return this.result(session, undefined, { launched: true, engine: session.engine });
   }
 
   private async newContext(
@@ -119,10 +103,7 @@ export class PlaywrightBrowserDriver implements BrowserDriverPort {
   ): Promise<BrowserDriverResult> {
     const contextId = operation.contextId ?? `context:${randomUUID()}`;
     if (session.contexts.has(contextId)) throw new Error('Browser context already exists');
-    const context = await session.browser.newContext({
-      acceptDownloads: scope.allowDownloads,
-      viewport: operation.viewport ?? { width: 1440, height: 900 },
-    });
+    const context = await newEditorContext(session, operation, scope);
     session.contexts.set(contextId, context);
     return this.result(session, undefined, { contextId });
   }
@@ -190,9 +171,8 @@ export class PlaywrightBrowserDriver implements BrowserDriverPort {
       return this.result(session, page, { url: page.url() });
     }
     if (operation.operation === 'snapshot') {
-      return this.result(session, page, {
-        snapshot: await page.locator('body').ariaSnapshot({ timeout }),
-      });
+      const tree = await page.locator('body').ariaSnapshot({ timeout });
+      return this.result(session, page, { snapshot: await withoutPasswords(page, tree) });
     }
     if (operation.operation === 'locate') {
       const locator = this.locator(page, operation.locator);

@@ -10,6 +10,7 @@ import { prepareGitSpawn } from '../infrastructure/hardened-git';
 import { createCommandTool } from './command-tool';
 import { runFileTool } from './file-tools';
 import { executeGitTool, isGitToolOperation } from './git-tools';
+import { guardPrivateCall } from './private-files-call';
 import { guardToolResult } from './tool-result-guard';
 import { runExtraTool } from './workspace-tool-extras';
 import {
@@ -19,6 +20,7 @@ import {
 } from './workspace-toolkit.constants';
 import { assertScopedCall } from './write-scope';
 import { captureWriteGuard, enforceGuard } from './write-scope-guard';
+import { pushLanding } from './write-scope-guard-upstream';
 
 import type { ToolLimits } from '../headless/headless-main.types';
 import type { AgentToolCall } from './agent-sdk.types';
@@ -41,7 +43,9 @@ export function executeWorkspaceTool(
   notes?: NotesTool,
   extras: WorkspaceToolExtras = {},
 ): unknown {
-  const result = dispatchWorkspaceTool(call, limits, signal, commands, notes, extras);
+  // A private file is refused before anything runs, and left out of what a search or list found.
+  const hidePrivate = guardPrivateCall(call, limits);
+  const result = hidePrivate(dispatchWorkspaceTool(call, limits, signal, commands, notes, extras));
   const guard = (value: unknown): unknown =>
     guardToolResult(neutralizeExternalToolResult(call.toolName, value));
   return result instanceof Promise ? result.then(guard) : guard(result);
@@ -91,7 +95,8 @@ function guardedGit(
     return result;
   }
   return result.then((value: unknown) => {
-    enforceGuard(guard, scope, 'workspace.git');
+    const landing = operation === 'push' ? pushLanding(value) : undefined;
+    enforceGuard(guard, scope, 'workspace.git', landing);
     return value;
   });
 }

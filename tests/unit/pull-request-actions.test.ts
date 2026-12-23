@@ -210,6 +210,25 @@ describe('PullRequestActionsService.view', () => {
   });
 });
 
+describe('PullRequestActionsService.readRepository', () => {
+  it('runs one fixed gh read in the workspace folder', async () => {
+    const { actions, calls } = service({ replies: { 'run list': { stdout: '[]' } } });
+    expect(await actions.readRepository('r', 'runs', {})).toMatchObject({ ok: true, runs: [] });
+    expect(calls.at(-1)?.slice(0, 2)).toEqual(['run', 'list']);
+  });
+
+  it('answers with a refusal when gh is signed out or cannot be started', async () => {
+    const signedOut = await service({ signedIn: false }).actions.readRepository('r', 'issues', {});
+    expect(signedOut).toMatchObject({ ok: false });
+    expect(String(signedOut.detail)).toContain('gh auth login');
+    const { actions } = service({ replies: { 'issue list': new Error('spawn failed') } });
+    expect(await actions.readRepository('r', 'issues', {})).toMatchObject({
+      ok: false,
+      detail: 'spawn failed',
+    });
+  });
+});
+
 describe('PullRequestActionsService.review', () => {
   it('posts the review after the person approved the exact words', async () => {
     const { actions, approve, calls } = service({});

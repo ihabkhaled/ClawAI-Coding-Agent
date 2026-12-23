@@ -1,0 +1,272 @@
+import type { PlatformEntry } from '../platform-catalog.types';
+
+/** A token goes to this address, so plain http is allowed for this computer only. */
+const TOKEN_SITE =
+  '^(?:https://[A-Za-z0-9.-]+|http://(?:localhost|127\\.0\\.0\\.1))(?::[0-9]{1,5})?(?:/[A-Za-z0-9._~/-]*)?$';
+/** No credential is sent here, so an internal http address is allowed. */
+const OPEN_SITE = '^https?://[A-Za-z0-9.-]+(?::[0-9]{1,5})?(?:/[A-Za-z0-9._~/-]*)?$';
+
+/** Monitoring, logs, traces and incident response. */
+export const OBSERVABILITY_PLATFORMS: readonly PlatformEntry[] = [
+  {
+    id: 'sentry',
+    name: 'Sentry',
+    category: 'observability',
+    summary: 'Look up errors, issues, traces and releases in your Sentry organization.',
+    publisher: 'vendor',
+    transport: { kind: 'http', url: 'https://mcp.sentry.dev/mcp' },
+    signIn: { kind: 'oauth', needsClientId: false },
+    docsUrl: 'https://mcp.sentry.dev/',
+    checkedOn: '2026-12-23',
+  },
+  {
+    id: 'datadog',
+    name: 'Datadog',
+    category: 'observability',
+    summary: 'Query logs, metrics, traces, monitors and incidents in Datadog.',
+    publisher: 'vendor',
+    transport: { kind: 'http', url: 'https://mcp.{site}/v1/mcp' },
+    signIn: { kind: 'oauth', needsClientId: false },
+    inputs: [
+      {
+        id: 'site',
+        label: 'Datadog site',
+        placeholder: 'datadoghq.com',
+        pattern: '^(?:(?:us3|us5|ap1|ap2|uk1)\\.datadoghq\\.com|datadoghq\\.(?:com|eu))$',
+      },
+    ],
+    docsUrl: 'https://docs.datadoghq.com/mcp_server/setup/',
+    checkedOn: '2026-12-23',
+  },
+  {
+    id: 'grafana-cloud',
+    name: 'Grafana Cloud',
+    category: 'observability',
+    summary: 'Query metrics, logs, dashboards and alerts in your Grafana Cloud stack.',
+    publisher: 'vendor',
+    transport: { kind: 'http', url: 'https://mcp.grafana.com/mcp' },
+    signIn: { kind: 'oauth', needsClientId: false },
+    docsUrl: 'https://grafana.com/docs/grafana-cloud/ai-tools/mcp-servers/cloud-mcp/',
+    checkedOn: '2026-12-23',
+  },
+  {
+    id: 'grafana',
+    name: 'Grafana (self-managed)',
+    category: 'observability',
+    summary: 'Query metrics, logs, dashboards and alerts in a Grafana you run yourself.',
+    publisher: 'vendor',
+    transport: {
+      kind: 'stdio',
+      command: 'uvx',
+      args: ['mcp-grafana@2.10.0'],
+      env: { GRAFANA_URL: '{url}' },
+    },
+    signIn: {
+      kind: 'token',
+      placement: { in: 'env', name: 'GRAFANA_SERVICE_ACCOUNT_TOKEN' },
+      createUrl: 'https://grafana.com/docs/grafana/latest/administration/service-accounts/',
+    },
+    inputs: [
+      {
+        id: 'url',
+        label: 'Grafana address',
+        placeholder: 'https://grafana.example.com',
+        pattern: TOKEN_SITE,
+      },
+    ],
+    docsUrl: 'https://grafana.com/docs/grafana-cloud/ai-tools/mcp-servers/oss-mcp/',
+    checkedOn: '2026-12-23',
+  },
+  {
+    id: 'new-relic',
+    name: 'New Relic',
+    category: 'observability',
+    summary: 'Query telemetry, alerts and dashboards in New Relic.',
+    publisher: 'vendor',
+    transport: { kind: 'http', url: 'https://{host}/mcp/' },
+    signIn: { kind: 'oauth', needsClientId: false },
+    inputs: [
+      {
+        id: 'host',
+        label: 'Server address for your region',
+        placeholder: 'mcp.newrelic.com',
+        pattern: '^(?:mcp\\.newrelic\\.com|mcp\\.eu\\.newrelic\\.com|mcp\\.jp\\.newrelic\\.com)$',
+      },
+    ],
+    docsUrl:
+      'https://github.com/newrelic/docs-website/blob/develop/src/content/docs/agentic-ai/mcp/setup.mdx',
+    checkedOn: '2026-12-23',
+  },
+  {
+    id: 'dynatrace',
+    name: 'Dynatrace',
+    category: 'observability',
+    summary: 'Run DQL queries and look up problems, entities and dashboards in Dynatrace.',
+    publisher: 'vendor',
+    transport: {
+      kind: 'http',
+      url: 'https://{environment}.apps.dynatrace.com/platform-reserved/mcp-gateway/v0.1/servers/dynatrace-mcp/mcp',
+    },
+    signIn: {
+      kind: 'token',
+      placement: { in: 'bearer' },
+      createUrl: 'https://myaccount.dynatrace.com/platformTokens',
+    },
+    inputs: [
+      {
+        id: 'environment',
+        label: 'Dynatrace environment name',
+        placeholder: 'abc12345',
+        pattern: '^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$',
+      },
+    ],
+    docsUrl: 'https://docs.dynatrace.com/latest/intelligence/dynatrace-mcp',
+    checkedOn: '2026-12-23',
+  },
+  {
+    id: 'honeycomb',
+    name: 'Honeycomb',
+    category: 'observability',
+    summary: 'Query traces, events, boards and SLOs in Honeycomb.',
+    publisher: 'vendor',
+    transport: { kind: 'http', url: 'https://{host}/mcp' },
+    signIn: { kind: 'oauth', needsClientId: false },
+    inputs: [
+      {
+        id: 'host',
+        label: 'Server address for your region',
+        placeholder: 'mcp.honeycomb.io',
+        pattern: '^(?:mcp\\.honeycomb\\.io|mcp\\.eu1\\.honeycomb\\.io)$',
+      },
+    ],
+    docsUrl: 'https://docs.honeycomb.io/integrations/mcp/configuration-guide',
+    checkedOn: '2026-12-23',
+  },
+  {
+    id: 'elastic',
+    name: 'Elastic Agent Builder',
+    category: 'observability',
+    summary: 'Query Elastic data with an Elasticsearch API key.',
+    publisher: 'vendor',
+    transport: { kind: 'http', url: 'https://{host}/api/agent_builder/mcp' },
+    signIn: {
+      kind: 'token',
+      placement: { in: 'header', name: 'Authorization', prefix: 'ApiKey ' },
+      createUrl:
+        'https://www.elastic.co/docs/explore-analyze/ai-features/agent-builder/mcp-server-api-keys',
+    },
+    inputs: [
+      {
+        id: 'host',
+        label: 'Kibana host name, without https',
+        placeholder: 'my-project.kb.example.com',
+        pattern: '^[a-z0-9-]+(?:\\.[a-z0-9-]+)+$',
+      },
+    ],
+    docsUrl: 'https://www.elastic.co/docs/explore-analyze/ai-features/agent-builder/mcp-server',
+    checkedOn: '2026-12-23',
+  },
+  {
+    id: 'axiom',
+    name: 'Axiom',
+    category: 'observability',
+    summary: 'Query logs, events, traces and monitors in Axiom.',
+    publisher: 'vendor',
+    transport: { kind: 'http', url: 'https://{host}/mcp' },
+    signIn: { kind: 'oauth', needsClientId: false },
+    inputs: [
+      {
+        id: 'host',
+        label: 'Server address for your region',
+        placeholder: 'mcp.axiom.co',
+        pattern: '^(?:mcp\\.axiom\\.co|mcp\\.eu\\.axiom\\.co)$',
+      },
+    ],
+    docsUrl: 'https://axiom.co/docs/console/intelligence/mcp-server',
+    checkedOn: '2026-12-23',
+  },
+  {
+    id: 'better-stack',
+    name: 'Better Stack',
+    category: 'observability',
+    summary: 'Work with uptime monitors, incidents, logs and errors in Better Stack.',
+    publisher: 'vendor',
+    transport: { kind: 'http', url: 'https://mcp.betterstack.com' },
+    signIn: { kind: 'oauth', needsClientId: false },
+    docsUrl: 'https://betterstack.com/docs/mcp/',
+    checkedOn: '2026-12-23',
+  },
+  {
+    id: 'prometheus',
+    name: 'Prometheus',
+    category: 'observability',
+    summary: 'Run PromQL queries against a Prometheus server that needs no sign-in.',
+    publisher: 'community',
+    transport: {
+      kind: 'stdio',
+      command: 'docker',
+      args: [
+        'run',
+        '-i',
+        '--rm',
+        '-e',
+        'PROMETHEUS_URL',
+        'ghcr.io/pab1it0/prometheus-mcp-server:1.6.2',
+      ],
+      env: { PROMETHEUS_URL: '{url}' },
+    },
+    signIn: { kind: 'none' },
+    inputs: [
+      {
+        id: 'url',
+        label: 'Prometheus address',
+        placeholder: 'http://prometheus.example.com:9090',
+        pattern: OPEN_SITE,
+      },
+    ],
+    docsUrl: 'https://github.com/pab1it0/prometheus-mcp-server',
+    checkedOn: '2026-12-23',
+  },
+  {
+    id: 'pagerduty',
+    name: 'PagerDuty',
+    category: 'observability',
+    summary:
+      'Work with incidents, services and on-call schedules. Needs your own PagerDuty OAuth app.',
+    publisher: 'vendor',
+    transport: { kind: 'http', url: 'https://{host}/mcp' },
+    signIn: { kind: 'oauth', needsClientId: true, clientSecret: 'required' },
+    inputs: [
+      {
+        id: 'host',
+        label: 'Server address for your region',
+        placeholder: 'mcp.pagerduty.com',
+        pattern: '^(?:mcp\\.pagerduty\\.com|mcp\\.eu\\.pagerduty\\.com)$',
+      },
+    ],
+    docsUrl: 'https://docs.pagerduty.com/ai-automation/advance/pagerduty-mcp-server',
+    checkedOn: '2026-12-23',
+  },
+  {
+    id: 'incident-io',
+    name: 'incident.io',
+    category: 'observability',
+    summary: 'Look up and manage incidents, alerts and on-call in incident.io.',
+    publisher: 'vendor',
+    transport: { kind: 'http', url: 'https://mcp.incident.io/mcp' },
+    signIn: { kind: 'oauth', needsClientId: false },
+    docsUrl: 'https://docs.incident.io/ai/remote-mcp',
+    checkedOn: '2026-12-23',
+  },
+  {
+    id: 'rootly',
+    name: 'Rootly',
+    category: 'observability',
+    summary: 'Look up and manage incidents, alerts and on-call in Rootly.',
+    publisher: 'vendor',
+    transport: { kind: 'http', url: 'https://mcp.rootly.com/mcp' },
+    signIn: { kind: 'oauth', needsClientId: false },
+    docsUrl: 'https://github.com/Rootly-AI-Labs/Rootly-MCP-server',
+    checkedOn: '2026-12-23',
+  },
+];

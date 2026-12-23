@@ -49,7 +49,9 @@ function build(
     mode?: 'ASK' | 'AUTONOMOUS_SCOPED';
   } = {},
 ) {
-  const approve = vi.fn(async (_request: PolicyRequest) => true);
+  const approve = vi.fn(
+    async (_request: PolicyRequest, _signal?: AbortSignal, _detail?: string) => true,
+  );
   const adapter = new RuntimePolicyV2Adapter(
     {
       accountId: () => 'account:test',
@@ -252,6 +254,20 @@ describe('the MCP launch card hides nothing', () => {
       adapter.evaluate(invocation('runtime.mcp', 'tools', { server: 'x' })),
     ).resolves.toMatchObject({ decision: 'deny', code: 'APPROVAL_NOT_SHOWABLE' });
     expect(approve).not.toHaveBeenCalled();
+  });
+
+  it('shows a long call in full through the approval instead of refusing it', async () => {
+    const detail = `tool=run args=${'a'.repeat(4_100)} -e END-OF-THE-CALL`;
+    const { adapter, approve } = build({ detail });
+
+    const decision = await adapter.evaluate(
+      invocation('runtime.mcp', 'call', { server: 'x', tool: 'run' }),
+    );
+
+    expect(decision).not.toMatchObject({ code: 'APPROVAL_NOT_SHOWABLE' });
+    expect(approve).toHaveBeenCalledOnce();
+    // The full text reaches the approval as its third argument, not a cut preview.
+    expect(approve.mock.calls[0]?.[2]).toBe(detail);
   });
 
   it('does not redact the description a second time', () => {

@@ -22,6 +22,14 @@ export interface ResolvedShell {
   readonly verbatim: boolean;
 }
 
+/** The process that runs a script, sandboxed or not. */
+export interface ShellLaunch {
+  readonly file: string;
+  readonly arguments: readonly string[];
+  readonly environment: Readonly<Record<string, string>>;
+  readonly verbatim: boolean;
+}
+
 /** The arguments of `workspace.shell.run`, after validation and clamping. */
 export interface ShellRequest {
   readonly script: string;

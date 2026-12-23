@@ -154,9 +154,10 @@ export async function runDoneChecks(
 export function doneCheckRunner(
   checks: readonly DoneCheck[] | undefined,
   workspace: string,
+  runtime?: CommandRuntime,
 ): DoneCheckRunner | undefined {
   if (checks === undefined || checks.length === 0) return undefined;
-  return (signal) => runDoneChecks(checks, workspace, signal);
+  return (signal) => runDoneChecks(checks, workspace, signal, runtime);
 }
 
 /** What a result carries about the checks: no output, which can be long. */

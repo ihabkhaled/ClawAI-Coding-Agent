@@ -1,11 +1,13 @@
 import { usedPercentOf } from './compaction-trigger-offers';
 import { contextBudget, truncationRisk } from './context-budget';
 import { shouldCompact } from './context-compaction';
+import { BYTES_PER_TOKEN_ESTIMATE } from './context-meter.constants';
 
 import type {
   ContextMeterBreakdownItem,
   ContextMeterResult,
   ContextMeterState,
+  ContextTextSize,
 } from './context-meter.types';
 
 /**
@@ -54,4 +56,29 @@ export function contextMeter(
     offerCompaction: shouldCompact(budget, spentTokens).compact,
     breakdown,
   };
+}
+
+/**
+ * What is using the tokens already spent: the user's messages, the answers and
+ * everything else.
+ *
+ * The two text figures are estimates and the rest is what remains of the total,
+ * so the parts always add up to the number on the meter. When the text alone is
+ * larger than the total (an older conversation whose turns carry no count), no
+ * split is true, and none is given.
+ */
+export function contextBreakdown(
+  spentTokens: number,
+  text: ContextTextSize,
+): readonly ContextMeterBreakdownItem[] {
+  const messages = Math.ceil(text.messageBytes / BYTES_PER_TOKEN_ESTIMATE);
+  const answers = Math.ceil(text.answerBytes / BYTES_PER_TOKEN_ESTIMATE);
+  const rest = spentTokens - messages - answers;
+  if (rest < 0) return [];
+  const items: readonly ContextMeterBreakdownItem[] = [
+    { category: 'messages', tokens: messages },
+    { category: 'answers', tokens: answers },
+    { category: 'rest', tokens: rest },
+  ];
+  return items.filter((item) => item.tokens > 0);
 }

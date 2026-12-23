@@ -15,6 +15,8 @@ import type { McpRegistryDependencies, McpServerReport } from './mcp-server-regi
 
 interface CachedConnection {
   readonly fingerprint: string;
+  /** Which saved token it was opened with; empty for a server that takes none. */
+  readonly credentialMark: string;
   readonly client: Promise<McpSession>;
 }
 
@@ -42,6 +44,7 @@ export class McpServerRegistry {
         target: server.transport === 'stdio' ? server.command : server.url,
         connected: this.connections.has(server.name),
         oauth: server.transport === 'http' && server.oauth !== undefined,
+        ...(server.credential === undefined ? {} : { tokenRequired: true as const }),
       })),
       refused: admission.refused,
       errors: config.errors.map(redactText),
@@ -76,6 +79,13 @@ export class McpServerRegistry {
   ): Promise<McpContentSummary> {
     const client = await this.client(name, signal, approved);
     return client.callTool(tool, args, timeoutMs, signal);
+  }
+
+  /** Closes every connection opened with a saved token, after one was replaced or deleted. */
+  closeTokenConnections(): void {
+    for (const [name, { credentialMark }] of [...this.connections]) {
+      if (credentialMark !== '') this.close(name);
+    }
   }
 
   dispose(): void {
@@ -130,11 +140,17 @@ export class McpServerRegistry {
         `MCP server "${name}" changed after it was approved, so it was not used. Ask again.`,
       );
     }
+    const credentialMark =
+      server.credential === undefined
+        ? ''
+        : ((await this.deps.credentialMark?.(server)) ?? 'saved');
     const cached = this.connections.get(name);
-    if (cached?.fingerprint === fingerprint) return cached.client;
+    if (cached?.fingerprint === fingerprint && cached.credentialMark === credentialMark) {
+      return cached.client;
+    }
     if (cached !== undefined) this.close(name);
     const client = this.deps.connect(server, signal);
-    this.connections.set(name, { fingerprint, client });
+    this.connections.set(name, { fingerprint, credentialMark, client });
     // A failed connection is forgotten so the next call tries again.
     client.catch(() => {
       if (this.connections.get(name)?.client === client) this.connections.delete(name);

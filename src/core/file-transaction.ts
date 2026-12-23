@@ -2,13 +2,13 @@ import { createHash } from 'node:crypto';
 
 import { z } from 'zod';
 
-import { isSafeRelativeWorkspacePath } from './workspace-path-policy';
+import { isSafeToolWorkspacePath } from './workspace-path-policy';
 
 const pathSchema = z
   .string()
   .min(1)
   .max(4_096)
-  .refine(isSafeRelativeWorkspacePath, 'Path must remain inside an approved root');
+  .refine(isSafeToolWorkspacePath, 'Path must remain inside an approved root');
 const hashSchema = z.string().regex(/^sha256:[a-f0-9]{64}$/u);
 
 const textWriteSchema = z
@@ -158,4 +158,6 @@ export interface FileTransactionReceipt {
   readonly status: 'applied' | 'rolled-back' | 'failed';
   readonly touched: readonly TouchedFileReceipt[];
   readonly resumableCursor: number;
+  /** Files the user's own formatter changed after the write. Absent when there are none. */
+  readonly formatted?: readonly string[];
 }

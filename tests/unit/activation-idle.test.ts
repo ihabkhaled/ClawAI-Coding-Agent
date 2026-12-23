@@ -1,4 +1,4 @@
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -8,6 +8,7 @@ const globalStoragePath = mkdtempSync(join(tmpdir(), 'clawai-idle-'));
 
 const host = vi.hoisted(() => {
   const outputLines: string[] = [];
+  const registeredCommands: string[] = [];
   const stub = (): unknown => {
     const target = function stubTarget(): undefined {
       return undefined;
@@ -104,7 +105,10 @@ const host = vi.hoisted(() => {
     },
   };
   const commands = {
-    registerCommand: () => noopDisposable,
+    registerCommand: (command: string) => {
+      registeredCommands.push(command);
+      return noopDisposable;
+    },
     executeCommand: () => Promise.resolve(undefined),
   };
   const stubbed = [
@@ -138,6 +142,8 @@ const host = vi.hoisted(() => {
     'TaskScope',
     'Hover',
     'Diagnostic',
+    'CodeActionKind',
+    'comments',
   ];
   const members: Record<string, unknown> = {
     ...Object.fromEntries(stubbed.map((name) => [name, stub()])),
@@ -147,18 +153,27 @@ const host = vi.hoisted(() => {
     Uri: {
       file: uri,
       parse: uri,
+      from: ({ path }: { path: string }) => uri(path),
       joinPath: (base: { path: string }, ...parts: string[]) =>
         uri([base.path, ...parts].join('/')),
     },
     l10n: { t: (message: string) => message },
-    env: { logLevel: 2, language: 'en', appName: 'Code', machineId: 'm', sessionId: 's' },
+    env: withStubs({
+      logLevel: 2,
+      language: 'en',
+      appName: 'Code',
+      remoteName: undefined,
+      machineId: 'm',
+      sessionId: 's',
+      onDidChangeTelemetryEnabled: () => noopDisposable,
+    }),
     version: '1.100.0',
     window: withStubs(window),
     workspace: withStubs(workspace),
     commands: withStubs(commands),
   };
   const vscode = { ...members, default: members };
-  return { vscode, memento, outputLines };
+  return { vscode, memento, outputLines, registeredCommands };
 });
 
 const processSpies = vi.hoisted(() => ({
@@ -190,8 +205,11 @@ import type * as Http from 'node:http';
 import type * as Net from 'node:net';
 import type * as vscode from 'vscode';
 
+const opened: { dispose?(): unknown }[][] = [];
+
 function fakeContext(): vscode.ExtensionContext {
   const subscriptions: { dispose(): unknown }[] = [];
+  opened.push(subscriptions);
   return {
     subscriptions,
     extensionMode: 1,
@@ -210,16 +228,29 @@ function fakeContext(): vscode.ExtensionContext {
   } as never;
 }
 
+/**
+ * The only timers activation may arm, each waiting before it does anything:
+ * the one-time command sandbox offer (20 s), the look at old browser evidence
+ * files after start-up, and the browser evidence cleanup
+ * (6 h). A fourth one is a decision to make here, not a number to bump.
+ */
+const ARMED_AT_START_UP = 3;
+const BEFORE_THE_OFFER_MS = 19_000;
+
 describe('activate() while signed out', () => {
   const fetchSpy = vi.fn();
 
   beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'setInterval'] });
+    vi.useFakeTimers({
+      toFake: ['setTimeout', 'setInterval', 'clearTimeout', 'clearInterval'],
+    });
     vi.stubGlobal('fetch', fetchSpy);
     host.outputLines.length = 0;
   });
 
   afterEach(() => {
+    // One activation at a time, as in the editor: a feature source has one owner.
+    for (const item of opened.splice(0).flat()) item.dispose?.();
     vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.clearAllMocks();
@@ -231,12 +262,31 @@ describe('activate() while signed out', () => {
     activate(context);
     await vi.advanceTimersByTimeAsync(0);
 
-    expect(vi.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(ARMED_AT_START_UP);
+    // Armed is not running: nothing fires until the shortest wait is over.
+    await vi.advanceTimersByTimeAsync(BEFORE_THE_OFFER_MS);
     expect(processSpies.spawn).not.toHaveBeenCalled();
     expect(processSpies.createServer).not.toHaveBeenCalled();
     expect(processSpies.connect).not.toHaveBeenCalled();
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(context.subscriptions.length).toBeGreaterThan(10);
+  });
+
+  it('registers every command the manifest advertises, exactly once', async () => {
+    host.registeredCommands.length = 0;
+    activate(fakeContext());
+    await vi.advanceTimersByTimeAsync(0);
+    const registered = [...host.registeredCommands];
+    expect(host.outputLines.filter((line) => line.includes('failed to register'))).toEqual([]);
+    const { contributes } = JSON.parse(readFileSync('package.json', 'utf8')) as {
+      contributes: { commands: { command: string }[] };
+    };
+    const advertised = contributes.commands.map(({ command }) => command);
+
+    expect(advertised.filter((command) => !registered.includes(command))).toEqual([]);
+    expect(registered.filter((command, index) => registered.indexOf(command) !== index)).toEqual(
+      [],
+    );
   });
 
   it('connects the run-state shadow to its state and its output channel', async () => {

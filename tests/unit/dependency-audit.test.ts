@@ -278,7 +278,7 @@ describe('DependencyAuditToolExecutor', () => {
 });
 
 describe('/security-review', () => {
-  it('ships as a built-in command a workspace skill can replace', async () => {
+  it('ships as a built-in command a repository skill sits beside but cannot replace', async () => {
     const sources = { global: async () => [], project: async () => [] };
     const catalog = new SkillCatalogService(sources, BUILT_IN_SKILLS);
     const builtIn = await catalog.find('security-review');
@@ -292,6 +292,7 @@ describe('/security-review', () => {
       },
       BUILT_IN_SKILLS,
     );
-    expect((await overridden.find('security-review'))?.body).toBe('Our own checklist.');
+    expect((await overridden.find('security-review'))?.body).toBe(builtIn?.body);
+    expect((await overridden.find('repo-security-review'))?.body).toBe('Our own checklist.');
   });
 });

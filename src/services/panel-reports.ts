@@ -2,6 +2,7 @@ import { selectedModelCapacity } from '../core/model-catalog';
 
 import { AutoCompactionService } from './auto-compaction-service';
 import { dropUris } from './drop-uris-command';
+import { FolderChoiceConsent } from './folder-choice-consent';
 
 import type { PanelReportCollaborators, PanelReportHandlers } from './panel-reports.types';
 
@@ -19,7 +20,7 @@ import type { PanelReportCollaborators, PanelReportHandlers } from './panel-repo
  */
 export function panelReports(parts: PanelReportCollaborators): PanelReportHandlers {
   const autoCompaction = new AutoCompactionService({
-    mode: () => parts.configuration().autoCompact,
+    mode: () => parts.configuration.read().autoCompact,
     capacity: () =>
       selectedModelCapacity(
         parts.snapshot().routingMode,
@@ -33,6 +34,10 @@ export function panelReports(parts: PanelReportCollaborators): PanelReportHandle
     offerInline: parts.offerCompaction,
   });
   return {
+    beforeSend: async () => {
+      autoCompaction.userSpoke();
+      await new FolderChoiceConsent(parts.configuration).ensure();
+    },
     conversationTokens: async (threadId, tokens) => {
       await autoCompaction.observe(threadId, tokens);
     },

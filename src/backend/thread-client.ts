@@ -1,4 +1,6 @@
 import { threadRewindResultSchema } from '../core/conversation-rewind';
+import { titleUnderPosture } from '../core/zero-retention';
+import { zeroRetentionPosture } from '../core/zero-retention-posture';
 
 import {
   messagePageSchema,
@@ -76,8 +78,11 @@ export async function createThread(
   // is set here rather than asked of each caller. The backend defaults an
   // omitted origin to WEB, which would put each run back in the user's own
   // chat list beside conversations they had themselves.
+  // The title is made neutral here for the same reason: the server stores it, and a
+  // caller that forgot would leave the start of a task on the server.
+  const title = titleUnderPosture(input.title, zeroRetentionPosture.current());
   return request('/chat-threads', threadSchema, {
-    body: { ...input, origin: THREAD_ORIGIN },
+    body: { ...input, ...(title === undefined ? {} : { title }), origin: THREAD_ORIGIN },
     method: 'POST',
   });
 }

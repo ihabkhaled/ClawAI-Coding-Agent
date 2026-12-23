@@ -5,7 +5,7 @@ import { z } from 'zod';
 
 import { tokenizeWorkspaceCommand } from './command-tokenizer';
 import { trimTrailing } from './trim-characters';
-import { isSafeRelativeWorkspacePath } from './workspace-path-policy';
+import { isSafeRelativeWorkspacePath, isSafeToolWorkspacePath } from './workspace-path-policy';
 
 const shellControlPattern = /[\r\n;&|<>`$^\\!~*?()[\]{}@]/u;
 const environmentExpansionPattern = /%[^%\s]+%/u;
@@ -143,7 +143,7 @@ const editFileSchema = z
   })
   .strict()
   .superRefine((file, context) => {
-    if (!isSafeRelativeWorkspacePath(file.path)) {
+    if (!isSafeToolWorkspacePath(file.path)) {
       context.addIssue({
         code: 'custom',
         path: ['path'],

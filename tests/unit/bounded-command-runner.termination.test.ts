@@ -1,10 +1,11 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { runCommandSpec } from '../../src/infrastructure/bounded-command-runner';
+import { PROCESS_TERMINATION_GRACE_MS } from '../../src/core/process-termination.constants';
+import { runBoundedCommand, runCommandSpec } from '../../src/infrastructure/bounded-command-runner';
 
 const temporaryDirectories: string[] = [];
 
@@ -81,6 +82,38 @@ describe('runCommandSpec termination', () => {
       );
 
       expect(result.stdout).toContain('before');
+    },
+  );
+});
+
+describe.skipIf(process.platform === 'win32')('runBoundedCommand when cancelled', () => {
+  it(
+    'still force-stops a process that ignores the polite request',
+    { timeout: 30_000 },
+    async () => {
+      const directory = await workspace();
+      const pidFile = path.join(directory, 'pid.txt');
+      const script =
+        "process.on('SIGTERM', () => {}); " +
+        `require('node:fs').writeFileSync(${JSON.stringify(pidFile)}, String(process.pid)); ` +
+        'setInterval(() => {}, 1000);';
+      const controller = new AbortController();
+      const running = runBoundedCommand(
+        process.execPath,
+        ['-e', script],
+        directory,
+        controller.signal,
+      );
+      const started = Date.now();
+      let pid = '';
+      while (pid === '' && Date.now() - started < 10_000) {
+        pid = await readFile(pidFile, 'utf8').catch(() => '');
+        if (pid === '') await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      controller.abort();
+      await expect(running).rejects.toThrow('cancelled');
+      await new Promise((resolve) => setTimeout(resolve, PROCESS_TERMINATION_GRACE_MS + 1_500));
+      expect(() => process.kill(Number(pid), 0)).toThrow();
     },
   );
 });

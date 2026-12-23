@@ -93,7 +93,7 @@ Look first at the **ClawAI** output channel: run **ClawAI: Show Logs**. Everythi
 1. Run **ClawAI: Show Logs**. Set the host log level to Debug for more lines.
 2. Read how the run ended. A run always ends in a stated state. A run that repeats one identical workspace call is refused on the 3rd and stopped on the 8th (`RUNTIME_RUN_STUCK`). A stream that carries only heartbeats for 10 minutes re-attaches once, then fails as "The run stopped responding" ([runtime v2 runs](../features/runtime-v2-runs.md), [troubleshooting](../../guide/troubleshooting.md)).
 3. Get the run id from the **Send Feedback** report, which lists up to 10 recent ids, and use **Search Run History**.
-4. Reproduce without the editor: `clawai -p "<task>" --output-format stream-json`. Exit codes: 0 ok, 1 failed, 2 usage, 3 auth, 4 denied, 5 budget, 130 aborted ([HEADLESS](../../HEADLESS.md)).
+4. Reproduce without the editor: `clawai -p "<task>" --output-format stream-json`. Exit codes: 0 ok, 1 failed, 2 usage, 3 auth, 4 denied, 5 budget, 6 password change required, 130 aborted ([HEADLESS](../../HEADLESS.md)).
 5. Separate an extension fault from a model or backend fault with `npm run check:live` ([Testing](../testing/README.md)). A 502 while the backend rebuilds is not a model failure.
 6. For a red CI or Release run, use `gh run view <id> --log-failed`, or the tail that `npm run ship` prints. Look the symptom up in [CI_FAILURES](../../CI_FAILURES.md) ([Infra](../infra/README.md)).
 

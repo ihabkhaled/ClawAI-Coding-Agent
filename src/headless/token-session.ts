@@ -1,4 +1,5 @@
 import { accessTokenExpiresAt } from '../core/access-token-expiry';
+import { isPasswordChangeRequired, passwordChangeRefusal } from '../core/password-change';
 
 import { withRetries } from './retry-policy';
 import { RuntimeHttpError } from './runtime-http-error';
@@ -108,6 +109,11 @@ export class TokenSession {
     try {
       body = await withRetries(this.options.retry ?? {}, () => this.post(used));
     } catch (error) {
+      if (error instanceof RuntimeHttpError && isPasswordChangeRequired(error)) {
+        // Final for this session too, but the remedy is the change, not another sign-in.
+        this.refused = error;
+        throw error;
+      }
       if (error instanceof RuntimeHttpError && REFRESH_REFUSED_STATUSES.includes(error.status)) {
         // Final: asking again would replay a consumed token, which the backend punishes.
         this.refused = new RuntimeHttpError(
@@ -130,7 +136,13 @@ export class TokenSession {
       ...(this.options.retry?.signal === undefined ? {} : { signal: this.options.retry.signal }),
     });
     const text = await response.text();
-    if (!response.ok) throw RuntimeHttpError.fromResponse(REFRESH_PATH, response, '');
+    if (!response.ok) {
+      const code = passwordChangeRefusal(response.status, text);
+      if (code !== undefined) {
+        throw new RuntimeHttpError(REFRESH_PATH, response.status, '', undefined, code);
+      }
+      throw RuntimeHttpError.fromResponse(REFRESH_PATH, response, '');
+    }
     return text.length === 0 ? {} : (JSON.parse(text) as unknown);
   }
 

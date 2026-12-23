@@ -13,6 +13,7 @@ import {
   HEADLESS_MCP_POLICY_KEY,
 } from './headless-inputs.constants';
 import { parsePlanFile } from './headless-plan-file';
+import { expandHeadlessPrompt } from './headless-slash-commands';
 
 import type { DoneCheck } from '../sdk/done-checks.types';
 import type { AgentMcpOptions } from '../sdk/mcp-toolkit.types';
@@ -116,12 +117,14 @@ export async function resolveHeadlessInputs(
   cwd: string,
 ): Promise<HeadlessInputs> {
   try {
+    const prompt = expandHeadlessPrompt(invocation.prompt);
     const systemPrompt = await systemPromptOf(invocation, cwd);
     const mcp = invocation.mcpConfig === undefined ? undefined : await mcpOf(invocation.mcpConfig);
     const doneChecks = await doneChecksOf(invocation);
     const planSteps = await planStepsOf(invocation);
     return {
       ok: true,
+      prompt,
       ...(doneChecks.length === 0 ? {} : { doneChecks }),
       ...(planSteps === undefined ? {} : { planSteps }),
       ...(systemPrompt === undefined ? {} : { systemPrompt }),

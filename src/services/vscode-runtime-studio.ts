@@ -3,6 +3,7 @@ import * as vscode from 'vscode';
 import extensionPackage from '../../package.json';
 import { WorkspaceMutationGate } from '../core/workspace-mutation-gate';
 import { BackendRuntimeTransport } from '../infrastructure/backend-runtime-transport';
+import { userBrowserEngine } from '../infrastructure/browser-engine-setting';
 import {
   BrowserToolExecutor,
   browserToolDefinition,
@@ -12,10 +13,6 @@ import {
   containerToolDefinition,
 } from '../infrastructure/container-tool-executor';
 import { DeterministicEvidenceArchive } from '../infrastructure/deterministic-evidence-archive';
-import {
-  VscodeFlagshipCheckpointReconciler,
-  VscodeFlagshipCheckpointStore,
-} from '../infrastructure/flagship-tool-executor';
 import { GitToolExecutor, gitToolDefinition } from '../infrastructure/git-tool-executor';
 import {
   RuntimeIntegrationGitAdapter,
@@ -50,13 +47,15 @@ import { backendAdvisor } from './backend-advisor';
 import { backendToolPorts } from './backend-tool-ports';
 import { BrowserControllerService } from './browser-controller-service';
 import { browserObservationUploader } from './browser-observation-uploader.factory';
+import { attachClawAiConnections } from './clawai-connections-vscode';
 import { ContainerEngineService } from './container-engine-service';
 import { conversationEndPort } from './conversation-end-service';
+import { desktopToolRegistrations } from './desktop-screen-registry';
 import { DevelopmentServiceManager } from './development-service-manager';
 import { EvidenceBundleService } from './evidence-bundle-service';
 import { ExecutionTargetRegistry } from './execution-target-registry';
+import { userRunsRepositoryHooks } from './feature-settings';
 import { FileTransactionService } from './file-transaction-service';
-import { FlagshipDeliveryService } from './flagship-delivery-service';
 import { GitAgentService } from './git-agent-service';
 import { IntegrationCoordinatorService } from './integration-coordinator-service';
 import { mcpToolRegistration } from './mcp-registration';
@@ -67,10 +66,7 @@ import { ProjectPolicyService } from './project-policy-service';
 import { RunJournalService } from './run-journal-service';
 import { parentRunContext, RunScopedContext } from './run-scoped-context';
 import { RuntimeEventStreamService } from './runtime-event-stream-service';
-import {
-  CoordinatedFlagshipSubAgentPort,
-  RuntimeFlagshipStageAdapter,
-} from './runtime-flagship-stage-adapter';
+import { assembleFlagshipDelivery } from './runtime-flagship-delivery';
 import { RuntimePolicyV2Adapter } from './runtime-policy-v2-adapter';
 import { browserOriginApproval, gitCommitApproval } from './runtime-studio-approvals';
 import { databaseToolRegistration } from './runtime-studio-database';
@@ -80,6 +76,8 @@ import {
   buildRuntimeTargetRouter,
   hashRuntimeValue,
   runtimeBrowserScope,
+  enforcedModeOf,
+  protectedPathPorts,
   runtimeFingerprint,
   runtimeFlagshipHostIdentityHash,
   steerRuntime,
@@ -124,7 +122,7 @@ import type { WorkspaceScopeService } from './workspace-scope-service';
 export class VscodeRuntimeStudio implements vscode.Disposable {
   readonly files: VscodeFileTransactionAdapter;
   readonly transactions: FileTransactionService;
-  private readonly processes = new ProcessSupervisorService();
+  readonly processes = new ProcessSupervisorService();
   readonly transport: BackendRuntimeTransport;
   private readonly bindingStore: VscodeRuntimeBindingStore;
   /** This window's end of the per-user cross-window mailbox; disposed with the studio. */
@@ -144,8 +142,10 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
   readonly policy: RuntimePolicyV2Adapter;
   private readonly intelligenceIndex: VscodeIntelligenceIndex;
   readonly observability: LocalObservabilityService;
-  readonly flagship: FlagshipDeliveryService;
-  private readonly git: GitAgentService;
+  readonly flagship: ReturnType<typeof assembleFlagshipDelivery>;
+  readonly git: GitAgentService;
+  /** The sub-agent lane; a feature runs its own read-only graph through it. */
+  readonly subAgents: ReturnType<typeof assembleSubAgents>['coordinator'];
   /** Opens pull requests and watches their checks; "fix it" is bound by the coordinator. */
   readonly pullRequests: RuntimeStudioPullRequests;
   /** Timed and recurring runs; started by the coordinator, which owns starting a run. */
@@ -153,6 +153,7 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
   readonly journals: RunJournalService;
   /** Findings and tasks: run-scoped, cleared together on a workspace change. */
   readonly stores: RunScopedStores;
+  readonly browserArtifactRoot: string;
   private mcp: ReturnType<typeof mcpToolRegistration> | undefined;
   private active: RuntimeRunService | undefined;
   private activeRunId: string | undefined;
@@ -212,22 +213,29 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
         backendOrigin: () => this.configuration.read().backendUrl,
         workspaceId: () => this.workspaceScope.snapshot().selectedFolderKey ?? 'workspace:missing',
         workspaceRoot: () => this.workspaceScope.selectedFolder().uri.toString(),
-        mode: () => this.configuration.read().permissionMode,
+        mode: () => enforcedModeOf(this.configuration),
         workspaceTrusted: () => vscode.workspace.isTrusted,
         organizationPolicy: () => this.state.snapshot.organizationPolicy,
         repository: workspaceRepositoryReader(
           () => this.workspaceScope.selectedFolder().uri.fsPath,
         ),
         userPresent: () => vscode.window.state.focused,
+        ...protectedPathPorts(this.files),
         ...studioApprovalPorts(
           approvals,
           () => this.mcp,
           () => this.activeInput,
+          this.hooks,
+          (sessionId, pageId) => browser.pageOrigin(sessionId, pageId),
         ),
       },
       new ProjectPolicyService(this.workspaceScope),
     );
-    this.git = new GitAgentService(this.files, gitCommitApproval(approvals));
+    this.git = new GitAgentService(
+      this.files,
+      gitCommitApproval(approvals),
+      userRunsRepositoryHooks,
+    );
     this.pullRequests = assemblePullRequests({ files: this.files, git: this.git, approvals });
     const containers = new ContainerEngineService(
       this.files,
@@ -239,7 +247,10 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
       context.globalStorageUri,
       'browser-evidence',
     ).fsPath;
-    const browserDriver = new PlaywrightBrowserDriver(this.files, browserArtifactRoot);
+    this.browserArtifactRoot = browserArtifactRoot;
+    const browserDriver = new PlaywrightBrowserDriver(this.files, browserArtifactRoot, {
+      engine: userBrowserEngine,
+    });
     const browser = new BrowserControllerService(
       browserDriver,
       () => runtimeBrowserScope(this.configuration.read()),
@@ -303,36 +314,38 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
       epochs: () => this.epochs,
       findings: this.stores.findings,
       logger,
+      hooks: this.hooks,
     });
     const subAgentWorktreeAdapter = subAgentLane.worktreeAdapter;
     const subAgents = subAgentLane.coordinator;
+    this.subAgents = subAgents;
     const quality = new QualityToolExecutor(this.files, this.stores.findings);
     const integration = new IntegrationCoordinatorService(
       new RuntimeIntegrationGitAdapter(this.git, subAgentWorktreeAdapter),
       new RuntimeIntegrationQualityAdapter(quality),
     );
-    this.flagship = new FlagshipDeliveryService(
-      new RuntimeFlagshipStageAdapter(
-        new CoordinatedFlagshipSubAgentPort(subAgents),
-        () => this.epochs,
-        integration,
-      ),
-      new VscodeFlagshipCheckpointStore(context.workspaceState),
-      { update: () => undefined },
-      new VscodeFlagshipCheckpointReconciler(
-        () => this.workspaceScope.snapshot().selectedFolderKey ?? 'workspace:missing',
-        () => this.epochs,
-        () =>
-          runtimeFlagshipHostIdentityHash(
-            this.state,
-            this.configuration,
-            this.workspaceScope,
-            this.targetManifestHash,
-          ),
-      ),
-    );
+    this.flagship = assembleFlagshipDelivery({
+      workspaceState: context.workspaceState,
+      subAgents,
+      epochs: () => this.epochs,
+      integration,
+      folderKey: () => this.workspaceScope.snapshot().selectedFolderKey ?? 'workspace:missing',
+      hostIdentityHash: () =>
+        runtimeFlagshipHostIdentityHash(
+          this.state,
+          this.configuration,
+          this.workspaceScope,
+          this.targetManifestHash,
+        ),
+    });
     const elevation = elevationBroker(context.extensionUri, approvals);
-    this.mcp = mcpToolRegistration(context, this.workspaceScope, this.state, this.configuration);
+    this.mcp = mcpToolRegistration(
+      context,
+      this.workspaceScope,
+      this.state,
+      this.configuration,
+      attachClawAiConnections(context, { backend, configuration: this.configuration }, approvals),
+    );
     const registrations = [
       ...workspaceToolRegistrations({
         files: this.files,
@@ -341,6 +354,8 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
         processes: this.processes,
         accountId: () => this.state.snapshot.user?.id ?? 'account:anonymous',
         pdfText: this.backendTools.pdfText,
+        fileCreation: this.backendTools.fileCreation,
+        media: this.backendTools.media,
         workspaceRoot: () => this.workspaceScope.selectedFolderPath(),
       }),
       { definition: gitToolDefinition, executor: new GitToolExecutor(this.git) },
@@ -394,6 +409,7 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
         elevation,
         activeRunId: () => this.activeRunId ?? 'runtime:inactive',
       }),
+      ...desktopToolRegistrations(),
     ];
     this.router = new RuntimeToolRouter(registrations, this.policy);
   }

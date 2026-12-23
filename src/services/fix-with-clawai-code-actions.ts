@@ -1,12 +1,17 @@
 import * as vscode from 'vscode';
 
+import { isSafeRelativeWorkspacePath } from '../core/workspace-path-policy';
+
 import type { FixWithClawAiDiagnosticInput } from '../core/fix-with-clawai.types';
 
 /** What the provider needs from the extension, read fresh on every call. */
 export interface FixWithClawAiCodeActionsDependencies {
   readonly workspaceTrusted: () => boolean;
-  /** Workspace-relative, forward-slashed; the same shape `WorkspaceDiagnostic.path` uses. */
-  readonly relativePath: (uri: vscode.Uri) => string;
+  /**
+   * Workspace-relative, forward-slashed; the same shape `WorkspaceDiagnostic.path` uses.
+   * Undefined for a file outside the selected folder, which gets no quick fix.
+   */
+  readonly relativePath: (uri: vscode.Uri) => string | undefined;
 }
 
 function codeOf(code: vscode.Diagnostic['code']): string | undefined {
@@ -16,15 +21,11 @@ function codeOf(code: vscode.Diagnostic['code']): string | undefined {
   return String(code.value);
 }
 
-function inputFor(
-  document: vscode.TextDocument,
-  diagnostic: vscode.Diagnostic,
-  relativePath: (uri: vscode.Uri) => string,
-): FixWithClawAiDiagnosticInput {
+function inputFor(path: string, diagnostic: vscode.Diagnostic): FixWithClawAiDiagnosticInput {
   const code = codeOf(diagnostic.code);
   return {
     kind: 'diagnostic',
-    path: relativePath(document.uri),
+    path,
     line: diagnostic.range.start.line + 1,
     column: diagnostic.range.start.character + 1,
     endLine: diagnostic.range.end.line + 1,
@@ -55,6 +56,9 @@ export class FixWithClawAiCodeActionsProvider implements vscode.CodeActionProvid
     context: vscode.CodeActionContext,
   ): vscode.CodeAction[] {
     if (!this.deps.workspaceTrusted()) return [];
+    if (context.diagnostics.length === 0) return [];
+    const path = this.deps.relativePath(document.uri);
+    if (path === undefined || !isSafeRelativeWorkspacePath(path)) return [];
 
     return context.diagnostics
       .filter((diagnostic) => diagnostic.range.intersection(range) !== undefined)
@@ -65,7 +69,7 @@ export class FixWithClawAiCodeActionsProvider implements vscode.CodeActionProvid
         action.command = {
           command: 'clawAI.fixDiagnostic',
           title,
-          arguments: [inputFor(document, diagnostic, this.deps.relativePath)],
+          arguments: [inputFor(path, diagnostic)],
         };
         return action;
       });

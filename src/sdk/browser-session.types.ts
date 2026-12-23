@@ -1,17 +1,18 @@
-import type { BrowserDeviceProfile } from './browser-device.types';
+import type { BrowserDeviceProfile } from '../core/browser-device.types';
+import type { BrowserEngine, BrowserLaunchOptions } from '../core/browser-engine.types';
 import type { BrowserEgressProxy, BrowserResolver } from './browser-egress.types';
 import type { Browser, BrowserContext, Page } from 'playwright-core';
 
 /** The slice of `playwright-core` the tool launches with. */
 export interface PlaywrightModule {
-  readonly chromium: {
-    readonly launch: (options: {
-      readonly headless: boolean;
-      readonly executablePath?: string;
-      readonly args?: string[];
-      readonly proxy?: { readonly server: string; readonly bypass?: string };
-    }) => Promise<Browser>;
-  };
+  readonly chromium: PlaywrightLauncher;
+  readonly firefox?: PlaywrightLauncher;
+}
+
+export interface PlaywrightLauncher {
+  readonly launch: (
+    options: Partial<BrowserLaunchOptions> & { readonly headless: true },
+  ) => Promise<Browser>;
 }
 
 /** Where `playwright-core` comes from; tests substitute it. */
@@ -37,6 +38,7 @@ export interface BrowserSession {
   /** The only way the browser reaches the network; closed with it. */
   readonly proxy: BrowserEgressProxy;
   readonly context: BrowserContext;
+  readonly engine: BrowserEngine;
   /** The device this browser was started as; `undefined` is the default desktop window. */
   readonly device: BrowserDeviceProfile | undefined;
   readonly pages: Page[];
@@ -48,8 +50,9 @@ export interface BrowserSession {
   screenshots: number;
 }
 
-/** How a browser is started: as which device, and with whose stored cookies and local storage. */
+/** How a browser is started: which engine, as which device, and with whose stored cookies and local storage. */
 export interface BrowserSessionStart {
+  readonly engine?: BrowserEngine | undefined;
   readonly device?: BrowserDeviceProfile | undefined;
   readonly storageState?: Awaited<ReturnType<BrowserContext['storageState']>> | undefined;
 }
@@ -64,6 +67,8 @@ export interface BrowserLimits {
   readonly resolver: BrowserResolver | undefined;
   readonly scratchDirectory: string;
   readonly executablePath: string | undefined;
+  /** The engine to use when a call names none, as the operator wrote it; checked on the first open. */
+  readonly engine: string;
 }
 
 /** What a locator argument resolved to. */

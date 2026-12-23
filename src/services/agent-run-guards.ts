@@ -22,3 +22,9 @@ export function enforcePostEditCancellation(signal: AbortSignal, committed: bool
 export function shouldRunCommands(signal: AbortSignal, plan: EditPlan, applied: boolean): boolean {
   return !signal.aborted && applied && (plan.commands?.length ?? 0) > 0;
 }
+
+export function isConversationalRequest(content: string): boolean {
+  return /^(?:(?:please\s+)?say\s+(?:hi|hello|hey)(?:\s+(?:back|to\s+me))?|(?:hi|hello|hey)(?:\s+(?:clawai|there))?|good\s+(?:morning|afternoon|evening)|thanks|thank\s+you)[!,.?\s]*$/iu.test(
+    content.trim(),
+  );
+}

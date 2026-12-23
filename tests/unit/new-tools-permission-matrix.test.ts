@@ -33,6 +33,8 @@ const ALL_CATEGORIES: readonly AgentToolCategory[] = [
   'browser',
   'shell',
   'agents',
+  'ssh',
+  'contract',
 ];
 const SPAWN: SpawnRequest = {
   name: 'kid',
@@ -177,7 +179,15 @@ describe('what no unattended mode may run', () => {
   });
 
   it('a call the table does not know is asked about, never run', () => {
-    for (const category of ['browser', 'agents', 'shell', 'http-write', 'command'] as const) {
+    for (const category of [
+      'browser',
+      'agents',
+      'shell',
+      'http-write',
+      'command',
+      'ssh',
+      'contract',
+    ] as const) {
       for (const mode of ['ask', 'accept-edits', 'autonomous-scoped', 'strict'] as const) {
         const unknown = { toolName: 'a.new', operation: 'frob', arguments: {}, category };
         expect(decisionFor(mode, unknown), `${category} in ${mode}`).toBe('ask');
@@ -233,7 +243,15 @@ describe('the headless --permission-mode values', () => {
         process.cwd(),
       );
       if (parsed.kind !== 'run') throw new Error(mode);
-      for (const category of ['http', 'http-write', 'browser', 'shell', 'agents'] as const) {
+      for (const category of [
+        'http',
+        'http-write',
+        'browser',
+        'shell',
+        'agents',
+        'ssh',
+        'contract',
+      ] as const) {
         expect(parsed.invocation.allowTools, `${mode} -> ${category}`).not.toContain(category);
       }
     }

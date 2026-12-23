@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { cwd, execPath, stdout } from 'node:process';
+import { bundlesOverCeiling, describeOverrun } from './bundle-size.mjs';
 
 const root = cwd();
 const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
@@ -84,13 +85,21 @@ assert.deepEqual(
   'Runtime V2 production dependencies must remain explicit and security-reviewed',
 );
 // Registration lives in extension.ts and in the command modules it wires up;
-// a command counts only if its id appears in a file that calls registerCommand.
+// a command counts only if its id appears in a file that calls registerCommand, or in a
+// constants file such a module reads. tests/unit/activation-idle.test.ts proves the real thing:
+// activate() registers every contributed command.
 const registrationSource = [
   extensionSource,
   ...readdirSync(join(root, 'src'), { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith('.ts'))
-    .map((entry) => readFileSync(join(entry.parentPath, entry.name), 'utf8'))
-    .filter((source) => source.includes('registerCommand')),
+    .map((entry) => ({
+      name: entry.name,
+      source: readFileSync(join(entry.parentPath, entry.name), 'utf8'),
+    }))
+    .filter(
+      ({ name, source }) => source.includes('registerCommand') || name.endsWith('.constants.ts'),
+    )
+    .map(({ source }) => source),
 ].join('\n');
 for (const command of commands) {
   assert.match(
@@ -119,7 +128,8 @@ assert.doesNotMatch(
 );
 assert.doesNotMatch(
   backendClientSource,
-  /\/auth\/login|password/iu,
+  // Naming the server's "change your password first" answer is fine; asking for one is not.
+  /\/auth\/login|password(?![- ]?change)/iu,
   'the extension must authorize in the browser and never expose password login',
 );
 assert.match(
@@ -466,6 +476,7 @@ const ROOT_FILES = new Set([
   'LICENSE',
   'NOTICE',
   'README.md',
+  'THIRD_PARTY_NOTICES.txt',
   'browsers.json',
   'package.json',
 ]);
@@ -480,7 +491,7 @@ const stray = packagedFiles.filter((file) => {
 });
 assert.deepEqual(stray, [], 'files that must not be packaged into the VSIX');
 // The licence asks for both files in every copy; `bin` ships in the same package.
-for (const legalFile of ['LICENSE', 'NOTICE']) {
+for (const legalFile of ['LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.txt']) {
   assert.equal(packagedFiles.includes(legalFile), true, `${legalFile} must be packaged`);
 }
 assert.equal(manifest.license, 'SEE LICENSE IN LICENSE', 'the manifest must point at LICENSE');
@@ -502,6 +513,13 @@ for (const bundle of built ? shippedBundles : []) {
     `${bundle} must be packaged (playwright-core stays a separate lazily loaded file)`,
   );
 }
+
+// A bundle that grew past its line is a decision to make in the change that grew it.
+assert.deepEqual(
+  bundlesOverCeiling(root).map(describeOverrun),
+  [],
+  'a shipped bundle is over its size ceiling',
+);
 
 stdout.write(
   `package:audit OK — ${String(commands.length)} commands, ${String(locales.length + 1)} locales, strict CSP, no secret settings\n`,

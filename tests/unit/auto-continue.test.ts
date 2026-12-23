@@ -95,7 +95,7 @@ describe('auto-continue in the SDK', () => {
 
   it('never continues a failure that is not the server budget', async () => {
     const { runtime, result } = await run(
-      [[readCall(1), { type: 'run.failed', payload: { code: 'CLOUD_PROVIDER_UNAVAILABLE' } }]],
+      [[readCall(1), { type: 'run.failed', payload: { code: 'RUNTIME_RUN_FAILED' } }]],
       { autoContinue: 5 },
     );
 

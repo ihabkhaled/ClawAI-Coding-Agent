@@ -129,3 +129,21 @@ describe('a queued agent run carries its attachments', () => {
     expect(attachmentLease.accept).not.toHaveBeenCalled();
   });
 });
+
+describe('a queued agent run tells the hooks', () => {
+  it('announces an interrupt when the run throws, and keeps the original error', async () => {
+    const emit = vi.fn(async () => ({ blocked: false, reason: 'passed' }));
+    const harness = parts({
+      execute: vi.fn(async () => {
+        throw new Error('provider refused');
+      }),
+    });
+    Object.assign(harness.parts.studio, { hooks: { emit } });
+
+    await expect(runQueuedAgent(harness.parts, view, input([]))).rejects.toThrow(
+      'provider refused',
+    );
+
+    expect(emit).toHaveBeenCalledWith({ event: 'interrupt', reason: 'error' });
+  });
+});

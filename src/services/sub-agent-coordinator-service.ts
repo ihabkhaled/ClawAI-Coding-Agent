@@ -15,7 +15,10 @@ import {
 
 import type { FileLeaseManager } from './file-lease-manager';
 import type { RuntimeRecoveryRecord, RuntimeRecoveryStrategy } from './runtime-recovery-policy';
-import type { SubAgentRetryTiming } from './sub-agent-coordinator-service.types';
+import type {
+  SubAgentRetryTiming,
+  SubAgentTaskSummary,
+} from './sub-agent-coordinator-service.types';
 
 export interface SubAgentExecutionPort {
   execute(
@@ -75,6 +78,7 @@ export class SubAgentCoordinatorService {
   private paused = false;
   private stopped = false;
   private wake: (() => void) | undefined;
+  private readonly listeners = new Set<() => void>();
 
   constructor(
     private readonly executor: SubAgentExecutionPort,
@@ -110,6 +114,7 @@ export class SubAgentCoordinatorService {
         },
       ]),
     );
+    this.announce();
     const abort = () => {
       this.cancelAll();
     };
@@ -133,7 +138,36 @@ export class SubAgentCoordinatorService {
         this.leases.release(runtime.task.taskId);
       }
       this.graph = undefined;
+      this.announce();
     }
+  }
+
+  /**
+   * The tasks of the graph in progress, in graph order, plus any task still
+   * winding down after its graph was cancelled. A finished graph lists nothing.
+   */
+  list(): readonly SubAgentTaskSummary[] {
+    return [...this.tasks.values()]
+      .filter(({ status }) => this.graph !== undefined || status === 'running')
+      .map(({ task, status, spent, outcome }) => ({
+        taskId: task.taskId,
+        goal: task.goal,
+        status,
+        // Usage arrives when an attempt ends, so a first attempt has none to report yet.
+        tokens: outcome === undefined && spent.tokens === 0 ? undefined : spent.tokens,
+      }));
+  }
+
+  /** Called when a graph or one of its tasks changes. The result stops listening. */
+  subscribe(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  private announce(): void {
+    for (const listener of this.listeners) listener();
   }
 
   private admittedConcurrency(graphMaximum: number, admittedMaximum: number): number {
@@ -206,6 +240,7 @@ export class SubAgentCoordinatorService {
     runtime.status = 'running';
     runtime.attempts += 1;
     this.observer.status(runtime.task.taskId, 'running');
+    this.announce();
     try {
       await this.workspaces?.prepare(runtime.task, runtime.controller.signal);
       this.leases.acquire(
@@ -478,5 +513,6 @@ export class SubAgentCoordinatorService {
     const wake = this.wake;
     this.wake = undefined;
     wake?.();
+    this.announce();
   }
 }

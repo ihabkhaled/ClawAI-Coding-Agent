@@ -143,4 +143,37 @@ describe('GitAgentService staged secret scan', () => {
     ).rejects.toThrow(/not approved/u);
     expect(approve).toHaveBeenCalled();
   });
+
+  it('refuses the commit when something else was staged while the card was open', async () => {
+    stagedDiff('+export const greeting = "hello";\n');
+    const approve = vi.fn(async () => {
+      stagedDiff('+export const greeting = "changed";\n');
+      return true;
+    });
+    const service = new GitAgentService(files() as never, approve);
+
+    await expect(
+      service.execute({ rootKey: 'source', operation: 'commit', message: 'feat: greet' }),
+    ).rejects.toThrow(/not the ones that were approved/u);
+    expect(gitCalls().some((call) => call.includes('commit'))).toBe(false);
+  });
+
+  it('commits when the staged diff is still the approved one', async () => {
+    stagedDiff('+export const greeting = "hello";\n');
+    const service = new GitAgentService(files() as never, async () => true);
+
+    await service.execute({ rootKey: 'source', operation: 'commit', message: 'feat: greet' });
+    expect(gitCalls().some((call) => call.includes('commit'))).toBe(true);
+  });
+
+  it('refuses a staged diff that could not be read whole', async () => {
+    runCommandSpec.mockResolvedValue({ ...ok, stdout: '+one line\n', truncated: true });
+    const approve = vi.fn(async () => true);
+    const service = new GitAgentService(files() as never, approve);
+
+    await expect(
+      service.execute({ rootKey: 'source', operation: 'commit', message: 'feat: greet' }),
+    ).rejects.toThrow(/too large to review whole/u);
+    expect(approve).not.toHaveBeenCalled();
+  });
 });

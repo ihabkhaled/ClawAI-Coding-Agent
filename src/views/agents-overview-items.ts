@@ -1,10 +1,8 @@
 import * as vscode from 'vscode';
 
-import { agentsOverviewRows } from '../core/agents-overview';
 import { AGENT_OVERVIEW_KIND_ICONS } from '../core/agents-overview.constants';
 
 import type {
-  AgentOverviewInput,
   AgentOverviewKind,
   AgentOverviewRow,
   AgentOverviewState,
@@ -32,6 +30,7 @@ function stateLabel(state: AgentOverviewState): string {
     idle: vscode.l10n.t('Idle'),
     running: vscode.l10n.t('Running'),
     'awaiting-approval': vscode.l10n.t('Waiting for approval'),
+    'awaiting-answer': vscode.l10n.t('Waiting for your answer'),
     failed: vscode.l10n.t('Failed'),
     queued: vscode.l10n.t('Queued'),
     paused: vscode.l10n.t('Paused'),
@@ -53,6 +52,7 @@ function costLabel(costTokens: number | undefined): string {
 
 function agentsOverviewItem(row: AgentOverviewRow): vscode.TreeItem {
   const item = new vscode.TreeItem(row.title);
+  item.id = row.id;
   item.description = `${stateLabel(row.state)} · ${costLabel(row.costTokens)}`;
   item.iconPath = new vscode.ThemeIcon(
     AGENT_OVERVIEW_KIND_ICONS[row.kind],
@@ -65,11 +65,15 @@ function agentsOverviewItem(row: AgentOverviewRow): vscode.TreeItem {
   item.tooltip = tooltipLines.join('\n');
   // Not a translated string: `package.json` menu `when` clauses match on this
   // literally, the same way `contextValue` is used everywhere else in the
-  // tree views. The actual Stop/Open/Approve commands are wired in a later
-  // wave (item 11's `wiringNeeded`); this only carries which ones apply.
+  // tree views. It only says which buttons to show: the command checks the
+  // live row again before it acts.
   item.contextValue = row.actions.join(' ');
   if (row.actions.includes('open')) {
-    item.command = { command: OPEN_AGENTS_OVERVIEW_ROW, title: vscode.l10n.t('Open') };
+    item.command = {
+      command: OPEN_AGENTS_OVERVIEW_ROW,
+      title: vscode.l10n.t('Open'),
+      arguments: [row.id],
+    };
   }
   return item;
 }
@@ -77,12 +81,9 @@ function agentsOverviewItem(row: AgentOverviewRow): vscode.TreeItem {
 /**
  * One list of chats, sub-agents, background processes and scheduled runs,
  * each with its state, cost and whether it is waiting on the user
- * (acceptance criterion 1). Stop, open and approve are not separate commands
- * here yet — see `agentsOverviewItem`'s `contextValue` note — but every row
- * already carries which of them apply.
+ * (acceptance criterion 1).
  */
-export function agentsOverviewItems(input: AgentOverviewInput): vscode.TreeItem[] {
-  const rows = agentsOverviewRows(input);
+export function agentsOverviewItems(rows: readonly AgentOverviewRow[]): vscode.TreeItem[] {
   if (rows.length === 0) {
     return [new vscode.TreeItem(vscode.l10n.t('Nothing is running'))];
   }

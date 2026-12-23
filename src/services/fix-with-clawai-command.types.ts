@@ -4,9 +4,8 @@ import type { FixRunRequest } from '../core/fix-with-clawai.types';
  * What `fixWithClawAi` needs from the extension.
  *
  * `openRun` is deliberately the only way this reaches a run: the command
- * does not call `runEditWorkflow` or any coordinator method itself, so the
- * later wave that wires a context mode and a run kind for this request can
- * do so without this file or its tests changing.
+ * does not call any coordinator method itself. In production it is
+ * `openFixRun` (`open-fix-run.ts`), the one place a fix run is started.
  */
 export interface FixWithClawAiDependencies {
   readonly workspaceTrusted: () => boolean;

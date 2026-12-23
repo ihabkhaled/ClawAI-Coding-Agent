@@ -178,7 +178,8 @@ before project rules and are not copied into repositories.
 
 ## `<workspace>/.clawai/agents/<name>.md`
 
-Editor only, since 2026-12-05.
+Editor since 2026-12-05; command line and SDK since 2026-12-23 (`agent.team` `spawn {agent}`, see
+[Sub-agents](HEADLESS.md#sub-agents)).
 
 ```
 ---
@@ -196,11 +197,12 @@ Instructions for the sub-agent.
 - It only narrows: `tools` is intersected with the task's tools; `model` counts only if the task already names it (AUTO
   stays AUTO). Budget, risk ceiling, write set and worktree are the task's.
 - Limits: 100 files, 32 KiB each, 20,000 characters of instructions, 64 tools. A broken, linked or unreadable file blocks
-  the task that names it. Nothing is loaded in an untrusted workspace. The model is not told which files exist.
+  the task that names it. Nothing is loaded in an untrusted workspace. The editor does not tell the model which files exist; the
+  command line and SDK give it the names of the valid ones. There a `model` is never used.
 
 ## `~/.clawai/ssh-hosts.json` (in your home folder)
 
-For `ssh.read` (editor only). Never read from a workspace. Off unless `enabled` is `true`.
+For `ssh.read` (the editor, and `--ssh-read` on the command line). Never read from a workspace. Off unless `enabled` is `true`.
 
 ```json
 {
@@ -247,6 +249,10 @@ MCP servers the agent may use through the `runtime.mcp` tool (`servers`,
   and win a name clash with this file.
 - Local (stdio) servers start only in a trusted workspace; `cwd` must stay
   inside the workspace. Remote URLs must be `https` (or `http` on localhost).
+- `oauth.clientId` is optional: with `"oauth": {}` the server's sign-in provider is discovered and
+  registers the agent by itself (ADR 0015). Endpoints may be written only together with a `clientId`.
+  `clientSecretRequired: true` makes the editor ask for the secret (never write it here), and
+  `callbackPort` fixes the redirect address `http://127.0.0.1:<port>/auth/callback`.
 - `headers` may not carry `Authorization` or `Cookie`; OAuth tokens are kept in
   SecretStorage (ADR 0002).
 - `tools` and `call` are R3: every one asks the user. Project rules can target a

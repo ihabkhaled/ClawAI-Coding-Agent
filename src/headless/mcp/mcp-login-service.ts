@@ -31,19 +31,24 @@ export interface McpOAuthOptions {
 
 /**
  * The extension's own OAuth service over a host-free store and listener, so the
- * token key (server URL, client id, both endpoints, resource) and the refresh
- * rules are the same code, not a copy.
+ * token key (server URL, client id, both endpoints, resource), discovery, client
+ * registration and the refresh rules are the same code, not a copy.
+ *
+ * Nothing here can ask a question. The sign-in host is printed before the URL, a
+ * 403 for more scopes stays an error (add them to the server's `oauth.scopes` and
+ * sign in again), and a server that needs a typed client secret is refused.
  */
 export function createMcpOAuth(options: McpOAuthOptions): McpOAuthService {
   const prompt = options.prompt;
   return new McpOAuthService({
     secrets: options.store,
     callbacks: {
-      open: (state) =>
+      open: (state, port) =>
         prompt === undefined
           ? Promise.reject(new Error(MCP_LOGIN_REQUIRED_MESSAGE))
-          : openLoopbackCallback(state, prompt.timeoutMs),
+          : openLoopbackCallback(state, prompt.timeoutMs, port),
     },
+    confirmSignIn: ({ addedScopes }) => Promise.resolve(addedScopes.length === 0),
     openBrowser: (url) => {
       prompt?.show(url);
       return Promise.resolve(true);

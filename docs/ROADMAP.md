@@ -100,5 +100,5 @@ Not checked in production, and no web screen sets the list. Recount: 99 SHIPPED,
 ## Candidate next increments, 2026-12-05
 
 A ranked proposal, not approved: [plans/2026-12-05-feature-backlog.md](plans/2026-12-05-feature-backlog.md). From the same
-wave: live proof and command-line surfaces for `ssh.read`, `workspace.contract` and sub-agent files; protected write
-paths; the reliability gaps H-02 to H-04 (analysed, not fixed).
+wave: live proof for `ssh.read`, `workspace.contract` and sub-agent files (their command-line surfaces are built). Protected
+write paths and the reliability gaps H-02 and H-04 are done; H-03 is done except continuing the interrupted run itself.

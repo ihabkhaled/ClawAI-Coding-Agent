@@ -14,7 +14,10 @@ import {
   WEB_TOKEN_START_PATTERN,
 } from './redaction-linear.constants';
 
-/** Each `BEGIN … PRIVATE KEY` block up to its first end line; a header with no end stays. */
+/**
+ * Each `BEGIN … PRIVATE KEY` block up to its first end line. A block with no end was
+ * cut short (a tail, a size limit), so everything after its header may be the key.
+ */
 export function redactPrivateKeys(text: string): string {
   const begin = new RegExp(PRIVATE_KEY_BEGIN_PATTERN);
   const end = new RegExp(PRIVATE_KEY_END_PATTERN);
@@ -24,13 +27,28 @@ export function redactPrivateKeys(text: string): string {
     const start = begin.lastIndex;
     const headerStart = text.lastIndexOf('-----BEGIN ', start);
     end.lastIndex = start;
-    // With no end after this header there is none after a later one either.
-    if (end.exec(text) === null) break;
     result += `${text.slice(kept, headerStart)}${REDACTED}`;
+    if (end.exec(text) === null) return result;
     kept = end.lastIndex;
     begin.lastIndex = kept;
   }
   return result + text.slice(kept);
+}
+
+/**
+ * True when a `BEGIN … PRIVATE KEY` header has no end line after it: the text shows only the
+ * start of a key. Redaction hides such a block, but a caller that sends text onward decides
+ * on the original, because a cut key means the text was never whole.
+ */
+export function hasUnterminatedPrivateKey(text: string): boolean {
+  const begin = new RegExp(PRIVATE_KEY_BEGIN_PATTERN);
+  const end = new RegExp(PRIVATE_KEY_END_PATTERN);
+  while (begin.exec(text) !== null) {
+    end.lastIndex = begin.lastIndex;
+    if (end.exec(text) === null) return true;
+    begin.lastIndex = end.lastIndex;
+  }
+  return false;
 }
 
 /** Where a token starts in `part`, or -1: `eyJ` at a word start with enough after it. */

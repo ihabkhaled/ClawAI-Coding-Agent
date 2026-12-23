@@ -2,8 +2,13 @@ import { setImmediate as settleTasks } from 'node:timers/promises';
 
 import { describe, expect, it, vi } from 'vitest';
 
+const { showWarningMessage } = vi.hoisted(() => ({
+  showWarningMessage: vi.fn(async (_message: string) => undefined),
+}));
+
 vi.mock('vscode', () => ({
-  l10n: { t: (message: string) => message },
+  l10n: { t: (message: string) => `translated:${message}` },
+  window: { showWarningMessage },
 }));
 
 import { RuntimeRecoveryLauncher } from '../../src/services/runtime-recovery-launcher';
@@ -56,6 +61,18 @@ describe('RuntimeRecoveryLauncher', () => {
     await settleTasks();
     instance.start();
     expect(recover).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows a translated warning when a tool call was interrupted, even with no panel open', () => {
+    const recover = vi.fn().mockReturnValue(new Promise<boolean>(() => undefined));
+    launcher(true, recover).instance.start();
+    expect(showWarningMessage).not.toHaveBeenCalled();
+    const input = recover.mock.calls[0]?.[0] as { onToolCallInterrupted: () => void };
+    input.onToolCallInterrupted();
+    expect(showWarningMessage).toHaveBeenCalledOnce();
+    expect(showWarningMessage.mock.calls[0]?.[0]).toMatch(
+      /^translated:A ClawAI tool call was interrupted/u,
+    );
   });
 
   it('logs recovery failure unless disposal aborted it', async () => {

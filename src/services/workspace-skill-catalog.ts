@@ -1,3 +1,4 @@
+import { PANEL_COMMAND_NAMES } from '../core/panel-commands.constants';
 import { VscodeSkillSource } from '../infrastructure/vscode-skill-source';
 
 import { localizedBuiltInSkills } from './built-in-skill-l10n';
@@ -33,6 +34,7 @@ export function workspaceSkillCatalog(
       ['skills', 'commands'],
     ),
     localizedBuiltInSkills(),
+    PANEL_COMMAND_NAMES,
   );
 }
 

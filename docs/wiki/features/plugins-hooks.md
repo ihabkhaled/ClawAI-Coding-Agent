@@ -50,8 +50,8 @@ Marketplace rules:
 
 Hooks:
 
-- Events: `run-start`, `run-end`, `before-tool`, `after-tool`. Optional `toolGlob`. `blocking` counts only for `before-tool`.
-- Timeout 10 s; a timeout is silence, not a refusal. Up to 50 hooks in settings.
+- Events: `before-tool`, `after-tool`, `approval-requested`, `interrupt`, `before-compaction`, `sub-agent-start`, `sub-agent-end`, `model-switch`. `run-start` and `run-end` are accepted by the setting but nothing fires them. Optional `toolGlob`.
+- `blocking` counts for `before-tool`, `approval-requested` and `sub-agent-start`. Timeout 10 s; a blocking hook that fails, hangs or cannot start refuses. Up to 50 hooks in settings.
 - Configured in VS Code settings (`clawAI.hooks`), not in `.clawai`, so that cloning a repository cannot run code.
 
 ## Decisions
@@ -83,9 +83,20 @@ approval, against rule 20 and this page. After: `globalValue` only, machine scop
 hooks are ignored. Why: a cloned repository must not run programs. Test: `repository-settings-boundary`.
 Requested by the owner (coding agent wave, 2026-12-05). Tested, 2026-12-05, on Windows, mocked or on temporary repositories: type check, the unit suite (9107 passed, 8 skipped) and the build. Not run: a real editor window, the extension-host and click-through lanes, a live ClawAI backend or model, a live SSH server, a live API for the contract checks, the Linux gate, macOS.
 
+## Change 2026-12-23: more hook events
+
+- What: six new events (approval requested, interrupt, before compaction, sub-agent start and end, model switch), and one line of JSON on the hook's standard input.
+- Business why: item 13 of the [feature backlog](../../plans/2026-12-05-feature-backlog.md). Product why: people want a notification when the agent waits or stops, and a guard in front of approvals and sub-agents. Technical why: the payload and decision code existed since 2026-12-05 with no caller.
+- Before: only the tool events fired, a hook got no input, and a blocking hook that hung or crashed let the call through. After: a blocking hook that hangs or crashes refuses, for `before-tool` too. This reverses "a timeout is silence": a guard that can be passed by making it crash is not a guard.
+- Where: `src/core/lifecycle-hook-block.ts` (decision), `lifecycle-hook-input.ts` (input), `src/services/hooked-sub-agent-executor.ts`, `run-lifecycle-watch.ts` (interrupt, fallback model), `features/lifecycle-events-feature.ts` (model picker), `runtime-studio-helpers.ts` (approval), `conversation-compaction.ts`.
+- How it fails: an informing hook that fails is written to the ClawAI output log and nothing else changes. `before-compaction` is waited for, up to 10 s a hook, then compaction goes on. A refused approval shows a warning and no card.
+- Security: hooks come from user settings or an approved plugin only, and never run in an untrusted workspace. A passing hook grants nothing; the user is still asked. Input is redacted and each text is cut at 500 characters; no prompt, command, path or task text is included.
+- Limits: approvals outside the tool policy (git commit, browser site, pull request, elevation) and agent questions do not fire `approval-requested`. A run resumed after a restart does not fire `interrupt`. A sub-agent that is retried fires its events once per attempt. The run journal records a hook's refusal of an approval as a denial by the user. `interrupt` reports `user` for every cancel, sign-out and folder change included. The CLI and SDK have no lifecycle hooks, so nothing changed there.
+- NOT verified: the tests were written but not run when this was written, and nothing was tried in a real editor.
+
 ## Tests and evidence
 
-Unit tests: `plugin-manifest.test.ts`, `plugin-marketplace.test.ts`, `plugin-marketplace-service.test.ts`, `organization-marketplace-allowlist.test.ts`, `plugin-signature.test.ts`, `plugin-signature-install.test.ts`, `plugin-store.test.ts`, `plugin-commands.test.ts`, `plugin-download-failures.test.ts`, `plugin-git-clone.test.ts`, `dns-rebinding.test.ts`, `dns-rebinding-git.test.ts`, `plugin-network-guard.test.ts`, `plugin-hook-approval.test.ts`, `lifecycle-hook.test.ts`, `lifecycle-hook-service.test.ts`, `mcp-registration-plugins.test.ts`. A fixture plugin lives in `tests/fixtures/workspace/.clawai/plugins/qa-fixture/`.
+Unit tests: `plugin-manifest.test.ts`, `plugin-marketplace.test.ts`, `plugin-marketplace-service.test.ts`, `organization-marketplace-allowlist.test.ts`, `plugin-signature.test.ts`, `plugin-signature-install.test.ts`, `plugin-store.test.ts`, `plugin-commands.test.ts`, `plugin-download-failures.test.ts`, `plugin-git-clone.test.ts`, `dns-rebinding.test.ts`, `dns-rebinding-git.test.ts`, `plugin-network-guard.test.ts`, `plugin-hook-approval.test.ts`, `lifecycle-hook.test.ts`, `lifecycle-hook-service.test.ts`, `lifecycle-hook-events.test.ts`, `lifecycle-events-feature.test.ts`, `approval-requested-hook.test.ts`, `hooked-sub-agent-executor.test.ts`, `run-lifecycle-watch.test.ts`, `conversation-compaction-hook.test.ts`, `vscode-hook-runner.test.ts`, `mcp-registration-plugins.test.ts`. A fixture plugin lives in `tests/fixtures/workspace/.clawai/plugins/qa-fixture/`.
 
 Host proof: 1.79.0 records that hooks are asserted to be parsed (a valid one survives, a malformed one is refused) in the real extension host ([CHANGELOG](../../../CHANGELOG.md), 1.79.0).
 

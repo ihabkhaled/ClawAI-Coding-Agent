@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 
 import { z } from 'zod';
 
+import { BROWSER_ENGINES } from './browser-engine.constants';
 import { isSafeRelativeWorkspacePath } from './workspace-path-policy';
 
 const locatorSchema = z.discriminatedUnion('kind', [
@@ -98,6 +99,10 @@ export const browserOperationSchema = z
       })
       .strict()
       .optional(),
+    /** `launch` only: the browser to start; the user's default when absent. */
+    engine: z.enum(BROWSER_ENGINES).optional(),
+    /** `new-context` only: the screen to look like, checked by `deviceProfile`. */
+    device: z.record(z.string().max(40), z.unknown()).optional(),
     timeoutMs: z.number().int().min(100).max(600_000).default(30_000),
     fullPage: z.boolean().default(false),
   })

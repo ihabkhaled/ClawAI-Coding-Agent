@@ -1,0 +1,280 @@
+import { ENTRA_WORK_OAUTH_ENDPOINTS } from './oauth-endpoints.constants';
+
+import type { PlatformEntry } from '../platform-catalog.types';
+
+/** A full host name without scheme, port or path. */
+const HOST_PATTERN =
+  '^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$';
+
+/** Letters, digits and inner dashes. */
+const ORGANIZATION_PATTERN = '^[A-Za-z0-9](?:[A-Za-z0-9-]{0,48}[A-Za-z0-9])?$';
+
+/** Code hosting and CI/CD. */
+export const CODE_WORK_PLATFORMS: readonly PlatformEntry[] = [
+  {
+    id: 'github',
+    name: 'GitHub',
+    category: 'code-hosting',
+    summary: 'Work with repositories, issues, pull requests and Actions on GitHub.',
+    publisher: 'vendor',
+    transport: { kind: 'http', url: 'https://api.githubcopilot.com/mcp/' },
+    signIn: {
+      kind: 'token',
+      placement: { in: 'bearer' },
+      createUrl: 'https://github.com/settings/personal-access-tokens/new',
+    },
+    docsUrl: 'https://github.com/github/github-mcp-server',
+    checkedOn: '2026-12-23',
+  },
+  {
+    id: 'gitlab',
+    name: 'GitLab',
+    category: 'code-hosting',
+    summary: 'Work with projects, issues and merge requests on GitLab.com.',
+    publisher: 'vendor',
+    transport: { kind: 'http', url: 'https://gitlab.com/api/v4/mcp' },
+    signIn: { kind: 'oauth', needsClientId: false },
+    docsUrl: 'https://docs.gitlab.com/user/model_context_protocol/mcp_server/',
+    checkedOn: '2026-12-23',
+  },
+  {
+    id: 'gitlab-self-managed',
+    name: 'GitLab Self-Managed',
+    category: 'code-hosting',
+    summary: 'Work with projects, issues and merge requests on your own GitLab server.',
+    publisher: 'vendor',
+    transport: { kind: 'http', url: 'https://{host}/api/v4/mcp' },
+    signIn: { kind: 'oauth', needsClientId: false },
+    inputs: [
+      {
+        id: 'host',
+        label: 'GitLab host name',
+        placeholder: 'gitlab.example.com',
+        pattern: HOST_PATTERN,
+      },
+    ],
+    docsUrl: 'https://docs.gitlab.com/user/model_context_protocol/mcp_server/',
+    checkedOn: '2026-12-23',
+  },
+  {
+    id: 'azure-devops',
+    name: 'Azure DevOps',
+    category: 'code-hosting',
+    summary: 'Work with repos, boards, pipelines and wikis. Needs your own Microsoft Entra app.',
+    publisher: 'vendor',
+    transport: { kind: 'http', url: 'https://mcp.dev.azure.com/{organization}' },
+    signIn: { kind: 'oauth', needsClientId: true, endpoints: ENTRA_WORK_OAUTH_ENDPOINTS },
+    inputs: [
+      {
+        id: 'organization',
+        label: 'Azure DevOps organization',
+        placeholder: 'my-organization',
+        pattern: ORGANIZATION_PATTERN,
+      },
+    ],
+    docsUrl: 'https://learn.microsoft.com/en-us/azure/devops/mcp-server/remote-mcp-server',
+    checkedOn: '2026-12-23',
+  },
+  {
+    id: 'gitea',
+    name: 'Gitea',
+    category: 'code-hosting',
+    summary: 'Work with repositories, issues and pull requests on a Gitea server. Needs Docker.',
+    publisher: 'vendor',
+    transport: {
+      kind: 'stdio',
+      command: 'docker',
+      args: [
+        'run',
+        '-i',
+        '--rm',
+        '-e',
+        'GITEA_ACCESS_TOKEN',
+        '-e',
+        'GITEA_HOST',
+        'docker.gitea.com/gitea-mcp-server:1.14.0',
+      ],
+      env: { GITEA_HOST: 'https://{host}' },
+    },
+    signIn: {
+      kind: 'token',
+      placement: { in: 'env', name: 'GITEA_ACCESS_TOKEN' },
+      createUrl: 'https://docs.gitea.com/development/api-usage/',
+    },
+    inputs: [
+      {
+        id: 'host',
+        label: 'Gitea host name',
+        placeholder: 'gitea.com',
+        pattern: HOST_PATTERN,
+      },
+    ],
+    docsUrl: 'https://gitea.com/gitea/gitea-mcp',
+    checkedOn: '2026-12-23',
+  },
+  {
+    id: 'circleci',
+    name: 'CircleCI',
+    category: 'ci-cd',
+    summary: 'Look into CircleCI pipelines, failed jobs and test results.',
+    publisher: 'vendor',
+    transport: { kind: 'http', url: 'https://mcp.circleci.com/v1/mcp' },
+    signIn: { kind: 'oauth', needsClientId: false },
+    docsUrl: 'https://circleci.com/docs/guides/toolkit/connecting-to-the-circleci-mcp-server/',
+    checkedOn: '2026-12-23',
+  },
+  {
+    id: 'buildkite',
+    name: 'Buildkite',
+    category: 'ci-cd',
+    summary: 'Read Buildkite pipelines, builds, logs and test results, and start builds.',
+    publisher: 'vendor',
+    transport: { kind: 'http', url: 'https://mcp.buildkite.com/mcp' },
+    signIn: { kind: 'oauth', needsClientId: false },
+    docsUrl: 'https://buildkite.com/docs/apis/mcp-server',
+    checkedOn: '2026-12-23',
+  },
+  {
+    id: 'teamcity',
+    name: 'TeamCity',
+    category: 'ci-cd',
+    summary: 'Read build logs, query projects and start builds. Needs TeamCity 2026.1 or later.',
+    publisher: 'vendor',
+    transport: { kind: 'http', url: 'https://{host}/app/mcp' },
+    signIn: {
+      kind: 'token',
+      placement: { in: 'bearer' },
+      createUrl: 'https://www.jetbrains.com/help/teamcity/configuring-your-user-profile.html',
+    },
+    inputs: [
+      {
+        id: 'host',
+        label: 'TeamCity host name',
+        placeholder: 'teamcity.example.com',
+        pattern: HOST_PATTERN,
+      },
+    ],
+    docsUrl: 'https://www.jetbrains.com/help/teamcity/ai-agent-integration.html',
+    checkedOn: '2026-12-23',
+  },
+  {
+    id: 'octopus-deploy',
+    name: 'Octopus Deploy',
+    category: 'ci-cd',
+    summary: 'Look into projects, releases and deployments. Needs Octopus Server 2026.3 or later.',
+    publisher: 'vendor',
+    transport: { kind: 'http', url: 'https://{host}/mcp' },
+    signIn: {
+      kind: 'token',
+      placement: { in: 'header', name: 'X-Octopus-ApiKey' },
+      createUrl: 'https://octopus.com/docs/octopus-ai/mcp/remote',
+    },
+    inputs: [
+      {
+        id: 'host',
+        label: 'Octopus host name',
+        placeholder: 'example.octopus.app',
+        pattern: HOST_PATTERN,
+      },
+    ],
+    docsUrl: 'https://octopus.com/docs/octopus-ai/mcp/remote',
+    checkedOn: '2026-12-23',
+  },
+  {
+    id: 'harness',
+    name: 'Harness',
+    category: 'ci-cd',
+    summary: 'Work with Harness pipelines, services, environments and feature flags.',
+    publisher: 'vendor',
+    transport: {
+      kind: 'stdio',
+      command: 'npx',
+      args: ['-y', 'harness-mcp-v2@3.2.47'],
+    },
+    signIn: {
+      kind: 'token',
+      placement: { in: 'env', name: 'HARNESS_API_KEY' },
+      createUrl:
+        'https://developer.harness.io/docs/platform/automation/api/add-and-manage-api-keys/',
+    },
+    docsUrl: 'https://github.com/harness/mcp-server',
+    checkedOn: '2026-12-23',
+  },
+  {
+    id: 'argo-cd',
+    name: 'Argo CD',
+    category: 'ci-cd',
+    summary: 'Look at and sync Argo CD applications. Published by Argo Project Labs.',
+    publisher: 'community',
+    transport: {
+      kind: 'stdio',
+      command: 'npx',
+      args: ['-y', 'argocd-mcp@0.9.0', 'stdio'],
+      env: { ARGOCD_BASE_URL: 'https://{host}' },
+    },
+    signIn: {
+      kind: 'token',
+      placement: { in: 'env', name: 'ARGOCD_API_TOKEN' },
+      createUrl: 'https://argo-cd.readthedocs.io/en/stable/operator-manual/user-management/',
+    },
+    inputs: [
+      {
+        id: 'host',
+        label: 'Argo CD host name',
+        placeholder: 'argocd.example.com',
+        pattern: HOST_PATTERN,
+      },
+    ],
+    docsUrl: 'https://github.com/argoproj-labs/mcp-for-argocd',
+    checkedOn: '2026-12-23',
+  },
+  {
+    id: 'semaphore',
+    name: 'Semaphore',
+    category: 'ci-cd',
+    summary: 'Look into Semaphore workflows and jobs. Semaphore support must turn it on first.',
+    publisher: 'vendor',
+    transport: { kind: 'http', url: 'https://mcp.semaphoreci.com/mcp' },
+    signIn: { kind: 'oauth', needsClientId: false },
+    docsUrl: 'https://docs.semaphore.io/using-semaphore/ai/mcp-server',
+    checkedOn: '2026-12-23',
+  },
+  {
+    id: 'bitrise',
+    name: 'Bitrise',
+    category: 'ci-cd',
+    summary: 'Work with Bitrise mobile apps, builds and artifacts.',
+    publisher: 'vendor',
+    transport: { kind: 'http', url: 'https://mcp.bitrise.io' },
+    signIn: {
+      kind: 'token',
+      placement: { in: 'bearer' },
+      createUrl: 'https://docs.bitrise.io/en/bitrise-platform/accounts/personal-access-tokens',
+    },
+    docsUrl: 'https://docs.bitrise.io/en/bitrise-platform/ai/bitrise-mcp',
+    checkedOn: '2026-12-23',
+  },
+  {
+    id: 'jenkins',
+    name: 'Jenkins',
+    category: 'ci-cd',
+    summary: 'Work with jobs and builds on your own Jenkins. It needs the MCP Server plugin.',
+    publisher: 'vendor',
+    transport: { kind: 'http', url: 'https://{host}/mcp-server/mcp' },
+    signIn: {
+      kind: 'token',
+      placement: { in: 'basic' },
+      createUrl: 'https://plugins.jenkins.io/mcp-server/',
+    },
+    inputs: [
+      {
+        id: 'host',
+        label: 'Jenkins host name, without https',
+        placeholder: 'jenkins.example.com',
+        pattern: HOST_PATTERN,
+      },
+    ],
+    docsUrl: 'https://plugins.jenkins.io/mcp-server/',
+    checkedOn: '2026-12-23',
+  },
+];

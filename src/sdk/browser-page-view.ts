@@ -67,6 +67,15 @@ async function factsOf(page: Page): Promise<BrowserPageFacts | undefined> {
   }
 }
 
+/** Text read from the page with password field values taken out; refuses when they cannot be read. */
+export async function withoutPasswords(page: Page, text: string): Promise<string> {
+  const facts = await factsOf(page);
+  if (facts === undefined) {
+    throw new Error('The page could not be checked for password fields, so it was not read');
+  }
+  return hideSecrets(text, facts.secrets);
+}
+
 /** The whole page, or the first element a selector names (to read one region of a large page). */
 async function snapshotScope(page: Page, selector: unknown): Promise<Locator> {
   if (typeof selector !== 'string' || selector.trim().length === 0) return page.locator('body');

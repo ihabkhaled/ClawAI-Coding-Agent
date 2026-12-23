@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { resumeAgentMode } from '../core/agent-mode';
+import { localRunEndings } from '../core/diagnostic-report-local-endings';
 import { effortBudget } from '../core/effort-mode';
 import { flagshipAdmission, withFlagshipRequirement } from '../core/flagship-admission';
 import { outputStylePreamble } from '../core/output-style';
@@ -28,10 +29,9 @@ import type { LifecycleHookPort } from './lifecycle-hook.types';
 import type { LocalObservabilityService } from './observability-service';
 import type { RunJournalService } from './run-journal-service';
 import type { RuntimeEventStreamService } from './runtime-event-stream-service';
-import type { RuntimePolicyV2Adapter } from './runtime-policy-v2-adapter';
 import type { RuntimeStudioInput } from './runtime-studio.types';
+import type { RuntimeToolExecutorPort, RuntimeToolPolicyPort } from './runtime-tool-dispatcher';
 import type { RuntimeToolRouter } from './runtime-tool-router';
-import type { TargetAwareToolRouter } from './target-aware-tool-router';
 
 export interface RuntimeStudioExecutionDependencies {
   readonly input: RuntimeStudioInput;
@@ -39,7 +39,7 @@ export interface RuntimeStudioExecutionDependencies {
   readonly epochs: ToolInvocation['epochs'];
   readonly router: RuntimeToolRouter;
   readonly definitions?: readonly ToolDefinition[];
-  readonly policy: RuntimePolicyV2Adapter;
+  readonly policy: RuntimeToolPolicyPort;
   /** Optional: a run with no configured hooks pays for nothing. */
   readonly hooks?: LifecycleHookPort;
   readonly transport: BackendRuntimeTransport;
@@ -51,7 +51,7 @@ export interface RuntimeStudioExecutionDependencies {
   readonly configuration: () => RuntimeConfiguration;
   /** The workspace-instructions summary for this run; empty when off or absent. */
   readonly knowledge?: () => string;
-  readonly targetRouter: (manifest: CapabilityManifest) => TargetAwareToolRouter;
+  readonly targetRouter: (manifest: CapabilityManifest) => RuntimeToolExecutorPort;
   readonly fingerprint: (signal: AbortSignal) => Promise<RuntimeFingerprint>;
   readonly hash: (value: unknown) => string;
   readonly setActive: (runtime: RuntimeRunService | undefined, runId?: string) => void;
@@ -96,6 +96,7 @@ export function forwardLocalTerminals(
       for (const event of events) {
         if (!isRuntimeRunEnded(event.type)) continue;
         onEnded();
+        localRunEndings.publish({ kind: 'event', event });
         toPanel(event);
       }
     },
@@ -295,6 +296,9 @@ async function executeRuntimeStudioOnModel(
       definitions.length,
       'error',
     );
+    if (!input.signal.aborted) {
+      localRunEndings.publish({ kind: 'thrown', runId: followedRunId, error });
+    }
     // The idle watchdog's reason is shown in the user's language, and ends the
     // run as a failure before the cleanup cancel below can look like a user stop.
     throw (await failOnIdle(error)) ?? error;

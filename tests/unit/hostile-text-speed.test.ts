@@ -131,8 +131,10 @@ describe('secret hiding finds the same secrets as before', () => {
     expect(redactText(text)).toBe('a\n[REDACTED]\nb\n[REDACTED]\nc');
   });
 
-  it('leaves a header that has no end as it was', () => {
-    expect(redactText(`see ${header} in the docs`)).toBe(`see ${header} in the docs`);
+  it('hides everything after a header that has no end', () => {
+    const text = `a\n${header}\nAAAA\n${footer}\nb\n${header}\nBBBB\nCCCC`;
+
+    expect(redactText(text)).toBe('a\n[REDACTED]\nb\n[REDACTED]');
   });
 
   const token = assemble('eyJ', 'hbGciOiJI', '.', 'eyJzdWIiOiIx', '.', 'c2lnbmF0dXJl');

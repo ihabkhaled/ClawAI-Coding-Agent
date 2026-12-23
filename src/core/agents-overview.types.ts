@@ -7,12 +7,15 @@ export type AgentOverviewKind = 'chat' | 'sub-agent' | 'background-process' | 's
 /** What a background process is doing, mirrored from `SupervisedProcessSnapshot['lifecycle']`. */
 export type BackgroundProcessLifecycle = 'running' | 'paused' | 'exited' | 'disposed';
 
+/** What a chat request is doing, or what it is asking the user. */
+export type AgentOverviewChatActivity = SessionActivity | 'awaiting-answer' | 'queued';
+
 /** Whether a scheduled task still has runs ahead of it. */
 export type ScheduledRunState = 'scheduled' | 'exhausted';
 
 /** One row's state, typed by its kind so a chat cannot report a process lifecycle. */
 export type AgentOverviewState =
-  SessionActivity | SubAgentTaskStatus | BackgroundProcessLifecycle | ScheduledRunState;
+  AgentOverviewChatActivity | SubAgentTaskStatus | BackgroundProcessLifecycle | ScheduledRunState;
 
 /** What can be done to a row from the list, per acceptance criterion 2. */
 export type AgentOverviewAction = 'stop' | 'open' | 'approve';
@@ -20,7 +23,9 @@ export type AgentOverviewAction = 'stop' | 'open' | 'approve';
 export interface AgentOverviewChatInput {
   readonly sessionId: string;
   readonly subject: string;
-  readonly activity: SessionActivity;
+  readonly activity: AgentOverviewChatActivity;
+  /** Whether Stop would act on exactly this entry; a waiting question names no run. */
+  readonly stoppable: boolean;
   readonly updatedAt: number;
 }
 
@@ -28,14 +33,13 @@ export interface AgentOverviewSubAgentInput {
   readonly taskId: string;
   readonly goal: string;
   readonly status: SubAgentTaskStatus;
-  /** Tokens spent so far, from the coordinator's own running total. */
-  readonly tokens: number;
-  readonly updatedAt: number;
+  /** Tokens of the attempts that ended; undefined before the first one does. */
+  readonly tokens: number | undefined;
 }
 
 export interface AgentOverviewBackgroundProcessInput {
   readonly sessionId: string;
-  readonly targetId: string;
+  readonly title: string;
   readonly lifecycle: BackgroundProcessLifecycle;
   readonly startedAt: number;
 }

@@ -1,3 +1,5 @@
+import { streamedAnswer } from './streamed-answer';
+
 import type { BackendClient } from '../backend/backend-client';
 import type { AdvisorSelection } from '../core/advisor.types';
 import type { ExtensionState } from '../core/extension-state';
@@ -29,17 +31,18 @@ export function backendAdvisor(backend: () => BackendClient, state: ExtensionSta
         preferredProvider: advisor.provider,
         preferredModel: advisor.model,
       });
-      const reply = await client.sendMessage(
+      return streamedAnswer(
+        client,
         {
           threadId: thread.id,
           content: prompt,
           routingMode: 'MANUAL_MODEL',
           provider: advisor.provider,
           model: advisor.model,
+          attribution: { kind: 'subagent', name: 'advisor' },
         },
         signal,
       );
-      return reply.content;
     },
   };
 }

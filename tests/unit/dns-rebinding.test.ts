@@ -193,6 +193,7 @@ function discovered(
           dispose: () => undefined,
         }),
     },
+    confirmSignIn: () => Promise.resolve(true),
     openBrowser: (page) => {
       opened.push(page);
       return Promise.resolve(true);
@@ -203,8 +204,10 @@ function discovered(
         : Promise.resolve(
             new Response(
               JSON.stringify({
+                issuer: `https://${serverName}`,
                 authorization_endpoint: `https://${serverName}/authorize`,
                 token_endpoint: tokenEndpoint,
+                code_challenge_methods_supported: ['S256'],
               }),
             ),
           ),

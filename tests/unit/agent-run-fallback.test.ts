@@ -201,6 +201,7 @@ describe('the model list helpers', () => {
     ['run.failed', { reason: { code: 'PAYG_MODEL_NOT_IN_FREE_ALLOWANCE' } }, true],
     ['run.failed', { reason: { message: 'busy', code: 'CLOUD_PROVIDER_UNAVAILABLE' } }, true],
     ['run.failed', { reason: { message: 'gone', code: 'PROVIDER_MODEL_UNAVAILABLE' } }, true],
+    ['run.failed', { reason: { message: '', code: 'CLOUD_PROVIDER_EMPTY_RESPONSE' } }, true],
     ['run.failed', { reason: { message: 'empty', code: 'PROVIDER_CREDIT_EXHAUSTED' } }, true],
     ['run.failed', { message: 'the docs say CLOUD_PROVIDER_UNAVAILABLE here' }, false],
     ['run.failed', { reason: { message: 'bad', code: 'VALIDATION_ERROR' } }, false],

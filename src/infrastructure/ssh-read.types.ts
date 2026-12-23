@@ -13,6 +13,13 @@ export type SshProcessRunner = (
   workspaceRoots: readonly string[],
 ) => Promise<SshProcessResult>;
 
+/** What the tool reads of a call: the editor's invocation and the SDK's call both fit. */
+export interface SshReadToolCall {
+  readonly toolName: string;
+  readonly operation: string;
+  readonly arguments: unknown;
+}
+
 export interface SshReadToolOptions {
   /** The folders a repository controls, read on every call. */
   readonly workspaceRoots: () => readonly string[];

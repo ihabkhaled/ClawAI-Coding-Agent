@@ -2,7 +2,7 @@ import path from 'node:path';
 
 import { allowedExecutables } from '../headless/headless-command-policy';
 
-import { isApproved } from './permission-modes';
+import { sandboxedCommandRuntime } from './command-tool';
 import { scopeProcessWatch } from './process-watch-scope';
 import { createProcessWatchTool } from './process-watch-tool';
 import {
@@ -11,6 +11,7 @@ import {
   PROCESS_WATCH_OPERATIONS,
   PROCESS_WATCH_TOOL_NAME,
 } from './process-watch-tool.constants';
+import { authorizeWithProtectedPaths } from './protected-write-check';
 import { guardToolResult } from './tool-result-guard';
 import { createWriteScope } from './write-scope';
 
@@ -45,7 +46,9 @@ export function processWatchToolkit(
     { scope: permissions.writeScope, deny: permissions.writeDeny },
     { onViolation: memory.onWriteScopeViolation },
   );
-  const base = createProcessWatchTool();
+  const base = createProcessWatchTool({
+    runtime: sandboxedCommandRuntime(permissions.sandbox, path.resolve(workspaceRoot)),
+  });
   const tool = writeScope === undefined ? base : scopeProcessWatch(base, writeScope);
   const limits = {
     workspace: path.resolve(workspaceRoot),
@@ -63,14 +66,7 @@ export function processWatchToolkit(
     authorize: async (call) => {
       const category = PROCESS_WATCH_OPERATIONS[call.operation];
       if (category === undefined || !permissions.allow.includes(category)) return false;
-      if (permissions.approve === undefined) return true;
-      return isApproved(
-        await permissions.approve({
-          ...call,
-          arguments: structuredClone(call.arguments),
-          category,
-        }),
-      );
+      return authorizeWithProtectedPaths(call, category, limits.workspace, permissions);
     },
   };
 }

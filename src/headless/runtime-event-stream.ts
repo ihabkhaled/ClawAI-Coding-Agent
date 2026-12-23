@@ -1,8 +1,18 @@
+import {
+  createRuntimeStreamIdleTracker,
+  RuntimeStreamIdleError,
+} from '../core/runtime/runtime-stream-idle';
+import {
+  RUNTIME_STREAM_HEARTBEAT_TYPE,
+  RUNTIME_STREAM_IDLE_MS,
+} from '../core/runtime/runtime-stream-idle.constants';
+
 import { HEADLESS_TERMINAL_EVENTS } from './headless-session.constants';
 import { Retrier } from './retry-policy';
 import { STREAM_ERROR_EVENT_TYPE, STREAM_UNAVAILABLE_CODE } from './retry-policy.constants';
 import { RuntimeHttpError } from './runtime-http-error';
 
+import type { RuntimeStreamIdleTracker } from '../core/runtime/runtime-stream-idle.types';
 import type { HeadlessStreamEvent } from './headless-session.types';
 import type { RetryContext } from './retry-policy.types';
 import type { StreamAuth } from './token-session.types';
@@ -35,6 +45,10 @@ interface ParsedFrame {
  * last connect: a run that is genuinely over, and answers with nothing, ends
  * the loop rather than spinning.
  *
+ * A run that sends only heartbeats is hung, however healthy the connection: after
+ * one idle window the stream is opened again, after a second one it fails with
+ * `RuntimeStreamIdleError`. A heartbeat never restarts that window.
+ *
  * Frames are reassembled across chunk boundaries because a server-sent event
  * is not guaranteed to arrive whole, and a half-parsed frame is silently
  * dropped rather than reported, which is how a run appears to end on nothing.
@@ -43,7 +57,13 @@ export async function* readRuntimeEvents(
   request: StreamRequest,
 ): AsyncGenerator<HeadlessStreamEvent> {
   const retrier = new Retrier(request.retry);
-  const cursor: Cursor = { last: -1, events: 0, ended: false, renewed: false };
+  const cursor: Cursor = {
+    last: -1,
+    events: 0,
+    ended: false,
+    renewed: false,
+    idle: createRuntimeStreamIdleTracker(request.retry.now ?? Date.now, RUNTIME_STREAM_IDLE_MS),
+  };
   for (;;) {
     const before = cursor.events;
     let failure: unknown = new StreamClosedError();
@@ -57,7 +77,7 @@ export async function* readRuntimeEvents(
     } finally {
       connection.close();
     }
-    // The connection was cut on purpose to move to a fresh token: reconnect at once.
+    // The connection was cut on purpose, for a fresh token or a fresh start: reconnect at once.
     if (connection.rotated && request.signal?.aborted !== true) continue;
     await retrier.backoff(failure);
   }
@@ -71,6 +91,8 @@ interface Cursor {
   ended: boolean;
   /** A 401 was already answered by renewing; a second one in a row is final. */
   renewed: boolean;
+  /** Judges how long the run has sent nothing but heartbeats, across every connection. */
+  readonly idle: RuntimeStreamIdleTracker;
 }
 
 async function* framesOf(
@@ -92,14 +114,29 @@ async function* framesOf(
     }
     cursor.events += 1;
     cursor.renewed = false;
+    // A heartbeat does prove the runtime can be reached, so it renews the reconnect allowance.
     retrier.reset();
     cursor.last = frame.sequence ?? cursor.last;
+    const { type } = frame.event;
     yield frame.event;
-    if (HEADLESS_TERMINAL_EVENTS.includes(frame.event.type)) {
+    if (HEADLESS_TERMINAL_EVENTS.includes(type)) {
       cursor.ended = true;
       return;
     }
+    // Recorded after the caller is done with it: the time a tool took is not idle.
+    if (type !== RUNTIME_STREAM_HEARTBEAT_TYPE) cursor.idle.recordEvent(type);
+    if (hungRun(cursor.idle, connection)) return;
   }
+}
+
+/** True when the stream should be opened again; throws once that was already tried in vain. */
+function hungRun(idle: RuntimeStreamIdleTracker, connection: Connection): boolean {
+  const verdict = idle.evaluate(0);
+  if (verdict === 'ok') return false;
+  // Cut either way: the server would keep it open, and the process alive, with heartbeats.
+  connection.cut({ reconnect: verdict === 'reattach' });
+  if (verdict === 'fail') throw new RuntimeStreamIdleError(idle.idleMs);
+  return true;
 }
 
 /** A 401 with a refresh token to hand: renew once and reconnect from the same cursor. */
@@ -118,7 +155,7 @@ async function shouldRenew(
 }
 
 /**
- * One connection's token and its rotation timer.
+ * One connection's token and its rotation timer; `rotated` means it was cut to be replaced.
  *
  * A token past about 80% of its life is rotated and the connection closed
  * deliberately, because the backend ends the stream when the token it was
@@ -158,6 +195,12 @@ class Connection {
     if (this.timer !== undefined) clearTimeout(this.timer);
   }
 
+  /** Ends this connection; with `reconnect` the caller opens a new one at once. */
+  cut(next: { readonly reconnect: boolean }): void {
+    this.rotated = next.reconnect;
+    this.controller.abort();
+  }
+
   private async rotate(auth: StreamAuth): Promise<void> {
     try {
       // Rotates only if nobody else already has; either way this connection's token is stale.
@@ -166,8 +209,7 @@ class Connection {
       // The old token still works until it expires; a refused refresh surfaces on the next request.
       return;
     }
-    this.rotated = true;
-    this.controller.abort();
+    this.cut({ reconnect: true });
   }
 }
 

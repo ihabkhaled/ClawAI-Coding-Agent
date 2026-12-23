@@ -61,9 +61,9 @@ export interface BoundSession {
 type StoredSession = z.output<typeof storedSessionSchema>;
 
 export interface SecretStoragePort {
-  get(key: string): Thenable<string | undefined>;
-  store(key: string, value: string): Thenable<void>;
-  delete(key: string): Thenable<void>;
+  get(key: string): PromiseLike<string | undefined>;
+  store(key: string, value: string): PromiseLike<void>;
+  delete(key: string): PromiseLike<void>;
 }
 
 interface StoredSessionRead {

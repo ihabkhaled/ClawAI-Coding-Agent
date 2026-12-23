@@ -34,6 +34,7 @@ export const TOOL_CHAR_BUDGETS: Readonly<Record<string, number>> = {
   'vision.describe': 775,
   'agent.team': 2050,
   'runtime.tool_search': 500,
+  'workspace.create-media': 1600,
 };
 
 /** The most characters a whole catalog may cost, per scenario label (see `catalogScenarios`). */

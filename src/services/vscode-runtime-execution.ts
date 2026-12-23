@@ -2,8 +2,12 @@ import { RUNTIME_EFFECT_APPROVAL_KIND } from '../core/approval-broker';
 import { APPROVAL_RECEIPT_WRITE_FAILED_MESSAGE } from '../core/run-approval-receipt.constants';
 import { describeExternalOutputRoots } from '../core/runtime/external-output-catalog';
 import { executableToolDefinitions } from '../core/runtime/runtime-executable-tools';
+import { readOnlyToolDefinitions } from '../core/runtime/runtime-read-only';
 
+import { projectMemoryRun } from './project-memory-context';
+import { readOnlyToolPolicy } from './read-only-tool-policy';
 import { panelKnowledgePreamble } from './runtime-studio-knowledge';
+import { scopedRulesRuntime } from './scoped-rules-context';
 
 import type { ExtensionState } from '../core/extension-state';
 import type { CapabilityManifest } from '../core/runtime/capability-manifest';
@@ -52,16 +56,20 @@ export function vscodeRuntimeExecutionDependencies(
   input: RuntimeStudioInput,
   manifest: CapabilityManifest,
 ): RuntimeStudioExecutionDependencies {
+  const memory = projectMemoryRun(input, () => host.workspaceScope.selectedFolderPath());
+  const scoped = scopedRulesRuntime(input.prompt, () => host.workspaceScope.selectedFolderPath());
+  const offered = executableToolDefinitions(host.router.definitions(), manifest);
+  const readOnly = input.readOnly === true;
   return {
-    input,
+    input: memory.input,
     manifest,
     epochs: host.epochs,
     router: host.router,
     definitions: describeExternalOutputRoots(
-      executableToolDefinitions(host.router.definitions(), manifest),
+      readOnly ? readOnlyToolDefinitions(offered) : offered,
       host.externalOutputs.snapshot(),
     ),
-    policy: host.policy,
+    policy: readOnly ? readOnlyToolPolicy(host.policy) : host.policy,
     hooks: host.hooks,
     transport: host.transport,
     stream: host.stream,
@@ -71,10 +79,16 @@ export function vscodeRuntimeExecutionDependencies(
     state: host.state,
     configuration: () => host.configuration.read(),
     knowledge: () =>
-      host.configuration.read().loadKnowledge === false
-        ? ''
-        : panelKnowledgePreamble(host.workspaceScope.selectedFolderPath()),
-    targetRouter: (runtimeManifest) => host.routeTargets(runtimeManifest),
+      [
+        host.configuration.read().loadKnowledge === false
+          ? ''
+          : panelKnowledgePreamble(host.workspaceScope.selectedFolderPath()),
+        scoped.preamble(),
+        memory.preamble(),
+      ]
+        .filter((part) => part.length > 0)
+        .join('\n\n'),
+    targetRouter: (runtimeManifest) => scoped.executor(host.routeTargets(runtimeManifest)),
     fingerprint: (signal) => host.fingerprint(signal),
     hash: (value) => host.hash(value),
     setActive: (runtime, runId) => {

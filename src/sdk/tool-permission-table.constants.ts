@@ -1,3 +1,5 @@
+import { SSH_READ_HOSTS_OPERATION, SSH_REMOTE_COMMANDS } from '../core/ssh-read.constants';
+
 import type { OperationClassification } from '../core/runtime/runtime-operation-classification';
 import type {
   EditorModeNames,
@@ -60,6 +62,15 @@ const ALWAYS_ASKED: ToolDecisions = {
   strict: 'ask',
 };
 
+/** A new file in the workspace, like `workspace.file create`: it can be undone, so edit modes run it. */
+const EDITS_FILES: ToolDecisions = {
+  plan: 'deny',
+  ask: 'ask',
+  'accept-edits': 'allow',
+  'autonomous-scoped': 'allow',
+  strict: 'ask',
+};
+
 /** A read that sends the run's data to a model: free everywhere except `strict`, where the organization has locked egress. */
 const READ_THEN_SEND: ToolDecisions = { ...FREE, strict: 'ask' };
 
@@ -106,6 +117,11 @@ function rows(
  * - `workspace.pr view` is a read like an `http.request` GET; `review` and `merge` change a pull
  *   request on GitHub (network-write, R3): asked in every mode, never run unasked, and with no
  *   approver they are denied.
+ * - `ssh.read` connects to a server the user listed: asked in every mode, and denied with no
+ *   approver. `hosts` only reads the user's own list.
+ * - `workspace.contract check` sends GET and HEAD to an operator-listed host, like `browser.page open`.
+ * - `workspace.create-media image|audio|video` spends the person's plan on the server and cannot be
+ *   undone (network-write, R3): asked every time in every mode, and denied with no approver.
  * - `browser.page click|type|press` is R3 network-write: it can submit a form
  *   to a remote site. `open` is a read from an operator-listed host, like an
  *   `http.request` GET, so `autonomous-scoped` runs it.
@@ -117,6 +133,8 @@ export const TOOL_PERMISSION_ROWS: readonly ToolPermissionRow[] = [
     ask: 'READ_NEVER_ASKED',
     'accept-edits': 'READ_NEVER_ASKED',
   }),
+  ...rows('workspace.diagram', 'read', ['formats', 'render'], FREE, READ_R0_DIFFERS),
+  ...rows('workspace.diagram', 'write', ['create'], EDITS_FILES, NONE),
   ...rows('workspace.command', 'command', ['run'], RUNS_LOCAL, NONE),
   ...rows('process.watch', 'command', ['start'], RUNS_LOCAL, NONE),
   ...rows(
@@ -152,7 +170,13 @@ export const TOOL_PERMISSION_ROWS: readonly ToolPermissionRow[] = [
     FREE_BUT_WITHHELD_IN_PLAN,
     READ_R0_WITHHELD_DIFFERS,
   ),
-  ...rows('workspace.pr', 'http', ['view', 'runs', 'jobs', 'logs'], FREE, FETCH_R2_DIFFERS),
+  ...rows(
+    'workspace.pr',
+    'http',
+    ['view', 'runs', 'jobs', 'logs', 'deployments', 'issues', 'releases'],
+    FREE,
+    FETCH_R2_DIFFERS,
+  ),
   ...rows('workspace.pr', 'http-write', ['review', 'merge'], ALWAYS_ASKED, NONE),
   ...rows('workspace.shell', 'shell', ['run'], ALWAYS_ASKED, NONE),
   ...rows('agent.team', 'agents', ['spawn'], RUNS_LOCAL, NONE),
@@ -163,6 +187,26 @@ export const TOOL_PERMISSION_ROWS: readonly ToolPermissionRow[] = [
     FREE_BUT_WITHHELD_IN_PLAN,
     READ_R0_WITHHELD_DIFFERS,
   ),
+  ...rows(
+    'ssh.read',
+    'ssh',
+    [SSH_READ_HOSTS_OPERATION],
+    FREE_BUT_WITHHELD_IN_PLAN,
+    READ_R0_WITHHELD_DIFFERS,
+  ),
+  ...rows('ssh.read', 'ssh', Object.keys(SSH_REMOTE_COMMANDS), ALWAYS_ASKED, NONE),
+  ...rows(
+    'workspace.contract',
+    'contract',
+    ['list'],
+    FREE_BUT_WITHHELD_IN_PLAN,
+    READ_R0_WITHHELD_DIFFERS,
+  ),
+  ...rows('workspace.contract', 'contract', ['check'], RUNS_LOCAL, FETCH_R2_ASKED_DIFFERS),
+  ...rows('workspace.create-media', 'http', ['models'], FREE, FETCH_R2_DIFFERS),
+  ...rows('workspace.create-media', 'http-write', ['image', 'audio', 'video'], ALWAYS_ASKED, NONE),
+  ...rows('workspace.create-file', 'read', ['formats'], FREE, READ_R0_DIFFERS),
+  ...rows('workspace.create-file', 'http-write', ['create'], ALWAYS_ASKED, NONE),
 ];
 
 /**

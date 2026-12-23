@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-import { collectContext, workspaceGlobToRegExp } from '../core/context-collector';
+import { collectContext } from '../core/context-collector';
 import {
   DEFAULT_CONTEXT_EXCLUDES,
   DEFAULT_MAX_CONTEXT_BYTES,
@@ -8,6 +8,7 @@ import {
 } from '../core/context-defaults.constants';
 import { resolveSmartContext } from '../core/context-mode';
 import { contextualPrompt } from '../core/context-prompt';
+import { excludeGlob } from '../core/exclude-glob';
 import { parseFileRangeReference } from '../core/file-range-reference';
 import { DEFAULT_SPEED_MODE, forEachPrefetched, readConcurrency } from '../core/speed-mode';
 import { isSensitiveWorkspacePath, normalizeWorkspacePath } from '../core/workspace-path-policy';
@@ -165,7 +166,7 @@ async function selected(
 async function workspaceCandidates(
   source: ContextSource,
 ): Promise<{ candidates: ContextCandidate[]; excluded: Exclusions }> {
-  const patterns = DEFAULT_CONTEXT_EXCLUDES.map(workspaceGlobToRegExp);
+  const patterns = DEFAULT_CONTEXT_EXCLUDES.map(excludeGlob);
   const listed = await source.files.list(
     source.root,
     DEFAULT_MAX_CONTEXT_FILES * AGENT_CONTEXT_SCAN_MULTIPLIER,

@@ -20,13 +20,16 @@
 
 ## How it works
 
-- Devices (1.130.0, command line and SDK): `open` takes `device` (screen preset, landscape, zoom, scheme, locale). Pixel density, touch and language are fixed when a browser starts, so a new device starts a new browser with the same cookies and local storage; the screenshot and popup counts carry over, so switching resets no limit. Code: `src/sdk/browser-device.ts`, `browser-device-session.ts`.
+- Devices (1.130.0, command line and SDK): `open` takes `device` (screen preset, landscape, zoom, scheme, locale). Pixel density, touch and language are fixed when a browser starts, so a new device starts a new browser with the same cookies and local storage; the screenshot and popup counts carry over, so switching resets no limit. Code: `src/core/browser-device.ts`, `src/sdk/browser-device-session.ts`.
 - Operations (`../../TOOLS.md`): `open`, `snapshot`, `click`, `type`, `press`, `wait`, `screenshot`, `resize`, `console`, `network`, `close`. `snapshot` returns visible text and an accessibility tree with `[ref=eN]` refs, focus, viewport and sideways overflow. `resize 390` is a phone.
 - Limits: one page; 30 s to navigate, 10 s to find an element; 10 minutes of browser use per run; 30 screenshots; http and https only; downloads refused; wait at most 30 s.
 - Network rules: private, loopback and local hosts refused unless listed; every request and redirect hop is checked; the browser cannot be tricked into private addresses through WebSockets or look-alike names (1.99.0). A local egress proxy enforces this (`src/sdk/browser-egress-proxy.ts`, `browser-egress-policy.ts`).
 - Output is redacted and marked untrusted; the typed `text` appears in the event stream, so never let the model type real credentials (`../../TOOLS.md`).
 - A stuck page can no longer freeze the agent (`src/sdk/browser-call-deadline.ts`, 1.99.0).
 - Permission: click is `network-write` (R3) so it is asked in most modes; `close`, `console` and `network` are reads (`../../PERMISSION_MATRIX.md`).
+- Engines (2026-12-23, both tools): `chromium` by default, `firefox`, or the installed `chrome` or `msedge`. Panel: `engine` on `launch`, default from the user setting `clawAI.browser.engine`. Command line: `device.engine`, default from `CLAW_BROWSER_ENGINE` or the SDK's `browser.engine`. Nothing is downloaded; an absent engine answers with `npx playwright-core install <engine>`. `webkit` is refused with a reason. Code: `src/core/browser-engine.ts`, `src/sdk/browser-engine-proof.ts`, `src/infrastructure/playwright-browser-launch.ts`.
+- Engine proof: before a browser that is not Playwright's own Chromium (`CLAW_BROWSER_PATH` included) opens a page, it is pointed at a listener on this machine. If the listener hears anything, or the proxy did not see the attempt, the browser is closed.
+- Devices in the panel (2026-12-23): `new-context` takes the same `device` object as the command line, from one table in `src/core/browser-device.constants.ts`. `rtl: true` forces every page right to left.
 - Panel browser (1.129.0): the same egress proxy guards every connection (`src/infrastructure/browser-session-egress.ts`). It stays visible so the user can take over. Details: [SECURITY](../../SECURITY.md), "The agent browser and your network".
 - Key files: panel `src/infrastructure/browser-tool-executor.ts`, `playwright-browser-driver.ts`, `playwright-browser-state-capture.ts`, `src/core/browser-operation.ts`, `browser-origins.ts`, `browser-reference.ts`, `src/services/browser-controller-service.ts`, `attach-browser-command.ts`; SDK `src/sdk/browser-*.ts`.
 - Screenshots are uploaded and named in the tool result `fileIds` (covered by the receipt hash); chat-service checks ownership and attaches them to the next turn for a vision model, or adds a text note for models without vision (F030).
@@ -39,7 +42,9 @@
 - Browser always asked about, in every approval mode, since 1.99.0, after a hardening round: WebSockets, look-alike names, stuck pages, password fields.
 - Origin-scoped navigation; downloads off unless policy enables them (`../../RUNTIME_ONBOARDING.md`).
 - Computer use stops at the browser: desktop-wide input needs a product decision to approve an OS-level input tool (F030, `../../parity/PARTIAL_REMAINDERS.md`). Alternative: not adding an OS-level tool without a recorded decision.
-- Playwright Chromium is the single driver; the dependency loads only when used (1.98.0 "smaller, faster install").
+- WebKit is refused, not weakened (2026-12-23): it has no launch switch that turns off WebRTC and other direct connections, which a proxy never sees. Firefox has them as preferences, which are set and WebRTC is checked.
+- The default engine is a user-level setting only: a repository must not pick which program starts.
+- Playwright is the single driver; the dependency loads only when used (1.98.0 "smaller, faster install").
 - One `device` object instead of five arguments (1.130.0): five cost 178 more characters on every message; the compact form fits the existing size budget, so no budget was raised.
 - The panel reuses the command-line egress proxy instead of checking requests in the page (1.129.0). Why: request hooks see names, miss redirects, WebSockets and workers. Cost accepted: an app that calls a second local port needs that origin allowed.
 - Hosts for a plan agent are narrowed by the run's own `--browser-allow-host` list (`../../ORCHESTRATION.md`).
@@ -55,6 +60,7 @@
 - 2026-11-29 (1.130.0): before, only the window size could change; now the screen, density, touch, zoom, colour scheme and language can be chosen. Requested by the owner (a browser with device views, 2026-11-28). The screen sizes are the ones in the owner's brief.
 - 2026-11-29 (1.129.0): the panel browser had no network guard beyond the address the agent asked for, and an allow-listed host could reach cloud metadata. Both closed. Found while auditing the program's browser SSRF requirement (owner: security first, 2026-11-28). An automated review of the first version (1.128.0, never published) then found that workspace entries and listed public names could point inside, and that an IPv6 entry also matched another address; both fixed. The real-browser test now runs headless, because the owner's rule forbids opening windows.
 
+- 2026-12-23: engines, devices in the panel and forced right-to-left, requested by the owner. Why: a page that works in one browser can break in another, and Arabic or Persian users see a mirrored layout. Before: Chromium only, and the panel could change only the window size. Also closed: a panel snapshot could show what a password field held; it is now hidden, as on the command line.
 - 2026-11-30: SSRF hardening, requested by the owner after an earlier review found IPv6 gaps. Business why: the agent must not be usable to read a user's network or cloud credentials. Before: the readiness probe, which most modes run without asking, accepted any address a workspace listed in `clawAI.browserOrigins`, private and metadata ones included; names resolving to several reserved IPv6 and IPv4 ranges counted as public; several metadata spellings opened for a listed host. After: the probe uses the browser's rule, and one range table answers for every guard. Cost accepted: a local dev server listed only by a workspace now needs the origin in user settings (a browser approval does not carry to the probe). Rejected: keeping a loopback exception for the probe, as a repository could then probe local services.
 - 2026-11-30 (1.137.0): the probe is pinned. Before: it checked the name and `fetch` resolved it again, with no TLS to limit a plain `http` target. After: `pinnedFetch`, every judged address offered. Tests: `dns-rebinding`, `server-readiness-service`.
 
@@ -65,6 +71,7 @@
 - `tests/unit/browser-tool.test.ts` (with `browser-tool.helpers.ts`), `browser-toolkit`, `browser-tool-url`, `browser-origins`, `browser-reference`, `browser-coordinate-operations`: operations and origins.
 - Security: `browser-adversarial`, `browser-address-hardening`, `browser-egress-policy`, `browser-egress-proxy`, `browser-headless-args`, `browser-injection-pipeline`.
 - `tests/unit/browser-live-pages`, `browser-observation-uploader`, `playwright-page-actions`, `attach-browser-command`, `vision-prompt-images`.
+- 2026-12-23: `browser-engine.test.ts` (fake browsers) covers engines, the proof, devices in the panel and the user-only setting. NOT verified: no real Firefox, Chrome or Edge was started, and nothing was run when this was written.
 - 1.130.0: `browser-device.test.ts` (real headless Chromium for the page-side facts; skipped where no Chromium is installed).
 - 1.129.0: `editor-browser-network-guard.test.ts`; `tests/integration/playwright-browser-driver-real.test.ts` passed 3 of 3 on headless Chromium on 2026-11-29 (a redirect, a page request and a WebSocket to an unlisted local port were refused; the target got no connection). The WebSocket case was added after 1.129.0 was published.
 - Hardening claim: "after about 300 attack rounds" (1.99.0, applied to the script screen, process watcher and code checker, plus browser fixes).
@@ -74,7 +81,7 @@
 
 - Needs a separate Chromium install; missing it gives a message with the install command.
 - One page only; no downloads.
-- Devices are Chromium emulation, not real devices. Firefox and WebKit are not offered. Right-to-left is tested only through the app's own language switch. The editor's browser tool has viewport size only.
+- Devices are emulated, not real devices. Firefox has no mobile layout mode: it keeps the screen size, density and touch. WebKit is not offered. PDF export works in Chromium-based engines only.
 - Typed text is visible in the event stream.
 - No desktop-wide computer use (F030 PARTIAL).
 - The panel browser does not use a corporate HTTP proxy (1.129.0).

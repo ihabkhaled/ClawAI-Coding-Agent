@@ -7,7 +7,8 @@ protections you can rely on.
 
 ClawAI Coding Agent is the editor side of your ClawAI backend. It talks to the
 backend you chose at sign-in (Local, Cloud or Custom) and to nothing else by
-default.
+default, except one empty "online" signal once a minute while you are signed in and
+VS Code is open (it carries nothing about your project; the README explains it).
 
 Sent to your ClawAI backend:
 
@@ -15,6 +16,10 @@ Sent to your ClawAI backend:
   view shows exactly which files were included, left out or shortened.
 - Attachments, uploaded when the request starts running.
 - Web research requests, if you turn **Web research** on.
+- Files and media you ask ClawAI to create (documents, diagrams made by a model,
+  images, audio, video): the text or prompt you confirmed goes to your server, and the
+  finished file is kept in your account's file history. The agent's tools for this are
+  off until you turn them on, and you are asked before every file.
 
 Your backend then routes the request to a model. Choosing **Local models only** or
 **Privacy first** asks it to prefer models that keep your data closer to home.
@@ -33,6 +38,7 @@ Sent elsewhere only when you set it up:
 | Pull requests           | Through your own `gh` sign-in, to GitHub.                            |
 | MCP servers and plugins | To the servers and catalogs you add.                                 |
 | Feedback                | Only after you read the report and choose **Send to ClawAI**.        |
+| Failure reports         | Failure codes, tool names, counts. Off by default.                   |
 
 The feedback report describes your installation: versions, system, language, backend
 address and connection state, chosen modes and model, the last error (with secrets
@@ -55,6 +61,13 @@ file paths or code.
 - **Commits are scanned** for keys and tokens before they are made.
 - **Thinking stays private.** ClawAI reports how much a model thought, never what it
   thought, and never stores or exports it.
+
+## Command line and SDK
+
+**Zero data retention works only in the editor.** The command line (`clawai`) and the
+SDK have no zero-retention mode yet, so an organization's zero-day rule does not apply
+to them: runs started there are kept on the server like any other. Use the editor
+when that rule matters. Files and media made through the SDK or the command line are stored in the account the same way.
 
 ## Zero data retention
 
@@ -112,4 +125,6 @@ See also [Running commands safely](running-commands-safely.md) and
 
 ## Verified against
 
-ClawAI Coding Agent 1.84.0 (package.json, package.nls.json and the source).
+ClawAI Coding Agent 1.146.0 for what is sent, failure reports, file and media
+creation, and the command line and SDK (package.json, package.nls.json and the
+source). The other sections were last read against 1.84.0.

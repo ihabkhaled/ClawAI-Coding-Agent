@@ -300,7 +300,8 @@ The reducer's five statuses map onto the table (blocked to FAILED, the budget fa
   names, over the last 40 calls since a successful change. The 4th match tells the model to change strategy, the 8th to
   drop the approach, and the 16th ends the run as `RUNTIME_RUN_STUCK`. A run may spend 24 such warnings in total.
   Denials, cancellations and timeouts are not counted; tools outside the repetition guard only get warnings. The CLI and
-  SDK loop does not use it yet, and the stuck message still says "the same call" although the calls may differ.
+  SDK use the same check (`sdk/repetition-guard.ts`) and say that the calls failed for one reason. The panel's stuck
+  message still says "the same call" although the calls may differ.
 - A sub-agent retry waits first (`backoffMs`, at most half the task's remaining time). The task keeps its slot and file
   lease while it waits, and cancel or abort clears the timer. A denied or cancelled tool call ends a sub-agent task as
   blocked and is never retried.
@@ -308,13 +309,15 @@ The reducer's five statuses map onto the table (blocked to FAILED, the budget fa
 ### A provider that is briefly unavailable
 
 The server already retries a transient provider error within a few seconds. When the run still ends with
-`CLOUD_PROVIDER_UNAVAILABLE` or `CLOUD_PROVIDER_EMPTY_RESPONSE`, the editor (`runtime-studio-retry.ts`) waits 15 s,
+`CLOUD_PROVIDER_UNAVAILABLE` or `CLOUD_PROVIDER_EMPTY_RESPONSE`, the editor (`runtime-studio-retry.ts`) and the CLI
+and SDK (`agent-run-fallback.ts`) wait 15 s,
 then 60 s, and starts a new run on the same thread with a continuation prompt and its own request id. The wait list is
 the bound. It runs only on the last model of the fallback chain, since an earlier one switches instead. Only a
 `run.failed` with one of those codes counts; a thrown error, any other code and a cancel end at once. The held-back
 failure is never shown unless it is the last one. Like the model fallback, it relies on the continuation prompt to not
-repeat finished steps: a provider fails during a model turn, when no tool is running. The CLI and SDK do not do this
-(`agent-run-fallback.ts` promises no waiting there).
+repeat finished steps: a provider fails during a model turn, when no tool is running. The CLI and SDK also skip a wait
+that does not fit in the run's deadline. A circuit breaker (`core/provider-circuit.ts`) pauses a provider that keeps
+failing; see [Provider outages](wiki/features/provider-outages.md).
 
 ### Starting programs
 

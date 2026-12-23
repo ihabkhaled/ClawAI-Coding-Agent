@@ -78,6 +78,22 @@ describe('buildBrowserEvidenceReport', () => {
     expect(report.screenshots).toEqual([]);
   });
 
+  it('says why a step failed, redacted, bounded and without hidden characters', () => {
+    const hidden = String.fromCharCode(0x202e);
+    const report = buildBrowserEvidenceReport(
+      input({
+        operations: [
+          operation({ failureText: `token=abcdefgh ${hidden}failed ${'x'.repeat(2_000)}` }),
+        ],
+      }),
+    );
+
+    const text = report.steps[0]?.failureText ?? '';
+    expect(text).toContain('token=[REDACTED]');
+    expect(text).not.toContain(hidden);
+    expect(text).toHaveLength(500);
+  });
+
   it('redacts and bounds console and network entries', () => {
     const report = buildBrowserEvidenceReport(
       input({

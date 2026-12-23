@@ -13,6 +13,7 @@ import {
   KNOWLEDGE_READ_MAX_CHARS,
   KNOWLEDGE_READ_MAX_FILE_BYTES,
 } from './knowledge-tool.constants';
+import { workspacePrivateGuard } from './private-files-workspace';
 
 import type { KnowledgeChunk } from './knowledge-tool.types';
 
@@ -38,6 +39,8 @@ export function resolveKnowledgePath(workspace: string, raw: unknown): string {
   }
   // Rejects a symbolic link and any path whose real location leaves the workspace.
   containedPath(workspace, relative);
+  // A file the user keeps private is not a knowledge file either.
+  workspacePrivateGuard(workspace).assertAllowed(relative);
   return relative;
 }
 

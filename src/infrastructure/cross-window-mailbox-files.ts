@@ -1,23 +1,16 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import {
-  MAILBOX_FILE_SUFFIX,
-  MAILBOX_TEMP_PREFIX,
-  RENAME_BACKOFF_MS,
-  RENAME_MAX_ATTEMPTS,
-} from '../core/cross-window-mailbox.constants';
+import { MAILBOX_FILE_SUFFIX, MAILBOX_TEMP_PREFIX } from '../core/cross-window-mailbox.constants';
+
+import { replaceFileAtomically } from './atomic-file';
 
 const SAFE_KEY = /^[A-Za-z0-9-]{1,64}$/;
 
 /** A window id becomes a directory name, so anything but a plain token is refused. */
 export function isSafeKey(key: string): boolean {
   return SAFE_KEY.test(key);
-}
-
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /**
@@ -28,17 +21,12 @@ function delay(ms: number): Promise<void> {
 export async function writeAtomic(dir: string, name: string, body: string): Promise<boolean> {
   await mkdir(dir, { recursive: true });
   const temp = join(dir, `${MAILBOX_TEMP_PREFIX}${randomUUID()}`);
-  await writeFile(temp, body, { encoding: 'utf8', mode: 0o600 });
-  for (let attempt = 1; attempt <= RENAME_MAX_ATTEMPTS; attempt += 1) {
-    try {
-      await rename(temp, join(dir, `${name}${MAILBOX_FILE_SUFFIX}`));
-      return true;
-    } catch {
-      if (attempt < RENAME_MAX_ATTEMPTS) await delay(RENAME_BACKOFF_MS * attempt);
-    }
+  try {
+    await replaceFileAtomically(temp, join(dir, `${name}${MAILBOX_FILE_SUFFIX}`), body, 0o600);
+    return true;
+  } catch {
+    return false;
   }
-  await rm(temp, { force: true });
-  return false;
 }
 
 /** Final files only; temp files of a writer still mid-flight are invisible. */

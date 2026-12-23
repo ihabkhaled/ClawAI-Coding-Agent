@@ -165,6 +165,10 @@ const SPAWNERS_THAT_MAY_RUN_GIT = new Set([
   'sdk/write-scope-path.ts',
 ]);
 const SPAWNERS_NEVER_GIT = new Set([
+  // Runs only `docker exec` into the one desktop container the engine service started.
+  'infrastructure/desktop-driver-channel.ts',
+  // Runs only the system's own keep-awake program.
+  'infrastructure/keep-awake-helper.ts',
   'infrastructure/mcp/mcp-stdio-transport.ts',
   'infrastructure/native-elevation-adapter.ts',
   'infrastructure/process-terminator.ts',

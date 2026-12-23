@@ -11,12 +11,13 @@ import { INHERITED_ENVIRONMENT_KEYS } from '../core/inherited-environment.consta
 import { redactText } from '../core/redaction';
 
 import { planCommandLaunch } from './command-launch-plan';
-import { prepareGitSpawn } from './hardened-git';
+import { prepareGitSpawn, prepareHookedGitSpawn } from './hardened-git';
 import { terminateProcess } from './process-terminator';
 import { spawnFromPath } from './spawn-from-path';
 
+import type { CommandSandboxReport } from '../core/command-sandbox.types';
 import type { CommandExecutionResult } from '../services/agent-run-service.types';
-import type { CommandSandboxBinding } from './command-launch-plan.types';
+import type { CommandLaunch, CommandSandboxBinding } from './command-launch-plan.types';
 import type { ProcessTerminationHandle } from './process-terminator.types';
 import type { ChildProcess, ChildProcessWithoutNullStreams } from 'node:child_process';
 
@@ -36,6 +37,7 @@ export function runBoundedCommand(
   arguments_: string[],
   cwd: string,
   signal: AbortSignal,
+  input?: string,
 ): Promise<CommandExecutionResult> {
   const startedAt = Date.now();
   const outputLimit = 1024 * 1024;
@@ -48,6 +50,11 @@ export function runBoundedCommand(
       windowsHide: true,
     });
     assertPipedStdio(child);
+    if (input !== undefined) {
+      // A command that exits without reading its input closes the pipe; that is not a failure.
+      child.stdin.on('error', () => undefined);
+      child.stdin.end(input);
+    }
     // Same head-and-tail rule as the structured runner: a development command
     // that overruns is almost always one that failed, and the reason is at the
     // end. Decoding once at the end also stops a multi-byte character being
@@ -68,14 +75,19 @@ export function runBoundedCommand(
       termination ??= terminateProcess(child);
     };
     const timeout = setTimeout(terminate, 5 * 60_000);
-    const cleanup = (): void => {
+    const stopWaiting = (): void => {
       clearTimeout(timeout);
-      termination?.settle();
       signal.removeEventListener('abort', aborted);
+    };
+    const cleanup = (): void => {
+      stopWaiting();
+      termination?.settle();
     };
     const aborted = (): void => {
       terminate();
-      cleanup();
+      // Not `cleanup`: settling here would cancel the forced step that follows the polite one,
+      // and a process that ignores the request would be left running. `close` settles it.
+      stopWaiting();
       reject(new Error('ClawAI command execution was cancelled.'));
     };
     child.once('error', (error) => {
@@ -163,23 +175,46 @@ export async function prepareBackgroundLaunch(candidate: unknown): Promise<Backg
   };
 }
 
+/** The launch's report, plus any connection the domain rules refused while it ran. */
+function finishedReport(
+  launch: CommandLaunch,
+  binding: CommandSandboxBinding | undefined,
+  startedAtMs: number,
+): { readonly sandbox?: CommandSandboxReport } {
+  if (launch.sandbox === undefined) return {};
+  const refused =
+    launch.environment === undefined ? [] : (binding?.egress?.refusedSince(startedAtMs) ?? []);
+  return {
+    sandbox: {
+      ...launch.sandbox,
+      ...(refused.length === 0
+        ? {}
+        : { refusedConnections: refused.map((entry) => redactText(entry)) }),
+    },
+  };
+}
+
 export async function runCommandSpec(
   candidate: unknown,
   cwd: string,
   signal?: AbortSignal,
   trustedEnvironment: Readonly<Record<string, string>> = {},
   sandbox?: CommandSandboxBinding,
+  gitHooks = false,
 ): Promise<CommandResult> {
   const specification = commandSpecSchema.parse(candidate);
   if (specification.elevation) throw new Error('ELEVATION_NOT_AVAILABLE');
   const rawEnvironment = boundedEnvironment(specification.environment);
   for (const [key, value] of Object.entries(trustedEnvironment)) rawEnvironment[key] = value;
-  const prepared = prepareGitSpawn(
-    specification.executable,
-    shellArguments(specification),
-    cwd,
-    rawEnvironment,
-  );
+  const prepared =
+    gitHooks && specification.executable === 'git'
+      ? prepareHookedGitSpawn(specification.arguments, rawEnvironment)
+      : prepareGitSpawn(
+          specification.executable,
+          shellArguments(specification),
+          cwd,
+          rawEnvironment,
+        );
   const environment: NodeJS.ProcessEnv = prepared.environment;
   const launch = await planCommandLaunch(
     {
@@ -201,7 +236,7 @@ export async function runCommandSpec(
   return new Promise((resolve, reject) => {
     const child = spawnFromPath(launch.spawnPath, launch.spawnArguments, {
       cwd,
-      env: environment,
+      env: { ...environment, ...launch.environment },
       shell: false,
       windowsHide: true,
     });
@@ -261,7 +296,7 @@ export async function runCommandSpec(
         cancelled,
         truncated: stdout.truncated || stderr.truncated,
         forciblyTerminated: termination?.wasForced() ?? false,
-        ...(launch.sandbox === undefined ? {} : { sandbox: launch.sandbox }),
+        ...finishedReport(launch, sandbox, startedAtMs),
       });
     });
     signal?.addEventListener('abort', aborted, { once: true });

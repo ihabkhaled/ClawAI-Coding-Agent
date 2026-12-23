@@ -5,6 +5,12 @@ import type { SubAgentGraph, SubAgentOutcome, SubAgentTask } from '../core/multi
 /** What the diff is measured against: the working tree, or the branch's own base. */
 export type ReviewChangeSource = 'uncommitted' | 'branch';
 
+/** The model every reviewer runs on; the router chooses when none is named. */
+export interface ReviewModel {
+  readonly provider: string;
+  readonly model: string;
+}
+
 export interface ReviewMyChangesRequest {
   readonly rootKey: string;
   readonly runId: string;
@@ -16,12 +22,17 @@ export interface ReviewMyChangesRequest {
   readonly dimensions?: readonly string[];
   /** The content of a `REVIEW.md` at the workspace root, when one exists. */
   readonly reviewGuidanceMarkdown?: string;
+  readonly model?: ReviewModel;
 }
 
 export interface ReviewDiffResult {
   readonly diff: string;
   /** What the diff is against, for display and for the reviewers' own reads. */
   readonly baseRef: string;
+  /** Files left out of the review because of their name. */
+  readonly withheldFiles?: number;
+  /** The change was too large to read to its end. */
+  readonly truncated?: boolean;
 }
 
 /** Reads the diff this review runs over; how it is obtained is the caller's concern. */
@@ -45,7 +56,7 @@ export interface ReviewProblemsPort {
   clear(): void;
 }
 
-/** Opens a fix run for one finding; a stub until item 3 (Fix with ClawAI) exists. */
+/** Opens a fix run for one finding. */
 export interface ReviewFixRunPort {
   sendToFix(finding: Finding): Promise<void>;
 }
@@ -56,6 +67,8 @@ export interface ReviewCostPreview {
   readonly diffChars: number;
   readonly estimatedMaxTokens: number;
   readonly estimatedMaxToolCalls: number;
+  readonly withheldFiles: number;
+  readonly truncated: boolean;
 }
 
 export interface PreparedReview {
@@ -70,11 +83,20 @@ export interface PreparedReview {
   readonly emptyReason?: string;
 }
 
+/** A reviewer that did not finish, so its part of the change was not fully read. */
+export interface IncompleteReviewer {
+  readonly taskId: string;
+  readonly reason: string;
+}
+
 export interface ReviewMyChangesResult {
   readonly baseRef: string;
   readonly preview: ReviewCostPreview;
   readonly findings: readonly Finding[];
   readonly rejectedOutOfScope: number;
+  /** The findings behind `rejectedOutOfScope`, for the caller to withdraw elsewhere. */
+  readonly rejected: readonly Finding[];
+  readonly incomplete: readonly IncompleteReviewer[];
   readonly corroborated: number;
   readonly guidanceNarrowed: boolean;
   readonly emptyReason?: string;

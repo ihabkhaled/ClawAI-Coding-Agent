@@ -1,0 +1,109 @@
+/* hunk-review */
+.hunk-review {
+  display: grid;
+  margin-block-start: var(--sp-3);
+  gap: var(--sp-2);
+}
+
+.hunk-review[hidden],
+.hunk-review [hidden] {
+  display: none;
+}
+
+.hunk-review-heading,
+.hunk-review-all,
+.hunk-review-item-heading,
+.hunk-review-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.hunk-review-heading,
+.hunk-review-item-heading {
+  justify-content: space-between;
+}
+
+.hunk-review-hint {
+  margin: 0;
+  color: var(--claw-muted);
+  font-size: var(--fs-sm);
+}
+
+/* Scrolls on its own so Approve and Reject stay in reach under a long list. */
+.hunk-review-list {
+  display: grid;
+  max-block-size: 45vh;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  gap: var(--sp-2);
+  list-style: none;
+}
+
+.hunk-review-item {
+  min-inline-size: 0;
+  padding: var(--sp-2);
+  border: 1px solid var(--claw-line);
+  border-inline-start: 3px solid var(--claw-success);
+  border-radius: var(--radius-sm);
+}
+
+.hunk-review-item[data-rejected='true'] {
+  border-inline-start-color: var(--claw-danger);
+}
+
+.hunk-review-item[data-rejected='true'] .hunk-review-code {
+  opacity: 0.6;
+}
+
+.hunk-review-name {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.hunk-review-path {
+  font-family: var(--vscode-editor-font-family);
+}
+
+.hunk-review-label,
+.hunk-review-counts {
+  color: var(--claw-muted);
+  font-size: var(--fs-sm);
+}
+
+.hunk-review-decision[aria-pressed='true'] {
+  border-color: var(--vscode-focusBorder);
+  color: var(--vscode-button-foreground);
+  background: var(--vscode-button-background);
+}
+
+.hunk-review button:focus-visible {
+  outline: 2px solid var(--vscode-focusBorder);
+  outline-offset: 2px;
+}
+
+.hunk-review-code {
+  margin-block: var(--sp-2) 0;
+  margin-inline: 0;
+  padding: var(--sp-2);
+  overflow-x: auto;
+  background: var(--vscode-textCodeBlock-background);
+  font-family: var(--vscode-editor-font-family);
+  font-size: var(--fs-xs);
+}
+
+.hunk-review-added,
+.hunk-review-removed {
+  display: block;
+  white-space: pre;
+}
+
+.hunk-review-added {
+  background: var(--vscode-diffEditor-insertedTextBackground);
+}
+
+.hunk-review-removed {
+  background: var(--vscode-diffEditor-removedTextBackground);
+}

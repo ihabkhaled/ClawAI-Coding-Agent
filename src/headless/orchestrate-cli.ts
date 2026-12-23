@@ -1,7 +1,9 @@
 import { readFileSync, statSync } from 'node:fs';
 
 import { headlessExitCode } from '../core/headless-outcome';
-import { redactText } from '../core/redaction';
+import { describePasswordChange } from '../core/password-change';
+import { redactJson, redactText } from '../core/redaction';
+import { AGENT_SDK_DEFAULTS } from '../sdk/agent-sdk.constants';
 import { orchestrate } from '../sdk/orchestrate';
 import { describePlan } from '../sdk/orchestrate-format';
 import { defaultCeiling, validatePlan } from '../sdk/orchestrate-validate';
@@ -15,7 +17,11 @@ import { orchestrateEventLine } from './orchestrate-output';
 import type { RuntimeTransportPort } from '../sdk/agent-sdk.types';
 import type { AgentFactory } from '../sdk/agent-team-tool.types';
 import type { OrchestrateOutcome } from '../sdk/orchestrate';
-import type { OrchestrateCeiling, OrchestrateOptions } from '../sdk/orchestrate.types';
+import type {
+  OrchestrateCeiling,
+  OrchestrateOptions,
+  OrchestrateReport,
+} from '../sdk/orchestrate.types';
 import type { HeadlessEnvironment, HeadlessIo } from './headless-args.types';
 import type { OrchestrateInvocation } from './orchestrate-args';
 
@@ -121,10 +127,20 @@ function optionsFor(
     stateDirectory: context.stateDirectory,
     factory: context.factory,
     onEvent: (event) => {
-      if (stream) io.stdout(`${redactText(JSON.stringify(event))}\n`);
+      if (stream) io.stdout(`${redactJson(event)}\n`);
       else if (invocation.outputFormat === 'text') io.stderr(orchestrateEventLine(event));
     },
   };
+}
+
+/** Whether an agent was refused because the account must change its password. */
+function needsPasswordChange(report: OrchestrateReport): boolean {
+  return (
+    report.status === 'failed' &&
+    report.stages.some((stage) =>
+      stage.agents.some((agent) => agent.result?.outcome === 'password-change-required'),
+    )
+  );
 }
 
 /** Prints the closing output of a run that happened and returns its exit code. */
@@ -136,7 +152,7 @@ function summarize(
   const { report } = outcome;
   const format = invocation.outputFormat;
   if (format === 'json')
-    io.stdout(`${redactText(JSON.stringify(report))}
+    io.stdout(`${redactJson(report)}
 `);
   if (format === 'text') {
     io.stdout(`${report.plan.name}: ${report.status}${report.reason === undefined ? '' : `. ${report.reason}`}
@@ -148,6 +164,12 @@ function summarize(
   } else if (report.directory !== undefined && format !== 'json') {
     io.stderr(`report ${report.directory}
 `);
+  }
+  if (needsPasswordChange(report)) {
+    io.stderr(
+      `${describePasswordChange(invocation.backendUrl ?? AGENT_SDK_DEFAULTS.backendUrl)}\n`,
+    );
+    return headlessExitCode('password-change-required');
   }
   return exitCodeFor(report.status);
 }

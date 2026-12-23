@@ -16,7 +16,7 @@
   - Setting `clawAI.zeroDataRetention` (default off) and the organization retention ceiling. State is shown in the status bar and in **ClawAI: Show Usage**.
   - Run history and checkpoints stay in memory for the session; closing the window is the purge.
   - New threads get the neutral title "Private chat" and thread titles are hidden.
-  - Refused with a clear message: file uploads, artifact publishing, chat sharing, model comparison, browser screenshots (they upload as backend files), cross-window mail.
+  - Refused with a clear message: file uploads, artifact publishing, chat sharing, model comparison, browser screenshots (they upload as backend files), cross-window mail, and file and media creation (the text or prompt would go to the server, which keeps the result). The command line and the SDK have no zero-retention mode.
 - Other privacy defaults ([guide](../../guide/privacy-and-security.md)): nothing leaves the machine except to your chosen backend; secrets and credential files are never read; the model's private reasoning stays on the host (1.20.0); photo location and device details are stripped before upload (1.10.0); feedback is read before it is sent; routing modes `LOCAL_ONLY` and `PRIVACY_FIRST` prefer models that keep data closer.
 - Acceptance found in the docs: a request the server may not honour is refused locally rather than sent with a flag, "a flag the server might not honour yet is not a promise, and never sending the bytes is" (code comment).
 
@@ -24,7 +24,7 @@
 
 - Core: `src/core/zero-retention.ts`, `zero-retention.constants.ts`, `zero-retention-posture.ts`, `zero-retention-storage.ts`, `enterprise-policy.ts`.
 - Backend guard: `src/backend/zero-retention-guard.ts`, `zero-retention-messages.ts`. Every request carries the header `X-Claw-Zero-Retention: 1` (a header so it reaches routes with strict body schemas and is ignored by an older backend).
-- Blocked routes, refused before sending with a non-retryable 403 (`ZeroRetentionRefusedError`): `POST /files/upload`, `POST /artifacts`, `POST` and `PATCH` `/chat-threads/:id/share`, `POST /chat-messages/parallel` (compare).
+- Blocked routes, refused before sending with a non-retryable 403 (`ZeroRetentionRefusedError`): `POST /files/upload`, `POST /artifacts`, `POST` and `PATCH` `/chat-threads/:id/share`, `POST /chat-messages/parallel` (compare), `POST /chat-threads/:id/branch` (a branch is a second stored copy), `POST /file-generations/export`.
 - Storage: the run journal store keeps new writes in an in-memory map while retention is on; reads still see both so a run journaled this session can be searched and resumed in this session.
 - Services: `src/services/zero-retention-controller.ts`, `zero-retention-compare-guard.ts`, `show-usage-retention.ts`, status bar controller.
 - Mailbox: cross-window messages are refused under zero retention ([ADR 0005](../../adr/0005-cross-window-mailbox.md)).

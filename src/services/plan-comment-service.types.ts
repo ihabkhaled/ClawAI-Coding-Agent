@@ -1,22 +1,64 @@
-import type { PlanCommentDraft } from '../core/plan-comment.types';
+import type {
+  PlanComment,
+  PlanCommentRefusal,
+  PlanEditRefusal,
+  PlanTextRefusal,
+} from '../core/plan-comment.types';
 
-/** An open plan document; opaque outside the adapter that created it. */
-export interface PlanDocumentHandle {
-  dispose(): void;
+/** The read-only document a plan is shown in, and the comments left on it. */
+export interface PlanDocumentPort {
+  /** Shows the document with this text, bringing it to the front. */
+  show(text: string): Promise<void>;
+  /** Replaces the text in place, without moving the user's focus. */
+  update(text: string): void;
+  comments(): readonly PlanComment[];
+  clearComments(): void;
 }
 
-/**
- * Opens a plan as a document the user can comment on and edit steps in.
- * Modeled on `WorkspaceEditPort` (`safe-edit-service.ts`): the port is the
- * seam between the pure logic in `../core/plan-comment` and whatever editor
- * API actually renders the document, so the former can be unit tested
- * without the latter.
- */
-export interface PlanDocumentPort {
-  /** Opens `markdown` (the plan, with its revision embedded) as an editable document. */
-  open(markdown: string): Promise<PlanDocumentHandle>;
-  /** The document's current text, including any edits the user made to its steps. */
-  readEditedText(handle: PlanDocumentHandle): string;
-  /** The comment threads the user left, anchored to the document's current lines. */
-  readComments(handle: PlanDocumentHandle): readonly PlanCommentDraft[];
+/** The newest answer of a conversation: in Plan mode, the plan. */
+export interface PlanAnswer {
+  readonly messageId: string;
+  readonly text: string;
+}
+
+export interface PlanConversationPort {
+  accountId(): string | undefined;
+  activeThreadId(): string | undefined;
+  newestAnswer(threadId: string): Promise<PlanAnswer | undefined>;
+  /** Resolves when the run has ended, however it ended. */
+  run(threadId: string, requestId: string, prompt: string): Promise<void>;
+  cancel(requestId: string): Promise<void>;
+}
+
+/** What keeps the agent read-only until a plan is approved. */
+export interface PlanExecutionLockPort {
+  /** True once the agent really is read-only. */
+  lock(): Promise<boolean>;
+  /** True once the agent really may work again, in the mode the user had. */
+  release(): Promise<boolean>;
+}
+
+export type PlanReviewOutcome =
+  | 'approval-revoked'
+  | 'busy'
+  | 'edited'
+  | 'executed'
+  | 'no-conversation'
+  | 'no-new-plan'
+  | 'no-plan'
+  | 'no-review'
+  | 'not-locked'
+  | 'nothing-to-send'
+  | 'opened'
+  | 'revised'
+  | 'still-read-only'
+  | 'unsent-comments'
+  | `comment-${PlanCommentRefusal}`
+  | `edit-${PlanEditRefusal}`
+  | `plan-${PlanTextRefusal}`;
+
+/** A line of the plan, as the user saw it when they chose to edit it. */
+export interface PlanLineSnapshot {
+  readonly revision: string;
+  readonly text: string;
 }

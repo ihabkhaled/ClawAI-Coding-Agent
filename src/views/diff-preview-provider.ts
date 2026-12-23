@@ -10,6 +10,8 @@ interface StagedPreview {
   after: vscode.Uri;
   before: vscode.Uri;
   path: string;
+  /** The draft as it was seeded, to tell a correction from an untouched pane. */
+  seed: string | undefined;
 }
 
 export class DiffPreviewProvider implements vscode.TextDocumentContentProvider, vscode.Disposable {
@@ -43,6 +45,7 @@ export class DiffPreviewProvider implements vscode.TextDocumentContentProvider, 
         after,
         before,
         path: preview.path,
+        seed: this.drafts.text(after),
       };
     });
     this.batches.set(generation, staged);
@@ -71,11 +74,13 @@ export class DiffPreviewProvider implements vscode.TextDocumentContentProvider, 
   }
 
   /**
-   * What the reviewer left in the right-hand pane, keyed by path.
+   * What the reviewer changed in the right-hand pane, keyed by path.
    *
    * Read from the open document first and the draft store second: a pane the
    * user typed in but never saved is exactly the case worth honouring, and
-   * requiring a save before Apply would make the edit easy to lose.
+   * requiring a save before Apply would make the edit easy to lose. A pane
+   * nobody typed in is left out: VS Code may show it with other line endings or
+   * without its byte order mark, and that is not a correction.
    */
   edits(previewId = this.latestId): ReadonlyMap<string, string> {
     const previews = previewId === undefined ? undefined : this.batches.get(previewId);
@@ -84,8 +89,8 @@ export class DiffPreviewProvider implements vscode.TextDocumentContentProvider, 
       const open = vscode.workspace.textDocuments.find(
         (document) => document.uri.toString() === preview.after.toString(),
       );
-      const text = open?.getText() ?? this.drafts.text(preview.after);
-      if (text !== undefined) edits.set(preview.path, text);
+      const text = open?.isDirty === true ? open.getText() : this.drafts.text(preview.after);
+      if (text !== undefined && text !== preview.seed) edits.set(preview.path, text);
     }
     return edits;
   }

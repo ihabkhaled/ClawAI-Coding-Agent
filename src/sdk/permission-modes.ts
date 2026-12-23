@@ -1,5 +1,10 @@
+import { protectedCallTargets } from '../core/protected-paths-call';
+
 import { isPolicyDrivenMode, policyOutcome } from './permission-mode-policy';
-import { AGENT_PLAN_TOOL_CATEGORIES } from './permission-modes.constants';
+import {
+  AGENT_ASKED_TOOL_CATEGORIES,
+  AGENT_PLAN_TOOL_CATEGORIES,
+} from './permission-modes.constants';
 import { toolPermissionRow } from './tool-permission-table';
 
 import type { AgentPermissionMode } from './permission-modes.types';
@@ -11,22 +16,33 @@ import type { AgentApprovalRequest, AgentPermissions } from './workspace-toolkit
  * refuse it. A tool in `TOOL_PERMISSION_ROWS` is decided by its row alone; an
  * older tool by the category rules below, and for `autonomous-scoped` and
  * `strict` by the editor's policy. A new category, or a new operation of a
- * tool the table does not know, is asked about rather than run.
+ * tool the table does not know, is asked about rather than run. A write to a
+ * protected file is asked about whatever the mode would have allowed.
  */
 export function decisionFor(
   mode: AgentPermissionMode,
   request: AgentApprovalRequest,
 ): ToolDecision {
+  const decision = ordinaryDecision(mode, request);
+  return decision === 'allow' && writesProtectedPath(request) ? 'ask' : decision;
+}
+
+/**
+ * Whether the call writes a protected file. The toolkit that built the request
+ * looked at the disk too; the spelling is read again here for a caller that did not.
+ */
+function writesProtectedPath(request: AgentApprovalRequest): boolean {
+  if (['read', 'git', 'http'].includes(request.category)) return false;
+  return (request.protectedPaths?.length ?? 0) > 0 || protectedCallTargets(request).length > 0;
+}
+
+function ordinaryDecision(mode: AgentPermissionMode, request: AgentApprovalRequest): ToolDecision {
   const row = toolPermissionRow(request);
   if (row !== undefined) return row.decisions[mode];
   if (isPolicyDrivenMode(mode)) return policyOutcome(mode, request);
   if (['read', 'git', 'http'].includes(request.category)) return 'allow';
   if (request.category === 'mcp') return request.operation === 'call' ? 'ask' : 'allow';
-  if (
-    ['command', 'git-write', 'http-write', 'shell', 'browser', 'agents'].includes(request.category)
-  ) {
-    return 'ask';
-  }
+  if (AGENT_ASKED_TOOL_CATEGORIES.includes(request.category)) return 'ask';
   return mode === 'ask' ? 'ask' : 'allow';
 }
 

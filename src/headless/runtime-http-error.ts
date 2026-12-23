@@ -1,3 +1,5 @@
+import { passwordChangeRefusal } from '../core/password-change';
+
 import { parseRetryAfter } from './retry-after';
 
 /**
@@ -29,7 +31,7 @@ export class RuntimeHttpError extends Error {
       response.status,
       body.slice(0, 300),
       retryAfterMs,
-      bodyCode(body),
+      passwordChangeRefusal(response.status, body) ?? bodyCode(body),
     );
   }
 }

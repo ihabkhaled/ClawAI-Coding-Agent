@@ -14,7 +14,7 @@ function severityOf(severity: vscode.DiagnosticSeverity): DiagnosticSeverity {
   return DIAGNOSTIC_SEVERITIES[severity];
 }
 
-function codeOf(code: vscode.Diagnostic['code']): string | undefined {
+export function diagnosticCode(code: vscode.Diagnostic['code']): string | undefined {
   if (code === undefined) return undefined;
   if (typeof code === 'string') return code;
   if (typeof code === 'number') return String(code);
@@ -35,12 +35,19 @@ function codeOf(code: vscode.Diagnostic['code']): string | undefined {
  * not relative, so an unrelated open document cannot reach the model here.
  */
 export class VscodeWorkspaceDiagnostics implements WorkspaceDiagnosticsPort {
+  /** `pathOf` may leave a file out by answering undefined. */
+  constructor(
+    private readonly pathOf: (uri: vscode.Uri) => string | undefined = (uri) =>
+      vscode.workspace.asRelativePath(uri, false),
+  ) {}
+
   current(): readonly WorkspaceDiagnostic[] {
     const collected: WorkspaceDiagnostic[] = [];
     for (const [uri, diagnostics] of vscode.languages.getDiagnostics()) {
-      const path = vscode.workspace.asRelativePath(uri, false);
+      const path = this.pathOf(uri);
+      if (path === undefined) continue;
       for (const diagnostic of diagnostics) {
-        const code = codeOf(diagnostic.code);
+        const code = diagnosticCode(diagnostic.code);
         collected.push({
           path,
           line: diagnostic.range.start.line + 1,

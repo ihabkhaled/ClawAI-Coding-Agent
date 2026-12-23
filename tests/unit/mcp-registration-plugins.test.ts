@@ -10,6 +10,7 @@ vi.mock('vscode', () => ({
   FileSystemError: class extends Error {},
   Uri: { joinPath: () => ({ fsPath: '/x' }), parse: () => ({}) },
   env: { openExternal: vi.fn() },
+  commands: { registerCommand: () => ({ dispose: () => undefined }) },
   l10n: { t: (message: string) => message },
 }));
 vi.mock('../../src/services/mcp-server-registry', () => ({
@@ -38,7 +39,11 @@ describe('mcpToolRegistration', () => {
   it('feeds enabled plugins’ MCP servers to the registry', async () => {
     let open = true;
     mcpToolRegistration(
-      { subscriptions: [], secrets: {}, globalStorageUri: { fsPath: '/g' } } as never,
+      {
+        subscriptions: [],
+        secrets: { onDidChange: () => ({ dispose: () => undefined }) },
+        globalStorageUri: { fsPath: '/g' },
+      } as never,
       {
         selectedFolder: () => {
           if (!open) throw new Error('no folder');

@@ -14,6 +14,7 @@
     { "$ref": "#/definitions/budgetExhausted" },
     { "$ref": "#/definitions/runContinued" },
     { "$ref": "#/definitions/runRetrying" },
+    { "$ref": "#/definitions/providerPaused" },
     { "$ref": "#/definitions/modelFallback" },
     { "$ref": "#/definitions/noteAdded" },
     { "$ref": "#/definitions/runStuck" },
@@ -34,10 +35,11 @@
         "unauthenticated",
         "blocked",
         "exhausted",
+        "password-change-required",
         "cancelled"
       ]
     },
-    "exitCode": { "enum": [0, 1, 2, 3, 4, 5, 130] },
+    "exitCode": { "enum": [0, 1, 2, 3, 4, 5, 6, 130] },
     "runResult": {
       "type": "object",
       "additionalProperties": false,
@@ -79,6 +81,10 @@
             "target": {
               "type": "string",
               "description": "The path, pattern or query the call was about; empty when it had none."
+            },
+            "sameCause": {
+              "const": true,
+              "description": "The calls had different arguments but kept failing for one reason. Absent when one call was repeated."
             }
           }
         },
@@ -325,8 +331,19 @@
         "status": { "type": "integer", "description": "The HTTP status, when there was one." },
         "code": {
           "type": "string",
-          "description": "A network error code such as ECONNRESET, when there was no status."
+          "description": "A network error code such as ECONNRESET, or the platform code of a provider that was briefly down (CLOUD_PROVIDER_UNAVAILABLE, CLOUD_PROVIDER_EMPTY_RESPONSE), when there was no status."
         }
+      }
+    },
+    "providerPaused": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "provider", "waitMs"],
+      "description": "The provider kept failing, so its models are not tried again for waitMs. A model.fallback follows when a model of another provider takes over.",
+      "properties": {
+        "type": { "const": "provider.paused" },
+        "provider": { "type": "string", "minLength": 1 },
+        "waitMs": { "type": "integer", "minimum": 0 }
       }
     },
     "modelFallback": {

@@ -15,30 +15,32 @@ most powerful ones need a second switch. A permission mode never adds a tool; it
 
 ## Grants
 
-`--allow-tools` takes: `read`, `write`, `command`, `git`, `git-write`, `mcp`, `http`, `http-write`, `browser`, `shell`, `agents`. The default is `read,git`.
+`--allow-tools` takes: `read`, `write`, `command`, `git`, `git-write`, `mcp`, `http`, `http-write`, `browser`, `shell`, `agents`, `ssh`, `contract`. The default is `read,git`.
 
 ## What each tool costs
 
 The model pays for every offered definition on every turn, so tools stay off until asked for.
 
-| Tool                | Operations | Characters | About tokens |
-| ------------------- | ---------- | ---------- | ------------ |
-| `workspace.file`    | 9          | 2183       | 546          |
-| `workspace.command` | 5          | 1123       | 281          |
-| `workspace.git`     | 18         | 1530       | 383          |
-| `workspace.notes`   | 5          | 894        | 224          |
-| `task.plan`         | 4          | 983        | 246          |
-| `code.gates`        | 3          | 1091       | 273          |
-| `workspace.shell`   | 1          | 1068       | 267          |
-| `http.request`      | 1          | 1366       | 342          |
-| `process.watch`     | 6          | 1041       | 260          |
-| `knowledge.context` | 4          | 941        | 235          |
-| `browser.page`      | 11         | 1316       | 329          |
-| `vision.describe`   | 1          | 748        | 187          |
-| `workspace.pr`      | 6          | 911        | 228          |
-| `agent.team`        | 7          | 2014       | 504          |
-| `workspace.web`     | 4          | 1484       | 371          |
-| `runtime.mcp`       | 3          | 1053       | 263          |
+| Tool                 | Operations | Characters | About tokens |
+| -------------------- | ---------- | ---------- | ------------ |
+| `workspace.file`     | 9          | 2183       | 546          |
+| `workspace.command`  | 5          | 1123       | 281          |
+| `workspace.git`      | 18         | 1530       | 383          |
+| `workspace.notes`    | 5          | 894        | 224          |
+| `task.plan`          | 4          | 983        | 246          |
+| `code.gates`         | 3          | 1091       | 273          |
+| `workspace.shell`    | 1          | 1068       | 267          |
+| `http.request`       | 1          | 1366       | 342          |
+| `process.watch`      | 6          | 1041       | 260          |
+| `knowledge.context`  | 4          | 941        | 235          |
+| `browser.page`       | 11         | 1316       | 329          |
+| `vision.describe`    | 1          | 748        | 187          |
+| `workspace.pr`       | 9          | 1108       | 277          |
+| `ssh.read`           | 10         | 996        | 249          |
+| `workspace.contract` | 2          | 911        | 228          |
+| `agent.team`         | 7          | 2031       | 508          |
+| `workspace.web`      | 4          | 1484       | 371          |
+| `runtime.mcp`        | 3          | 1053       | 263          |
 
 ## Which tool for which job
 
@@ -581,10 +583,10 @@ createAgent({ auth: { token }, workspaceRoot: dir, permissions: { allow: ['read'
 
 ### `workspace.pr`
 
-Read, review and merge an existing GitHub pull request, and read GitHub Actions runs and their failed logs, through the signed-in `gh` CLI, as you.
+Read, review and merge an existing GitHub pull request, and read GitHub Actions runs, their failed logs, deployments, issues and releases, through the signed-in `gh` CLI, as you.
 
-- **Turn it on:** `--pull-requests` (SDK `pullRequests: true`). `view`, `runs`, `jobs` and `logs` are `http`, `review` and `merge` are `http-write`; the flag adds `http`, and `http-write` only under `--permission-mode`. Needs `gh auth login`.
-- **Cost:** the definition is 911 characters (about 228 tokens), sent on every turn the tool is offered.
+- **Turn it on:** `--pull-requests` (SDK `pullRequests: true`). Every read is `http`; `review` and `merge` are `http-write`; the flag adds `http`, and `http-write` only under `--permission-mode`. Needs `gh auth login`.
+- **Cost:** the definition is 1108 characters (about 277 tokens), sent on every turn the tool is offered.
 
 **Operations**
 
@@ -592,19 +594,25 @@ Read, review and merge an existing GitHub pull request, and read GitHub Actions 
 - `runs` {branch?, commit?}: the 20 latest GitHub Actions runs of this repository; `commit` is a full 40-character id, to check exactly that commit.
 - `jobs` {id}: one run with its jobs and the names of the steps that failed.
 - `logs` {id}: the last 12,000 characters of the logs of the failed steps, with secrets and colour codes removed.
+- `deployments` {id?}: the 20 latest deployments, or the statuses of one. A deployment’s payload is never shown.
+- `issues` {number?, state?}: the 20 latest issues (`state` is `open`, `closed` or `all`), or one issue with its latest comments.
+- `releases` {tag?}: the 20 latest releases, or one release with its notes and file names.
 - `review` {number, event, body}: post one review; `event` is `comment`, `approve` or `request-changes`. A comment or change request needs text.
 - `merge` {number, method}: merge when ready; `method` is `squash`, `merge` or `rebase` and is never defaulted.
 
 **Who is asked, per permission mode** (`runs` = no prompt, `asks` = the approval callback, `removed` = the tool is refused in `plan`, `refused` = never allowed)
 
-| Operation | Grant        | plan    | ask  | accept-edits | autonomous-scoped | strict |
-| --------- | ------------ | ------- | ---- | ------------ | ----------------- | ------ |
-| view      | `http`       | runs    | runs | runs         | runs              | runs   |
-| runs      | `http`       | runs    | runs | runs         | runs              | runs   |
-| jobs      | `http`       | runs    | runs | runs         | runs              | runs   |
-| logs      | `http`       | runs    | runs | runs         | runs              | runs   |
-| review    | `http-write` | removed | asks | asks         | asks              | asks   |
-| merge     | `http-write` | removed | asks | asks         | asks              | asks   |
+| Operation   | Grant        | plan    | ask  | accept-edits | autonomous-scoped | strict |
+| ----------- | ------------ | ------- | ---- | ------------ | ----------------- | ------ |
+| view        | `http`       | runs    | runs | runs         | runs              | runs   |
+| runs        | `http`       | runs    | runs | runs         | runs              | runs   |
+| jobs        | `http`       | runs    | runs | runs         | runs              | runs   |
+| logs        | `http`       | runs    | runs | runs         | runs              | runs   |
+| deployments | `http`       | runs    | runs | runs         | runs              | runs   |
+| issues      | `http`       | runs    | runs | runs         | runs              | runs   |
+| releases    | `http`       | runs    | runs | runs         | runs              | runs   |
+| review      | `http-write` | removed | asks | asks         | asks              | asks   |
+| merge       | `http-write` | removed | asks | asks         | asks              | asks   |
 
 **Arguments the model may send** (from the tool definition)
 
@@ -618,6 +626,8 @@ Read, review and merge an existing GitHub pull request, and read GitHub Actions 
 | `id`     | integer |        |
 | `branch` | string  |        |
 | `commit` | string  |        |
+| `state`  | string  |        |
+| `tag`    | string  |        |
 
 **Limits**
 
@@ -895,7 +905,7 @@ Drive one real headless Chromium page to test a web UI: open, read, click, type,
 
 **Operations**
 
-- `open` {url}: go to a page; returns the final url, title and HTTP status. `device` {name: phone-s (320x568), phone (390x844), phone-l (430x932), tablet (768x1024), laptop (1280x720), desktop (1440x900) or desktop-l (1920x1080); landscape; zoom 1-4; scheme dark or light; locale such as ar} tests another screen: phones and tablets have touch and dense pixels; the page restarts with its cookies and local storage.
+- `open` {url}: go to a page; returns the final url, title and HTTP status. `device` {name: phone-s (320x568), phone (390x844), phone-l (430x932), tablet (768x1024), laptop (1280x720), desktop (1440x900) or desktop-l (1920x1080); landscape; zoom 1-4; scheme dark or light; locale such as ar; rtl forces right-to-left; engine firefox, chrome or msedge} tests another screen or browser: phones and tablets have touch and dense pixels; the page restarts with its cookies and local storage.
 - `snapshot` {selector?, maxChars?}: visible text and an accessibility tree with `[ref=eN]`, focus, viewport and sideways overflow.
 - `click` {ref | selector | text}: click.
 - `type` {ref | selector, text, submit?}: type into a field, or pick a drop-down option by label.
@@ -1021,7 +1031,7 @@ createAgent({ auth: { token }, workspaceRoot: dir, vision: { model: 'provider/mo
 Run other agents in parallel on separate parts of one job, each with less power than the lead.
 
 - **Turn it on:** `--allow-tools agents` (`--max-agents N`, 1 to 8, default 4). Never a default.
-- **Cost:** the definition is 2014 characters (about 504 tokens), sent on every turn the tool is offered.
+- **Cost:** the definition is 2031 characters (about 508 tokens), sent on every turn the tool is offered.
 
 **Operations**
 
@@ -1086,5 +1096,131 @@ createAgent({
   workspaceRoot: dir,
   permissions: { allow: ['read', 'write', 'command', 'agents'] },
   maxAgents: 3,
+});
+```
+
+### `ssh.read`
+
+Look at a Linux server you listed, read-only: load, disk, memory, processes, ports, containers and the logs of named services.
+
+- **Turn it on:** `--ssh-read` with `--permission-mode` (SDK `sshRead: true` and the `ssh` grant). The servers are in `~/.clawai/ssh-hosts.json` in your home, never in a repository.
+- **Cost:** the definition is 996 characters (about 249 tokens), sent on every turn the tool is offered.
+
+**Operations**
+
+- `hosts` {}: the names and services you listed; connects to nothing.
+- `uptime` {host}: how long it has run, and its load.
+- `disk` {host}: space per file system.
+- `memory` {host}: memory in use.
+- `processes` {host}: the running processes.
+- `os` {host}: the system and kernel version.
+- `ports` {host}: the listening ports.
+- `containers` {host}: the containers.
+- `service-status` {host, service}: the state of one listed service.
+- `service-logs` {host, service, lines?}: the latest lines of one listed service.
+
+**Who is asked, per permission mode** (`runs` = no prompt, `asks` = the approval callback, `removed` = the tool is refused in `plan`, `refused` = never allowed)
+
+| Operation      | Grant | plan    | ask  | accept-edits | autonomous-scoped | strict |
+| -------------- | ----- | ------- | ---- | ------------ | ----------------- | ------ |
+| hosts          | `ssh` | removed | runs | runs         | runs              | asks   |
+| uptime         | `ssh` | removed | asks | asks         | asks              | asks   |
+| disk           | `ssh` | removed | asks | asks         | asks              | asks   |
+| memory         | `ssh` | removed | asks | asks         | asks              | asks   |
+| processes      | `ssh` | removed | asks | asks         | asks              | asks   |
+| os             | `ssh` | removed | asks | asks         | asks              | asks   |
+| ports          | `ssh` | removed | asks | asks         | asks              | asks   |
+| containers     | `ssh` | removed | asks | asks         | asks              | asks   |
+| service-status | `ssh` | removed | asks | asks         | asks              | asks   |
+| service-logs   | `ssh` | removed | asks | asks         | asks              | asks   |
+
+**Arguments the model may send** (from the tool definition)
+
+| Name      | Type    | Bounds        |
+| --------- | ------- | ------------- |
+| `host`    | string  | max 64 chars  |
+| `service` | string  | max 100 chars |
+| `lines`   | integer | 1..500        |
+
+**Limits**
+
+- No free command: the model chooses a name from this list, and the command behind it is fixed.
+- Every connection is asked about in every permission mode; with nobody to ask it is denied. `hosts` runs.
+- The server key must match the one in your list. An inventory or key file inside the workspace is refused.
+- A sub-agent does not get it unless its spawn names `ssh`.
+
+**What the model sees when it fails**
+
+- `ssh.read is off. The user turns it on in ~/.clawai/ssh-hosts.json.…`: There is no inventory, or it says `enabled: false`.
+- `Unknown host. Use operation "hosts" for the names the user listed.…`: The model asked for a server you did not list.
+
+**CLI**
+
+```sh
+clawai -p "Why is the web server slow? Look at load, memory and the nginx logs" --ssh-read --permission-mode ask
+```
+
+**SDK**
+
+```ts
+createAgent({
+  auth: { token },
+  workspaceRoot: dir,
+  sshRead: true,
+  permissions: { allow: ['read', 'ssh'], approve },
+});
+```
+
+### `workspace.contract`
+
+Check a running API against the OpenAPI 3 or Postman v2 JSON file in the workspace.
+
+- **Turn it on:** `--contract-checks` with `--http-allow-host` (SDK `contractChecks: true`, the `contract` grant and `httpAllowHosts`).
+- **Cost:** the definition is 911 characters (about 228 tokens), sent on every turn the tool is offered.
+
+**Operations**
+
+- `list` {path}: the operations in the file; sends nothing.
+- `check` {path, url}: send every GET and HEAD to the base url and compare the status, the content type, the required keys and the types of top-level properties.
+
+**Who is asked, per permission mode** (`runs` = no prompt, `asks` = the approval callback, `removed` = the tool is refused in `plan`, `refused` = never allowed)
+
+| Operation | Grant      | plan    | ask  | accept-edits | autonomous-scoped | strict |
+| --------- | ---------- | ------- | ---- | ------------ | ----------------- | ------ |
+| list      | `contract` | removed | runs | runs         | runs              | asks   |
+| check     | `contract` | removed | asks | asks         | runs              | asks   |
+
+**Arguments the model may send** (from the tool definition)
+
+| Name   | Type   | Bounds         |
+| ------ | ------ | -------------- |
+| `path` | string | max 4096 chars |
+| `url`  | string | max 2048 chars |
+
+**Limits**
+
+- GET and HEAD only: an operation that changes data is reported as skipped, never sent.
+- Only the hosts you listed are reached, and an operation that names another host is not sent.
+- Types are checked for top-level properties with a plain `type`; nested fields, formats and `oneOf` are not.
+- A cancelled request counts as not run, not as failed. `ok` is true only when every operation ran and matched.
+
+**What the model sees when it fails**
+
+- `needs url, the base URL to check.…`: `check` was called without `url`.
+
+**CLI**
+
+```sh
+clawai -p "Check http://127.0.0.1:3000 against openapi.json and list what differs" --contract-checks --http-allow-host 127.0.0.1:3000
+```
+
+**SDK**
+
+```ts
+createAgent({
+  auth: { token },
+  workspaceRoot: dir,
+  contractChecks: true,
+  permissions: { allow: ['read', 'contract'], httpAllowHosts: ['127.0.0.1:3000'] },
 });
 ```

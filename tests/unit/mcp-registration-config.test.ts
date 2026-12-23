@@ -25,6 +25,7 @@ vi.mock('vscode', () => {
     FileSystemError,
     Uri: { joinPath: () => ({ fsPath: '/x' }), parse: () => ({}) },
     env: { openExternal: vi.fn() },
+    commands: { registerCommand: () => ({ dispose: () => undefined }) },
     l10n: { t: (message: string) => message },
   };
 });
@@ -53,7 +54,11 @@ const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
 function register(hasFolder = true) {
   const subscriptions: { dispose(): void }[] = [];
   mcpToolRegistration(
-    { subscriptions, secrets: {}, globalStorageUri: { fsPath: '/g' } } as never,
+    {
+      subscriptions,
+      secrets: { onDidChange: () => ({ dispose: () => undefined }) },
+      globalStorageUri: { fsPath: '/g' },
+    } as never,
     {
       selectedFolder: () => {
         if (!hasFolder) throw new Error('no folder');

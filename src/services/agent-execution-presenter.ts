@@ -1,13 +1,21 @@
 import * as vscode from 'vscode';
 
-import { limitRefusalMessage } from '../backend/limit-refusal-messages';
-import { refusalCodeOf } from '../core/limit-refusal';
+import { accountRefusalMessage } from '../backend/backend-error-message';
 
 import type { AgentRunSnapshot } from '../core/agent-run';
 import type { ExtensionState } from '../core/extension-state';
 import type { ChatViewProvider } from '../webview/chat-view-provider';
 import type { AgentRunService } from './agent-run-service';
 import type { AgentRunInput, AgentRunResult } from './agent-run-service.types';
+
+function newErrorsContent(count: number | undefined): string {
+  if (count === undefined) return '';
+  const message = vscode.l10n.t(
+    'New errors in the changed files: {0}. Ask ClawAI to fix them; it already has the list.',
+    count,
+  );
+  return `\n\n${message}`;
+}
 
 function editResultContent(result: AgentRunResult): string {
   const summary =
@@ -28,7 +36,14 @@ function editResultContent(result: AgentRunResult): string {
           result.commandsCompleted,
           result.commandsTotal,
         )}`;
-  return `${summary}${error}${progress}`;
+  const rejected =
+    result.rejectedChanges === undefined
+      ? ''
+      : `\n\n${vscode.l10n.t(
+          'Changes you rejected, left as they were: {0}',
+          result.rejectedChanges.length,
+        )}`;
+  return `${summary}${rejected}${newErrorsContent(result.newErrors)}${error}${progress}`;
 }
 
 export class AgentExecutionPresenter {
@@ -54,7 +69,7 @@ export class AgentExecutionPresenter {
     await this.postRunResult(result, requestId);
   }
 
-  /** A run refused for a limit says so in the run's summary too, in the editor's language. */
+  /** A run refused for a limit or a password to change says so in the run's summary too, in the editor's language. */
   private async runLimitAware(
     input: Omit<AgentRunInput, 'signal'>,
     signal: AbortSignal,
@@ -63,7 +78,7 @@ export class AgentExecutionPresenter {
     try {
       return await this.runForPanel(input, signal, requestId);
     } catch (error: unknown) {
-      const summary = limitRefusalMessage(refusalCodeOf(error));
+      const summary = accountRefusalMessage(error);
       const run = this.state.snapshot.agentRuns[requestId];
       if (summary !== undefined && run !== undefined && !signal.aborted) {
         this.publishRun({ ...run, summary }, requestId);

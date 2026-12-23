@@ -10,12 +10,18 @@ export type PermissionMode =
   | 'EDIT_AUTOMATICALLY'
   | 'MANUAL';
 export type PermissionOperation =
-  'commandExecution' | 'editGeneration' | 'externalFinalDiff' | 'finalDiff' | 'workspaceContext';
+  | 'commandExecution'
+  | 'editGeneration'
+  | 'externalFinalDiff'
+  | 'finalDiff'
+  | 'protectedFinalDiff'
+  | 'workspaceContext';
 export type PermissionOutcome = 'allow' | 'ask' | 'deny';
 export type PermissionReason =
   | 'commandReviewRequired'
   | 'finalDiffRequired'
   | 'externalFinalDiffRequired'
+  | 'protectedFinalDiffRequired'
   | 'scopedAccess'
   | 'manualApproval'
   | 'planReadContext'

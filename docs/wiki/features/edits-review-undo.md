@@ -43,6 +43,21 @@
   `clawAI.askSelection` / `clawAI.generateTests` / `clawAI.generateDocs` commands, so they add no new approval
   surface of their own — the run they start goes through the same edit pipeline as the command palette entry.
 
+## Keep or reject each change
+
+- What: when a file edit waits for approval, the approval card lists every separate change with its own **Accept** and **Reject**, plus **Accept all** and **Reject all**. **Approve** writes the accepted ones in one atomic edit. Everything starts accepted.
+- Why: one wrong block used to cost the whole proposal, or a manual repair afterwards. Business: a stricter review with less rework. Product: approve the good part now. Technical: the same confirmation, trust check, transaction and undo as before.
+- Before: all or nothing, or retyping the right-hand pane. After: per change, and hand corrections still work.
+- How: `src/core/edit-hunks.ts` (line diff and exact rebuild), `src/core/edit-review.ts` (changes, renames, what is left to write), `src/services/hunk-review-board.ts` (the open decisions), `src/services/safe-edit-service-review.ts` (plan and review after the decisions), `src/services/features/hunk-review-feature.ts` and `media/extras/hunk-review.js` (the list).
+- Units: one block of lines in an updated file; a whole new or deleted file; a rename (a deletion plus a creation sharing half their lines), which is always decided as one so content cannot be lost.
+- Line endings: a proposal takes its file's own endings before review. An LF proposal for a CRLF file used to differ on every line, and its undo was refused.
+- The model is told: the note goes in front of the next message of the same thread, with the path, line and the model's own proposed lines, never the file's original text.
+- How it fails: a file that changed since the proposal is refused and nothing is written (this now also covers edits corrected by hand, which used to be re-read and written over). If you corrected by hand the very change you rejected, nothing is written and you are asked to review again. All rejected means nothing is written and the plan's commands do not run.
+- Limits: a file with more than 100 separate changes, or over 1,000 differing lines in one region, is one change; a review lists at most 300. The card shows 24 lines a change, the diff shows all.
+- Security: the list writes nothing and approves nothing; messages are checked with zod; paths and file text are added as text only; decisions for a finished review are ignored.
+- Not covered: tool calls of an agent run (Runtime V2) are approved through the effect policy, not through this confirmation, so they have no change list. When the mode applies edits without asking, there is no card and no list.
+- Not verified: nothing was run when this was written, neither the tests nor a real editor.
+
 ## Decisions
 
 - One atomic `WorkspaceEdit` instead of per-file writes, so a batch is all-or-nothing.

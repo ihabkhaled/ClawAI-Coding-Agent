@@ -45,6 +45,7 @@ describe('retentionRequestHeaders', () => {
     ['/files/upload', 'files are not uploaded'],
     ['/artifacts', 'nothing is published'],
     ['/chat-threads/t-1/share', 'cannot be shared'],
+    ['/file-generations/export', 'no file is created'],
   ])('refuses %s before it is sent, with the reason', (path, reason) => {
     const error = refusal(path);
     expect(error.status).toBe(403);
@@ -58,6 +59,7 @@ describe('retentionRequestHeaders', () => {
     expect(agentOperationErrorMessage(error)).toBe(zeroRetentionRefusalMessage('upload'));
     expect(zeroRetentionRefusalMessage('artifact-publish')).toContain('nothing is published');
     expect(zeroRetentionRefusalMessage('share')).toContain('cannot be shared');
+    expect(zeroRetentionRefusalMessage('file-creation')).toContain('no file is created');
   });
 
   it('reads the process-wide posture by default', () => {

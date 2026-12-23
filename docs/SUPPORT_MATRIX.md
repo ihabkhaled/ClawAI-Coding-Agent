@@ -27,7 +27,9 @@ This matrix describes product support, not claims of testing performed for a par
 - **Command sandbox** (`clawAI.commandSandbox.mode`: `off`, `auto`,
   `bubblewrap`, `seatbelt`, `docker`). Availability is probed by
   `command-sandbox-host-probe.ts`; a helper is probed only on the platform that
-  can use it. Network is off unless `clawAI.commandSandbox.allowNetwork`.
+  can use it. Network is off unless `clawAI.commandSandbox.allowNetwork`. Site lists
+  (`allowedHosts`, `deniedHosts`) work with bubblewrap and seatbelt, not docker. The
+  CLI has the same sandbox behind `--sandbox`.
 
   | OS      | Mechanism                                | Requires                                     | Notes                                                                                       |
   | ------- | ---------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------- |

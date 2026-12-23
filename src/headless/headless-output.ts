@@ -1,13 +1,17 @@
 import { describeHeadlessOutcome } from '../core/headless-outcome';
-import { redactText } from '../core/redaction';
+import { redactJson, redactText } from '../core/redaction';
 
-import type { AgentEvent, AgentResult } from '../sdk/create-agent.types';
+import { terminalText } from './terminal-text';
+
+import type { AgentEvent } from '../sdk/create-agent.types';
 import type { HeadlessIo, HeadlessOutputFormat } from './headless-args.types';
+import type { HeadlessResult } from './headless-result.types';
 
 const CONTINUE_WHY: Readonly<
   Record<Extract<AgentEvent, { type: 'run.continued' }>['reason'], string>
 > = {
   'checks-failed': 'the completion checks failed',
+  'output-mismatch': 'the answer did not match the output schema',
   'plan-incomplete': 'the task plan still has open steps',
   'run-lost': 'the runtime lost the run',
   'session-expired': 'the sign-in expired and was renewed',
@@ -25,23 +29,23 @@ const CONTINUE_WHY: Readonly<
  */
 export function writeEvent(format: HeadlessOutputFormat, event: AgentEvent, io: HeadlessIo): void {
   if (format === 'stream-json') {
-    io.stdout(`${redactText(JSON.stringify(event))}\n`);
+    io.stdout(`${redactJson(event)}\n`);
     return;
   }
   if (format !== 'text') return;
   const line = textLine(event);
-  if (event.type === 'text') io.stdout(redactText(event.text));
-  else if (line !== undefined) io.stderr(redactText(line));
+  if (event.type === 'text') io.stdout(redactText(terminalText(event.text)));
+  else if (line !== undefined) io.stderr(redactText(terminalText(line)));
 }
 
 /** The closing output, after the last event. */
 export function writeResult(
   format: HeadlessOutputFormat,
-  result: AgentResult,
+  result: HeadlessResult,
   io: HeadlessIo,
 ): void {
   if (format === 'json') {
-    io.stdout(`${redactText(JSON.stringify(result))}\n`);
+    io.stdout(`${redactJson(result)}\n`);
     return;
   }
   if (format === 'stream-json') return;
@@ -50,7 +54,7 @@ export function writeResult(
     `${describeHeadlessOutcome(result.outcome)} ${String(result.toolCalls)} tool call(s). exit ${String(result.exitCode)}\n`,
   );
   if (result.threadId !== undefined) io.stderr(`thread ${result.threadId}\n`);
-  if (result.error !== undefined) io.stderr(`${redactText(result.error)}\n`);
+  if (result.error !== undefined) io.stderr(`${redactText(terminalText(result.error))}\n`);
 }
 
 /** The stderr line a person watching a text run sees for a non-text event. */
@@ -112,6 +116,9 @@ function noticeLine(event: AgentEvent): string | undefined {
   if (event.type === 'model.fallback') {
     return `[model] ${event.from} is rate limited; continuing on ${event.to}
 `;
+  }
+  if (event.type === 'provider.paused') {
+    return `[provider] ${event.provider} keeps failing; not trying it again for ${String(Math.ceil(event.waitMs / 1_000))}s\n`;
   }
   if (event.type === 'run.retrying') {
     const cause =

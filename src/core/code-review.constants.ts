@@ -12,6 +12,9 @@ export const REVIEWER_TOOLS = [
 /** The diff pasted into a reviewer's goal; the reviewer reads the rest with workspace.git. */
 export const MAX_REVIEW_DIFF_CHARS = 12_000;
 
+/** The list of changed files in a goal; a task's goal may hold 20,000 characters in all. */
+export const MAX_REVIEW_FILE_LIST_CHARS = 5_000;
+
 export const REVIEWER_BUDGET = {
   maxTokens: 400_000,
   maxToolCalls: 60,

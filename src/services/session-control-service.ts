@@ -37,6 +37,11 @@ function approvalMessage(operation: PermissionOperation): string {
   if (operation === 'commandExecution') {
     return vscode.l10n.t('Allow ClawAI to run these safe development commands in this workspace?');
   }
+  if (operation === 'protectedFinalDiff') {
+    return vscode.l10n.t(
+      'Some of these files can run code later or change what ClawAI may do. Read each change before you allow it.',
+    );
+  }
   return vscode.l10n.t('Allow ClawAI to apply the reviewed file changes?');
 }
 
@@ -49,6 +54,9 @@ function approvalTitle(operation: PermissionOperation): string {
   }
   if (operation === 'commandExecution') {
     return vscode.l10n.t('Run development commands');
+  }
+  if (operation === 'protectedFinalDiff') {
+    return vscode.l10n.t('Change protected files');
   }
   return vscode.l10n.t('Apply file changes');
 }

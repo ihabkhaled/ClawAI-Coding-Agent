@@ -164,6 +164,7 @@ describe('VS Code runtime target adapter', () => {
         'workspace.intelligence',
         'knowledge.context',
         'workspace.planning',
+        'workspace.diagram',
         'runtime.journal',
         'runtime.evidence',
         'workspace.services',

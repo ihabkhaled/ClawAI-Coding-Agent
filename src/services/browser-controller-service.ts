@@ -45,6 +45,8 @@ export class BrowserControllerService {
   private readonly takeover = new Map<string, BrowserTakeoverState>();
   /** Local origins the user approved, per session, so the browser guard lets them load. */
   private readonly approvedLocal = new Map<string, Set<string>>();
+  /** Where each page was after its last operation, per session, for approval cards. */
+  private readonly pageOrigins = new Map<string, Map<string, string>>();
 
   constructor(
     private readonly driver: BrowserDriverPort,
@@ -52,6 +54,18 @@ export class BrowserControllerService {
     private readonly approval: BrowserNavigationApprovalPort,
     private readonly now: () => Date = () => new Date(),
   ) {}
+
+  /** The origin a page was last seen on. Undefined when it is not known. */
+  pageOrigin(sessionId: string, pageId?: string): string | undefined {
+    return this.pageOrigins.get(sessionId)?.get(pageId ?? '');
+  }
+
+  private rememberPage(operation: BrowserOperation, origin: string | undefined): void {
+    const pages = this.pageOrigins.get(operation.sessionId) ?? new Map<string, string>();
+    this.pageOrigins.set(operation.sessionId, pages);
+    if (origin === undefined) pages.delete(operation.pageId ?? '');
+    else pages.set(operation.pageId ?? '', origin);
+  }
 
   async execute(candidate: unknown, signal?: AbortSignal): Promise<BrowserControllerResult> {
     const operation = browserOperationSchema.parse(candidate);
@@ -77,6 +91,7 @@ export class BrowserControllerService {
       this.reachable(operation.sessionId, scope),
       signal,
     );
+    this.rememberPage(operation, result.origin);
     const evidence: BrowserEvidence = {
       evidenceId: `browser-evidence:${randomUUID()}`,
       timestamp: this.now().toISOString(),
@@ -93,6 +108,7 @@ export class BrowserControllerService {
     if (operation.operation === 'close') {
       this.takeover.delete(operation.sessionId);
       this.approvedLocal.delete(operation.sessionId);
+      this.pageOrigins.delete(operation.sessionId);
     }
     return { evidence, structured: result.structured };
   }

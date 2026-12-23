@@ -5,6 +5,8 @@ export interface ChatMarkupInput {
   logoUri: string;
   scriptUri: string;
   styleUri: string;
+  /** The scripts and styles of `CHAT_EXTRAS`; loaded after `chat.js`. */
+  extras?: readonly { readonly scriptUri: string; readonly styleUri: string }[];
   translate(message: string): string;
 }
 

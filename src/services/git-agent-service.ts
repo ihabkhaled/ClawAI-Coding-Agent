@@ -1,12 +1,23 @@
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 
+import { assertNoHookBypass } from '../core/git-bypass';
+import { GitOperationError, gitFailureCause } from '../core/git-failure';
+import { GIT_MESSAGE_ENVIRONMENT } from '../core/git-failure.constants';
 import { gitOperationSchema, type GitOperation, type GitReceipt } from '../core/git-operation';
+import { isPathInside } from '../core/path-inside';
 import { assessPullRequestReadiness, describeReadiness } from '../core/pull-request-readiness';
 import { findSecretInCommandOutput } from '../core/staged-secret-scan';
 import { advertisedWorkspaceRootIndex } from '../core/workspace-scope';
 import { runCommandSpec } from '../infrastructure/bounded-command-runner';
+import { readCommitChange } from '../infrastructure/commit-change-reader';
+import { unlinkWorktreeLinks } from '../infrastructure/worktree-links';
+import { worktreePreparation } from '../infrastructure/worktree-preparation';
 
+import { GIT_HOOK_OPERATIONS } from './git-agent-service.constants';
+
+import type { CommandResult } from '../core/command-spec';
+import type { CommitChange, CommitChangeScope } from '../core/commit-message.types';
 import type { PullRequestFacts } from '../core/pull-request-readiness.types';
 import type { VscodeFileTransactionAdapter } from '../infrastructure/vscode-file-transaction-adapter';
 
@@ -18,9 +29,12 @@ export class GitAgentService {
       hash: string,
       signal?: AbortSignal,
     ) => Promise<boolean>,
+    /** Whether the user lets repository hooks run. Off, every receipt says so (`hooksEnabled`). */
+    private readonly hooksEnabled: () => boolean = () => false,
   ) {}
 
   async execute(candidate: unknown, signal?: AbortSignal): Promise<GitReceipt> {
+    this.refuseHookBypass(candidate);
     const operation = gitOperationSchema.parse(candidate);
     // A sub-agent's own scoped executor deliberately shadows an advertised
     // `workspace-N` key with its worktree, and that is safe there: every
@@ -38,11 +52,7 @@ export class GitAgentService {
     const before = await this.identity(root.fsPath, signal);
     let stagedDiffHash: string | undefined;
     if (operation.operation === 'commit') {
-      const staged = await this.git(
-        root.fsPath,
-        ['diff', '--cached', '--no-ext-diff', '--binary'],
-        signal,
-      );
+      const staged = await this.stagedDiff(root.fsPath, signal);
       const leaked = findSecretInCommandOutput(staged);
       if (leaked !== undefined)
         throw new Error(
@@ -52,25 +62,24 @@ export class GitAgentService {
       if (staged.trim().length === 0) throw new Error('Commit requires an explicitly staged diff');
       if (!(await this.reviewStagedDiff(staged, stagedDiffHash, signal)))
         throw new Error('Commit was not approved after staged-diff review');
+      await this.assertStillStaged(root.fsPath, stagedDiffHash, signal);
     }
     if (operation.operation === 'pr-readiness') {
       // Answered rather than run: this is the one operation that asks a
       // question about the repository instead of changing or printing it.
       return this.pullRequestReceipt(root.fsPath, operation.baseBranch, before, signal);
     }
-    const output = await this.git(root.fsPath, this.arguments(operation, before.head), signal);
-    // Only after the command actually succeeds: a worktree that failed to
-    // create must not become addressable, and one that failed to remove
-    // must stay addressable.
-    if (operation.operation === 'create-worktree') {
-      this.files.registerRuntimeRoot(
-        operation.newRootKey,
-        path.resolve(root.fsPath, operation.path),
-      );
-    }
-    if (operation.operation === 'remove-worktree') {
-      this.files.unregisterRuntimeRoot(operation.worktreeRootKey);
-    }
+    const triggersHooks = GIT_HOOK_OPERATIONS.has(operation.operation);
+    const hooks = triggersHooks && this.hooksEnabled();
+    await this.detachLinks(operation);
+    const output = await this.runOperation(
+      operation.operation,
+      root.fsPath,
+      this.arguments(operation, before.head),
+      hooks,
+      signal,
+    );
+    await this.trackWorktree(operation, root.fsPath, signal);
     const after = await this.identity(root.fsPath, signal);
     return {
       operation: operation.operation,
@@ -80,6 +89,7 @@ export class GitAgentService {
       afterWorkingTreeHash: after.workingTreeHash,
       ...(stagedDiffHash === undefined ? {} : { stagedDiffHash }),
       ...(operation.operation === 'push' ? { pushedRef: operation.refspec } : {}),
+      ...(triggersHooks ? { hooksEnabled: hooks } : {}),
       output: output.slice(0, 1_048_576),
     };
   }
@@ -159,6 +169,28 @@ export class GitAgentService {
     } catch {
       return '';
     }
+  }
+
+  /**
+   * What a commit message is written from. Read-only: nothing here can stage or
+   * commit, and it is not an operation a model can call.
+   *
+   * `repositoryPath` is a repository the editor has open. It must be, contain or
+   * lie inside the workspace folder, so no other repository can be read.
+   */
+  async readCommitChange(
+    rootKey: string,
+    repositoryPath: string,
+    scope: CommitChangeScope,
+    signal?: AbortSignal,
+  ): Promise<CommitChange> {
+    const folder = this.files.workspaceRootUri(rootKey).fsPath;
+    if (!isPathInside(folder, repositoryPath) && !isPathInside(repositoryPath, folder))
+      throw new Error('The repository is not part of this workspace folder');
+    return readCommitChange(
+      (arguments_) => this.run(repositoryPath, arguments_, false, signal),
+      scope,
+    );
   }
 
   async abortCherryPick(rootKey: string, signal?: AbortSignal): Promise<void> {
@@ -272,7 +304,7 @@ export class GitAgentService {
       case 'worktrees':
         return ['worktree', 'list', '--porcelain'];
       case 'conflicts':
-        return ['diff', '--name-only', '--diff-filter=U'];
+        return ['diff', '--name-only', '--relative', '--diff-filter=U'];
       case 'submodules':
         return ['submodule', 'status', '--recursive'];
       case 'topology':
@@ -397,25 +429,107 @@ export class GitAgentService {
     return { head, workingTreeHash: this.hash(status) };
   }
 
-  private async git(cwd: string, arguments_: string[], signal?: AbortSignal): Promise<string> {
-    const result = await runCommandSpec(
-      {
-        executable: 'git',
-        arguments: arguments_,
-        cwdRootKey: 'internal',
-        cwd: '.',
-        environment: {},
-        timeoutMs: 600_000,
-        outputLimitBytes: 4_194_304,
-        expectedEffect: 'local-mutation',
-        targetId: 'target:workspace',
-        elevation: false,
-      },
-      cwd,
-      signal,
+  /** The whole staged diff: one too long to read back whole cannot be reviewed. */
+  private stagedDiff(cwd: string, signal?: AbortSignal): Promise<string> {
+    return this.git(cwd, ['diff', '--cached', '--no-ext-diff', '--binary'], signal, true);
+  }
+
+  /** The card may wait for minutes; what was staged meanwhile was never reviewed. */
+  private async assertStillStaged(cwd: string, hash: string, signal?: AbortSignal): Promise<void> {
+    if (this.hash(await this.stagedDiff(cwd, signal)) !== hash)
+      throw new Error('The staged changes are not the ones that were approved. Commit again.');
+  }
+
+  /**
+   * Only after the command actually succeeds: a worktree that failed to create
+   * must not become addressable, and one that failed to remove must stay addressable.
+   */
+  private async trackWorktree(
+    operation: GitOperation,
+    cwd: string,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    if (operation.operation === 'create-worktree') {
+      const created = path.resolve(cwd, operation.path);
+      this.files.registerRuntimeRoot(operation.newRootKey, created);
+      await worktreePreparation.created(
+        { source: cwd, path: created, rootKey: operation.newRootKey },
+        signal ?? new AbortController().signal,
+      );
+    }
+    if (operation.operation === 'remove-worktree') {
+      worktreePreparation.finished(this.files.workspaceRootUri(operation.worktreeRootKey).fsPath);
+      this.files.unregisterRuntimeRoot(operation.worktreeRootKey);
+    }
+  }
+
+  /**
+   * Takes the links out of a worktree that is about to be removed. Git on
+   * Windows follows a junction and would empty the real folder behind it.
+   */
+  private async detachLinks(operation: GitOperation): Promise<void> {
+    if (operation.operation !== 'remove-worktree') return;
+    await unlinkWorktreeLinks(this.files.workspaceRootUri(operation.worktreeRootKey).fsPath);
+  }
+
+  /** Before the schema, so the answer is "never" and not "unknown argument". */
+  private refuseHookBypass(candidate: unknown): void {
+    if (typeof candidate !== 'object' || candidate === null) return;
+    const operation = 'operation' in candidate ? candidate.operation : undefined;
+    assertNoHookBypass(
+      typeof operation === 'string' ? operation : 'call',
+      Object.fromEntries(Object.entries(candidate)),
     );
+  }
+
+  /** The operation the caller asked for; a failure carries its root cause. */
+  private async runOperation(
+    operation: GitOperation['operation'],
+    cwd: string,
+    arguments_: string[],
+    hooks: boolean,
+    signal?: AbortSignal,
+  ): Promise<string> {
+    const result = await this.run(cwd, arguments_, hooks, signal);
+    if (result.exitCode === 0) return result.stdout;
+    if (result.cancelled) throw new Error(`git ${operation} was cancelled.`);
+    throw new GitOperationError(operation, gitFailureCause(operation, result));
+  }
+
+  private run(
+    cwd: string,
+    arguments_: string[],
+    hooks: boolean,
+    signal?: AbortSignal,
+  ): Promise<CommandResult> {
+    const specification = {
+      executable: 'git',
+      arguments: arguments_,
+      cwdRootKey: 'internal',
+      cwd: '.',
+      environment: { ...GIT_MESSAGE_ENVIRONMENT },
+      timeoutMs: 600_000,
+      outputLimitBytes: 4_194_304,
+      expectedEffect: 'local-mutation',
+      targetId: 'target:workspace',
+      elevation: false,
+    };
+    return hooks
+      ? runCommandSpec(specification, cwd, signal, {}, undefined, true)
+      : runCommandSpec(specification, cwd, signal);
+  }
+
+  private async git(
+    cwd: string,
+    arguments_: string[],
+    signal?: AbortSignal,
+    whole = false,
+  ): Promise<string> {
+    const result = await this.run(cwd, arguments_, false, signal);
     if (result.exitCode !== 0)
       throw new Error(result.stderr || `Git exited with ${String(result.exitCode)}`);
+    if (whole && result.truncated)
+      throw new Error('The staged diff is too large to review whole. Commit it in smaller parts.');
     return result.stdout;
   }
 

@@ -12,12 +12,16 @@ import { EMPTY_REVIEW_REASON } from './review-my-changes-service.constants';
 
 import type { ReviewDimension } from '../core/code-review.types';
 import type { Finding } from '../core/findings';
+import type { SubAgentGraph, SubAgentOutcome } from '../core/multi-agent-dag';
 import type {
+  IncompleteReviewer,
   PreparedReview,
   ReviewAgentRunnerPort,
   ReviewCostPreview,
   ReviewDiffPort,
+  ReviewDiffResult,
   ReviewFixRunPort,
+  ReviewModel,
   ReviewMyChangesRequest,
   ReviewMyChangesResult,
   ReviewProblemsPort,
@@ -30,15 +34,24 @@ function requireBaseBranch(request: ReviewMyChangesRequest): void {
   }
 }
 
+/** What was left out of the diff, which matters most when nothing is left in it. */
+function omissions({
+  withheldFiles,
+  truncated,
+}: ReviewDiffResult): Pick<ReviewCostPreview, 'withheldFiles' | 'truncated'> {
+  return { withheldFiles: withheldFiles ?? 0, truncated: truncated ?? false };
+}
+
 function costPreview(
-  diff: string,
+  source: ReviewDiffResult,
   changedPaths: readonly string[],
   dimensions: readonly ReviewDimension[],
 ): ReviewCostPreview {
   return {
     dimensions,
     changedFileCount: changedPaths.length,
-    diffChars: diff.length,
+    diffChars: source.diff.length,
+    ...omissions(source),
     // The ceiling each reviewer sub-agent is actually budgeted for
     // (`REVIEWER_BUDGET`), one per dimension — not a guess from the diff's
     // size, which says nothing about how much a reviewer will read or write.
@@ -53,7 +66,54 @@ const emptyPreview: ReviewCostPreview = {
   diffChars: 0,
   estimatedMaxTokens: 0,
   estimatedMaxToolCalls: 0,
+  withheldFiles: 0,
+  truncated: false,
 };
+
+/**
+ * Every reviewer capped at reading, on the model the user was shown.
+ *
+ * The chat tool lets the tests reviewer run commands; this review starts from a
+ * button and promises to be read-only, so the ceiling is lowered for all of them.
+ */
+function readOnlyGraph(graph: SubAgentGraph, model: ReviewModel | undefined): SubAgentGraph {
+  return {
+    ...graph,
+    tasks: graph.tasks.map((task) => ({
+      ...task,
+      riskCeiling: 'R0' as const,
+      modelPolicy:
+        model === undefined
+          ? task.modelPolicy
+          : {
+              ...task.modelPolicy,
+              allowedProviders: [model.provider],
+              allowedModels: [`${model.provider}/${model.model}`],
+            },
+    })),
+  };
+}
+
+function dimensionOf(outcome: SubAgentOutcome): string {
+  return outcome.taskId.replace(/^review-/u, '');
+}
+
+/** Names the reviewer behind each finding, which is what lets agreement count. */
+function findingsWithSource(outcome: SubAgentOutcome): Finding[] {
+  return outcome.findings.map((finding) => ({
+    ...finding,
+    source: finding.source ?? dimensionOf(outcome),
+  }));
+}
+
+function incompleteReviewers(outcomes: readonly SubAgentOutcome[]): IncompleteReviewer[] {
+  return outcomes
+    .filter((outcome) => outcome.status !== 'succeeded')
+    .map((outcome) => ({
+      taskId: outcome.taskId,
+      reason: outcome.blocker ?? outcome.status,
+    }));
+}
 
 /**
  * One command, two sources, one engine.
@@ -84,7 +144,8 @@ export class ReviewMyChangesService {
    */
   async prepare(request: ReviewMyChangesRequest, signal?: AbortSignal): Promise<PreparedReview> {
     requireBaseBranch(request);
-    const { diff, baseRef } = await this.diffSource.getDiff(request, signal);
+    const source = await this.diffSource.getDiff(request, signal);
+    const { diff, baseRef } = source;
     const changedPaths = changedPathsFromDiff(diff);
     if (changedPaths.length === 0) {
       return {
@@ -94,7 +155,7 @@ export class ReviewMyChangesService {
         dimensions: [],
         guidanceNarrowed: false,
         guidanceIgnoredTokens: [],
-        preview: emptyPreview,
+        preview: { ...emptyPreview, ...omissions(source) },
         emptyReason: EMPTY_REVIEW_REASON,
       };
     }
@@ -107,7 +168,7 @@ export class ReviewMyChangesService {
       dimensions: guidance.dimensions,
       guidanceNarrowed: guidance.narrowed,
       guidanceIgnoredTokens: guidance.ignoredTokens,
-      preview: costPreview(diff, changedPaths, guidance.dimensions),
+      preview: costPreview(source, changedPaths, guidance.dimensions),
     };
   }
 
@@ -117,7 +178,7 @@ export class ReviewMyChangesService {
    */
   async run(
     prepared: PreparedReview,
-    request: Pick<ReviewMyChangesRequest, 'rootKey' | 'runId' | 'epochs'>,
+    request: Pick<ReviewMyChangesRequest, 'rootKey' | 'runId' | 'epochs' | 'model'>,
     signal?: AbortSignal,
   ): Promise<ReviewMyChangesResult> {
     if (prepared.changedPaths.length === 0) {
@@ -126,6 +187,8 @@ export class ReviewMyChangesService {
         preview: prepared.preview,
         findings: [],
         rejectedOutOfScope: 0,
+        rejected: [],
+        incomplete: [],
         corroborated: 0,
         guidanceNarrowed: prepared.guidanceNarrowed,
         emptyReason: prepared.emptyReason ?? EMPTY_REVIEW_REASON,
@@ -140,17 +203,23 @@ export class ReviewMyChangesService {
       changedPaths: prepared.changedPaths,
       baseRef: prepared.baseRef,
     });
-    const outcomes = await this.agents.run(graph, signal);
+    const outcomes = await this.agents.run(readOnlyGraph(graph, request.model), signal);
+    // A cancelled graph can still settle normally; half a review is not a result.
+    signal?.throwIfAborted();
     const verification = verifyReviewFindings(
-      outcomes.flatMap((outcome) => outcome.findings),
+      outcomes.flatMap(findingsWithSource),
       prepared.changedPaths,
     );
+    // The last review's findings are about code that has since changed.
+    this.problems.clear();
     this.problems.publish(verification.selection.findings);
     return {
       baseRef: prepared.baseRef,
       preview: prepared.preview,
       findings: verification.selection.findings,
       rejectedOutOfScope: verification.rejected.length,
+      rejected: verification.rejected,
+      incomplete: incompleteReviewers(outcomes),
       corroborated: verification.corroborated,
       guidanceNarrowed: prepared.guidanceNarrowed,
     };

@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 
 import { hardenedGitEnvironment } from '../core/git-hardening';
 import { redactText } from '../core/redaction';
+import { trustedExecutable } from '../infrastructure/spawn-from-path';
 
 import { splitBudget } from './command-tool-foreground';
 import { StreamCapture } from './command-tool-output';
@@ -10,7 +11,7 @@ import { COMMAND_EXIT_SETTLE_MS } from './command-tool.constants';
 import { SHELL_FIXED_ENVIRONMENT, SHELL_OUTPUT_CHARS } from './shell-tool.constants';
 
 import type { CommandRuntime } from './command-tool.types';
-import type { ResolvedShell, ShellRequest, ShellResult } from './shell-tool.types';
+import type { ResolvedShell, ShellLaunch, ShellRequest, ShellResult } from './shell-tool.types';
 
 /**
  * The environment a script sees: the command tool's filtered one (no secrets),
@@ -21,6 +22,40 @@ export function shellEnvironment(runtime: CommandRuntime): Record<string, string
   return {
     ...hardenedGitEnvironment(commandEnvironment(runtime.environment, runtime.platform)),
     ...SHELL_FIXED_ENVIRONMENT,
+  };
+}
+
+/**
+ * What is spawned for the script: the shell itself, or the operator's sandbox
+ * around it. A container has the shell under its plain name, and only the POSIX
+ * ones, because the images are Linux.
+ */
+export function shellLaunch(
+  shell: ResolvedShell,
+  request: ShellRequest,
+  runtime: CommandRuntime,
+): ShellLaunch {
+  const environment = shellEnvironment(runtime);
+  const argumentList = shell.argumentsFor(request.script);
+  const { confine } = runtime;
+  if (confine === undefined) {
+    return { file: shell.file, arguments: argumentList, environment, verbatim: shell.verbatim };
+  }
+  if (!confine.needsHostFile && shell.kind !== 'bash' && shell.kind !== 'sh') {
+    throw new Error('workspace.shell: the docker sandbox runs bash or sh scripts only.');
+  }
+  const launch = confine.wrap({
+    name: shell.kind,
+    file: shell.file,
+    arguments: argumentList,
+    cwd: request.cwd,
+    environment,
+  });
+  return {
+    file: trustedExecutable(launch.executable, request.cwd, launch.environment),
+    arguments: launch.arguments,
+    environment: launch.environment,
+    verbatim: false,
   };
 }
 
@@ -41,13 +76,14 @@ export function runShell(
   if (signal?.aborted === true) {
     throw new Error('The run was cancelled before the script started.');
   }
-  const child = spawn(shell.file, [...shell.argumentsFor(request.script)], {
+  const launch = shellLaunch(shell, request, runtime);
+  const child = spawn(launch.file, [...launch.arguments], {
     cwd: request.cwd,
-    env: shellEnvironment(runtime),
+    env: launch.environment,
     shell: false,
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
-    windowsVerbatimArguments: shell.verbatim,
+    windowsVerbatimArguments: launch.verbatim,
     detached: runtime.platform !== 'win32',
   });
   const startedAt = Date.now();

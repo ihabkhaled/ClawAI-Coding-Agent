@@ -47,6 +47,17 @@ export function threadTitleFor(content: string, posture: ZeroRetentionPosture): 
   return posture.active ? ZERO_RETENTION_THREAD_TITLE : content.trim().slice(0, 80);
 }
 
+/**
+ * A title already chosen by a caller, made neutral while retention is on. Only
+ * the retention case changes it: a caller's own wording is otherwise kept as is.
+ */
+export function titleUnderPosture(
+  title: string | undefined,
+  posture: ZeroRetentionPosture,
+): string | undefined {
+  return posture.active ? ZERO_RETENTION_THREAD_TITLE : title;
+}
+
 export function samePosture(left: ZeroRetentionPosture, right: ZeroRetentionPosture): boolean {
   return left.active === right.active && left.source === right.source;
 }

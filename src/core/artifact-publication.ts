@@ -7,6 +7,7 @@ import {
   MAX_ARTIFACT_BYTES,
 } from './artifact-publication.constants';
 import { redactText } from './redaction';
+import { hasUnterminatedPrivateKey } from './redaction-linear';
 import { findStagedSecret } from './staged-secret-scan';
 
 import type { PreparedArtifact } from './artifact-publication.types';
@@ -39,7 +40,9 @@ export function prepareArtifact(input: { path: string; content: string }): Prepa
     .filter((line) => redactText(line) !== line).length;
   const lines = scrubbed.split('\n');
   const leftover = findStagedSecret(lines.map((line) => `+${line}`).join('\n'));
-  if (leftover !== undefined) {
+  // The cut-off key is judged on the original: the redactor now masks it, but a key whose end
+  // was never seen cannot be shown to be gone, and a page cannot be recalled.
+  if (leftover !== undefined || hasUnterminatedPrivateKey(input.content)) {
     return {
       status: 'blocked',
       reason: 'secret-remains',

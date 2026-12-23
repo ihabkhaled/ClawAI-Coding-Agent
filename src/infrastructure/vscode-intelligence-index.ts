@@ -13,6 +13,7 @@ import {
 } from '../core/workspace-intelligence-graph';
 import { isSensitiveWorkspacePath } from '../core/workspace-path-policy';
 
+import { editorPrivateGuard } from './vscode-private-files';
 import {
   WORKSPACE_SCAN_EXCLUDE_GLOB,
   WORKSPACE_SCAN_MAX_RESULTS,
@@ -86,11 +87,13 @@ export class VscodeIntelligenceIndex implements IntelligenceIndexPort, vscode.Di
       WORKSPACE_SCAN_MAX_RESULTS,
     );
     const activePaths = new Set<string>();
+    const guard = editorPrivateGuard(root);
     for (const uri of uris) {
       signal?.throwIfAborted();
       const path = vscode.workspace.asRelativePath(uri, false).replaceAll('\\', '/');
       activePaths.add(path);
-      if (isSensitiveWorkspacePath(path)) {
+      // A file the user keeps private is never read, parsed or remembered.
+      if (isSensitiveWorkspacePath(path) || guard.exclusionOf(path) !== undefined) {
         this.parsed.delete(path);
         continue;
       }

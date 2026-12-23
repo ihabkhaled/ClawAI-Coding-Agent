@@ -1,3 +1,4 @@
+import { BROWSER_EVIDENCE_TAP } from './browser-evidence-tap.constants';
 import { guardExternalText } from './external-text-guard';
 
 import type { ToolDefinition, ToolInvocation } from '../core/runtime/runtime-tool-contracts';
@@ -57,6 +58,8 @@ export class RuntimeToolRouter implements RuntimeToolExecutorPort {
     }
     this.policy.consumeCapability(invocation);
     signal?.throwIfAborted();
-    return registration.executor.execute(invocation, signal);
+    return BROWSER_EVIDENCE_TAP.around(invocation, () =>
+      registration.executor.execute(invocation, signal),
+    );
   }
 }

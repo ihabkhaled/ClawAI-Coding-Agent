@@ -8,9 +8,11 @@ import {
 } from '../backend/backend-error-message';
 import { isBackendSessionBoundaryError } from '../backend/backend-errors';
 import { refusalCodeOf } from '../core/limit-refusal';
+import { isPasswordChangeRequired } from '../core/password-change';
 
 import { currentModelSelection, modelSelectionLabel } from './agent-coordinator-prompts';
 import { limitBillingLink } from './limit-refusal-notice';
+import { passwordChangeLink } from './password-change-notice';
 
 import type { ExtensionState } from '../core/extension-state';
 import type { OutputLogger } from '../infrastructure/output-logger';
@@ -190,7 +192,9 @@ export class ChatParticipantService {
     response: vscode.ChatResponseStream,
     message: string,
   ): void {
-    const link = limitBillingLink(refusalCodeOf(error), this.configuration.read().frontendUrl);
+    const { frontendUrl } = this.configuration.read();
+    const link =
+      limitBillingLink(refusalCodeOf(error), frontendUrl) ?? passwordChangeLink(error, frontendUrl);
     const text = vscode.l10n.t('ClawAI could not complete the request: {0}', message);
     response.markdown(
       link === undefined
@@ -202,8 +206,10 @@ ${link}`,
   }
 }
 
-/** A limit is worded as a limit; any other failure keeps its own message. */
+/** A limit or a password to change is worded as what it is; any other failure keeps its own message. */
 function requestFailureMessage(error: unknown): string {
-  if (refusalCodeOf(error) !== undefined) return agentOperationErrorMessage(error);
+  if (refusalCodeOf(error) !== undefined || isPasswordChangeRequired(error)) {
+    return agentOperationErrorMessage(error);
+  }
   return error instanceof Error ? error.message : vscode.l10n.t('ClawAI request failed.');
 }

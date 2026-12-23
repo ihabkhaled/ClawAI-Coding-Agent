@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { accessTokenNeedsRefresh } from '../core/access-token-expiry';
 import { ACCESS_TOKEN_REFRESH_SKEW_MS } from '../core/access-token-expiry.constants';
 import { joinApiUrl, normalizeBackendUrl } from '../core/configuration';
+import { isPasswordChangeRequired } from '../core/password-change';
 import { parseRetryAfter } from '../core/retry-after';
 import { type SessionVault, type TokenPair } from '../core/session-vault';
 
@@ -243,6 +244,13 @@ export class BackendClient {
     return this.runtime.openStream(binding, after, signal);
   }
 
+  /** The seam for calls that carry a method, a body or a signal. */
+  private readonly optionsRequest = <T>(
+    path: string,
+    schema: z.ZodType<T>,
+    options: { method: 'POST' | 'PATCH'; body: unknown; signal?: AbortSignal },
+  ): Promise<T> => this.request(path, schema, options);
+
   private readonly catalogRequest: Requester = (path, schema) => this.request(path, schema);
 
   /** GET seam for the usage breakdown reads. See `usage-breakdown-client`. */
@@ -324,26 +332,26 @@ export class BackendClient {
     return session?.tokens.accessToken;
   }
 
+  /**
+   * Rotates the session now, however fresh it is: a token signed before a
+   * password change stays refused until a new one replaces it.
+   */
+  async renewSession(signal?: AbortSignal): Promise<void> {
+    await this.refresher.run(signal);
+  }
+
   async createThread(input: ThreadCreateInput): Promise<ChatThread> {
-    return createThread((path, schema, options) => this.request(path, schema, options), input);
+    return createThread(this.optionsRequest, input);
   }
 
   /** See `updateThread` for why this needed no new server contract. */
   async updateThread(threadId: string, patch: ThreadPatch): Promise<ChatThread> {
-    return updateThread(
-      (path, schema, options) => this.request(path, schema, options),
-      threadId,
-      patch,
-    );
+    return updateThread(this.optionsRequest, threadId, patch);
   }
 
   /** See `rewindThread` for the server contract. */
   async rewindThread(threadId: string, afterMessageId: string): Promise<ThreadRewindResult> {
-    return rewindThread(
-      (path, schema, options) => this.request(path, schema, options),
-      threadId,
-      afterMessageId,
-    );
+    return rewindThread(this.optionsRequest, threadId, afterMessageId);
   }
 
   async listThreads(limit = 50): Promise<ChatThread[]> {
@@ -357,10 +365,7 @@ export class BackendClient {
 
   /** See `submitFeedback` for why this one does not fail open. */
   async submitFeedback(submission: FeedbackSubmission): Promise<FeedbackTicket> {
-    return submitFeedback(
-      (path, schema, options) => this.request(path, schema, options),
-      submission,
-    );
+    return submitFeedback(this.optionsRequest, submission);
   }
   async listMessages(threadId: string, limit = 100): Promise<ChatMessage[]> {
     return listMessages((path, schema) => this.request(path, schema), threadId, limit);
@@ -513,7 +518,7 @@ export class BackendClient {
       await this.refresher.run(signal);
     } catch (error: unknown) {
       signal?.throwIfAborted();
-      if (isBackendSessionBoundaryError(error)) {
+      if (isBackendSessionBoundaryError(error) || isPasswordChangeRequired(error)) {
         throw error;
       }
     }

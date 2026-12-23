@@ -2,6 +2,9 @@ import type { CommandResult } from '../core/command-spec';
 import type { PullRequestView } from '../core/pull-request-actions.types';
 import type { PullRequestCheckSummary } from '../core/pull-request.types';
 
+/** The reads of a repository's GitHub side that are not about one pull request. */
+export type GitHubRepositoryRead = 'deployments' | 'issues' | 'jobs' | 'logs' | 'releases' | 'runs';
+
 /** Shows the exact words of an action and answers whether to go ahead. */
 export type PullRequestActionApproval = (
   action: 'merge' | 'review',

@@ -30,6 +30,9 @@ export interface ConflictFileState {
   readonly hunks: readonly ConflictHunk[];
 }
 
+/** Why a parsed hunk is kept away from the model. */
+export type ConflictHunkRefusal = 'too-large' | 'sensitive' | 'hidden-text';
+
 /** Why a file's conflict markers could not be turned into hunks. */
 export type ConflictParseFailureReason =
   | 'binary'

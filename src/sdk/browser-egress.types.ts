@@ -24,11 +24,15 @@ export interface BrowserEgressOptions {
   readonly resolve?: BrowserResolver | undefined;
   /** Replaces the browser's rule: the plugin git clone judges by its own. */
   readonly decide?: ((target: BrowserEgressTarget) => Promise<BrowserEgressDecision>) | undefined;
+  /** Listens on this Unix socket instead of a loopback port. */
+  readonly socketPath?: string | undefined;
+  /** Lets the process end while the proxy is still listening. */
+  readonly unref?: boolean | undefined;
 }
 
 /** A running egress proxy. */
 export interface BrowserEgressProxy {
-  /** The proxy address for the browser's `--proxy-server`, `http://127.0.0.1:<port>`. */
+  /** The proxy address for the browser's `--proxy-server`, `http://127.0.0.1:<port>`; `unix:<path>` on a socket. */
   readonly server: string;
   /** Stops listening and drops every open connection. */
   readonly close: () => Promise<void>;

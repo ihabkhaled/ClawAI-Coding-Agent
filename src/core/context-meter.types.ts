@@ -10,11 +10,13 @@ export type ContextMeterState = 'ok' | 'tight' | 'over' | 'unknown';
 /**
  * The fixed set of things a context meter can say are using the window.
  *
+ * Only what can be known: the panel holds the text of the messages and the
+ * answers, and everything else in the total (files, tool output, instructions,
+ * earlier messages sent again) arrives as one number that nothing splits.
  * Fixed rather than a free string: every category needs its own translated
- * label in the markup, and a free string would let a caller invent a category
- * nothing in the panel knows how to show.
+ * label in the markup.
  */
-export type ContextMeterCategory = 'systemPrompt' | 'tools' | 'history' | 'attachments' | 'other';
+export type ContextMeterCategory = 'messages' | 'answers' | 'rest';
 
 /** One category's share of the tokens already spent. */
 export interface ContextMeterBreakdownItem {
@@ -39,4 +41,10 @@ export interface ContextMeterResult {
   readonly percent: number | null;
   readonly offerCompaction: boolean;
   readonly breakdown: readonly ContextMeterBreakdownItem[];
+}
+
+/** The size of the conversation's own text, in UTF-8 bytes, as the panel holds it. */
+export interface ContextTextSize {
+  readonly messageBytes: number;
+  readonly answerBytes: number;
 }

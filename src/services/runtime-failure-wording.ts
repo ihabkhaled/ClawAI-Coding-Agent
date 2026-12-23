@@ -1,6 +1,8 @@
 import * as vscode from 'vscode';
 
+import { passwordChangeMessage } from '../backend/backend-error-message';
 import { limitRefusalMessage } from '../backend/limit-refusal-messages';
+import { PASSWORD_CHANGE_REQUIRED_CODE } from '../core/password-change.constants';
 import {
   STUCK_FAILURE_CODE,
   STUCK_MESSAGE_PATTERN,
@@ -17,6 +19,7 @@ import {
 export function localizedFailure(code: string, message: string): string | undefined {
   const limit = limitRefusalMessage(code);
   if (limit !== undefined) return limit;
+  if (code === PASSWORD_CHANGE_REQUIRED_CODE) return passwordChangeMessage();
   if (code !== STUCK_FAILURE_CODE) return undefined;
   const match = STUCK_MESSAGE_PATTERN.exec(message);
   if (match === null) return undefined;

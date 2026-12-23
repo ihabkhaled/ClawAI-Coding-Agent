@@ -29,6 +29,40 @@ function isBinary(content: string): boolean {
   return content.includes('\u0000');
 }
 
+/**
+ * A marker is exactly seven characters, then a space or the end of the line. A
+ * longer run is content: a Markdown underline, or the nested conflict a
+ * recursive merge writes into a diff3 base.
+ */
+function isMarker(line: string, marker: string): boolean {
+  if (!line.startsWith(marker)) return false;
+  const next = line[marker.length];
+  return next === undefined || next === ' ' || next === '\r';
+}
+
+/** True when the text still holds a line Git would read as a conflict marker. */
+export function hasConflictMarkerLine(text: string): boolean {
+  return text
+    .split('\n')
+    .some((line) =>
+      [CONFLICT_START_MARKER, CONFLICT_BASE_MARKER, CONFLICT_MID_MARKER, CONFLICT_END_MARKER].some(
+        (marker) => isMarker(line, marker),
+      ),
+    );
+}
+
+/** What a line does to the open hunk: opens a section, ends it, is out of order, or is content. */
+function markerStep(
+  section: ConflictMarkerSection,
+  line: string,
+): 'base' | 'theirs' | 'end' | 'invalid' | 'content' {
+  if (isMarker(line, CONFLICT_START_MARKER)) return 'invalid';
+  if (isMarker(line, CONFLICT_BASE_MARKER)) return section === 'ours' ? 'base' : 'invalid';
+  if (isMarker(line, CONFLICT_MID_MARKER)) return section === 'theirs' ? 'invalid' : 'theirs';
+  if (isMarker(line, CONFLICT_END_MARKER)) return section === 'theirs' ? 'end' : 'invalid';
+  return 'content';
+}
+
 type HunkParseResult =
   | { readonly ok: true; readonly hunk: ConflictHunk; readonly nextIndex: number }
   | ConflictParseFailure;
@@ -86,19 +120,14 @@ function parseHunk(
 
   for (let cursor = startIndex + 1; cursor < lines.length; cursor += 1) {
     const line = lines[cursor] ?? '';
-    if (line.startsWith(CONFLICT_START_MARKER)) {
-      return failure(filePath, 'nested-marker', cursor + 1);
-    }
-    if (line.startsWith(CONFLICT_BASE_MARKER) && section === 'ours') {
-      section = 'base';
-      hadBase = true;
+    const step = markerStep(section, line);
+    if (step === 'invalid') return failure(filePath, 'nested-marker', cursor + 1);
+    if (step === 'base' || step === 'theirs') {
+      section = step;
+      hadBase ||= step === 'base';
       continue;
     }
-    if (line.startsWith(CONFLICT_MID_MARKER) && section !== 'theirs') {
-      section = 'theirs';
-      continue;
-    }
-    if (line.startsWith(CONFLICT_END_MARKER)) {
+    if (step === 'end') {
       const theirsLabel = line.slice(CONFLICT_END_MARKER.length).trim();
       const hunk = buildHunk(filePath, startIndex, cursor, theirsLabel, {
         oursLabel,
@@ -134,7 +163,7 @@ export function parseConflictMarkers(filePath: string, content: string): Conflic
   let index = 0;
   while (index < lines.length) {
     const line = lines[index] ?? '';
-    if (line.startsWith(CONFLICT_START_MARKER)) {
+    if (isMarker(line, CONFLICT_START_MARKER)) {
       const result = parseHunk(filePath, lines, index);
       if (!result.ok) return result;
       hunks.push(result.hunk);
@@ -144,17 +173,28 @@ export function parseConflictMarkers(filePath: string, content: string): Conflic
       index = result.nextIndex;
       continue;
     }
-    if (
-      line.startsWith(CONFLICT_BASE_MARKER) ||
-      line.startsWith(CONFLICT_MID_MARKER) ||
-      line.startsWith(CONFLICT_END_MARKER)
-    ) {
+    if (hasConflictMarkerLine(line)) {
       return failure(filePath, 'orphan-marker', index + 1);
     }
     index += 1;
   }
   if (hunks.length === 0) return failure(filePath, 'no-conflicts');
   return { ok: true, file: { filePath, hunks } };
+}
+
+/** The resolution's lines, ending the way the marker lines they replace end. */
+function replacementLines(
+  resolvedText: string,
+  lines: readonly string[],
+  hunk: ConflictHunk,
+): string[] {
+  if (resolvedText.length === 0) return [];
+  const carriage = (lines[hunk.startLine - 1] ?? '').endsWith('\r') ? '\r' : '';
+  const lastCarriage = (lines[hunk.endLine - 1] ?? '').endsWith('\r') ? '\r' : '';
+  const resolved = resolvedText.split(/\r?\n/u);
+  return resolved.map(
+    (line, index) => `${line}${index === resolved.length - 1 ? lastCarriage : carriage}`,
+  );
 }
 
 /**
@@ -176,7 +216,7 @@ export function applyConflictResolutions(
   for (const hunk of orderedByStartLine) {
     const proposal = proposals.get(hunk.id);
     if (proposal === undefined) continue;
-    const replacement = proposal.resolvedText.length === 0 ? [] : proposal.resolvedText.split('\n');
+    const replacement = replacementLines(proposal.resolvedText, lines, hunk);
     lines.splice(hunk.startLine - 1, hunk.endLine - hunk.startLine + 1, ...replacement);
   }
   return lines.join('\n');

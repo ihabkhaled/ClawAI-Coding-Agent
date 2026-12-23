@@ -17,9 +17,8 @@ import type {
  * (item 15, "Browser evidence walkthrough": "The user can comment on a
  * screenshot or step and send it back").
  *
- * What delivers `followUp.text` to a running agent — a new chat turn, or a
- * message injected mid-run — is not decided by the plan; this only builds
- * the message, it does not send it (see openIssues in the build report).
+ * This only builds the message. `browser-evidence-panel.ts` sends it, as a new
+ * turn in the conversation the check ran in.
  */
 export function recordBrowserEvidenceComment(
   report: BrowserEvidenceReport,

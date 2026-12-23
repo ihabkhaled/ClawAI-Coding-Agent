@@ -11,6 +11,10 @@ function finalDiffDecision(input: PermissionInput): PermissionDecision | undefin
   if (input.operation === 'externalFinalDiff') {
     return { outcome: 'ask', reason: 'externalFinalDiffRequired' };
   }
+  // Files that can run code later, or change the agent's own limits: asked in every mode.
+  if (input.operation === 'protectedFinalDiff') {
+    return { outcome: 'ask', reason: 'protectedFinalDiffRequired' };
+  }
   if (input.operation !== 'finalDiff') return undefined;
   return effectiveMode(input.permissionMode) === 'AUTONOMOUS_SCOPED'
     ? { outcome: 'allow', reason: 'scopedAccess' }

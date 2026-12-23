@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { parseMcpConfig } from '../../src/core/mcp/mcp-config';
-import { tokenSecretKey } from '../../src/core/mcp/mcp-oauth';
+import { mcpRedirectAddress, tokenSecretKey } from '../../src/core/mcp/mcp-oauth';
 import { createVscodeAuthorizationRequest } from '../../src/core/vscode-authorization';
 import { runHeadlessCli } from '../../src/headless/headless-cli';
 import { createMcpOAuth } from '../../src/headless/mcp/mcp-login-service';
@@ -65,8 +65,25 @@ describe('loopback callback', () => {
 
     expect(wrong.status).toBe(400);
     await expect(callback.waitForCallback()).resolves.toBe('good');
+    expect(callback.responseIssuer).toBeUndefined();
     callback.confirmAuthorization();
     expect((await right).status).toBe(200);
+  });
+
+  it('keeps the iss of the accepted redirect only', async () => {
+    const callback = await openLoopbackCallback('s', 5_000);
+    cleanup.push(() => {
+      callback.dispose();
+    });
+
+    await fetch(`${callback.callbackUri}?code=x&state=other&iss=https%3A%2F%2Fevil.test`);
+    expect(callback.responseIssuer).toBeUndefined();
+    const right = fetch(`${callback.callbackUri}?code=x&state=s&iss=https%3A%2F%2Fauth.test`);
+    await callback.waitForCallback();
+
+    expect(callback.responseIssuer).toBe('https://auth.test');
+    callback.confirmAuthorization();
+    await right;
   });
 
   it('listens on 127.0.0.1 only, on an ephemeral port', async () => {
@@ -80,6 +97,17 @@ describe('loopback callback', () => {
     expect(uri.hostname).toBe('127.0.0.1');
     expect(Number(uri.port)).toBeGreaterThan(0);
     expect(uri.pathname).toBe('/auth/callback');
+  });
+
+  it('uses a configured port, and fails when it is taken', async () => {
+    const first = await openLoopbackCallback('s', 5_000);
+    cleanup.push(() => {
+      first.dispose();
+    });
+    const port = Number(new URL(first.callbackUri).port);
+
+    expect(first.callbackUri).toBe(mcpRedirectAddress(port));
+    await expect(openLoopbackCallback('s', 5_000, port)).rejects.toThrow('EADDRINUSE');
   });
 
   it('refuses a request whose Host is not the listener itself', async () => {
@@ -307,6 +335,7 @@ describe('clawai --mcp-login', () => {
     expect(code).toBe(0);
     expect(openUrl).toHaveBeenCalledTimes(1);
     expect(out.join('')).toContain(authorizeUrl);
+    expect(out.join('')).toContain(`Sign-in host: ${new URL(as.origin).host}`);
     expect(query.get('code_challenge_method')).toBe('S256');
     expect(query.get('client_id')).toBe('client-1');
     expect(exchange?.get('code')).toBe('the-code');

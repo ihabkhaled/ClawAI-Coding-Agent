@@ -19,6 +19,8 @@
   - Setting `clawAI.fallbackModels` (CLI `--fallback-model`, env `CLAW_FALLBACK_MODELS`): the next model takes over on a stubborn 429, spent credit, or a busy provider. The panel says "Switched model" and why.
   - Panel only (1.127.0): when no other model is left and the provider is briefly unavailable, the panel says "Trying again", waits 15 s then 60 s, and continues the task. A stuck local read is stopped after 5 minutes and the run goes on.
   - A repeated call is refused on the 3rd identical try and stops the run on the 8th. A stream with no real event for 10 minutes re-attaches once, then the run ends with "The run stopped responding".
+  - Events that only say "still thinking" (`reasoning.*`, `status.*`, `narration.*`, `run.phase`) renew that window for at most 30 minutes after the last real event (2026-12-23). A run that only thinks therefore ends within about 50 minutes.
+  - If VS Code closes in the middle of a tool call, the next start shows a warning, asks the server to stop that run and never repeats the call (2026-12-23).
   - A run in flight survives a backend restart; active runs recover after a restart (2026-08-26 commit).
 - Acceptance found in the docs: an unknown window never triggers compaction; only a successful change to the workspace resets the repeat count; polling tools (process watch, agent team, browser) are never counted.
 
@@ -35,6 +37,7 @@ Retries and recovery:
 
 - Backend client (`src/backend/backend-retry*.ts`): reads 3 attempts in 20 s; commands 8 in 120 s; run start 4 in 60 s. Run start repeats only when the server cannot have admitted it (a 429), so a lost reply never starts a second run.
 - Stream: `src/core/runtime/runtime-stream-idle*.ts`, `src/services/runtime-event-stream-service.ts`; reconnect from the last sequence number.
+- Restart in the middle of a tool call (`src/services/vscode-runtime-recovery*.ts`): an interrupted call is one the journal has as `prepared` or `executing`. Order: warn the user, cancel the server run (waits up to 10 s), release the binding, mark the journal `abandoned`. A failed cancel or release is logged and recovery goes on. With another account signed in, the run is not cancelled. A journal without a binding in this workspace is left alone, because another window may be running it. A run blocked by any other change (files, branch, policy) is also cancelled and released, without the warning.
 - Plan and credit codes are `RuntimeLimitReachedError` and are not retried; a true model 429 gets 4 tries then fallback (`src/headless/retry-policy*.ts`, `src/core/retry-classifier.ts`, `src/sdk/model-fallback.ts`).
 - Empty provider answers are retried once (2026-08-20 commit).
 - Repetition: `src/sdk/repetition-guard*.ts` (CLI and SDK) and the panel guard; a call is a repeat when the same tool, operation and arguments were made in the last 40 calls and nothing changed. A read-only streak of 40 calls adds a "reading too long" note in the SDK; the panel does not have that nudge yet (1.102.0 known gap).
@@ -45,7 +48,7 @@ Retries and recovery:
 - Measure and act are separate: the panel reports the total it alone knows; the host derives the capacity it alone owns (audit F041).
 - Default `prompt`, not `automatic`: summarizing discards detail, so it asks first. Offered once per conversation (audit F041).
 - A plan limit does not trigger model fallback because another model would hit the same limit; spent credit still does (1.110.0).
-- Retry the same model only for the two transient provider codes, at most twice, with no new setting (1.127.0). Why: the owner asked the agent to retry rather than stop (2026-11-28), and the server already tried within seconds. Rejected: retrying unknown errors (they can repeat forever or hide a bug) and retrying in the CLI/SDK (they promise no waiting).
+- Retry the same model only for the two transient provider codes, at most twice, with no new setting (1.127.0). Why: the owner asked the agent to retry rather than stop (2026-11-28), and the server already tried within seconds. Rejected: retrying unknown errors (they can repeat forever or hide a bug). Retrying in the CLI and SDK was rejected then and added on 2026-12-23: see [Provider outages](provider-outages.md).
 - Only reads get a per-call time limit (1.127.0). Rejected: limiting changes or commands, because an abandoned one could still act later.
 - The repeat threshold is 3 and 8: the 3rd call is refused to teach the model; the 8th ends the run ([HEADLESS](../../HEADLESS.md), "Loop guards"). The reason for these exact numbers: _Unknown - ask the owner and record the answer._
 - Stream idle of 10 minutes, one re-attach. A running tool call keeps the window open.
@@ -63,6 +66,8 @@ Retries and recovery:
 - 2026-11-28 (1.121.0): a blocked run no longer waits out the idle windows; the follow loop ends on `run.blocked` like the other end events (`tests/unit/runtime-event-stream-terminal.test.ts`). The repeat window is 40 calls (comment corrected).
 - 2026-11-29 (1.127.0): before, a provider outage that outlasted the server's quick retries ended the run, a hung read could hold it until the run deadline, and the panel called every switch "rate limited". Now it waits and continues, a read stops at 5 minutes, and the panel names the real reason. Requested by the owner ("retry rather than stop").
 
+- 2026-12-23: before, a restart during a read waited about 20 minutes and then said "The run stopped responding"; during a write it left the server run alive and told the user nothing. Now the user is told at once and the run is ended. Status events could also hold a hung run open without limit; now 30 minutes. Not chosen: sending the server a "result unknown" so the run can continue, because nobody has checked that the server resumes after such a late result.
+
 ## Tests and evidence
 
 - Compaction: `context-budget.test.ts`, `context-compaction.test.ts`, `auto-compaction.test.ts`, `compact-conversation-command.test.ts`, `compaction-offer.test.ts`, `compaction-offer-message.test.ts`, `chat-view-provider-compaction.test.ts`, Playwright `compaction-offer.e2e.ts`.
@@ -74,6 +79,8 @@ Retries and recovery:
 
 ## Known gaps and risks
 
+- The warning does not name the tool: the journal keeps ids only. A run cut short during a tool call is ended, not continued.
+- The 2026-12-23 changes have unit tests only; no real editor restart and no live server were tried.
 - The "run was stopped" repeat message is English only (1.102.0); the stopped-responding message is translated in 12 locales since 1.111.0.
 - The SDK "reading too long" nudge is not in the panel.
 - GET retries are opt-in per call (1.102.0), default since 1.111.0.

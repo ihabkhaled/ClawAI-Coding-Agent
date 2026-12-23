@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
+import * as vscode from 'vscode';
+
 import { RuntimeUiProjector } from './runtime-ui-projection';
 
 import type { ExtensionState } from '../core/extension-state';
@@ -34,6 +36,14 @@ export class RuntimeRecoveryLauncher {
         },
         onApproval: (phase, effect) => {
           projector.approval(phase, effect);
+        },
+        // A window message, not a panel notice: at startup no panel may be open.
+        onToolCallInterrupted: () => {
+          void vscode.window.showWarningMessage(
+            vscode.l10n.t(
+              'A ClawAI tool call was interrupted before its result was recorded. That run will not continue, and the call will not be repeated. Check whether it took effect before you try again.',
+            ),
+          );
         },
       })
       .then(async (recovered) => {

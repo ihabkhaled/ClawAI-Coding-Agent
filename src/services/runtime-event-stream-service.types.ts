@@ -13,6 +13,8 @@ export type RuntimeStreamIdleOptions = {
   readonly now?: () => number;
   /** Idle budget in milliseconds. Defaults to `RUNTIME_STREAM_IDLE_MS`. */
   readonly idleMs?: number;
+  /** How long progress-only events renew it. Default `RUNTIME_STREAM_PROGRESS_CEILING_MS`. */
+  readonly progressCeilingMs?: number;
   /** Injectable wait before a reopen, for tests. Returns early when `signal` aborts. */
   readonly wait?: (delayMs: number, signal: AbortSignal) => Promise<void>;
 };

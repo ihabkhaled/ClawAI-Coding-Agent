@@ -43,7 +43,7 @@ export function workspaceLifecycleHooks(
     ],
     trusted: () => vscode.workspace.isTrusted,
     log: (command, error) => {
-      logger.warn(`Hook failed to start: ${command}`, error);
+      logger.warn(`Hook did not finish: ${command}`, error);
     },
   });
 }

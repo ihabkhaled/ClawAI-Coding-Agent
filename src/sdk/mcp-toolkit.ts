@@ -94,6 +94,7 @@ function connectHeadless(
       clientVersion: options.clientVersion ?? SDK_MCP_CLIENT_VERSION,
       workspaceRoot: () => workspaceRoot,
       tokens: (http) => options.tokens?.(http) ?? ANONYMOUS_TOKENS,
+      credentials: options.credentials,
     },
     signal,
   );

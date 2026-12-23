@@ -78,15 +78,28 @@ export async function approveConfiguredMcpUrl(
  * cannot look public while it is read and inside while its answer is judged. The
  * request to the endpoint must connect to the pin returned. The authorization
  * page is opened by the user's browser, which resolves the name itself.
+ *
+ * The same rule judges each step of a chain: the server names an authorization
+ * server, and that one names its endpoints, each held to the reach of its namer.
  */
+export async function approveDiscoveredEndpoint(
+  serverReach: McpEndpointReach,
+  endpoint: string,
+  lookup: BrowserResolver,
+): Promise<McpEndpointApproval> {
+  const approval = await judge(endpoint, lookup);
+  const { reach } = approval;
+  if (reach === 'public' || (reach !== 'metadata' && serverReach === 'inside')) return approval;
+  throw new Error(
+    `MCP authorization endpoint ${new URL(endpoint).hostname} is not a public address, so it was refused`,
+  );
+}
+
+/** `approveDiscoveredEndpoint` for a caller that needs only where to connect. */
 export async function assertDiscoveredEndpoint(
   serverReach: McpEndpointReach,
   endpoint: string,
   lookup: BrowserResolver,
 ): Promise<ConnectionPin> {
-  const { reach, pin } = await judge(endpoint, lookup);
-  if (reach === 'public' || (reach !== 'metadata' && serverReach === 'inside')) return pin;
-  throw new Error(
-    `MCP authorization endpoint ${new URL(endpoint).hostname} is not a public address, so it was refused`,
-  );
+  return (await approveDiscoveredEndpoint(serverReach, endpoint, lookup)).pin;
 }

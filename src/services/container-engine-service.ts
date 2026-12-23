@@ -7,6 +7,14 @@ import {
   type ContainerOperation,
   type ContainerOwnershipReceipt,
 } from '../core/container-operation';
+import {
+  DESKTOP_INSPECT_FORMAT,
+  desktopContainerIdSchema,
+  desktopContainerIssue,
+  desktopImageIdSchema,
+  desktopImageNameSchema,
+  desktopRunArguments,
+} from '../core/desktop-container';
 import { redactText } from '../core/redaction';
 import { runCommandSpec } from '../infrastructure/bounded-command-runner';
 
@@ -58,6 +66,68 @@ export class ContainerEngineService {
       output: redactText(result).slice(0, 1_048_576),
       ...(ownership === undefined ? {} : { ownership }),
     };
+  }
+
+  /** The content id of an image that is already on this machine. Nothing is pulled. */
+  async localImageId(image: string, cwd: string, signal?: AbortSignal): Promise<string> {
+    const output = await this.command(
+      'docker',
+      ['image', 'inspect', '--format', '{{.Id}}', desktopImageNameSchema.parse(image)],
+      cwd,
+      signal,
+    );
+    return desktopImageIdSchema.parse(output.trim());
+  }
+
+  /**
+   * Starts one desktop container (ADR 0010). The caller names it and nothing else: every
+   * flag is fixed in `desktopRunArguments`, and a container the engine started with other
+   * settings than those is removed before anyone can use it.
+   */
+  async runDesktop(
+    name: string,
+    imageId: string,
+    cwd: string,
+    signal?: AbortSignal,
+  ): Promise<ContainerOwnershipReceipt> {
+    const labels = {
+      'com.clawai.owner': this.ownerId(),
+      'com.clawai.run': this.runId(),
+      'com.clawai.workspace': this.workspaceId(),
+    };
+    const started = await this.command(
+      'docker',
+      desktopRunArguments(name, labels, imageId),
+      cwd,
+      signal,
+    );
+    const resourceId = desktopContainerIdSchema.parse(started.trim());
+    try {
+      const inspected = await this.command(
+        'docker',
+        ['inspect', '--format', DESKTOP_INSPECT_FORMAT, resourceId],
+        cwd,
+        signal,
+      );
+      const issue = desktopContainerIssue(inspected);
+      if (issue !== undefined)
+        throw new Error(`The desktop container is not isolated as required (${issue})`);
+      return await this.ownership('docker', resourceId, cwd, signal);
+    } catch (error: unknown) {
+      await this.command('docker', ['rm', '--force', resourceId], cwd).catch(() => undefined);
+      throw error;
+    }
+  }
+
+  /**
+   * Kills and removes a desktop container this service started. The labels are not read
+   * again first: this is the kill switch, and the id is the engine's own from `runDesktop`.
+   */
+  async removeDesktop(receipt: ContainerOwnershipReceipt, cwd: string): Promise<void> {
+    if (receipt.ownerId !== this.ownerId() || receipt.runId !== this.runId())
+      throw new Error('Container ownership receipt is stale');
+    const resourceId = desktopContainerIdSchema.parse(receipt.resourceId);
+    await this.command('docker', ['rm', '--force', resourceId], cwd);
   }
 
   private async engine(

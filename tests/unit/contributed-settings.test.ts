@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
@@ -17,10 +18,10 @@ const manifest = JSON.parse(readFileSync('package.json', 'utf8')) as {
   contributes: { configuration: { properties: Record<string, SettingSchema> } };
 };
 const settings = Object.entries(manifest.contributes.configuration.properties);
-// The configuration service, plus the module that reads the opt-in tool settings
-// (it reads them by suffix the same way, from the user and machine scopes only).
-const sources = ['src/services/configuration-service.ts', 'src/core/opt-in-tool-settings.ts']
-  .map((file) => readFileSync(file, 'utf8'))
+// Feature areas read their own settings by suffix (`userSetting('suffix', ...)`), so every source file counts.
+const sources = readdirSync('src', { recursive: true, encoding: 'utf8' })
+  .filter((file) => file.endsWith('.ts'))
+  .map((file) => readFileSync(join('src', file), 'utf8'))
   .join(String.fromCharCode(10));
 
 /**
@@ -58,8 +59,12 @@ describe('contributed settings', () => {
     for (const [key, schema] of settings) {
       const declared = Array.isArray(schema.type) ? schema.type : [schema.type];
       const actual = Array.isArray(schema.default) ? 'array' : typeof schema.default;
+      // JSON Schema has `integer` for a whole number; a JavaScript number is its only value.
+      const wholeNumber = actual === 'number' && Number.isInteger(schema.default);
       const allowed =
-        declared.includes(actual) || (schema.default === null && declared.includes('null'));
+        declared.includes(actual) ||
+        (wholeNumber && declared.includes('integer')) ||
+        (schema.default === null && declared.includes('null'));
 
       expect(allowed, `${key} declares ${String(schema.type)} and defaults to ${actual}`).toBe(
         true,
@@ -74,8 +79,8 @@ describe('contributed settings', () => {
     }
   });
 
-  it('is read by the configuration service, so no setting is decorative', () => {
-    // Rule 1: a setting nothing reads is dormant. The service reads by suffix,
+  it('is read somewhere in the source, so no setting is decorative', () => {
+    // Rule 1: a setting nothing reads is dormant. Settings are read by suffix,
     // which is why the prefix is stripped before looking.
     const unread = settings
       .map(([key]) => key.replace(SETTING_PREFIX, ''))

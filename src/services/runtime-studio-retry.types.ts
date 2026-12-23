@@ -1,3 +1,4 @@
+import type { ProviderCircuit } from '../core/provider-circuit.types';
 import type { RuntimeStudioInput } from './runtime-studio.types';
 
 /** The part of the execution dependencies a retry reads and replaces. */
@@ -13,5 +14,8 @@ export interface ProviderRetryContext {
   readonly task: string;
   /** `provider/model`, for the notice. */
   readonly model: string;
+  /** Absent when the router chose: no one provider can then be held responsible. */
+  readonly provider: string | undefined;
+  readonly circuit: ProviderCircuit;
   readonly wait: RetryWait;
 }

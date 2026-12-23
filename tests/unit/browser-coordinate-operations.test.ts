@@ -114,4 +114,41 @@ describe('BrowserControllerService with coordinate operations', () => {
     await service.execute({ sessionId: 'session-12345', operation: 'takeover' });
     await expect(service.execute(click)).rejects.toThrow('paused');
   });
+
+  it('remembers where each page is until the session closes', async () => {
+    let origin: string | undefined = 'https://shop.test';
+    const service = new BrowserControllerService(
+      {
+        execute: () =>
+          Promise.resolve({
+            ...(origin === undefined ? {} : { origin }),
+            consoleFailures: [],
+            networkFailures: [],
+            accessibilityViolations: 0,
+            structured: {},
+          }),
+        disposeSession: () => Promise.resolve(),
+      },
+      () => ({
+        allowedOrigins: [],
+        privateOrigins: [],
+        allowExternalNavigationWithApproval: false,
+        allowDownloads: false,
+        maxDownloadBytes: 1,
+      }),
+      { approveOrigin: () => Promise.resolve(false) },
+    );
+    const sessionId = 'session-12345';
+    expect(service.pageOrigin(sessionId)).toBeUndefined();
+    await service.execute({ sessionId, operation: 'snapshot' });
+    expect(service.pageOrigin(sessionId)).toBe('https://shop.test');
+    expect(service.pageOrigin(sessionId, 'page-2')).toBeUndefined();
+    origin = undefined;
+    await service.execute({ sessionId, operation: 'snapshot' });
+    expect(service.pageOrigin(sessionId)).toBeUndefined();
+    origin = 'https://shop.test';
+    await service.execute({ sessionId, operation: 'snapshot' });
+    await service.execute({ sessionId, operation: 'close' });
+    expect(service.pageOrigin(sessionId)).toBeUndefined();
+  });
 });

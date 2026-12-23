@@ -31,6 +31,14 @@ export const ZERO_RETENTION_BLOCKED_ROUTES: readonly ZeroRetentionBlockedRoute[]
   { method: 'PATCH', pattern: /^\/chat-threads\/[^/?]+\/share(?:[/?]|$)/u, feature: 'share' },
   // The parallel route is not redacted server-side: every model's answer is stored.
   { method: 'POST', pattern: /^\/chat-messages\/parallel(?:[/?]|$)/u, feature: 'compare' },
+  // A branch is a second stored copy of the conversation up to one message.
+  { method: 'POST', pattern: /^\/chat-threads\/[^/?]+\/branch(?:[/?]|$)/u, feature: 'branch' },
+  // The text of a created file stays in the user's file history on the server.
+  {
+    method: 'POST',
+    pattern: /^\/file-generations\/export(?:[/?]|$)/u,
+    feature: 'file-creation',
+  },
 ];
 
 /**
@@ -50,4 +58,8 @@ export const ZERO_RETENTION_REFUSALS: Readonly<Record<ZeroRetentionBlockedFeatur
     'Zero data retention is on, so this chat cannot be shared: a share is stored on the server.',
   compare:
     'Zero data retention is on, so models are not compared: every answer of a comparison is stored on the server.',
+  'file-creation':
+    'Zero data retention is on, so no file is created: the server keeps the text of every file it creates.',
+  branch:
+    'Zero data retention is on, so a conversation is not branched: a branch is a second copy stored on the server.',
 };

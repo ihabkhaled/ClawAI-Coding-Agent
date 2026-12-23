@@ -1,15 +1,76 @@
 import { approvalFrom } from './headless-approval';
+import { withMcpCredentials } from './mcp/mcp-credential-variable';
 import { withMcpTokens } from './mcp/mcp-login-service';
 
 import type { RuntimeTransportPort } from '../sdk/agent-sdk.types';
+import type { AgentCommandSandbox } from '../sdk/command-confinement.types';
 import type { AgentAuth, AgentConfig } from '../sdk/create-agent.types';
 import type { HeadlessEnvironment, HeadlessInvocation, HeadlessIo } from './headless-args.types';
 import type { HeadlessInputs } from './headless-inputs.types';
 
+/** The tools that are off until their own flag names them. */
+function optInTools(invocation: HeadlessInvocation): Partial<AgentConfig> {
+  return {
+    ...(invocation.pullRequests === true ? { pullRequests: true } : {}),
+    ...(invocation.diagrams === true ? { diagrams: true } : {}),
+    ...(invocation.sshRead === true ? { sshRead: true } : {}),
+    ...(invocation.contractChecks === true ? { contractChecks: true } : {}),
+    ...(invocation.createMedia === true ? { createMedia: {} } : {}),
+    ...(invocation.fileCreation === true ? { fileCreation: true } : {}),
+  };
+}
+
+/** What the flags decided about the extras: images, vision, browser and the tool profile. */
+function extraTools(invocation: HeadlessInvocation): Partial<AgentConfig> {
+  return {
+    browser:
+      invocation.browserAllowHosts === undefined
+        ? undefined
+        : { allowHosts: invocation.browserAllowHosts },
+    loadKnowledge: invocation.loadKnowledge,
+    ...optInTools(invocation),
+    ...(invocation.images === undefined ? {} : { images: invocation.images }),
+    ...(invocation.vision === true ? { vision: { model: invocation.visionModel } } : {}),
+    maxAgents: invocation.maxAgents,
+    toolsProfile: invocation.toolsProfile,
+    deferTools: invocation.deferTools,
+  };
+}
+
+/** The grants of one invocation; a permission mode is what brings the approval question. */
+function permissionsOf(
+  invocation: HeadlessInvocation,
+  io: HeadlessIo,
+  sandbox: AgentCommandSandbox | undefined,
+): NonNullable<AgentConfig['permissions']> {
+  return {
+    allow: invocation.allowTools,
+    allowedExecutables: invocation.allowCommands,
+    ...(invocation.allowShell === true ? { shell: { deny: invocation.shellDeny } } : {}),
+    ...(sandbox === undefined ? {} : { sandbox }),
+    writeScope: invocation.writeScope,
+    writeDeny: invocation.writeDeny,
+    httpAllowHosts: invocation.httpAllowHosts,
+    ...(invocation.permissionMode === undefined ? {} : { approve: approvalFrom(io) }),
+  };
+}
+
+/** The model and where it is reached. */
+function connectionOf(invocation: HeadlessInvocation): Partial<AgentConfig> {
+  return {
+    backendUrl: invocation.backendUrl,
+    model: invocation.model,
+    provider: invocation.provider,
+    ...(invocation.fallbackModels === undefined
+      ? {}
+      : { fallbackModels: invocation.fallbackModels }),
+  };
+}
+
 /** What one invocation asks of the SDK: identity, grants, files already read, MCP tokens. */
 export function agentConfigFor(input: {
   readonly invocation: HeadlessInvocation;
-  readonly inputs: Extract<HeadlessInputs, { ok: true }>;
+  readonly inputs: Omit<Extract<HeadlessInputs, { ok: true }>, 'prompt'>;
   readonly auth: AgentAuth;
   readonly threadId: string | undefined;
   readonly environment: HeadlessEnvironment;
@@ -17,26 +78,15 @@ export function agentConfigFor(input: {
   readonly transport: RuntimeTransportPort | undefined;
   /** A person is at the keyboard, so the run shows them online. */
   readonly interactive?: boolean | undefined;
+  /** The sandbox `--sandbox` asked for, already running. */
+  readonly sandbox?: AgentCommandSandbox | undefined;
 }): AgentConfig {
   const { invocation, inputs } = input;
   return {
     auth: input.auth,
     workspaceRoot: invocation.workspace,
-    backendUrl: invocation.backendUrl,
-    model: invocation.model,
-    provider: invocation.provider,
-    ...(invocation.fallbackModels === undefined
-      ? {}
-      : { fallbackModels: invocation.fallbackModels }),
-    permissions: {
-      allow: invocation.allowTools,
-      allowedExecutables: invocation.allowCommands,
-      ...(invocation.allowShell === true ? { shell: { deny: invocation.shellDeny } } : {}),
-      writeScope: invocation.writeScope,
-      writeDeny: invocation.writeDeny,
-      httpAllowHosts: invocation.httpAllowHosts,
-      ...(invocation.permissionMode === undefined ? {} : { approve: approvalFrom(input.io) }),
-    },
+    ...connectionOf(invocation),
+    permissions: permissionsOf(invocation, input.io, input.sandbox),
     permissionMode: invocation.permissionMode,
     allowedTools: invocation.allowedTools,
     disallowedTools: invocation.disallowedTools,
@@ -44,17 +94,7 @@ export function agentConfigFor(input: {
     speed: invocation.speed,
     context: invocation.context,
     research: invocation.research,
-    browser:
-      invocation.browserAllowHosts === undefined
-        ? undefined
-        : { allowHosts: invocation.browserAllowHosts },
-    loadKnowledge: invocation.loadKnowledge,
-    ...(invocation.pullRequests === true ? { pullRequests: true } : {}),
-    ...(invocation.images === undefined ? {} : { images: invocation.images }),
-    ...(invocation.vision === true ? { vision: { model: invocation.visionModel } } : {}),
-    maxAgents: invocation.maxAgents,
-    toolsProfile: invocation.toolsProfile,
-    deferTools: invocation.deferTools,
+    ...extraTools(invocation),
     threadId: input.threadId,
     useMemory: invocation.useMemory,
     systemPrompt: inputs.systemPrompt,
@@ -65,7 +105,11 @@ export function agentConfigFor(input: {
     mcp:
       inputs.mcp === undefined
         ? undefined
-        : withMcpTokens(inputs.mcp, invocation, input.environment),
+        : withMcpCredentials(
+            withMcpTokens(inputs.mcp, invocation, input.environment),
+            input.environment,
+            invocation.workspace,
+          ),
     transport: input.transport,
     ...(input.interactive === true ? { reportPresence: true } : {}),
   };

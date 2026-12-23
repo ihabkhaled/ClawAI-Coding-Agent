@@ -134,4 +134,5 @@ The card could not show all of it. Shorten the call, or pass long or secret valu
 
 ## 19. Can the agent use SSH or check an API contract from the command line?
 
-No. `ssh.read` and `workspace.contract` are editor only and off by default. See [the folder spec](CLAWAI_FOLDER_SPEC.md).
+Yes, both are off by default. Use `--ssh-read` with `--permission-mode`, or `--contract-checks` with `--http-allow-host`.
+See [the SSH and contract tools](HEADLESS.md#the-ssh-and-contract-tools).

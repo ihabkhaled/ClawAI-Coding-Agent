@@ -31,6 +31,34 @@ function childPresence(parent: AgentConfig, auth: AgentConfig['auth']): Partial<
   return auth === parent.auth && parent.reportPresence === true ? { reportPresence: true } : {};
 }
 
+/** The parent's own switches for ssh and contract checks, only where the child was granted them by name. */
+function optInSwitches(parent: AgentConfig, grant: ChildGrant): Partial<AgentConfig> {
+  return {
+    ...(parent.sshRead === true && grant.granted.includes('ssh') ? { sshRead: true } : {}),
+    ...(parent.contractChecks === true && grant.granted.includes('contract')
+      ? { contractChecks: true }
+      : {}),
+  };
+}
+
+/** The permissions of a child: the parent's own, narrowed to what the grant allows. */
+function childPermissions(parent: AgentConfig, grant: ChildGrant): AgentConfig['permissions'] {
+  return {
+    allow: grant.granted,
+    allowedExecutables: parent.permissions?.allowedExecutables,
+    ...(grant.httpAllowHosts.length > 0 ? { httpAllowHosts: grant.httpAllowHosts } : {}),
+    // The second shell switch is the parent's own; the child inherits its denials and its approver.
+    ...(grant.shell ? { shell: parent.permissions?.shell } : {}),
+    // A child is confined by the same sandbox, bound to its own folder.
+    ...(parent.permissions?.sandbox === undefined ? {} : { sandbox: parent.permissions.sandbox }),
+    writeScope: grant.writeScope,
+    writeDeny: grant.writeDeny,
+    protectedPaths: parent.permissions?.protectedPaths,
+    // The parent's own approver: a child never asks anyone else, and with none it is denied.
+    approve: parent.permissions?.approve,
+  };
+}
+
 /** The configuration of a child: the parent's, narrowed. It can only have less, never more. */
 export function childConfig(input: {
   readonly parent: AgentConfig;
@@ -49,17 +77,7 @@ export function childConfig(input: {
     backendUrl: parent.backendUrl,
     model: request.model ?? parent.model,
     provider: parent.provider,
-    permissions: {
-      allow: grant.granted,
-      allowedExecutables: parent.permissions?.allowedExecutables,
-      ...(grant.httpAllowHosts.length > 0 ? { httpAllowHosts: grant.httpAllowHosts } : {}),
-      // The second shell switch is the parent's own; the child inherits its denials and its approver.
-      ...(grant.shell ? { shell: parent.permissions?.shell } : {}),
-      writeScope: grant.writeScope,
-      writeDeny: grant.writeDeny,
-      // The parent's own approver: a child never asks anyone else, and with none it is denied.
-      approve: parent.permissions?.approve,
-    },
+    permissions: childPermissions(parent, grant),
     permissionMode: parent.permissionMode,
     allowedTools: parent.allowedTools,
     disallowedTools: parent.disallowedTools,
@@ -71,6 +89,7 @@ export function childConfig(input: {
     browser: grant.granted.includes('browser')
       ? { ...parent.browser, allowHosts: grant.browserAllowHosts }
       : undefined,
+    ...optInSwitches(parent, grant),
     doneChecks: request.doneChecks,
     research: parent.research,
     webResearch: parent.webResearch,
@@ -86,6 +105,8 @@ export function childPrompt(input: {
   readonly request: SpawnRequest;
   readonly grant: ChildGrant;
   readonly isolated: boolean;
+  /** The framed text of the agent file the spawn named. */
+  readonly instructions?: string | undefined;
 }): string {
   const { request, grant } = input;
   const scope =
@@ -103,6 +124,7 @@ export function childPrompt(input: {
       : undefined,
     'Stay inside your task. If something outside it must change, say so in your report instead of changing it. If you need an answer from another agent, send agent.team message; read agent.team inbox before you finish.',
     'Finish with a short final report (under 250 words): what you did, the files, how you verified it (commands and results), what is missing or failing. Do not paste file contents.',
+    ...(input.instructions === undefined ? [] : ['', input.instructions]),
     '',
     'Task:',
     request.task,

@@ -52,10 +52,13 @@ function diagnostic(overrides: Record<string, unknown> = {}): Record<string, unk
 const document = { uri: { toString: () => 'file:///workspace/src/a.ts' } };
 const requestedRange = range(0, 0, 0, 0);
 
-function provider(workspaceTrusted = true): InstanceType<typeof FixWithClawAiCodeActionsProvider> {
+function provider(
+  workspaceTrusted = true,
+  path = 'src/a.ts',
+): InstanceType<typeof FixWithClawAiCodeActionsProvider> {
   return new FixWithClawAiCodeActionsProvider({
     workspaceTrusted: () => workspaceTrusted,
-    relativePath: () => 'src/a.ts',
+    relativePath: () => path,
   });
 }
 
@@ -113,5 +116,30 @@ describe('FixWithClawAiCodeActionsProvider', () => {
 
     const action = actions[0] as unknown as { command: { arguments: [Record<string, unknown>] } };
     expect(action.command.arguments[0].code).toBe('2339');
+  });
+
+  it('offers nothing on a credential file', () => {
+    const actions = provider(true, '.env').provideCodeActions(
+      document as never,
+      requestedRange as never,
+      { diagnostics: [diagnostic()] } as never,
+    );
+
+    expect(actions).toEqual([]);
+  });
+
+  it('offers nothing on a file outside the selected folder', () => {
+    const outside = new FixWithClawAiCodeActionsProvider({
+      workspaceTrusted: () => true,
+      relativePath: () => undefined,
+    });
+
+    expect(
+      outside.provideCodeActions(
+        document as never,
+        requestedRange as never,
+        { diagnostics: [diagnostic()] } as never,
+      ),
+    ).toEqual([]);
   });
 });

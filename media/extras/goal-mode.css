@@ -1,0 +1,127 @@
+.goal-mode {
+  display: grid;
+  gap: var(--sp-1);
+  justify-items: start;
+  margin-block: var(--sp-1);
+}
+
+.goal-card {
+  display: grid;
+  gap: var(--sp-2);
+  inline-size: 100%;
+  box-sizing: border-box;
+  max-block-size: 60vh;
+  padding: var(--sp-2);
+  overflow-y: auto;
+  border: 1px solid var(--claw-line);
+  border-radius: var(--radius-md);
+  background: var(--claw-card);
+}
+
+.goal-card p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.goal-card textarea,
+.goal-card input,
+.goal-card select {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding: var(--sp-1);
+  border: 1px solid var(--vscode-input-border, var(--claw-line));
+  border-radius: var(--radius-sm);
+  color: var(--vscode-input-foreground);
+  background: var(--vscode-input-background);
+  font: inherit;
+}
+
+.goal-card textarea {
+  inline-size: 100%;
+  resize: vertical;
+}
+
+.goal-mode :is(button, input, select, textarea):focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: 1px;
+}
+
+.goal-hint {
+  color: var(--claw-muted);
+}
+
+.goal-refusal:empty {
+  display: none;
+}
+
+.goal-refusal {
+  color: var(--vscode-errorForeground);
+}
+
+.goal-checks {
+  display: grid;
+  gap: var(--sp-1);
+}
+
+.goal-check,
+.goal-actions,
+.goal-limits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+
+.goal-check-text {
+  flex: 1 1 12rem;
+}
+
+.goal-limits {
+  margin: 0;
+  padding: var(--sp-2);
+  border: 1px solid var(--claw-line);
+  border-radius: var(--radius-sm);
+}
+
+.goal-limits label {
+  display: grid;
+  flex: 1 1 9rem;
+  gap: var(--sp-1);
+}
+
+.goal-start {
+  inline-size: auto;
+  padding-inline: var(--sp-2);
+}
+
+.goal-live-statement {
+  font-weight: 600;
+}
+
+.goal-live-checks {
+  display: grid;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.goal-live-checks li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  overflow-wrap: anywhere;
+}
+
+.goal-check-state {
+  color: var(--claw-muted);
+}
+
+.goal-live-checks li[data-state='met'] .goal-check-state {
+  color: var(--vscode-testing-iconPassed, var(--vscode-foreground));
+}
+
+.goal-answer {
+  display: grid;
+  gap: var(--sp-1);
+}

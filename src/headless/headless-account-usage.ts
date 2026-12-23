@@ -4,10 +4,10 @@ import { creditWalletSchema } from '../backend/credit-wallet-client.schema';
 import { creditSummary, formatMicroUsd, formatResetDate } from '../core/account-usage';
 import { billingPageForBackend } from '../core/billing-link';
 import { headlessExitCode, outcomeFromError } from '../core/headless-outcome';
-import { redactText } from '../core/redaction';
 import { AGENT_SDK_DEFAULTS } from '../sdk/agent-sdk.constants';
 
 import { ACCOUNT_USAGE_PATH, CLI_LOCALE } from './headless-account-usage.constants';
+import { commandFailureText } from './headless-failure-text';
 import { HeadlessTransport } from './headless-transport';
 
 import type { CreditWallet } from '../backend/credit-wallet.types';
@@ -105,7 +105,7 @@ export async function runShowAccountUsage(
     return 0;
   } catch (error) {
     const outcome = outcomeFromError(error, { aborted: false, signingIn: false });
-    io.stderr(`${redactText(error instanceof Error ? error.message : 'Reading usage failed')}\n`);
+    io.stderr(`${commandFailureText(error, backendUrl, 'Reading usage failed')}\n`);
     return headlessExitCode(outcome);
   }
 }

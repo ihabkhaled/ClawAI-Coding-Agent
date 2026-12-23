@@ -5,6 +5,7 @@ import type { SpeedMode } from '../core/speed-mode';
 import type { AgentContextConfig } from '../sdk/agent-context.types';
 import type { AgentBudgetProfile } from '../sdk/agent-sdk.types';
 import type { GateName } from '../sdk/code-gates.types';
+import type { AgentCommandSandboxOptions } from '../sdk/command-confinement.types';
 import type { DoneCheck } from '../sdk/done-checks.types';
 import type { AgentPermissionMode } from '../sdk/permission-modes.types';
 import type { AgentToolCategory } from '../sdk/workspace-toolkit.types';
@@ -27,6 +28,8 @@ export interface HeadlessInvocation {
   readonly allowShell?: true | undefined;
   /** `--shell-deny`: extra refusal patterns for shell scripts. */
   readonly shellDeny?: readonly string[] | undefined;
+  /** `--sandbox` and its companions: what confines the programs the run starts. */
+  readonly sandbox?: AgentCommandSandboxOptions | undefined;
   readonly outputFormat: HeadlessOutputFormat;
   readonly maxTurns?: number | undefined;
   /** Stops the run as `exhausted` (exit 5) once exceeded. */
@@ -91,8 +94,28 @@ export interface HeadlessInvocation {
   readonly toolsProfile?: string | undefined;
   /** `--pull-requests`: `workspace.pr` is offered (view, review, merge through gh). */
   readonly pullRequests?: true | undefined;
+  /** `--diagrams`: `workspace.diagram` is offered; writing a file needs the `write` grant. */
+  readonly diagrams?: true | undefined;
+  /** `--ssh-read`: `ssh.read` is offered; its hosts come from the user's home only. */
+  readonly sshRead?: true | undefined;
+  /** `--contract-checks`: `workspace.contract` is offered, for the `--http-allow-host` hosts. */
+  readonly contractChecks?: true | undefined;
+  /** `--create-media`: `workspace.create-media` is offered; every file is asked about. */
+  readonly createMedia?: true | undefined;
+  /** `--create-files`: `workspace.create-file` is offered; every file is put to an approval. */
+  readonly fileCreation?: true | undefined;
   /** `--defer-tools`: rarely used tools go out as stubs and load when the model asks. */
   readonly deferTools?: true | undefined;
+  /** `--stdin` waits for piped text and needs it; `--no-stdin` never reads it. Absent: read what is there. */
+  readonly stdin?: 'wait' | 'ignore' | undefined;
+  /** `--output-schema`, resolved against the working directory; read by the runner. */
+  readonly outputSchemaFile?: string | undefined;
+  /** `--answer-file`: a new file for the answer alone. */
+  readonly answerFile?: string | undefined;
+  /** `--quiet`: only the answer, and the reason when there is none. */
+  readonly quiet?: true | undefined;
+  /** `--max-spend`, in micro-dollars. */
+  readonly maxSpendMicroUsd?: number | undefined;
 }
 
 /** `--list-models`: print the account's models and exit. */

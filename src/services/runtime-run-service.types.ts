@@ -18,6 +18,8 @@ export interface RuntimeRunStart {
   readonly clientRequestId: string;
   readonly idempotencyKey: string;
   readonly prompt: string;
+  /** The uploaded files the user attached to this request. */
+  readonly fileIds?: readonly string[];
   readonly manifestHash: string;
   readonly toolCatalogHash: string;
   readonly provider: string;

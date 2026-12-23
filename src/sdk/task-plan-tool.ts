@@ -158,7 +158,12 @@ async function proveStep(
       throw new Error(`The check for step "${step.id}" was not approved, so the step stays open.`);
     }
   }
-  const report = await runDoneChecks([{ label: step.id, ...check }], deps.workspace, signal);
+  const report = await runDoneChecks(
+    [{ label: step.id, ...check }],
+    deps.workspace,
+    signal,
+    deps.runtime,
+  );
   const [outcome] = report.checks;
   if (!outcome?.ok) {
     const output =

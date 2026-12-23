@@ -2,12 +2,13 @@ import { createHash } from 'node:crypto';
 
 import { z } from 'zod';
 
-import { isAdmissibleMcpUrl } from './mcp-config';
 import {
-  MCP_OAUTH_EXPIRY_MARGIN_MS,
-  MCP_OAUTH_METADATA_PATH,
-  MCP_OAUTH_SECRET_PREFIX,
-} from './mcp.constants';
+  MCP_OAUTH_CALLBACK_HOST,
+  MCP_OAUTH_CALLBACK_PATH,
+  MCP_OAUTH_MAX_SCOPE_CHARACTERS,
+  MCP_OAUTH_MAX_SCOPES,
+} from './mcp-oauth.constants';
+import { MCP_OAUTH_EXPIRY_MARGIN_MS, MCP_OAUTH_SECRET_PREFIX } from './mcp.constants';
 
 import type {
   McpAuthorizationEndpoints,
@@ -15,12 +16,6 @@ import type {
   McpOAuthConfig,
   McpTokenSet,
 } from './mcp.types';
-
-const endpointSchema = z.string().max(2_048).refine(isAdmissibleMcpUrl);
-
-export const authorizationServerMetadataSchema = z
-  .object({ authorization_endpoint: endpointSchema, token_endpoint: endpointSchema })
-  .loose();
 
 const tokenResponseSchema = z
   .object({
@@ -36,83 +31,99 @@ export const storedTokenSetSchema = z
     accessToken: z.string().min(1).max(16_384),
     refreshToken: z.string().min(1).max(16_384).optional(),
     expiresAt: z.number().int().positive().optional(),
+    issuer: z.string().min(1).max(2_048).optional(),
+    scopes: z
+      .array(z.string().min(1).max(MCP_OAUTH_MAX_SCOPE_CHARACTERS))
+      .max(MCP_OAUTH_MAX_SCOPES)
+      .optional(),
   })
   .strict();
 
-/** RFC 8414 metadata lives at the origin of the server URL. */
-export function authorizationMetadataUrl(serverUrl: string): string {
-  return new URL(MCP_OAUTH_METADATA_PATH, new URL(serverUrl).origin).toString();
+/** RFC 8707: the server's own URL, without a fragment, unless something better is known. */
+export function resourceIndicator(
+  server: McpHttpServerConfig,
+  oauth: McpOAuthConfig,
+  discovered?: string,
+): string {
+  return oauth.resource ?? discovered ?? server.url.replace(/#.*$/u, '');
+}
+
+/** The exact address to register with a provider that needs a fixed one (`oauth.callbackPort`). */
+export function mcpRedirectAddress(callbackPort: number): string {
+  return `http://${MCP_OAUTH_CALLBACK_HOST}:${String(callbackPort)}${MCP_OAUTH_CALLBACK_PATH}`;
 }
 
 /** Configured endpoints win; discovery fills only what the configuration left out. */
 export function resolveAuthorizationEndpoints(
   oauth: McpOAuthConfig,
-  discovered: unknown,
+  discovered: McpAuthorizationEndpoints | undefined,
 ): McpAuthorizationEndpoints {
-  if (oauth.authorizationEndpoint !== undefined && oauth.tokenEndpoint !== undefined) {
-    return {
-      authorizationEndpoint: oauth.authorizationEndpoint,
-      tokenEndpoint: oauth.tokenEndpoint,
-    };
+  const authorizationEndpoint = oauth.authorizationEndpoint ?? discovered?.authorizationEndpoint;
+  const tokenEndpoint = oauth.tokenEndpoint ?? discovered?.tokenEndpoint;
+  if (authorizationEndpoint === undefined || tokenEndpoint === undefined) {
+    throw new Error('MCP authorization server metadata is unavailable');
   }
-  const metadata = authorizationServerMetadataSchema.parse(discovered);
-  return {
-    authorizationEndpoint: oauth.authorizationEndpoint ?? metadata.authorization_endpoint,
-    tokenEndpoint: oauth.tokenEndpoint ?? metadata.token_endpoint,
-  };
+  return { authorizationEndpoint, tokenEndpoint };
 }
 
+/** Without a client id the server that issues one must be discovered. */
 export function needsDiscovery(oauth: McpOAuthConfig): boolean {
-  return oauth.authorizationEndpoint === undefined || oauth.tokenEndpoint === undefined;
+  return (
+    oauth.clientId === undefined ||
+    oauth.authorizationEndpoint === undefined ||
+    oauth.tokenEndpoint === undefined
+  );
 }
 
 export function buildAuthorizationUrl(input: {
   readonly endpoint: string;
-  readonly server: McpHttpServerConfig;
-  readonly oauth: McpOAuthConfig;
+  readonly clientId: string;
+  readonly resource: string;
+  readonly scopes: readonly string[];
   readonly redirectUri: string;
   readonly codeChallenge: string;
   readonly state: string;
 }): string {
   const url = new URL(input.endpoint);
   url.searchParams.set('response_type', 'code');
-  url.searchParams.set('client_id', input.oauth.clientId);
+  url.searchParams.set('client_id', input.clientId);
   url.searchParams.set('redirect_uri', input.redirectUri);
   url.searchParams.set('code_challenge', input.codeChallenge);
   url.searchParams.set('code_challenge_method', 'S256');
   url.searchParams.set('state', input.state);
-  url.searchParams.set('resource', input.oauth.resource ?? input.server.url);
-  if (input.oauth.scopes.length > 0) url.searchParams.set('scope', input.oauth.scopes.join(' '));
+  url.searchParams.set('resource', input.resource);
+  if (input.scopes.length > 0) url.searchParams.set('scope', input.scopes.join(' '));
   return url.toString();
 }
 
+/** `client` is what `clientAuthentication` puts in the body. */
 export function authorizationCodeBody(input: {
   readonly code: string;
   readonly codeVerifier: string;
   readonly redirectUri: string;
-  readonly server: McpHttpServerConfig;
-  readonly oauth: McpOAuthConfig;
+  readonly resource: string;
+  readonly client: Readonly<Record<string, string>>;
 }): string {
   return new URLSearchParams({
     grant_type: 'authorization_code',
     code: input.code,
     code_verifier: input.codeVerifier,
     redirect_uri: input.redirectUri,
-    client_id: input.oauth.clientId,
-    resource: input.oauth.resource ?? input.server.url,
+    resource: input.resource,
+    ...input.client,
   }).toString();
 }
 
 export function refreshTokenBody(
   refreshToken: string,
-  server: McpHttpServerConfig,
-  oauth: McpOAuthConfig,
+  resource: string,
+  client: Readonly<Record<string, string>>,
 ): string {
   return new URLSearchParams({
     grant_type: 'refresh_token',
     refresh_token: refreshToken,
-    client_id: oauth.clientId,
-    resource: oauth.resource ?? server.url,
+    resource,
+    ...client,
   }).toString();
 }
 

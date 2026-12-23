@@ -3,9 +3,11 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { env } from 'node:process';
 
+import { deviceEngine, deviceProfile } from '../core/browser-device';
+import { BROWSER_DEFAULT_ENGINE } from '../core/browser-engine.constants';
+
 import { withDeadline } from './browser-call-deadline';
-import { deviceProfile } from './browser-device';
-import { describeDevice, sessionFor } from './browser-device-session';
+import { describeBrowser, sessionFor } from './browser-device-session';
 import { clickOn, pressKey, typeInto, waitFor } from './browser-page-actions';
 import { consoleOf, networkOf, resizeTo, screenshotOf, snapshotOf } from './browser-page-view';
 import { closeSession, entryText, entryUrl, loadPlaywright } from './browser-session';
@@ -63,11 +65,12 @@ export function browserLimits(options: AgentBrowserOptions): BrowserLimits {
       options.scratchDirectory ??
       path.join(tmpdir(), BROWSER_SCRATCH_FOLDER, randomUUID().slice(0, 8)),
     executablePath: nonBlank(options.executablePath) ?? nonBlank(env.CLAW_BROWSER_PATH),
+    engine: nonBlank(options.engine) ?? nonBlank(env.CLAW_BROWSER_ENGINE) ?? BROWSER_DEFAULT_ENGINE,
   };
 }
 
 /**
- * The browser tool for one run: one Chromium, started on the first `open`, with
+ * The browser tool for one run: one browser, started on the first `open`, with
  * a hard run time, one page by default, and every request address-checked.
  *
  * Calls are served one at a time, in order, because a page is one shared state:
@@ -168,7 +171,8 @@ async function open(args: Args, context: Context): Promise<unknown> {
   const url = assertBrowsableUrl(args.url, limits.allowHosts);
   const device = deviceProfile(args);
   state.startedAt ??= Date.now();
-  const session = await sessionFor(state, device, { limits, loader: context.loader });
+  const wanted = { device, engine: deviceEngine(args) };
+  const session = await sessionFor(state, wanted, { limits, loader: context.loader });
   if (state.disposed) {
     await closeSession(session);
     throw new Error('The browser is closed: the run has ended.');
@@ -187,7 +191,9 @@ async function open(args: Args, context: Context): Promise<unknown> {
   } catch (error) {
     // A refused navigation commits an error page a moment later; the next goto
     // would be "interrupted" by it, so let it land first.
-    await page.waitForURL(/^chrome-error:/u, { timeout: 1_500 }).catch(() => undefined);
+    await page
+      .waitForURL(/^(?:chrome-error|about:neterror)/u, { timeout: 1_500 })
+      .catch(() => undefined);
     throw navigationFailure(error, session);
   }
   if (response?.headers()[BROWSER_EGRESS_HEADER] !== undefined) {
@@ -200,7 +206,7 @@ async function open(args: Args, context: Context): Promise<unknown> {
     url: entryUrl(page.url()),
     title: entryText(await page.title().catch(() => '')),
     ...(status === undefined ? {} : { status }),
-    ...(session.device === undefined ? {} : { device: describeDevice(session.device) }),
+    ...describeBrowser(session),
     ...(session.refused.length > 0 ? { refusedByAddressCheck: [...session.refused] } : {}),
     note: BROWSER_UNTRUSTED_NOTE,
   };

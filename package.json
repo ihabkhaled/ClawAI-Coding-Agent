@@ -2,7 +2,7 @@
   "name": "clawai-coding-agent",
   "displayName": "%extension.displayName%",
   "description": "%extension.description%",
-  "version": "1.145.0",
+  "version": "1.146.0",
   "publisher": "clawai",
   "license": "SEE LICENSE IN LICENSE",
   "icon": "resources/icon.png",
@@ -59,7 +59,47 @@
       "restrictedConfigurations": [
         "clawAI.browserOrigins",
         "clawAI.hooks",
-        "clawAI.tools.contractChecksEnabled"
+        "clawAI.tools.contractChecksEnabled",
+        "clawAI.projectMemorySuggestions",
+        "clawAI.browserEvidence.retentionDays",
+        "clawAI.protectedPaths",
+        "clawAI.reviewedAutoMode.enabled",
+        "clawAI.reviewedAutoMode.model",
+        "clawAI.inlineCompletion.enabled",
+        "clawAI.inlineCompletion.maxRequestsPerDay",
+        "clawAI.git.runRepositoryHooks",
+        "clawAI.ciWatch.enabled",
+        "clawAI.ciWatch.maxAttempts",
+        "clawAI.ciWatch.timeLimitMinutes",
+        "clawAI.pullRequestReview.enabled",
+        "clawAI.pullRequestReview.autoStart",
+        "clawAI.browser.engine",
+        "clawAI.modelTeam.enabled",
+        "clawAI.modelTeam.helpers",
+        "clawAI.modelTeam.maxCalls",
+        "clawAI.modelTeam.maxTokens",
+        "clawAI.modelTeam.maxRounds",
+        "clawAI.modelTeam.maxSeconds",
+        "clawAI.chat.useRuntimeV2",
+        "clawAI.diagnosticReports",
+        "clawAI.commentRequests.enabled",
+        "clawAI.tools.createFilesEnabled",
+        "clawAI.followAgent.enabled",
+        "clawAI.keepAwake.enabled",
+        "clawAI.reviewAllChanges.notice",
+        "clawAI.tools.mediaCreationEnabled",
+        "clawAI.afterEdit.checkProblems",
+        "clawAI.afterEdit.format",
+        "clawAI.scopedRules",
+        "clawAI.worktree.copyIgnoredFiles",
+        "clawAI.worktree.copySecretFiles",
+        "clawAI.worktree.setupCommand",
+        "clawAI.suggestNextPrompt",
+        "clawAI.tools.editorEnabled",
+        "clawAI.reviewedAutoMode.maxQuestionsPerDay",
+        "clawAI.pullRequestReview.maxAutomaticPerDay",
+        "clawAI.suggestNextPrompt.maxPerDay",
+        "clawAI.connections.useClawAiAccount"
       ]
     },
     "virtualWorkspaces": {
@@ -433,6 +473,442 @@
         "command": "clawAI.showLogs",
         "title": "%command.showLogs%",
         "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.fixDiagnostic",
+        "title": "%command.fixDiagnostic%",
+        "category": "ClawAI",
+        "icon": "$(wrench)"
+      },
+      {
+        "command": "clawAI.fixFailedTest",
+        "title": "%command.fixFailedTest%",
+        "category": "ClawAI",
+        "icon": "$(wrench)"
+      },
+      {
+        "command": "clawAI.fixTerminalFailure",
+        "title": "%command.fixTerminalFailure%",
+        "category": "ClawAI",
+        "icon": "$(wrench)"
+      },
+      {
+        "command": "clawAI.fixSelectedOutput",
+        "title": "%command.fixSelectedOutput%",
+        "category": "ClawAI",
+        "icon": "$(wrench)"
+      },
+      {
+        "command": "clawAI.openPlanForComments",
+        "title": "%command.openPlanForComments%",
+        "category": "ClawAI",
+        "icon": "$(comment-discussion)"
+      },
+      {
+        "command": "clawAI.editPlanLine",
+        "title": "%command.editPlanLine%",
+        "category": "ClawAI",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "clawAI.sendPlanComments",
+        "title": "%command.sendPlanComments%",
+        "category": "ClawAI",
+        "icon": "$(send)"
+      },
+      {
+        "command": "clawAI.approvePlan",
+        "title": "%command.approvePlan%",
+        "category": "ClawAI",
+        "icon": "$(check)"
+      },
+      {
+        "command": "clawAI.addPlanComment",
+        "title": "%command.addPlanComment%",
+        "category": "ClawAI",
+        "enablement": "!commentIsEmpty"
+      },
+      {
+        "command": "clawAI.deletePlanComment",
+        "title": "%command.deletePlanComment%",
+        "category": "ClawAI",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "clawAI.reviewMyChanges",
+        "title": "%command.reviewMyChanges%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.clearReviewFindings",
+        "title": "%command.clearReviewFindings%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.resolveMergeConflicts",
+        "title": "%command.resolveMergeConflicts%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.openAgentsOverviewRow",
+        "title": "%command.openAgentsOverviewRow%",
+        "category": "ClawAI",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "clawAI.stopAgentsOverviewRow",
+        "title": "%command.stopAgentsOverviewRow%",
+        "category": "ClawAI",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "clawAI.approveAgentsOverviewRow",
+        "title": "%command.approveAgentsOverviewRow%",
+        "category": "ClawAI",
+        "icon": "$(shield)"
+      },
+      {
+        "command": "clawAI.startGoalMode",
+        "title": "%command.startGoalMode%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.showProjectNotes",
+        "title": "%command.showProjectNotes%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.addProjectNote",
+        "title": "%command.addProjectNote%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.reviewedAutoMode.turnOn",
+        "title": "%command.reviewedAutoMode.turnOn%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.reviewedAutoMode.turnOff",
+        "title": "%command.reviewedAutoMode.turnOff%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.reviewedAutoMode.showDecisions",
+        "title": "%command.reviewedAutoMode.showDecisions%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.inlineCompletion.selectModel",
+        "title": "%command.inlineCompletion.selectModel%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.inlineCompletion.togglePause",
+        "title": "%command.inlineCompletion.togglePause%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.ciWatch.start",
+        "title": "%command.ciWatch.start.title%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.ciWatch.stop",
+        "title": "%command.ciWatch.stop.title%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.reviewPullRequests",
+        "title": "%command.reviewPullRequests.title%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.changePassword",
+        "title": "%command.changePassword%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.resumeAfterPasswordChange",
+        "title": "%command.resumeAfterPasswordChange%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.modelTeam.setUp",
+        "title": "%command.modelTeam.setUp%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.modelTeam.turnOff",
+        "title": "%command.modelTeam.turnOff%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.modelTeam.reviewNow",
+        "title": "%command.modelTeam.reviewNow%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.modelTeam.openLog",
+        "title": "%command.modelTeam.openLog%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.modelTeam.withdrawConsent",
+        "title": "%command.modelTeam.withdrawConsent%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.diagnosticReportsToggle",
+        "title": "%command.diagnosticReportsToggle.title%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.diagnosticReportsPreview",
+        "title": "%command.diagnosticReportsPreview.title%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.diagnosticReportsSent",
+        "title": "%command.diagnosticReportsSent.title%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.diagnosticReportsDelete",
+        "title": "%command.diagnosticReportsDelete.title%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.saveMcpToken",
+        "title": "%command.saveMcpToken%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.removeMcpToken",
+        "title": "%command.removeMcpToken%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.startPlatformWorkflow",
+        "title": "%command.startPlatformWorkflow%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.createFileFromAnswer",
+        "title": "%command.createFileFromAnswer%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.saveDiagramAs",
+        "title": "%command.saveDiagramAs.title%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.drawDiagram",
+        "title": "%command.drawDiagram.title%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.writeCommitMessage",
+        "title": "%command.writeCommitMessage%",
+        "category": "ClawAI",
+        "icon": "$(sparkle)"
+      },
+      {
+        "command": "clawAI.followAgent.toggle",
+        "title": "%command.followAgent.toggle%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.reviewAllChanges",
+        "title": "%command.reviewAllChanges%",
+        "category": "ClawAI",
+        "icon": "$(diff-multiple)"
+      },
+      {
+        "command": "clawAI.undoReviewedChanges",
+        "title": "%command.undoReviewedChanges%",
+        "category": "ClawAI",
+        "icon": "$(discard)"
+      },
+      {
+        "command": "clawAI.stopDesktopControl",
+        "title": "%command.stopDesktopControl.title%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.connectPlatform",
+        "title": "%command.connectPlatform%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.listPlatforms",
+        "title": "%command.listPlatforms%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.disconnectPlatform",
+        "title": "%command.disconnectPlatform%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.createImage",
+        "title": "%command.createImage%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.createAudio",
+        "title": "%command.createAudio%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.createVideo",
+        "title": "%command.createVideo%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.showRulesInUse",
+        "title": "%command.showRulesInUse.title%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.explainSymbol",
+        "title": "%command.explainSymbol%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.codeMap",
+        "title": "%command.codeMap%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.manageWorktrees",
+        "title": "%command.manageWorktrees%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.pinConversation",
+        "title": "%command.pinConversation.title%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.showDailyReport",
+        "title": "%command.showDailyReport%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.summarizeDailyReport",
+        "title": "%command.summarizeDailyReport%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.importFromOtherAgents",
+        "title": "%command.importFromOtherAgents%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.undoImportFromOtherAgents",
+        "title": "%command.undoImportFromOtherAgents%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.attachFromEditor",
+        "title": "%command.attachFromEditor%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.attachDebugState",
+        "title": "%command.attachDebugState%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.startDebugMode",
+        "title": "%command.startDebugMode%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.debugModeActions",
+        "title": "%command.debugModeActions%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.branchConversation",
+        "title": "%command.branchConversation%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.newSpec",
+        "title": "%command.newSpec%",
+        "category": "ClawAI",
+        "icon": "$(add)"
+      },
+      {
+        "command": "clawAI.newSpecFromIssue",
+        "title": "%command.newSpecFromIssue%",
+        "category": "ClawAI",
+        "icon": "$(issues)"
+      },
+      {
+        "command": "clawAI.nextSpecStep",
+        "title": "%command.nextSpecStep%",
+        "category": "ClawAI",
+        "icon": "$(arrow-right)"
+      },
+      {
+        "command": "clawAI.approveSpecStep",
+        "title": "%command.approveSpecStep%",
+        "category": "ClawAI",
+        "icon": "$(check)"
+      },
+      {
+        "command": "clawAI.reviseSpecStep",
+        "title": "%command.reviseSpecStep%",
+        "category": "ClawAI",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "clawAI.runSpecTask",
+        "title": "%command.runSpecTask%",
+        "category": "ClawAI",
+        "icon": "$(play)"
+      },
+      {
+        "command": "clawAI.runAllSpecTasks",
+        "title": "%command.runAllSpecTasks%",
+        "category": "ClawAI",
+        "icon": "$(run-all)"
+      },
+      {
+        "command": "clawAI.confirmSpecTask",
+        "title": "%command.confirmSpecTask%",
+        "category": "ClawAI",
+        "icon": "$(pass)"
+      },
+      {
+        "command": "clawAI.openSpecFile",
+        "title": "%command.openSpecFile%",
+        "category": "ClawAI",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "clawAI.refreshSpecs",
+        "title": "%command.refreshSpecs%",
+        "category": "ClawAI",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "clawAI.showFeatures",
+        "title": "%command.showFeatures%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.connections.open",
+        "title": "%command.openConnections.title%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.connections.use",
+        "title": "%command.useConnections.title%",
+        "category": "ClawAI"
       }
     ],
     "configuration": {
@@ -651,7 +1127,13 @@
                   "run-start",
                   "run-end",
                   "before-tool",
-                  "after-tool"
+                  "after-tool",
+                  "approval-requested",
+                  "interrupt",
+                  "before-compaction",
+                  "sub-agent-start",
+                  "sub-agent-end",
+                  "model-switch"
                 ]
               },
               "command": {
@@ -838,6 +1320,314 @@
           "default": false,
           "scope": "application",
           "description": "%config.zeroDataRetention%"
+        },
+        "clawAI.projectMemorySuggestions": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "%config.projectMemorySuggestions%"
+        },
+        "clawAI.browserEvidence.retentionDays": {
+          "type": "integer",
+          "default": 7,
+          "minimum": 1,
+          "maximum": 30,
+          "scope": "machine",
+          "description": "%config.browserEvidence.retentionDays%"
+        },
+        "clawAI.protectedPaths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 200,
+          "default": [],
+          "scope": "machine",
+          "description": "%config.protectedPaths%"
+        },
+        "clawAI.commandSandbox.deniedHosts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "scope": "machine",
+          "description": "%config.commandSandbox.deniedHosts%"
+        },
+        "clawAI.reviewedAutoMode.enabled": {
+          "type": "boolean",
+          "default": false,
+          "scope": "application",
+          "description": "%config.reviewedAutoMode.enabled%"
+        },
+        "clawAI.reviewedAutoMode.model": {
+          "type": "string",
+          "default": "",
+          "maxLength": 300,
+          "scope": "application",
+          "description": "%config.reviewedAutoMode.model%"
+        },
+        "clawAI.inlineCompletion.enabled": {
+          "type": "boolean",
+          "default": false,
+          "scope": "application",
+          "tags": [
+            "experimental"
+          ],
+          "description": "%config.inlineCompletion.enabled%"
+        },
+        "clawAI.inlineCompletion.maxRequestsPerDay": {
+          "type": "integer",
+          "default": 50,
+          "minimum": 1,
+          "maximum": 1000,
+          "scope": "application",
+          "description": "%config.inlineCompletion.maxRequestsPerDay%"
+        },
+        "clawAI.git.runRepositoryHooks": {
+          "type": "boolean",
+          "default": false,
+          "scope": "machine",
+          "markdownDescription": "%config.git.runRepositoryHooks%"
+        },
+        "clawAI.ciWatch.enabled": {
+          "type": "boolean",
+          "default": false,
+          "scope": "machine",
+          "description": "%config.ciWatch.enabled%"
+        },
+        "clawAI.ciWatch.maxAttempts": {
+          "type": "integer",
+          "default": 3,
+          "minimum": 1,
+          "maximum": 10,
+          "scope": "machine",
+          "description": "%config.ciWatch.maxAttempts%"
+        },
+        "clawAI.ciWatch.timeLimitMinutes": {
+          "type": "integer",
+          "default": 120,
+          "minimum": 5,
+          "maximum": 720,
+          "scope": "machine",
+          "description": "%config.ciWatch.timeLimitMinutes%"
+        },
+        "clawAI.pullRequestReview.enabled": {
+          "type": "boolean",
+          "default": false,
+          "scope": "machine",
+          "description": "%config.pullRequestReview.enabled%"
+        },
+        "clawAI.pullRequestReview.autoStart": {
+          "type": "boolean",
+          "default": false,
+          "scope": "machine",
+          "description": "%config.pullRequestReview.autoStart%"
+        },
+        "clawAI.pullRequestReview.intervalMinutes": {
+          "type": "number",
+          "default": 15,
+          "minimum": 5,
+          "maximum": 240,
+          "scope": "machine",
+          "description": "%config.pullRequestReview.intervalMinutes%"
+        },
+        "clawAI.browser.engine": {
+          "type": "string",
+          "enum": [
+            "chromium",
+            "chrome",
+            "msedge",
+            "firefox"
+          ],
+          "default": "chromium",
+          "scope": "machine",
+          "description": "%config.browser.engine%"
+        },
+        "clawAI.modelTeam.enabled": {
+          "type": "boolean",
+          "default": false,
+          "scope": "machine",
+          "description": "%config.modelTeam.enabled%"
+        },
+        "clawAI.modelTeam.helpers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 2,
+          "default": [],
+          "scope": "machine",
+          "description": "%config.modelTeam.helpers%"
+        },
+        "clawAI.modelTeam.maxCalls": {
+          "type": "integer",
+          "default": 2,
+          "minimum": 1,
+          "maximum": 8,
+          "scope": "machine",
+          "description": "%config.modelTeam.maxCalls%"
+        },
+        "clawAI.modelTeam.maxTokens": {
+          "type": "integer",
+          "default": 120000,
+          "minimum": 20000,
+          "maximum": 1000000,
+          "scope": "machine",
+          "description": "%config.modelTeam.maxTokens%"
+        },
+        "clawAI.modelTeam.maxRounds": {
+          "type": "integer",
+          "default": 1,
+          "minimum": 1,
+          "maximum": 2,
+          "scope": "machine",
+          "description": "%config.modelTeam.maxRounds%"
+        },
+        "clawAI.modelTeam.maxSeconds": {
+          "type": "integer",
+          "default": 300,
+          "minimum": 30,
+          "maximum": 900,
+          "scope": "machine",
+          "description": "%config.modelTeam.maxSeconds%"
+        },
+        "clawAI.chat.useRuntimeV2": {
+          "type": "boolean",
+          "default": false,
+          "scope": "machine",
+          "description": "%config.chat.useRuntimeV2%"
+        },
+        "clawAI.diagnosticReports": {
+          "type": "boolean",
+          "default": false,
+          "scope": "machine",
+          "description": "%config.diagnosticReports%"
+        },
+        "clawAI.commentRequests.enabled": {
+          "type": "boolean",
+          "default": false,
+          "scope": "application",
+          "description": "%config.commentRequests.enabled%"
+        },
+        "clawAI.tools.createFilesEnabled": {
+          "type": "boolean",
+          "default": false,
+          "scope": "machine",
+          "description": "%config.tools.createFilesEnabled%"
+        },
+        "clawAI.followAgent.enabled": {
+          "type": "boolean",
+          "default": false,
+          "scope": "machine",
+          "description": "%config.followAgent.enabled%"
+        },
+        "clawAI.keepAwake.enabled": {
+          "type": "boolean",
+          "default": false,
+          "scope": "machine",
+          "description": "%config.keepAwake.enabled%"
+        },
+        "clawAI.reviewAllChanges.notice": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "%config.reviewAllChanges.notice%"
+        },
+        "clawAI.tools.mediaCreationEnabled": {
+          "type": "boolean",
+          "default": false,
+          "scope": "machine",
+          "description": "%config.tools.mediaCreationEnabled%"
+        },
+        "clawAI.afterEdit.checkProblems": {
+          "type": "boolean",
+          "default": true,
+          "scope": "machine",
+          "description": "%config.afterEdit.checkProblems%"
+        },
+        "clawAI.afterEdit.format": {
+          "type": "boolean",
+          "default": false,
+          "scope": "machine",
+          "description": "%config.afterEdit.format%"
+        },
+        "clawAI.scopedRules": {
+          "type": "string",
+          "enum": [
+            "all",
+            "clawai",
+            "off"
+          ],
+          "default": "all",
+          "scope": "machine",
+          "description": "%config.scopedRules%"
+        },
+        "clawAI.worktree.copyIgnoredFiles": {
+          "type": "boolean",
+          "default": false,
+          "scope": "machine",
+          "description": "%config.worktree.copyIgnoredFiles%"
+        },
+        "clawAI.worktree.copySecretFiles": {
+          "type": "boolean",
+          "default": false,
+          "scope": "machine",
+          "description": "%config.worktree.copySecretFiles%"
+        },
+        "clawAI.worktree.setupCommand": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "maxItems": 100,
+          "default": [],
+          "scope": "machine",
+          "description": "%config.worktree.setupCommand%"
+        },
+        "clawAI.suggestNextPrompt": {
+          "type": "boolean",
+          "default": false,
+          "scope": "application",
+          "description": "%config.suggestNextPrompt%"
+        },
+        "clawAI.tools.editorEnabled": {
+          "type": "boolean",
+          "default": false,
+          "scope": "machine",
+          "description": "%config.tools.editorEnabled%"
+        },
+        "clawAI.reviewedAutoMode.maxQuestionsPerDay": {
+          "type": "integer",
+          "default": 200,
+          "minimum": 1,
+          "maximum": 5000,
+          "scope": "application",
+          "description": "%config.reviewedAutoMode.maxQuestionsPerDay%"
+        },
+        "clawAI.pullRequestReview.maxAutomaticPerDay": {
+          "type": "integer",
+          "default": 10,
+          "minimum": 1,
+          "maximum": 200,
+          "scope": "application",
+          "description": "%config.pullRequestReview.maxAutomaticPerDay%"
+        },
+        "clawAI.suggestNextPrompt.maxPerDay": {
+          "type": "integer",
+          "default": 50,
+          "minimum": 1,
+          "maximum": 1000,
+          "scope": "application",
+          "description": "%config.suggestNextPrompt.maxPerDay%"
+        },
+        "clawAI.connections.useClawAiAccount": {
+          "type": "boolean",
+          "default": false,
+          "scope": "machine",
+          "description": "%config.connections.useClawAiAccount%"
         }
       }
     },
@@ -909,6 +1699,17 @@
           "id": "clawAI.plugins",
           "name": "%view.plugins%",
           "visibility": "collapsed"
+        },
+        {
+          "id": "clawAI.agentsOverview",
+          "name": "%view.agentsOverview%",
+          "visibility": "collapsed"
+        },
+        {
+          "id": "clawAI.specs",
+          "name": "%view.specs%",
+          "when": "clawAI.workspaceTrusted",
+          "visibility": "collapsed"
         }
       ]
     },
@@ -975,6 +1776,18 @@
             ]
           },
           {
+            "id": "checkChanges",
+            "title": "%walkthrough.checkChanges.title%",
+            "description": "%walkthrough.checkChanges.description%",
+            "media": {
+              "markdown": "%walkthrough.checkChanges.markdown%"
+            },
+            "completionEvents": [
+              "onCommand:clawAI.reviewAllChanges",
+              "onCommand:clawAI.undoReviewedChanges"
+            ]
+          },
+          {
             "id": "pullRequest",
             "title": "%walkthrough.pullRequest.title%",
             "description": "%walkthrough.pullRequest.description%",
@@ -983,6 +1796,17 @@
             },
             "completionEvents": [
               "onCommand:clawAI.reviewCode"
+            ]
+          },
+          {
+            "id": "connectTools",
+            "title": "%walkthrough.connectTools.title%",
+            "description": "%walkthrough.connectTools.description%",
+            "media": {
+              "markdown": "%walkthrough.connectTools.markdown%"
+            },
+            "completionEvents": [
+              "onCommand:clawAI.connectPlatform"
             ]
           },
           {
@@ -1043,12 +1867,37 @@
           "command": "clawAI.reviewCode",
           "group": "clawAI@3",
           "when": "editorHasSelection"
+        },
+        {
+          "command": "clawAI.fixSelectedOutput",
+          "group": "clawAI@4",
+          "when": "resourceScheme == output && editorHasSelection && clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.editPlanLine",
+          "group": "clawAI@4",
+          "when": "resourceScheme == clawai-plan && clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.createFileFromAnswer",
+          "group": "clawAI@6",
+          "when": "editorHasSelection && clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.explainSymbol",
+          "group": "clawAI@5",
+          "when": "resourceScheme == file && clawAI.workspaceTrusted"
         }
       ],
       "explorer/context": [
         {
           "command": "clawAI.askFile",
           "group": "clawAI@1"
+        },
+        {
+          "command": "clawAI.drawDiagram",
+          "when": "clawAI.workspaceTrusted",
+          "group": "clawAI@2"
         }
       ],
       "view/title": [
@@ -1071,6 +1920,26 @@
           "command": "clawAI.browsePluginMarketplaces",
           "when": "view == clawAI.plugins",
           "group": "clawAI@2"
+        },
+        {
+          "command": "clawAI.newSpec",
+          "when": "view == clawAI.specs",
+          "group": "navigation@1"
+        },
+        {
+          "command": "clawAI.newSpecFromIssue",
+          "when": "view == clawAI.specs",
+          "group": "navigation@2"
+        },
+        {
+          "command": "clawAI.refreshSpecs",
+          "when": "view == clawAI.specs",
+          "group": "navigation@3"
+        },
+        {
+          "command": "clawAI.showFeatures",
+          "when": "view == clawAI.chat",
+          "group": "clawAI@0"
         }
       ],
       "view/item/context": [
@@ -1088,12 +1957,87 @@
           "command": "clawAI.uninstallPlugin",
           "when": "view == clawAI.plugins && viewItem != clawAI.plugin.invalid",
           "group": "clawAI@2"
+        },
+        {
+          "command": "clawAI.approveAgentsOverviewRow",
+          "when": "view == clawAI.agentsOverview && viewItem =~ /approve/",
+          "group": "inline@1"
+        },
+        {
+          "command": "clawAI.stopAgentsOverviewRow",
+          "when": "view == clawAI.agentsOverview && viewItem =~ /stop/",
+          "group": "inline@2"
+        },
+        {
+          "command": "clawAI.openAgentsOverviewRow",
+          "when": "view == clawAI.agentsOverview && viewItem =~ /open/",
+          "group": "clawAI@1"
+        },
+        {
+          "command": "clawAI.approveAgentsOverviewRow",
+          "when": "view == clawAI.agentsOverview && viewItem =~ /approve/",
+          "group": "clawAI@2"
+        },
+        {
+          "command": "clawAI.stopAgentsOverviewRow",
+          "when": "view == clawAI.agentsOverview && viewItem =~ /stop/",
+          "group": "clawAI@3"
+        },
+        {
+          "command": "clawAI.nextSpecStep",
+          "when": "view == clawAI.specs && viewItem == clawAI.spec",
+          "group": "inline@1"
+        },
+        {
+          "command": "clawAI.runAllSpecTasks",
+          "when": "view == clawAI.specs && viewItem == clawAI.spec",
+          "group": "clawAI@1"
+        },
+        {
+          "command": "clawAI.approveSpecStep",
+          "when": "view == clawAI.specs && viewItem == clawAI.spec.step",
+          "group": "inline@1"
+        },
+        {
+          "command": "clawAI.reviseSpecStep",
+          "when": "view == clawAI.specs && viewItem == clawAI.spec.step",
+          "group": "clawAI@1"
+        },
+        {
+          "command": "clawAI.runSpecTask",
+          "when": "view == clawAI.specs && viewItem == clawAI.spec.task.open",
+          "group": "inline@1"
+        },
+        {
+          "command": "clawAI.confirmSpecTask",
+          "when": "view == clawAI.specs && viewItem == clawAI.spec.task.open",
+          "group": "clawAI@1"
         }
       ],
       "editor/title": [
         {
           "command": "clawAI.openChat",
           "group": "navigation@50"
+        },
+        {
+          "command": "clawAI.openPlanForComments",
+          "group": "navigation@40",
+          "when": "activeWebviewPanelId == 'clawAI.chatEditor' && config.clawAI.agentMode == 'PLAN' && clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.editPlanLine",
+          "group": "navigation@41",
+          "when": "resourceScheme == clawai-plan && clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.sendPlanComments",
+          "group": "navigation@42",
+          "when": "resourceScheme == clawai-plan && clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.approvePlan",
+          "group": "navigation@43",
+          "when": "resourceScheme == clawai-plan && clawAI.workspaceTrusted"
         }
       ],
       "commandPalette": [
@@ -1116,6 +2060,328 @@
         {
           "command": "clawAI.generateCode",
           "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.fixDiagnostic",
+          "when": "false"
+        },
+        {
+          "command": "clawAI.fixFailedTest",
+          "when": "false"
+        },
+        {
+          "command": "clawAI.fixTerminalFailure",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.fixSelectedOutput",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.openPlanForComments",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.editPlanLine",
+          "when": "resourceScheme == clawai-plan && clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.sendPlanComments",
+          "when": "clawAI.workspaceTrusted && resourceScheme == clawai-plan"
+        },
+        {
+          "command": "clawAI.approvePlan",
+          "when": "clawAI.workspaceTrusted && resourceScheme == clawai-plan"
+        },
+        {
+          "command": "clawAI.addPlanComment",
+          "when": "false"
+        },
+        {
+          "command": "clawAI.deletePlanComment",
+          "when": "false"
+        },
+        {
+          "command": "clawAI.reviewMyChanges",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.resolveMergeConflicts",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.openAgentsOverviewRow",
+          "when": "false"
+        },
+        {
+          "command": "clawAI.stopAgentsOverviewRow",
+          "when": "false"
+        },
+        {
+          "command": "clawAI.approveAgentsOverviewRow",
+          "when": "false"
+        },
+        {
+          "command": "clawAI.startGoalMode",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.showProjectNotes",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.addProjectNote",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.reviewedAutoMode.turnOn",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.reviewedAutoMode.turnOff",
+          "when": "clawAI.workspaceTrusted && config.clawAI.reviewedAutoMode.enabled"
+        },
+        {
+          "command": "clawAI.reviewedAutoMode.showDecisions",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.inlineCompletion.togglePause",
+          "when": "config.clawAI.inlineCompletion.enabled"
+        },
+        {
+          "command": "clawAI.ciWatch.start",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.reviewPullRequests",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.modelTeam.setUp",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.modelTeam.reviewNow",
+          "when": "clawAI.workspaceTrusted && config.clawAI.modelTeam.enabled"
+        },
+        {
+          "command": "clawAI.startPlatformWorkflow",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.createFileFromAnswer",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.saveDiagramAs",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.drawDiagram",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.writeCommitMessage",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.followAgent.toggle",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.reviewAllChanges",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.undoReviewedChanges",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.stopDesktopControl",
+          "when": "clawAI.desktopControlLive"
+        },
+        {
+          "command": "clawAI.createImage",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.createAudio",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.createVideo",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.showRulesInUse",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.explainSymbol",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.codeMap",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.manageWorktrees",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.pinConversation",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.showDailyReport",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.summarizeDailyReport",
+          "when": "false"
+        },
+        {
+          "command": "clawAI.importFromOtherAgents",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.undoImportFromOtherAgents",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.attachFromEditor",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.attachDebugState",
+          "when": "clawAI.workspaceTrusted && inDebugMode"
+        },
+        {
+          "command": "clawAI.startDebugMode",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.debugModeActions",
+          "when": "false"
+        },
+        {
+          "command": "clawAI.newSpec",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.newSpecFromIssue",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.nextSpecStep",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.approveSpecStep",
+          "when": "false"
+        },
+        {
+          "command": "clawAI.reviseSpecStep",
+          "when": "false"
+        },
+        {
+          "command": "clawAI.runSpecTask",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.runAllSpecTasks",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.confirmSpecTask",
+          "when": "false"
+        },
+        {
+          "command": "clawAI.openSpecFile",
+          "when": "false"
+        },
+        {
+          "command": "clawAI.refreshSpecs",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.modelTeam.turnOff",
+          "when": "clawAI.workspaceTrusted && config.clawAI.modelTeam.enabled"
+        },
+        {
+          "command": "clawAI.modelTeam.openLog",
+          "when": "clawAI.workspaceTrusted && config.clawAI.modelTeam.enabled"
+        },
+        {
+          "command": "clawAI.modelTeam.withdrawConsent",
+          "when": "clawAI.workspaceTrusted && config.clawAI.modelTeam.enabled"
+        },
+        {
+          "command": "clawAI.ciWatch.stop",
+          "when": "clawAI.ciWatchRunning"
+        },
+        {
+          "command": "clawAI.sendPlanComments",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.approvePlan",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.reviewedAutoMode.turnOff",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.modelTeam.reviewNow",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.connections.use",
+          "when": "clawAI.workspaceTrusted"
+        }
+      ],
+      "testing/message/context": [
+        {
+          "command": "clawAI.fixFailedTest",
+          "group": "clawAI@1",
+          "when": "clawAI.workspaceTrusted"
+        }
+      ],
+      "terminal/context": [
+        {
+          "command": "clawAI.fixTerminalFailure",
+          "group": "clawAI@1",
+          "when": "clawAI.workspaceTrusted"
+        }
+      ],
+      "comments/commentThread/context": [
+        {
+          "command": "clawAI.addPlanComment",
+          "group": "inline",
+          "when": "commentController == clawai-plan"
+        }
+      ],
+      "comments/commentThread/title": [
+        {
+          "command": "clawAI.deletePlanComment",
+          "group": "navigation",
+          "when": "commentController == clawai-plan && !commentThreadIsEmpty"
+        }
+      ],
+      "scm/title": [
+        {
+          "command": "clawAI.writeCommitMessage",
+          "when": "scmProvider == git && clawAI.workspaceTrusted",
+          "group": "navigation"
+        }
+      ],
+      "debug/callstack/context": [
+        {
+          "command": "clawAI.attachDebugState",
+          "group": "navigation@99",
+          "when": "clawAI.workspaceTrusted && debugState == stopped"
         }
       ]
     },
@@ -1178,6 +2444,12 @@
         "key": "ctrl+alt+x",
         "mac": "cmd+alt+x",
         "when": "editorTextFocus && editorHasSelection"
+      },
+      {
+        "command": "clawAI.stopDesktopControl",
+        "key": "ctrl+alt+shift+escape",
+        "mac": "cmd+alt+shift+escape",
+        "when": "clawAI.desktopControlLive"
       }
     ],
     "jsonValidation": [
@@ -1196,6 +2468,14 @@
       {
         "fileMatch": "/.clawai/workflows/*.json",
         "url": "./schemas/clawai-workflow.schema.json"
+      },
+      {
+        "fileMatch": "clawai-plugin.json",
+        "url": "./schemas/clawai-plugin.schema.json"
+      },
+      {
+        "fileMatch": "clawai-marketplace.json",
+        "url": "./schemas/clawai-marketplace.schema.json"
       }
     ]
   },

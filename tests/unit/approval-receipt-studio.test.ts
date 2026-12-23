@@ -133,7 +133,7 @@ function studio(approve: () => Promise<boolean>, failReceiptWrites = false) {
         loadKnowledge: false,
       }),
     },
-    workspaceScope: {},
+    workspaceScope: { selectedFolderPath: () => undefined },
     logger: { warn },
     routeTargets: () => ({ execute }),
     fingerprint: async () => ({

@@ -44,10 +44,11 @@ export const CREDIT_FAILURE_CODE_PATTERN =
 /**
  * The platform's codes for a model that cannot answer right now: its provider is
  * busy or down (`CLOUD_PROVIDER_UNAVAILABLE`, whose message reads "busy at its
- * provider") or no longer offers it. Another model can still answer.
+ * provider"), answered with nothing (`CLOUD_PROVIDER_EMPTY_RESPONSE`), or no longer
+ * offers it. Another model can still answer.
  */
 export const PROVIDER_UNAVAILABLE_CODE_PATTERN =
-  /^(?:CLOUD_PROVIDER_UNAVAILABLE|PROVIDER_MODEL_UNAVAILABLE)$/u;
+  /^(?:CLOUD_PROVIDER_UNAVAILABLE|CLOUD_PROVIDER_EMPTY_RESPONSE|PROVIDER_MODEL_UNAVAILABLE)$/u;
 
 /**
  * What the fallback model is told when it takes over a run that was cut off.

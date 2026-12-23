@@ -26,7 +26,7 @@ function sameState(actual: string, expected: string): boolean {
 }
 
 /**
- * A one-shot listener on 127.0.0.1 and an ephemeral port that waits for the
+ * A one-shot listener on 127.0.0.1, on an ephemeral port or a configured one, that waits for the
  * authorization server's redirect.
  *
  * The state must match, or the request is answered 400 and the wait goes on; a
@@ -37,10 +37,12 @@ function sameState(actual: string, expected: string): boolean {
 export async function openLoopbackCallback(
   expectedState: string,
   timeoutMs: number,
+  port = 0,
 ): Promise<McpAuthorizationCallback> {
   let settled = false;
   let pending: ServerResponse | undefined;
   let host = '';
+  let issuer: string | undefined;
   let resolveCode: (code: string) => void = () => undefined;
   let rejectCode: (error: Error) => void = () => undefined;
   const completion = new Promise<string>((resolve, reject) => {
@@ -84,12 +86,13 @@ export async function openLoopbackCallback(
       settled = true;
       clearTimeout(timer);
       pending = response;
+      issuer = url.searchParams.get('iss') ?? undefined;
       resolveCode(code);
     }
   });
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
-    server.listen(0, MCP_LOGIN_LOOPBACK_HOST, resolve);
+    server.listen(port, MCP_LOGIN_LOOPBACK_HOST, resolve);
   });
   const address = server.address();
   if (address === null || typeof address === 'string') {
@@ -105,6 +108,9 @@ export async function openLoopbackCallback(
   };
   return {
     callbackUri: `http://${host}${MCP_LOGIN_CALLBACK_PATH}`,
+    get responseIssuer() {
+      return issuer;
+    },
     waitForCallback: () => completion,
     confirmAuthorization: () => {
       finish(true);

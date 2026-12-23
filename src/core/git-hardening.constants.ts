@@ -144,6 +144,7 @@ export const GIT_REFUSED_LONG_FLAGS: readonly string[] = [
   '--force',
   '--force-with-lease',
   '--force-if-includes',
+  '--no-verify',
 ];
 
 /** Short flags with the same effect: `-c key=value`, the attached `-ckey=value`, and `-f` (force). */

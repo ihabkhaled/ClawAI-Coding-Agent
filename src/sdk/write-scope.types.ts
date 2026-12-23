@@ -1,4 +1,6 @@
 import type { WildcardMatcher } from '../core/wildcard-matcher.types';
+import type { PushLanding } from './write-scope-guard-upstream.types';
+
 /** What a caller asks for: globs, workspace-relative, forward-slash. */
 export interface WriteScopeConfig {
   /** Every mutation must match one of these. Unset or empty means "anywhere", unless `deny` is set. */
@@ -78,5 +80,6 @@ export interface GuardReport {
 
 /** A before-snapshot of .git and the workspace parent; verify compares, reverts and reports. */
 export interface WriteScopeGuard {
-  readonly verify: () => GuardReport;
+  /** `landing` is our own push; the upstream lines it recorded are the one accepted change. */
+  readonly verify: (landing?: PushLanding) => GuardReport;
 }

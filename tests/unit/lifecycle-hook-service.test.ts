@@ -76,27 +76,40 @@ describe('LifecycleHookService', () => {
     });
   });
 
-  it('lets a hung hook through rather than halting every run', async () => {
-    const { subject } = service([hook({ blocking: true })], {
+  it('refuses the call when a blocking hook hangs, and logs it', async () => {
+    const { subject, log } = service([hook({ blocking: true })], {
       exitCode: undefined,
       timedOut: true,
     });
 
     await expect(subject.run('before-tool', 'workspace.files')).resolves.toEqual({
-      blocked: false,
+      blocked: true,
       reason: 'timed-out',
     });
+    expect(log).toHaveBeenCalledTimes(1);
   });
 
-  it('reports a hook that could not start, and does not refuse the call', async () => {
+  it('refuses the call when a blocking hook could not start', async () => {
     const { subject, log } = service([hook({ blocking: true })], async () => {
       throw new Error('ENOENT');
     });
 
-    await expect(subject.run('before-tool', 'workspace.files')).resolves.toMatchObject({
-      blocked: false,
+    await expect(subject.run('before-tool', 'workspace.files')).resolves.toEqual({
+      blocked: true,
+      reason: 'crashed',
     });
     expect(log).toHaveBeenCalled();
+  });
+
+  it('lets the call through when an advisory hook could not start', async () => {
+    const { subject } = service([hook()], async () => {
+      throw new Error('ENOENT');
+    });
+
+    await expect(subject.run('before-tool', 'workspace.files')).resolves.toEqual({
+      blocked: false,
+      reason: 'advisory-failure',
+    });
   });
 
   it('ignores hooks attached to another event', async () => {
@@ -104,6 +117,66 @@ describe('LifecycleHookService', () => {
 
     await subject.run('run-start');
 
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('gives the hook the event as one line of JSON on its input', async () => {
+    const { subject, run } = service([hook({ event: 'approval-requested' })]);
+
+    await subject.emit({
+      event: 'approval-requested',
+      toolName: 'workspace.command',
+      effect: 'local-mutation',
+      risk: 'R2',
+    });
+
+    expect(run).toHaveBeenCalledWith(
+      expect.objectContaining({
+        command: 'guard',
+        input:
+          '{"schemaVersion":1,"event":"approval-requested","toolName":"workspace.command","effect":"local-mutation","risk":"R2"}\n',
+      }),
+      undefined,
+    );
+  });
+
+  it('narrows an approval hook by its tool glob', async () => {
+    const { subject, run } = service([
+      hook({ event: 'approval-requested', toolGlob: 'runtime.*', blocking: true }),
+    ]);
+
+    await subject.emit({
+      event: 'approval-requested',
+      toolName: 'workspace.command',
+      effect: 'local-mutation',
+      risk: 'R2',
+    });
+
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('never blocks an event that has already happened', async () => {
+    const { subject } = service([hook({ event: 'interrupt', blocking: true })], {
+      exitCode: 1,
+      timedOut: false,
+    });
+
+    await expect(subject.emit({ event: 'interrupt', reason: 'user' })).resolves.toEqual({
+      blocked: false,
+      reason: 'advisory-failure',
+    });
+  });
+
+  it('runs no new event hook in an untrusted workspace', async () => {
+    const { subject, run } = service(
+      [hook({ event: 'sub-agent-start', blocking: true })],
+      { exitCode: 1, timedOut: false },
+      false,
+    );
+
+    await expect(
+      subject.emit({ event: 'sub-agent-start', subAgentId: 'reviewer' }),
+    ).resolves.toMatchObject({ blocked: false });
     expect(run).not.toHaveBeenCalled();
   });
 });

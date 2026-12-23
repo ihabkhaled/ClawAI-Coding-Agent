@@ -1,10 +1,14 @@
 import { backendArtifactPublisher } from './backend-artifact-publisher';
+import { backendFileCreation } from './backend-file-creation';
+import { backendMediaCreation } from './backend-media-creation';
 import { backendPdfText } from './backend-pdf-text';
 import { backendRemoteJobs } from './backend-remote-jobs';
 import { backendWebResearch } from './backend-web-research';
 
 import type { ArtifactPublisherPort } from '../backend/artifact-client';
 import type { BackendClient } from '../backend/backend-client';
+import type { FileCreationPort } from '../backend/file-creation-client.types';
+import type { MediaCreationPort } from '../backend/media-creation-client.types';
 import type { PdfTextPort } from '../backend/pdf-text-client';
 import type { RemoteJobPort } from '../backend/remote-job.types';
 import type { WebResearchPort } from '../backend/research-client';
@@ -16,6 +20,10 @@ export interface BackendToolPorts {
   readonly artifacts: ArtifactPublisherPort;
   /** Remote jobs on paired devices (F029). */
   readonly remoteJobs: RemoteJobPort;
+  /** Images, audio and video made on the user's plan. */
+  readonly media: MediaCreationPort;
+  /** Finished documents made from text by the server. */
+  readonly fileCreation: FileCreationPort;
 }
 
 /**
@@ -33,5 +41,7 @@ export function backendToolPorts(backend: () => BackendClient): BackendToolPorts
     pdfText: backendPdfText(backend),
     artifacts: backendArtifactPublisher(backend),
     remoteJobs: backendRemoteJobs(backend),
+    media: backendMediaCreation(backend),
+    fileCreation: backendFileCreation(backend),
   };
 }

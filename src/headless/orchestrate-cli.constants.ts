@@ -55,7 +55,7 @@ export const ORCHESTRATE_USAGE = [
   '  --output-format <fmt>        text (default), json (the report), or stream-json (one orchestrate.* event per line).',
   '',
   'Credentials: CLAW_TOKEN, or CLAW_EMAIL and CLAW_PASSWORD. Exit: 0 passed, 1 failed, 2 plan refused, 3 not signed in,',
-  '5 timeout, 130 cancelled. The report is <state>/orchestrate/<run>/report.json and report.md.',
+  '5 timeout, 6 password change required, 130 cancelled. The report is <state>/orchestrate/<run>/report.json and report.md.',
   '',
   COPYRIGHT_CLI_LINE,
   '',

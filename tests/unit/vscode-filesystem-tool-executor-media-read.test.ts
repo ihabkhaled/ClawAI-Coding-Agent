@@ -17,6 +17,11 @@ vi.mock('../../src/sdk/media-transcribe.constants', async (importOriginal) => ({
   TRANSCRIBE_BUSY_WAIT_MS: 1,
 }));
 
+// These tests use made-up folders; the private-file lists have their own tests.
+vi.mock('../../src/infrastructure/vscode-private-files', () => ({
+  editorPrivateGuard: () => ({ exclusionOf: () => undefined, assertAllowed: () => undefined }),
+}));
+
 vi.mock('vscode', () => {
   const uri = (fsPath: string) => ({
     fsPath,

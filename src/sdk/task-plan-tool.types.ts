@@ -1,3 +1,5 @@
+import type { CommandRuntime } from './command-tool.types';
+
 /** Where a step stands. Only `done` ends it, and a step with a check is `done` only once the check passes. */
 export type PlanStepStatus = 'todo' | 'doing' | 'done' | 'blocked';
 
@@ -55,6 +57,8 @@ export interface PlanStore {
 /** What the plan tool needs from the toolkit that owns it. */
 export interface PlanToolDeps {
   readonly workspace: string;
+  /** What a step's check runs under; this machine, unconfined, when absent. */
+  readonly runtime?: CommandRuntime | undefined;
   /** Called after every change with the new counts. */
   readonly onChanged?: ((summary: PlanSummary) => void) | undefined;
   /** Whether a check the MODEL wrote may run at all (the `command` grant), and which executables. */

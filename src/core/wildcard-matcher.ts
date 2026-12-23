@@ -27,6 +27,18 @@ function literal(text: string, ignoreCase: boolean): Accepts {
   return (character) => character === text || folded.test(character);
 }
 
+/** Bounds are compared by code point; a class ignores `ignoreCase`, so fold both sides first. */
+function characterClass(atom: Extract<WildcardAtom, { kind: 'class' }>): Accepts {
+  const bounds = atom.ranges.map(
+    ([from, to]) => [from.codePointAt(0) ?? 0, to.codePointAt(0) ?? 0] as const,
+  );
+  return (character) => {
+    if (character === '/') return false;
+    const code = character.codePointAt(0) ?? 0;
+    return bounds.some(([from, to]) => code >= from && code <= to) !== atom.negated;
+  };
+}
+
 class Automaton {
   public readonly states: WildcardEdge[][] = [[]];
 
@@ -61,6 +73,7 @@ class Automaton {
   private atom(atom: WildcardAtom, from: number): number {
     if (atom.kind === 'literal') return this.then(from, literal(atom.text, this.ignoreCase));
     if (atom.kind === 'one') return this.then(from, notSlash);
+    if (atom.kind === 'class') return this.then(from, characterClass(atom));
     if (atom.kind === 'segment') return this.then(this.loop(from, notSlash));
     if (atom.kind === 'any') {
       return this.then(this.loop(from, atom.acrossLines ? anyCharacter : sameLine));

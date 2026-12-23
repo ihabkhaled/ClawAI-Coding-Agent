@@ -1,4 +1,6 @@
 import type { ArtifactPublisherPort } from '../backend/artifact-client';
+import type { FileCreationPort } from '../backend/file-creation-client.types';
+import type { MediaCreationPort } from '../backend/media-creation-client.types';
 import type { PdfTextPort } from '../backend/pdf-text-client';
 import type { RemoteJobPort } from '../backend/remote-job.types';
 import type { AgentMailbox } from '../core/agent-mailbox.types';
@@ -47,6 +49,10 @@ export interface RuntimeStudioWorkspaceTools {
   readonly accountId: () => string;
   /** Reads a workspace PDF by page. Nothing sent here is stored. */
   readonly pdfText: PdfTextPort;
+  /** Makes images, audio and video; without it `workspace.create-media` is not registered. */
+  readonly media?: MediaCreationPort;
+  /** Turns text into a finished document; without it `workspace.create-file` is not registered. */
+  readonly fileCreation?: FileCreationPort | undefined;
   /** The selected folder's path, for the repository-knowledge tool. */
   readonly workspaceRoot: () => string | undefined;
 }
@@ -90,8 +96,11 @@ export type RuntimeApprovalPhase = 'waiting' | 'approved' | 'rejected';
 /**
  * Why a run left a model: it was rate limited, its credit was used up, or the plan's own limit was reached.
  * `provider-retry` leaves nothing: the same model is tried again because its provider was briefly down.
+ * `provider-paused`: the provider kept failing, so it is not tried for a while; `from` and `to` are
+ * the same model when nothing took over.
  */
-export type ModelFallbackReason = 'rate-limit' | 'credit' | 'plan' | 'provider-retry';
+export type ModelFallbackReason =
+  'rate-limit' | 'credit' | 'plan' | 'provider-retry' | 'provider-paused';
 
 /** A model switch: the labels and, when known, why. */
 export interface ModelFallbackInfo {
@@ -111,6 +120,8 @@ export interface RuntimeStudioInput {
    * those have always carried attachments.
    */
   readonly fileIds?: readonly string[];
+  /** Limits the run to local reads: a narrower catalog and a policy no mode can widen. */
+  readonly readOnly?: boolean;
   readonly threadId: string;
   readonly requestId: string;
   readonly provider?: string;
@@ -125,4 +136,6 @@ export interface RuntimeStudioInput {
    * can attribute an approval to the request that asked for it.
    */
   readonly onApproval?: (phase: RuntimeApprovalPhase, effect: string) => void;
+  /** Recovery only: a restart cut a tool call short, so its effect is unknown. Called at most once. */
+  readonly onToolCallInterrupted?: () => void;
 }

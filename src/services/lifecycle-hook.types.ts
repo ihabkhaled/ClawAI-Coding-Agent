@@ -1,4 +1,5 @@
-import type { HookEvent, LifecycleHook } from '../core/lifecycle-hook.types';
+import type { NewHookEventPayload, RunHookEvent } from '../core/lifecycle-hook-events.types';
+import type { HookDecision, LifecycleHook } from '../core/lifecycle-hook.types';
 
 /** What running one hook command reports back. */
 export interface HookRunResult {
@@ -9,7 +10,13 @@ export interface HookRunResult {
 /** How a hook command is actually executed. */
 export interface HookRunnerPort {
   run(
-    spec: { command: string; arguments: readonly string[]; timeoutMs: number },
+    spec: {
+      command: string;
+      arguments: readonly string[];
+      timeoutMs: number;
+      /** What the hook reads on its standard input: one line of redacted, bounded JSON. */
+      input: string;
+    },
     signal?: AbortSignal,
   ): Promise<HookRunResult>;
 }
@@ -30,8 +37,13 @@ export interface LifecycleHookDependencies {
 /** The dispatcher's view of hooks: run them, learn whether the call may proceed. */
 export interface LifecycleHookPort {
   run(
-    event: HookEvent,
+    event: RunHookEvent,
     toolName?: string,
     signal?: AbortSignal,
   ): Promise<{ blocked: boolean; reason: string }>;
+}
+
+/** Tells the hooks about an approval, interrupt, compaction, sub-agent or model switch. */
+export interface LifecycleEventPort {
+  emit(payload: NewHookEventPayload, signal?: AbortSignal): Promise<HookDecision>;
 }

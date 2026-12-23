@@ -30,7 +30,7 @@ Key files:
 
 - `src/core/mcp/mcp-config.ts`, `mcp-protocol.ts`, `json-rpc.ts`, `mcp-tool-definition.ts`: config schema, protocol, JSON-RPC framing.
 - `src/core/mcp/mcp-server-policy.ts`, `mcp-policy-classification.ts`: allow and deny globs by `name`, `command` and `url`.
-- `src/core/mcp/mcp-oauth.ts`, `src/services/mcp-oauth-service.ts`: OAuth with PKCE.
+- `src/core/mcp/mcp-oauth.ts`, `src/services/mcp-oauth-service.ts`: OAuth with PKCE. Discovery, registration and scopes: `src/core/mcp/mcp-oauth-*.ts`, `src/services/mcp-oauth-service-*.ts`.
 - `src/infrastructure/mcp/mcp-client.ts`, `mcp-stdio-transport.ts`, `mcp-http-transport.ts`, `mcp-pinned-fetch.ts`, `mcp-oauth-endpoint-guard.ts`, `mcp-connection-factory.ts`: the client and its two transports.
 - `src/services/mcp-server-registry.ts`, `mcp-registration.ts`: the registry that joins workspace, user and plugin servers.
 - `src/infrastructure/mcp-tool-executor.ts`: the runtime tool.
@@ -41,7 +41,9 @@ Flow:
 1. The registry reads '.clawai/mcp.json', `clawAI.mcpServers` and plugin servers, then applies the policy. Refused servers are listed with their reason by `runtime.mcp servers` and are never started.
 2. The model calls `runtime.mcp tools` or `call`. The approval broker asks the user.
 3. The client connects over stdio or streamable HTTP, speaks protocol revision `2025-06-18` (it also accepts `2025-03-26` and `2024-11-05`), and lists or calls tools.
-4. On a 401 from a remote server, after the call was approved, the OAuth flow runs once (refresh, else full authorization). A second 401 is final.
+4. On a 401 from a remote server, after the call was approved, the OAuth flow runs once (refresh, else full authorization). A second 401 is final. Without `oauth.clientId` the authorization server is discovered and registers the agent ([ADR 0015](../../adr/0015-mcp-oauth-discovery-and-dynamic-registration.md)).
+5. Before the browser opens, a question names the sign-in host. A "no" ends the sign-in.
+6. On a 403 that names missing scopes the editor asks the user, signs in again and repeats the request once.
 
 Limits (`src/core/mcp/mcp.constants.ts`):
 
@@ -54,6 +56,8 @@ Limits (`src/core/mcp/mcp.constants.ts`):
 | One message                    | 8 MiB                                         |
 | Result text shown to the model | 48,000 characters, then a truncation notice   |
 | OAuth flow timeout             | 5 minutes, 60 s expiry margin                 |
+| One OAuth answer               | 256 KiB, 30 s                                 |
+| Scopes                         | 50 per sign-in, 20 new ones per question      |
 
 Security boundaries:
 
@@ -69,7 +73,7 @@ Security boundaries:
 - OAuth uses the loopback callback, not the URI handler. Why: ADR 0001 forbids any code or token passing through `vscode://`. Rejected: the URI handler suggested by the parity pack. ([ADR 0002](../../adr/0002-mcp-oauth-uses-the-loopback-callback.md))
 - Every list and call asks (R3). Why: a server's tool result and tool list are untrusted. Rejected: per-server blanket allow. ([THREAT_MODEL_RUNTIME_V2](../../THREAT_MODEL_RUNTIME_V2.md))
 - No `Authorization` or `Cookie` in config. Why: a token in '.clawai/mcp.json' is a token in a repository. ([ADR 0002](../../adr/0002-mcp-oauth-uses-the-loopback-callback.md))
-- The OAuth client id must be supplied. Why: dynamic client registration (RFC 7591) was not built. Rejected for now: dynamic registration.
+- The OAuth client id is optional since 2026-12-23 (before: required, because dynamic registration was not built). A registered client is stored per server URL and issuer, with its secret in SecretStorage only. Rejected: configured endpoints without a client id, and a fixed callback port. ([ADR 0015](../../adr/0015-mcp-oauth-discovery-and-dynamic-registration.md))
 - Remote forwarding: the loopback callback is exposed through VS Code managed forwarding on remote hosts ([CHANGELOG](../../../CHANGELOG.md), 1.91.0).
 
 ## History
@@ -85,6 +89,22 @@ Security boundaries:
 - Version 1.99.0 (date _Unknown - ask the owner and record the answer._): everything that can reach a website, run a script or start another agent is asked about in every approval mode (changelog 1.99.0).
 
 - 2026-11-30: SSRF hardening. Before: a public server's metadata could name `http://127.0.0.1:<port>` or a private `https` address as the token endpoint, and the extension posted to it; the session `DELETE` followed redirects. `tests/unit/ssrf-probe-and-oauth.test.ts`.
+
+## Change 2026-12-23: sign-in without a client id
+
+- Before: `oauth.clientId` was required, so most hosted servers could not be connected. After: `"oauth": {}` is enough
+  when the provider registers clients.
+- How it fails: an error before the browser opens when the provider offers no registration, no PKCE with S256, or
+  metadata of another issuer; an error before the code is sent when `iss` is wrong. Nothing is stored in these cases.
+- Security: every address is judged and pinned, no redirect is followed, a refresh token goes only to its own issuer,
+  and the sign-in host and any new scopes need a "yes" in a modal. Details: [ADR 0015](../../adr/0015-mcp-oauth-discovery-and-dynamic-registration.md).
+- Optional `oauth` settings for a provider where you create the app yourself: `authorizationEndpoint` and `tokenEndpoint`
+  (Google, Microsoft: their metadata breaks the issuer rule), `clientSecretRequired: true` (you are asked in a password
+  box; the secret is never a setting), and `callbackPort` (register `http://127.0.0.1:<port>/auth/callback`).
+- A client secret can be entered in the editor only, not in the CLI. Disconnecting the platform removes it, and so does a
+  refusal by the provider. For a server typed into the settings by hand there is no remove command.
+- Tests: `mcp-oauth-discovery`, `mcp-oauth-registration`, `mcp-oauth-client-secret`, written with fakes and not run by their author.
+- Not verified: any real provider (Google, Microsoft Entra with the `resource` parameter, Slack, Asana), a real editor window, Remote SSH.
 
 ## Change 2026-12-05: the card shows what starts
 
@@ -108,7 +128,8 @@ Live proof status, as the docs state it ([ROADMAP](../../ROADMAP.md), [TESTING](
 
 ## Known gaps and risks
 
-- No dynamic client registration and no protected-resource discovery (RFC 9728); `oauth.clientId` is required.
+- No Client ID Metadata Document, which the MCP specification now prefers to dynamic registration: it needs a file hosted at a public ClawAI address. Providers that accept only that still need a `clientId`.
+- Only the first authorization server a resource lists is used. The CLI and SDK cannot grant more scopes after a 403.
 - Tools only: no resources, prompts, sampling, roots or elicitation.
 - Doc conflict to resolve: [ADR 0002](../../adr/0002-mcp-oauth-uses-the-loopback-callback.md) says the backend did not yet emit `mcpServers`; the F054 audit row says agent-service serves it as of 1.83.0. Check the backend before relying on either.
 - An old or failing organization policy fetch fails open (the policy can only tighten), so a missing policy means no organization limit.
@@ -117,5 +138,5 @@ Live proof status, as the docs state it ([ROADMAP](../../ROADMAP.md), [TESTING](
 ## Open questions
 
 - _Unknown - ask the owner and record the answer._ Business value of MCP to paid plans.
-- _Unknown - ask the owner and record the answer._ Should dynamic client registration be built, or is a supplied client id the intended end state?
+- _Unknown - ask the owner and record the answer._ Should claw-ai.co host a client metadata document for the agent?
 - _Unknown - ask the owner and record the answer._ Which MCP servers are recommended or vetted for ClawAI customers?

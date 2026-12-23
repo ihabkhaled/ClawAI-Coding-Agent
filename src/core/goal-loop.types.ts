@@ -19,9 +19,16 @@ export interface GoalLoopLimitsInput {
   readonly spendUsd: number;
 }
 
+/** Which required limit was refused, so the host can say so in the user's language. */
+export type GoalLoopLimitProblem = 'minutes' | 'spend' | 'turns';
+
 export type GoalLoopLimitsResult =
   | { readonly valid: true; readonly limits: GoalLoopLimits }
-  | { readonly valid: false; readonly refusal: string };
+  | {
+      readonly valid: false;
+      readonly problem: GoalLoopLimitProblem;
+      readonly refusal: string;
+    };
 
 /** Which of the three limits ended the run. */
 export type GoalLoopBudgetKind = 'spend' | 'time' | 'turns';

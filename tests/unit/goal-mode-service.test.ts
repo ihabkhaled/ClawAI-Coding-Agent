@@ -74,6 +74,36 @@ describe('GoalModeService.recordTurn', () => {
   });
 });
 
+describe('GoalModeService.recordCheck', () => {
+  it('ends the goal once the check passes, and opens it again when it later fails', () => {
+    const service = new GoalModeService();
+    service.start('run-1', 'Ship the fix', ['tests pass'], validLimits());
+
+    service.recordCheck('run-1', 'check-1', true, 'exit 0');
+    expect(service.recordTurn('run-1', 0, 0)).toEqual({ outcome: 'stop-met' });
+
+    service.recordCheck('run-1', 'check-1', false, 'exit 1');
+    expect(service.recordTurn('run-1', 0, 0)).toEqual({ outcome: 'continue' });
+  });
+});
+
+describe('GoalModeService.recordUsage', () => {
+  it('adds spend without counting a turn', () => {
+    const service = new GoalModeService();
+    service.start('run-1', 'Ship the fix', ['tests pass'], validLimits());
+
+    expect(service.recordUsage('run-1', 1_000_000, 5)).toEqual({
+      exhausted: 'spend',
+      outcome: 'stop-budget',
+    });
+    expect(service.status('run-1')?.usage).toEqual({
+      elapsedMs: 5,
+      spendMicroUsd: 1_000_000,
+      turnsUsed: 0,
+    });
+  });
+});
+
 describe('GoalModeService.requestStop', () => {
   it('takes effect at once, and stays in effect for the next turn', () => {
     const service = new GoalModeService();
@@ -87,22 +117,6 @@ describe('GoalModeService.requestStop', () => {
     const service = new GoalModeService();
 
     expect(service.requestStop('run-1')).toBeUndefined();
-  });
-});
-
-describe('GoalModeService.permitsEnd', () => {
-  it('refuses to complete while a check is still open', () => {
-    const service = new GoalModeService();
-    service.start('run-1', 'Ship the fix', ['tests pass'], validLimits());
-
-    expect(service.permitsEnd('run-1', 'completed')).toMatchObject({ allowed: false });
-  });
-
-  it('always allows a run to abandon, the same as an ordinary goal', () => {
-    const service = new GoalModeService();
-    service.start('run-1', 'Ship the fix', ['tests pass'], validLimits());
-
-    expect(service.permitsEnd('run-1', 'abandoned')).toEqual({ allowed: true });
   });
 });
 

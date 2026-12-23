@@ -29,20 +29,25 @@ export class BrowserEvidenceCapture {
   private readonly consoleEntries: BrowserEvidenceConsoleEntry[] = [];
   private readonly networkEntries: BrowserEvidenceNetworkEntry[] = [];
   private readonly now: () => string;
+  private readonly errorsOnly: boolean;
 
   private readonly onConsole = (message: { type(): string; text(): string }): void => {
-    if (this.consoleEntries.length >= MAX_BROWSER_EVIDENCE_CONSOLE_ENTRIES) return;
-    this.consoleEntries.push({
-      timestamp: this.now(),
-      level: toBrowserEvidenceLogLevel(message.type()),
-      message: message.text(),
-    });
+    const level = toBrowserEvidenceLogLevel(message.type());
+    if (this.errorsOnly && level !== 'error') return;
+    this.addConsole(level, message.text());
+  };
+
+  /** An exception the page never caught: the browser does not log it as a console message. */
+  private readonly onPageError = (error: Error): void => {
+    this.addConsole('error', error.message);
   };
 
   private readonly onRequestSettled = (request: BrowserEvidenceCaptureRequest): void => {
     if (this.networkEntries.length >= MAX_BROWSER_EVIDENCE_NETWORK_ENTRIES) return;
     const failure = request.failure();
     const response = request.existingResponse();
+    const failed = failure !== null || (response !== null && response.status() >= 400);
+    if (this.errorsOnly && !failed) return;
     this.networkEntries.push({
       timestamp: this.now(),
       method: request.method(),
@@ -57,14 +62,22 @@ export class BrowserEvidenceCapture {
     options: BrowserEvidenceCaptureOptions = {},
   ) {
     this.now = options.now ?? (() => new Date().toISOString());
+    this.errorsOnly = options.errorsOnly ?? false;
     page.on('console', this.onConsole);
+    page.on('pageerror', this.onPageError);
     page.on('requestfinished', this.onRequestSettled);
     page.on('requestfailed', this.onRequestSettled);
+  }
+
+  private addConsole(level: BrowserEvidenceConsoleEntry['level'], message: string): void {
+    if (this.consoleEntries.length >= MAX_BROWSER_EVIDENCE_CONSOLE_ENTRIES) return;
+    this.consoleEntries.push({ timestamp: this.now(), level, message });
   }
 
   /** Detaches the page listeners; nothing collected after this call. */
   stop(): void {
     this.page.off('console', this.onConsole);
+    this.page.off('pageerror', this.onPageError);
     this.page.off('requestfinished', this.onRequestSettled);
     this.page.off('requestfailed', this.onRequestSettled);
   }

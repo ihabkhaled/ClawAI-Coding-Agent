@@ -6,11 +6,22 @@ import { createInterface } from 'node:readline/promises';
 import { headlessExitCode } from '../core/headless-outcome';
 import { isInteractiveInvocation } from '../core/interactive-invocation';
 
+import { runChatCli } from './chat-cli';
+import { CHAT_COMMAND } from './chat-cli.constants';
+import { fileChatHistory } from './chat-history';
+import { createChatTerminal } from './chat-terminal';
 import { HEADLESS_EXIT_GRACE_MS } from './headless-args.constants';
 import { runHeadlessCli } from './headless-cli';
+import { runImportCommand } from './import-cli';
+import { IMPORT_COMMAND } from './import-cli.constants';
 import { openUrlWithPlatform } from './mcp/mcp-open-url';
 import { runOrchestrateCli } from './orchestrate-cli';
 import { ORCHESTRATE_COMMAND } from './orchestrate-cli.constants';
+import { readPipedInput } from './piped-input';
+
+import type { HeadlessEnvironment, HeadlessIo } from './headless-args.types';
+import type { HeadlessContext } from './headless-context.types';
+import type { PipedInputRequest } from './piped-input.types';
 
 /**
  * The process entry point: `clawai -p "<task>"`, or `node dist/headless.mjs`.
@@ -48,12 +59,36 @@ function exitWhenDrained(code: number): void {
   setTimeout(() => exit(code), HEADLESS_EXIT_GRACE_MS).unref();
 }
 
+/** The chat gets a terminal only when both ends are one; otherwise it refuses to start. */
+async function runChat(
+  args: readonly string[],
+  environment: HeadlessEnvironment,
+  io: HeadlessIo,
+  context: HeadlessContext,
+): Promise<number> {
+  const history = fileChatHistory(environment);
+  const terminal =
+    stdin.isTTY && stdout.isTTY
+      ? createChatTerminal({ input: stdin, output: stdout, history: await history.load() })
+      : undefined;
+  return runChatCli(args, environment, io, { ...context, terminal, history, forceExit: exit });
+}
+
 try {
   const args = argv.slice(2);
-  const run = args[0] === ORCHESTRATE_COMMAND ? runOrchestrateCli : runHeadlessCli;
+  const subcommand =
+    args[0] === ORCHESTRATE_COMMAND || args[0] === IMPORT_COMMAND || args[0] === CHAT_COMMAND;
+  const run =
+    args[0] === IMPORT_COMMAND
+      ? runImportCommand
+      : args[0] === CHAT_COMMAND
+        ? runChat
+        : args[0] === ORCHESTRATE_COMMAND
+          ? runOrchestrateCli
+          : runHeadlessCli;
   exitWhenDrained(
     await run(
-      args[0] === ORCHESTRATE_COMMAND ? args.slice(1) : args,
+      subcommand ? args.slice(1) : args,
       env,
       {
         stdout: (text) => stdout.write(text),
@@ -64,6 +99,13 @@ try {
       {
         cwd: cwd(),
         signal: controller.signal,
+        // Standard input is read only when something is piped into it.
+        ...(stdin.isTTY
+          ? {}
+          : {
+              readPiped: (request: PipedInputRequest) =>
+                readPipedInput(stdin, request, controller.signal),
+            }),
         // Presence is reported only while a person is at the keyboard.
         interactive: isInteractiveInvocation(
           { stdinTty: stdin.isTTY, stderrTty: stderr.isTTY },

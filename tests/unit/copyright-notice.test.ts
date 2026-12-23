@@ -74,7 +74,7 @@ describe('copyright notice', () => {
       readFileSync(join(root, file), 'utf8').trimEnd().split('\n').at(-1),
     );
 
-    expect(files).toHaveLength(7 * 13);
+    expect(files).toHaveLength(9 * 13);
     for (const line of lines) {
       expect(line).toMatch(/^\[© 2026 ClawAI \(claw-ai\.co\)\. .+\]\(https:\/\/claw-ai\.co\)$/u);
     }

@@ -74,3 +74,23 @@ const MODES: readonly AutoCompactionMode[] = ['off', 'prompt', 'automatic'];
 export function normalizeAutoCompactionMode(value: unknown): AutoCompactionMode {
   return MODES.find((mode) => mode === value) ?? 'prompt';
 }
+
+/** Least action first: a repository may move the user toward the front, never away. */
+const STRICTNESS: readonly AutoCompactionMode[] = ['off', 'prompt', 'automatic'];
+
+/**
+ * The user's own mode, narrowed by what a repository's settings files name.
+ *
+ * `automatic` starts a new paid run with nobody there, so a cloned folder must
+ * never be able to switch it on: it may only ask for something stricter.
+ */
+export function narrowAutoCompactionMode(
+  own: unknown,
+  limits: readonly unknown[],
+): AutoCompactionMode {
+  const named = limits.filter((limit) => limit !== undefined);
+  const ranks = [own, ...named].map((value) =>
+    STRICTNESS.indexOf(normalizeAutoCompactionMode(value)),
+  );
+  return STRICTNESS[Math.min(...ranks)] ?? 'prompt';
+}

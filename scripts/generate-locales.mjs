@@ -2,6 +2,7 @@ import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'n
 import { join, relative } from 'node:path';
 import { cwd, stdout } from 'node:process';
 
+import { agentBulkTranslations } from './agent-bulk-translations.mjs';
 import { authorizationPageTranslations } from './authorization-page-translations.mjs';
 import { featureBacklogTranslations } from './feature-backlog-translations.mjs';
 import { copyrightTranslations } from './copyright-translations.mjs';
@@ -356,11 +357,9 @@ const packageKeyTranslations = {
   'command.judgeResponses': 'Judge Responses',
   'command.fixCode': 'Fix Selected Code',
   'command.reviewCode': 'Review Selected Code',
-  'command.initializeWorkspace': 'Initialize .clawai',
   'command.refreshModels': 'Refresh Models',
   'command.selectModel': 'Select Model',
   'command.cancel': 'Cancel Active Request',
-  'command.undoLastEdit': 'Undo Last ClawAI Edit',
   'command.showLogs': 'Show Logs',
   'view.container': 'ClawAI',
   'view.chat': 'Chat',
@@ -4833,6 +4832,7 @@ const marketplaceDescriptionTranslations = {
 
 function translate(locale, message) {
   return (
+    agentBulkTranslations[locale][message] ??
     copyrightTranslations[locale][message] ??
     featureBacklogTranslations[locale][message] ??
     mcpApprovalTranslations[locale][message] ??

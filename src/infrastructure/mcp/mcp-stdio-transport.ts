@@ -7,6 +7,7 @@ import {
   jsonRpcResultResponse,
   parseJsonSafely,
 } from '../../core/mcp/json-rpc';
+import { MCP_CREDENTIAL_MAX_LENGTH } from '../../core/mcp/mcp-credential.constants';
 import {
   JSON_RPC_METHOD_NOT_FOUND,
   MCP_MAX_MESSAGE_BYTES,
@@ -36,14 +37,17 @@ export class McpStdioTransport implements McpTransport {
   private stderrTail = '';
   private closed = false;
 
-  private constructor(private readonly child: ChildProcess) {
+  private constructor(
+    private readonly child: ChildProcess,
+    private readonly mask: ((text: string) => string) | undefined,
+  ) {
     child.stdout?.setEncoding('utf8');
     child.stdout?.on('data', (chunk: string) => {
       this.receive(chunk);
     });
     child.stderr?.setEncoding('utf8');
     child.stderr?.on('data', (chunk: string) => {
-      this.stderrTail = `${this.stderrTail}${chunk}`.slice(-MCP_STDERR_TAIL_BYTES);
+      this.keepStderr(chunk);
     });
     child.once('error', (error) => {
       this.fail(`MCP server could not start: ${error.message}`);
@@ -60,7 +64,7 @@ export class McpStdioTransport implements McpTransport {
       shell: false,
       windowsHide: true,
     });
-    return new McpStdioTransport(child);
+    return new McpStdioTransport(child, launch.mask);
   }
 
   request(
@@ -84,7 +88,7 @@ export class McpStdioTransport implements McpTransport {
 
   /** The redacted tail of the server's stderr, for an error report. */
   diagnostics(): string {
-    return redactText(this.stderrTail);
+    return redactText(this.stderrTail).slice(-MCP_STDERR_TAIL_BYTES);
   }
 
   dispose(): void {
@@ -98,6 +102,18 @@ export class McpStdioTransport implements McpTransport {
       }
     }, MCP_STDIO_EXIT_GRACE_MS);
     timer.unref();
+  }
+
+  /**
+   * Masked before it is cut, with room for the longest spelling of a token, so a
+   * cut never leaves the end of a token that no longer matches.
+   */
+  private keepStderr(chunk: string): void {
+    const text = `${this.stderrTail}${chunk}`;
+    this.stderrTail =
+      this.mask === undefined
+        ? text.slice(-MCP_STDERR_TAIL_BYTES)
+        : this.mask(text).slice(-(MCP_STDERR_TAIL_BYTES + MCP_CREDENTIAL_MAX_LENGTH * 3));
   }
 
   private write(line: string): void {

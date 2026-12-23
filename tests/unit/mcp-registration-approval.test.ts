@@ -8,6 +8,7 @@ vi.mock('vscode', () => ({
   workspace: { isTrusted: true, fs: { readFile: vi.fn() } },
   FileSystemError: class extends Error {},
   env: {},
+  commands: { registerCommand: () => ({ dispose: () => undefined }) },
   l10n: { t: (message: string, value = '') => message.replace('{0}', value) },
 }));
 vi.mock('../../src/services/mcp-oauth-service', () => ({ McpOAuthService: vi.fn() }));
@@ -23,9 +24,11 @@ vi.mock('../../src/services/workspace-plugins', () => ({
 
 const { mcpToolRegistration } = await import('../../src/services/mcp-registration');
 
+const secrets = { onDidChange: () => ({ dispose: () => undefined }) };
+
 function detail(server: string): Promise<string | undefined> {
   const registration = mcpToolRegistration(
-    { subscriptions: [], secrets: {}, globalStorageUri: {} } as never,
+    { subscriptions: [], secrets, globalStorageUri: {} } as never,
     {
       selectedFolder: () => {
         throw new Error('no folder');

@@ -21,6 +21,20 @@ export function localizedBuiltInSkills(
     'security-review': vscode.l10n.t(
       'Review the pending change for security issues and scan dependencies',
     ),
+    verify: vscode.l10n.t('Check that the current change really works, without editing it'),
+    simplify: vscode.l10n.t('Make the changed code simpler without changing what it does'),
+    'explain-changes': vscode.l10n.t(
+      'Explain the current change in plain words, without editing it',
+    ),
+    init: vscode.l10n.t('Write a short guide to this project that agents read first'),
+    interview: vscode.l10n.t(
+      'Answer a few questions first, then agree on the request before any edit',
+    ),
+    'fix-tests': vscode.l10n.t('Find out why tests fail and fix the real cause'),
+    'write-tests': vscode.l10n.t('Write tests for the changed code or a file you name'),
+    document: vscode.l10n.t('Update the documentation to match the code'),
+    debug: vscode.l10n.t('Find the cause of a problem with evidence before fixing it'),
+    'release-notes': vscode.l10n.t('Write release notes from the commits since the last release'),
   };
   return skills.map((skill) => ({
     ...skill,

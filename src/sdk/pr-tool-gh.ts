@@ -13,6 +13,7 @@ import type { PullRequestView } from '../core/pull-request-actions.types';
 import type { PullRequestCheckSummary } from '../core/pull-request.types';
 import type { GitRunResult } from './git-tools.types';
 import type { GhRunner } from './pr-tool.types';
+import type { z } from 'zod';
 
 /** The real runner: `gh`, no shell, a minimal environment, bounded output, killed on timeout or abort. */
 export const runGh: GhRunner = (args, cwd, signal) =>
@@ -28,6 +29,15 @@ export const runGh: GhRunner = (args, cwd, signal) =>
 export function failureDetail(result: GitRunResult, fallback: string): string {
   const text = result.stderr.trim() || result.stdout.trim() || fallback;
   return tailOf(redactText(text), PR_DETAIL_CHARS);
+}
+
+/** What `gh` printed, as the expected shape; undefined when it is something else. */
+export function parseGhJson<T>(schema: z.ZodType<T>, stdout: string): T | undefined {
+  try {
+    return schema.safeParse(JSON.parse(stdout)).data;
+  } catch {
+    return undefined;
+  }
 }
 
 /** The pull request, bounded; undefined when `gh` failed or said something that is not one. */

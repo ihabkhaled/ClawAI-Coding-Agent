@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import { decideAutoCompaction, trackRaisedConversations } from '../core/compaction-trigger';
 import { PendingCompactionOffers, usedPercentOf } from '../core/compaction-trigger-offers';
+import { MAX_AUTOMATIC_COMPACTIONS_IN_A_ROW } from '../core/compaction-trigger.constants';
 import { contextBudget } from '../core/context-budget';
 import { shouldCompact } from '../core/context-compaction';
 
@@ -22,6 +23,10 @@ import type {
 export class AutoCompactionService {
   private raised: ReadonlySet<string> = new Set();
   private readonly pending = new PendingCompactionOffers();
+  /** Automatic compactions since the user last wrote a message. */
+  private automaticInARow = 0;
+  /** Compactions running now: the run they start is not the user speaking. */
+  private unattended = 0;
 
   constructor(private readonly dependencies: AutoCompactionDependencies) {}
 
@@ -35,20 +40,39 @@ export class AutoCompactionService {
   async observe(threadId: string, spentTokens: number): Promise<'none' | 'offer' | 'compact'> {
     const budget = contextBudget(this.dependencies.capacity());
     const nearlyFull = shouldCompact(budget, spentTokens).compact;
-    const action = decideAutoCompaction({
+    const decided = decideAutoCompaction({
       mode: this.dependencies.mode(),
       nearlyFull,
       runInFlight: this.dependencies.busy(),
       alreadyRaised: this.raised.has(threadId),
     });
+    // Every automatic compaction starts a paid run, so a chain of them with
+    // nobody writing falls back to asking.
+    const action =
+      decided === 'compact' && this.automaticInARow >= MAX_AUTOMATIC_COMPACTIONS_IN_A_ROW
+        ? 'offer'
+        : decided;
     this.raised = trackRaisedConversations(this.raised, threadId, nearlyFull);
     if (action === 'offer') {
       await this.offer(threadId, usedPercentOf(budget?.availableForPrompt ?? 0, spentTokens));
     }
-    if (action === 'compact') {
-      await this.dependencies.compactSilently();
-    }
+    if (action === 'compact') await this.compactUnattended();
     return action;
+  }
+
+  /** The user wrote a message: the chain of unattended compactions starts over. */
+  userSpoke(): void {
+    if (this.unattended === 0) this.automaticInARow = 0;
+  }
+
+  private async compactUnattended(): Promise<void> {
+    this.automaticInARow += 1;
+    this.unattended += 1;
+    try {
+      await this.dependencies.compactSilently();
+    } finally {
+      this.unattended -= 1;
+    }
   }
 
   /**

@@ -90,7 +90,8 @@ function editor(): Editor {
         receive = handler;
       },
       postMessage: async (message: Record<string, unknown>) => {
-        posted.push(message);
+        // The feature areas announce themselves on their own; this suite is about compaction.
+        if (message.type !== 'extra') posted.push(message);
         return true;
       },
     },
@@ -137,7 +138,8 @@ function sidebar() {
         receive = handler;
       },
       postMessage: async (message: Record<string, unknown>) => {
-        posted.push(message);
+        // The feature areas announce themselves on their own; this suite is about compaction.
+        if (message.type !== 'extra') posted.push(message);
         return true;
       },
     },

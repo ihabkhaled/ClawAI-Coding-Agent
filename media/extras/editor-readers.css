@@ -1,0 +1,5 @@
+/* The "Attach from the editor" button in the message box's row of buttons. */
+#editorReadersAttach:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: 2px;
+}

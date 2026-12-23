@@ -146,7 +146,10 @@ describe('agent mode, routing and exclusions against repository settings', () =>
     ['LOCAL_ONLY', 'PRIVACY_FIRST', 'LOCAL_ONLY'],
     ['PRIVACY_FIRST', 'AUTO', 'PRIVACY_FIRST'],
     ['PRIVACY_FIRST', 'LOCAL_ONLY', 'LOCAL_ONLY'],
-    ['AUTO', 'COST_SAVER', 'COST_SAVER'],
+    ['AUTO', 'LOCAL_ONLY', 'LOCAL_ONLY'],
+    ['AUTO', 'PRIVACY_FIRST', 'PRIVACY_FIRST'],
+    // Not a privacy choice, so it waits until the person accepts it for this folder.
+    ['AUTO', 'COST_SAVER', 'AUTO'],
   ])('routes a %s user in a %s workspace as %s', (own, workspace, expected) => {
     settings.user.set('routingMode', own);
     settings.workspace.set('routingMode', workspace);

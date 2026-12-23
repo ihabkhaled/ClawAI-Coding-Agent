@@ -150,18 +150,24 @@ describe('commit', () => {
     expect(result.stderr).toContain('bad message');
   });
 
-  it('cannot be told to skip hooks: nothing from the model becomes a flag', async () => {
+  it('refuses to be told to skip hooks, and a message about it is still only a message', async () => {
     const repo = makeRepository();
     installHook(repo, 'pre-commit', 'echo blocked >&2\nexit 1');
     writeIn(repo, 'a.txt', 'a');
     await gitCall(repo, 'add', { paths: ['a.txt'] });
 
-    const smuggled = await gitCall(repo, 'commit', {
-      message: '--no-verify',
-      noVerify: true,
-      flags: ['--no-verify', '--no-gpg-sign'],
-      arguments: ['--no-verify'],
-    });
+    for (const smuggle of [
+      { noVerify: true },
+      { flags: ['--no-verify', '--no-gpg-sign'] },
+      { arguments: ['-n'] },
+      { config: { 'core.hooksPath': '/dev/null' } },
+      { env: { HUSKY: '0' } },
+    ]) {
+      await expect(gitCall(repo, 'commit', { message: 'x', ...smuggle })).rejects.toThrow(
+        /never bypasses/u,
+      );
+    }
+    const smuggled = await gitCall(repo, 'commit', { message: '--no-verify' });
 
     expect(smuggled).toMatchObject({ committed: false });
     expect(smuggled.stderr).toContain('blocked');

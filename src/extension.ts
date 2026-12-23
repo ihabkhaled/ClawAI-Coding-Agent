@@ -46,6 +46,7 @@ import { registerCodeActions } from './services/register-code-actions';
 import { registerCodeLens } from './services/register-code-lens';
 import { registerConnectedCommands } from './services/register-connected-commands';
 import { registerCoreCommands } from './services/register-core-commands';
+import { registerFeatures } from './services/register-features';
 import { registerReopenClosedChatCommand } from './services/register-reopen-closed-chat-command';
 import { registerRemoteChannelCommands } from './services/remote-channel-commands';
 import { registerRemoteSessionCommands } from './services/remote-session-commands';
@@ -430,6 +431,20 @@ export function activate(context: vscode.ExtensionContext): ClawTestApi | undefi
     workspaceScope,
     version: extensionPackage.version,
   });
+  context.subscriptions.push(
+    ...registerFeatures({
+      context,
+      state,
+      logger,
+      configuration: connectionConfiguration,
+      workspaceScope,
+      coordinator,
+      chatView,
+      backend: coordinator.currentBackend,
+      safeEdits: coordinator.safeEdits,
+      studio: coordinator.runtimeStudio,
+    }),
+  );
   registerChatParticipant(context, coordinator);
   void logActivation(
     logger,

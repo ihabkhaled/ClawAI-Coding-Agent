@@ -13,7 +13,7 @@ describe('SideQuestionThread', () => {
   it('creates the thread with a name a user would recognise', async () => {
     const client = backend();
 
-    await new SideQuestionThread(() => client as never).id();
+    await new SideQuestionThread(() => client as never).open();
 
     expect(client.createThread).toHaveBeenCalledWith(
       expect.objectContaining({ title: SIDE_QUESTION_THREAD_TITLE }),
@@ -23,29 +23,31 @@ describe('SideQuestionThread', () => {
   it('archives it immediately, before it can appear in history', async () => {
     const client = backend();
 
-    await new SideQuestionThread(() => client as never).id();
+    await expect(new SideQuestionThread(() => client as never).open()).resolves.toBe('thread-side');
 
     expect(client.updateThread).toHaveBeenCalledWith('thread-side', { isArchived: true });
   });
 
-  it('reuses the same thread rather than making one per question', async () => {
+  it('opens one per question, so an excerpt never reaches a later question', async () => {
     const client = backend();
     const subject = new SideQuestionThread(() => client as never);
 
-    await subject.id();
-    await subject.id();
-
-    expect(client.createThread).toHaveBeenCalledTimes(1);
-  });
-
-  it('forgets the thread when the account changes, because it belonged to it', async () => {
-    const client = backend();
-    const subject = new SideQuestionThread(() => client as never);
-
-    await subject.id();
-    subject.forget();
-    await subject.id();
+    await subject.open();
+    await subject.open();
 
     expect(client.createThread).toHaveBeenCalledTimes(2);
+  });
+
+  it('uses the account signed in now, for both calls', async () => {
+    const first = backend();
+    const second = backend();
+    const clients = [first, second];
+    const subject = new SideQuestionThread(() => clients.shift() as never);
+
+    await subject.open();
+    await subject.open();
+
+    expect(first.updateThread).toHaveBeenCalledTimes(1);
+    expect(second.updateThread).toHaveBeenCalledTimes(1);
   });
 });

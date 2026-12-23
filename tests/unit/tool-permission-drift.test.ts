@@ -3,23 +3,34 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { FILE_CREATION_TOOL_NAME } from '../../src/core/file-creation.constants';
+import { MEDIA_TOOL_NAME } from '../../src/core/media-creation.constants';
+import { SSH_READ_TOOL_NAME } from '../../src/core/ssh-read.constants';
 import {
   AGENT_TEAM_TOOL_NAME,
   AGENT_TEAM_TOOL_OPERATIONS,
 } from '../../src/sdk/agent-team-tool.constants';
 import { BROWSER_TOOL_NAME, BROWSER_TOOL_OPERATIONS } from '../../src/sdk/browser-tool.constants';
 import { GATES_TOOL_OPERATIONS } from '../../src/sdk/code-gates.constants';
+import {
+  CONTRACT_TOOL_NAME,
+  CONTRACT_TOOL_OPERATIONS,
+} from '../../src/sdk/contract-tool.constants';
+import { DIAGRAM_TOOL_OPERATIONS } from '../../src/sdk/diagram-tool.constants';
+import { FILE_CREATION_TOOL_OPERATIONS } from '../../src/sdk/file-creation-tool.constants';
 import { HTTP_TOOL_NAME, HTTP_TOOL_OPERATIONS } from '../../src/sdk/http-tool.constants';
 import {
   KNOWLEDGE_TOOL_NAME,
   KNOWLEDGE_TOOL_OPERATIONS,
 } from '../../src/sdk/knowledge-tool.constants';
+import { MEDIA_TOOL_OPERATIONS } from '../../src/sdk/media-creation-tool.constants';
 import { PR_TOOL_NAME, PR_TOOL_OPERATIONS } from '../../src/sdk/pr-tool.constants';
 import {
   PROCESS_WATCH_TOOL_NAME,
   PROCESS_WATCH_OPERATIONS,
 } from '../../src/sdk/process-watch-tool.constants';
 import { SHELL_TOOL_NAME, SHELL_TOOL_OPERATIONS } from '../../src/sdk/shell-tool.constants';
+import { SSH_READ_TOOL_OPERATIONS } from '../../src/sdk/ssh-read-toolkit.constants';
 import { PLAN_TOOL_NAME, PLAN_TOOL_OPERATIONS } from '../../src/sdk/task-plan-tool.constants';
 import {
   TOOLS_COVERED_ELSEWHERE,
@@ -39,14 +50,19 @@ type Operations = Readonly<Record<string, AgentToolCategory>>;
 const REGISTERED: Readonly<Record<string, Operations>> = {
   [AGENT_TEAM_TOOL_NAME]: AGENT_TEAM_TOOL_OPERATIONS,
   [BROWSER_TOOL_NAME]: BROWSER_TOOL_OPERATIONS,
+  [CONTRACT_TOOL_NAME]: CONTRACT_TOOL_OPERATIONS,
+  [FILE_CREATION_TOOL_NAME]: FILE_CREATION_TOOL_OPERATIONS,
   [HTTP_TOOL_NAME]: HTTP_TOOL_OPERATIONS,
   [KNOWLEDGE_TOOL_NAME]: KNOWLEDGE_TOOL_OPERATIONS,
+  [MEDIA_TOOL_NAME]: MEDIA_TOOL_OPERATIONS,
   [PLAN_TOOL_NAME]: PLAN_TOOL_OPERATIONS,
   [PR_TOOL_NAME]: PR_TOOL_OPERATIONS,
   [PROCESS_WATCH_TOOL_NAME]: PROCESS_WATCH_OPERATIONS,
   [SHELL_TOOL_NAME]: SHELL_TOOL_OPERATIONS,
+  [SSH_READ_TOOL_NAME]: SSH_READ_TOOL_OPERATIONS,
   [VISION_TOOL_NAME]: VISION_TOOL_OPERATIONS,
   'code.gates': GATES_TOOL_OPERATIONS,
+  'workspace.diagram': DIAGRAM_TOOL_OPERATIONS,
 };
 
 const SDK_DIRECTORY = join(process.cwd(), 'src', 'sdk');
@@ -120,6 +136,10 @@ describe('a tool operation with no policy row fails', () => {
     const registered = new Set([
       'AGENT_TEAM_TOOL_OPERATIONS',
       'BROWSER_TOOL_OPERATIONS',
+      'CONTRACT_TOOL_OPERATIONS',
+      'MEDIA_TOOL_OPERATIONS',
+      'FILE_CREATION_TOOL_OPERATIONS',
+      'SSH_READ_TOOL_OPERATIONS',
       'HTTP_TOOL_OPERATIONS',
       'KNOWLEDGE_TOOL_OPERATIONS',
       'PLAN_TOOL_OPERATIONS',
@@ -128,6 +148,7 @@ describe('a tool operation with no policy row fails', () => {
       'SHELL_TOOL_OPERATIONS',
       'VISION_TOOL_OPERATIONS',
       'GATES_TOOL_OPERATIONS',
+      'DIAGRAM_TOOL_OPERATIONS',
       // Older tools, covered by sdk-permission-policy-modes.test.ts.
       'FILE_TOOL_OPERATIONS',
       'GIT_TOOL_OPERATIONS',

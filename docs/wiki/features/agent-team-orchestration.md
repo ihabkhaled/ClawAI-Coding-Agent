@@ -25,7 +25,7 @@
 - Mailbox limits: 2,000 characters, 50 unread, 300 total (`src/core/agent-mailbox.ts`). The board is per graph (`agent-board.ts`).
 - Cross-window mailbox (ADR 0005): files under `<globalStorage>/mailbox`, heartbeat every 10 s (stale after 30 s, 20 peers), atomic write with rename retried 4 times at 15 ms, message 2,000 characters, inbox 50 messages and 128 KiB, 40 sends per window, unread dropped after 10 minutes. Refused under zero retention or in an untrusted workspace. Same user and machine only.
 - Orchestrate plan (`schemas/clawai-orchestrate-plan.schema.json`): stages as a DAG; `maxParallel` 1 to 8 (default 2); `onFailure` `stop`, `continue` or `retry:N`; agents with `tools`, `writeScope`, required `budget {maxToolCalls, maxDurationSec}`, `doneChecks` run again by the orchestrator, `isolation` `none` or `worktree`; model pools; every stage ends in a gate the orchestrator, not a model, runs. Reports `report.json` and `report.md` under `<state>/orchestrate/<run>/`.
-- Exit codes: 0 passed, 1 failed, 2 plan refused, 3 not signed in, 5 timeout.
+- Exit codes: 0 passed, 1 failed, 2 plan refused, 3 not signed in, 5 timeout, 6 password change required.
 - Key files: `src/infrastructure/sub-agent-tool-executor.ts`, `src/services/sub-agent-coordinator-service.ts`, `src/services/runtime-sub-agent-executor.ts`, `src/core/multi-agent-dag.ts`, `src/services/file-lease-manager.ts`, `src/services/sub-agent-worktree-service.ts`, `src/sdk/agent-team*.ts`, `src/sdk/orchestrate*.ts`, `src/headless/orchestrate-cli.ts`.
 - Security: a sub-agent "cannot spend its parent's budget twice or reach outside its folders" (1.99.0); sub-agent diagnostics are redacted before writing to disk (2026-08-16); a sub-agent worktree is released on in-band failure too (2026-08-15).
 
@@ -58,6 +58,15 @@ confirm a model the task already allows; a broken file blocks the task instead o
 `agents.json` prompt presets. Rejected: YAML headers, and letting a file pin a model on AUTO. Gaps: ignored tools and
 model are not shown in diagnostics; the model is not told which files exist; link refusal not checked on a real file
 system; no CLI or SDK. Tests: `file-agent`, `vscode-file-agent-source`, `sub-agent-file-agent`. Requested by the owner (coding agent wave, 2026-12-05). Tested, 2026-12-05, on Windows, mocked or on temporary repositories: type check, the unit suite (9107 passed, 8 skipped) and the build. Not run: a real editor window, the extension-host and click-through lanes, a live ClawAI backend or model, a live SSH server, a live API for the contract checks, the Linux gate, macOS.
+
+## Change 2026-12-23: agent files in the CLI and SDK
+
+`agent.team spawn {agent: "<name>"}` applies `.clawai/agents/<name>.md`. Why: the same reviewer file works in the editor
+and in CI. Before: editor only. The file is untrusted, so the child gets only tools that the file and the parent both
+have; the network, shell, `ssh` and `contract` categories must still be named by the spawn; a `model` is reported and
+never used; a broken or missing file refuses the spawn. The names of valid files are shown to the model, their
+descriptions are not. A grandchild keeps the narrowing. Code: `src/sdk/agent-team-file.ts`, `agent-file-source.ts`.
+Test: `tests/unit/agent-team-file.test.ts`. Not verified: the author ran no check; no live model.
 
 ## Tests and evidence
 

@@ -1,6 +1,9 @@
 import {
+  RUNTIME_PROGRESS_ONLY_EVENT_PREFIXES,
+  RUNTIME_PROGRESS_ONLY_EVENT_TYPES,
   RUNTIME_STREAM_IDLE_MESSAGE,
   RUNTIME_STREAM_IDLE_STRIKES_BEFORE_FAILURE,
+  RUNTIME_STREAM_PROGRESS_CEILING_MS,
 } from './runtime-stream-idle.constants';
 
 import type { RuntimeDispatchState } from './runtime-event-stream.types';
@@ -37,8 +40,19 @@ export function reattachWhenIdle(
   return verdict === 'reattach';
 }
 
+/** Whether an event only reports that the run is thinking or changing phase. */
+export function isProgressOnlyEvent(type: string): boolean {
+  return (
+    RUNTIME_PROGRESS_ONLY_EVENT_TYPES.includes(type) ||
+    RUNTIME_PROGRESS_ONLY_EVENT_PREFIXES.some((prefix) => type.startsWith(prefix))
+  );
+}
+
 /**
  * Tracks the last non-heartbeat event against an injectable clock.
+ *
+ * Progress-only events renew the window until `progressCeilingMs` has passed
+ * since the last substantive event; after that they no longer hold a run open.
  *
  * While a tool call is outstanding the window is held open, because the tool
  * runs locally and the backend has nothing to say until its result is posted.
@@ -47,19 +61,25 @@ export function reattachWhenIdle(
 export function createRuntimeStreamIdleTracker(
   now: () => number,
   idleMs: number,
+  progressCeilingMs: number = RUNTIME_STREAM_PROGRESS_CEILING_MS,
 ): RuntimeStreamIdleTracker {
   let lastActivityAt = now();
+  let lastSubstantiveAt = lastActivityAt;
   let strikes = 0;
   return {
     idleMs,
-    recordEvent(): void {
-      lastActivityAt = now();
+    recordEvent(type: string): void {
+      const current = now();
+      if (!isProgressOnlyEvent(type)) lastSubstantiveAt = current;
+      else if (current - lastSubstantiveAt >= progressCeilingMs) return;
+      lastActivityAt = current;
       strikes = 0;
     },
     evaluate(pendingToolCalls: number): RuntimeStreamIdleVerdict {
       const current = now();
       if (pendingToolCalls > 0) {
         lastActivityAt = current;
+        lastSubstantiveAt = current;
         return 'ok';
       }
       if (current - lastActivityAt < idleMs) return 'ok';

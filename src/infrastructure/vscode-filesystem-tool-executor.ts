@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { z } from 'zod';
 
+import { FORMATTED_NOTE } from '../core/after-edit-checks.constants';
 import { deliveredArtifactsFromReceipt } from '../core/delivered-artifact';
 import { unreadableReadMessage } from '../core/document-read-format';
 import { fileTransactionSchema } from '../core/file-transaction';
@@ -18,8 +19,8 @@ import {
 import { runtimeToolInputSchemas } from '../core/runtime/runtime-tool-input-schemas';
 import { searchWith } from '../core/time-limited';
 import {
-  isSafeRelativeWorkspacePath,
-  isSafeWorkspaceDirectoryPath,
+  isSafeToolDirectoryPath,
+  isSafeToolWorkspacePath,
   normalizeWorkspaceDirectoryPath,
 } from '../core/workspace-path-policy';
 import {
@@ -30,6 +31,7 @@ import {
 } from '../core/workspace-search-query';
 
 import { readDocumentOrMedia } from './vscode-filesystem-binary-read';
+import { editorPrivateGuard } from './vscode-private-files';
 import {
   WORKSPACE_SCAN_EXCLUDE_GLOB,
   WORKSPACE_SEARCH_MAX_CANDIDATE_FILES,
@@ -56,7 +58,7 @@ const relativePath = z
   .string()
   .max(4_096)
   .refine(
-    isSafeRelativeWorkspacePath,
+    isSafeToolWorkspacePath,
     'Path was refused by workspace policy: it must be relative to the workspace root and must not name a credential-shaped file (for example .env, passwords.txt, id_rsa)',
   );
 // Enumeration is the one place the workspace root is a legitimate target, and
@@ -66,7 +68,7 @@ const relativePath = z
 const directoryPath = z
   .string()
   .max(4_096)
-  .refine(isSafeWorkspaceDirectoryPath)
+  .refine(isSafeToolDirectoryPath)
   .transform(normalizeWorkspaceDirectoryPath);
 const rootKey = z.string().min(1).max(100);
 // A read used to default to 262_144 bytes while the Runtime V2 JSON contract
@@ -331,6 +333,20 @@ export class VscodeFilesystemToolExecutor implements RuntimeToolExecutorPort {
     private readonly pdfText?: PdfTextPort,
   ) {}
 
+  /** The read-only operations; undefined for one that changes files. */
+  private inspect(
+    invocation: ToolInvocation,
+    signal: AbortSignal | undefined,
+  ): Promise<RuntimeToolExecutionOutput> | undefined {
+    if (invocation.operation === 'read') return this.read(invocation.arguments, signal);
+    if (invocation.operation === 'stat' || invocation.operation === 'binary-metadata')
+      return this.stat(invocation.arguments);
+    if (invocation.operation === 'list') return this.list(invocation.arguments);
+    if (invocation.operation === 'glob') return this.glob(invocation.arguments);
+    if (invocation.operation === 'search') return this.search(invocation.arguments, signal);
+    return undefined;
+  }
+
   async execute(
     invocation: ToolInvocation,
     signal?: AbortSignal,
@@ -338,12 +354,8 @@ export class VscodeFilesystemToolExecutor implements RuntimeToolExecutorPort {
     if (invocation.toolName !== workspaceFilesystemToolDefinition.name)
       throw new Error('Unknown filesystem tool');
     signal?.throwIfAborted();
-    if (invocation.operation === 'read') return this.read(invocation.arguments, signal);
-    if (invocation.operation === 'stat' || invocation.operation === 'binary-metadata')
-      return this.stat(invocation.arguments);
-    if (invocation.operation === 'list') return this.list(invocation.arguments);
-    if (invocation.operation === 'glob') return this.glob(invocation.arguments);
-    if (invocation.operation === 'search') return this.search(invocation.arguments, signal);
+    const reading = this.inspect(invocation, signal);
+    if (reading !== undefined) return reading;
     // Count the operations BEFORE the schema runs. A model that sent four
     // creates in one transaction used to get back a per-operation Zod failure
     // ("operations[3].beforeHash: expected string, received undefined") and
@@ -356,8 +368,15 @@ export class VscodeFilesystemToolExecutor implements RuntimeToolExecutorPort {
       normalizeTransactionEncoding(withTransactionDefaults(candidate, invocation.operation)),
     );
     assertSingleMatchingOperation(transaction, invocation.operation);
+    // A private file is not opened, changed, moved or copied, and nothing is copied into one.
+    for (const step of transaction.operations) {
+      const guard = editorPrivateGuard(this.adapter.rootUri(step.rootKey), 'tool');
+      guard.assertAllowed(step.path);
+      if ('destination' in step) guard.assertAllowed(step.destination);
+    }
+    const watch = await this.transactions.watch(transaction.operations, invocation.runId, signal);
     const preview = await this.transactions.preview(transaction, signal);
-    const receipt = await this.transactions.apply(preview, signal);
+    const receipt = await this.transactions.apply(preview, signal, { format: true });
     // An artifact is written for the user, not for the tree. Recording it here
     // is what turns a file nobody was told about into one the Artifacts view
     // can open.
@@ -366,7 +385,14 @@ export class VscodeFilesystemToolExecutor implements RuntimeToolExecutorPort {
         this.resolveArtifactPath(rootKey, path),
       ),
     );
-    return { structured: { receipt } };
+    const afterEdit = await watch?.finish(signal);
+    return {
+      structured: {
+        receipt,
+        ...(receipt.formatted === undefined ? {} : { formatNote: FORMATTED_NOTE }),
+        ...(afterEdit === undefined ? {} : { afterEdit }),
+      },
+    };
   }
 
   /**
@@ -389,6 +415,7 @@ export class VscodeFilesystemToolExecutor implements RuntimeToolExecutorPort {
     signal?: AbortSignal,
   ): Promise<RuntimeToolExecutionOutput> {
     const input = readSchema.parse(candidate);
+    editorPrivateGuard(this.adapter.rootUri(input.rootKey), 'tool').assertAllowed(input.path);
     const operation = {
       kind: 'update' as const,
       rootKey: input.rootKey,
@@ -452,6 +479,7 @@ export class VscodeFilesystemToolExecutor implements RuntimeToolExecutorPort {
 
   private async stat(candidate: unknown): Promise<RuntimeToolExecutionOutput> {
     const input = pathSchema.parse(candidate);
+    editorPrivateGuard(this.adapter.rootUri(input.rootKey), 'tool').assertAllowed(input.path);
     const operation = {
       kind: 'update' as const,
       rootKey: input.rootKey,
@@ -473,6 +501,8 @@ export class VscodeFilesystemToolExecutor implements RuntimeToolExecutorPort {
 
   private async list(candidate: unknown): Promise<RuntimeToolExecutionOutput> {
     const input = listSchema.parse(candidate);
+    const guard = editorPrivateGuard(this.adapter.rootUri(input.rootKey), 'tool');
+    guard.assertAllowed(input.path, true);
     const uri = await this.adapter.uriFor(input.rootKey, input.path);
     let entries: [string, vscode.FileType][];
     try {
@@ -493,12 +523,18 @@ export class VscodeFilesystemToolExecutor implements RuntimeToolExecutorPort {
         },
       };
     }
-    const page = entries.slice(input.cursor, input.cursor + input.limit);
+    // Private files and folders are not named, and are not counted.
+    const shown = entries.filter(
+      ([name, type]) =>
+        guard.exclusionOf(`${input.path}/${name}`, type === vscode.FileType.Directory) ===
+        undefined,
+    );
+    const page = shown.slice(input.cursor, input.cursor + input.limit);
     return {
       structured: {
         entries: page.map(([name, type]) => ({ name, type })),
-        nextCursor: input.cursor + page.length < entries.length ? input.cursor + page.length : null,
-        total: entries.length,
+        nextCursor: input.cursor + page.length < shown.length ? input.cursor + page.length : null,
+        total: shown.length,
       },
     };
   }
@@ -516,10 +552,14 @@ export class VscodeFilesystemToolExecutor implements RuntimeToolExecutorPort {
       WORKSPACE_SCAN_EXCLUDE_GLOB,
       input.maxResults,
     );
-    const boundedMatches = matches.slice(0, input.maxResults);
+    const guard = editorPrivateGuard(root, 'tool');
+    const boundedMatches = matches
+      .slice(0, input.maxResults)
+      .map((uri) => vscode.workspace.asRelativePath(uri, false))
+      .filter((relative) => guard.exclusionOf(relative) === undefined);
     return {
       structured: {
-        paths: boundedMatches.map((uri) => vscode.workspace.asRelativePath(uri, false)),
+        paths: boundedMatches,
         truncated: matches.length >= input.maxResults,
       },
     };
@@ -538,6 +578,7 @@ export class VscodeFilesystemToolExecutor implements RuntimeToolExecutorPort {
       input.multiline,
     );
     const extensions = resolveFileTypeExtensions(input.fileTypes);
+    const guard = editorPrivateGuard(root, 'tool');
     const files = await vscode.workspace.findFiles(
       new vscode.RelativePattern(root, input.pattern),
       WORKSPACE_SCAN_EXCLUDE_GLOB,
@@ -555,6 +596,8 @@ export class VscodeFilesystemToolExecutor implements RuntimeToolExecutorPort {
       // arbitrary, and rewriting it to carry extensions is how a search quietly
       // stops matching what the caller asked for.
       if (!matchesFileTypes(uri.path, extensions)) continue;
+      // A private file is never opened, so no line of it can reach an answer.
+      if (guard.exclusionOf(vscode.workspace.asRelativePath(uri, false)) !== undefined) continue;
       if (scannedBytes >= WORKSPACE_SEARCH_MAX_SCANNED_BYTES) {
         budgetExhausted = true;
         break;

@@ -1,3 +1,5 @@
+import type { McpHttpCredentialConfig, McpStdioCredentialConfig } from './mcp-credential.types';
+
 /**
  * Where a server was declared. A workspace file is untrusted content, and so
  * is a plugin: it is someone else's manifest, admitted by the same policy.
@@ -6,11 +8,16 @@ export type McpServerOrigin = 'plugin' | 'user' | 'workspace';
 
 /** Mirrors `mcpOAuthSchema`; declared here so the types do not import the schemas. */
 export interface McpOAuthConfig {
-  readonly clientId: string;
+  /** Absent: registered dynamically with the discovered authorization server. */
+  readonly clientId?: string | undefined;
   readonly authorizationEndpoint?: string | undefined;
   readonly tokenEndpoint?: string | undefined;
   readonly scopes: readonly string[];
   readonly resource?: string | undefined;
+  /** The user is asked for a client secret; it lives in SecretStorage, never here. */
+  readonly clientSecretRequired?: boolean | undefined;
+  /** A fixed loopback port for the sign-in callback. */
+  readonly callbackPort?: number | undefined;
 }
 
 interface McpServerBase {
@@ -24,6 +31,8 @@ export interface McpStdioServerConfig extends McpServerBase {
   readonly args: readonly string[];
   readonly env: Readonly<Record<string, string>>;
   readonly cwd?: string;
+  /** Which variable the user's saved token goes in; never the token. */
+  readonly credential?: McpStdioCredentialConfig;
 }
 
 export interface McpHttpServerConfig extends McpServerBase {
@@ -31,6 +40,8 @@ export interface McpHttpServerConfig extends McpServerBase {
   readonly url: string;
   readonly headers: Readonly<Record<string, string>>;
   readonly oauth?: McpOAuthConfig;
+  /** Which header the user's saved token goes in; never the token. */
+  readonly credential?: McpHttpCredentialConfig;
 }
 
 export type McpServerConfig = McpStdioServerConfig | McpHttpServerConfig;
@@ -91,6 +102,10 @@ export interface McpTokenSet {
   readonly refreshToken?: string | undefined;
   /** Epoch milliseconds; absent when the server did not say. */
   readonly expiresAt?: number | undefined;
+  /** The authorization server that issued the set; absent when no metadata named one. */
+  readonly issuer?: string | undefined;
+  /** The scopes asked for, so a later step-up keeps them. */
+  readonly scopes?: readonly string[] | undefined;
 }
 
 export interface McpAuthorizationEndpoints {

@@ -94,7 +94,7 @@ An approval only covers the action shown.
 ## Stopping, undoing, rewinding
 
 - **Stop**: the cancel button in the chat, or `Ctrl+Alt+Escape`.
-- **Undo edits**: `Ctrl+Alt+Z` (**ClawAI: Undo Last ClawAI Edit**) undoes the last
+- **Undo edits**: `Ctrl+Alt+Z` (**ClawAI: Undo ClawAI's Last Edit (One Step)**) undoes the last
   ClawAI edit, up to twenty deep.
 - **Rewind to here**: on a saved message, choose **Rewind to here** to delete every
   later message in that conversation and continue from that point. You can also

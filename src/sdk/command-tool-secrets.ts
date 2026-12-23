@@ -9,8 +9,11 @@ import type { CommandRuntime, CommandTool } from './command-tool.types';
  * The runtime a routine's command tool spawns under: this machine, plus the
  * routine's secrets as environment variables of the child process only.
  */
-export function secretCommandRuntime(secrets: JobSecretEnvironment): CommandRuntime {
-  return { ...systemCommandRuntime(), secrets };
+export function secretCommandRuntime(
+  secrets: JobSecretEnvironment,
+  base: CommandRuntime = systemCommandRuntime(),
+): CommandRuntime {
+  return { ...base, secrets };
 }
 
 /**

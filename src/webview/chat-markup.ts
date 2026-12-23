@@ -9,6 +9,7 @@ import { copyrightMarkup } from '../core/copyright-markup';
 import { DICTATION_MAX_SECONDS } from '../core/voice-dictation';
 
 import { renderComposerMarkup } from './chat-composer-markup';
+import { renderExtrasMarkup } from './chat-extras';
 import { iconMarkup } from './chat-icons';
 
 import type { ChatMarkupInput } from './chat-markup.types';
@@ -58,7 +59,7 @@ export function renderChatMarkup(input: ChatMarkupInput): string {
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy" content="${escapeHtml(csp)}">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link href="${escapeHtml(input.styleUri)}" rel="stylesheet">
+  <link href="${escapeHtml(input.styleUri)}" rel="stylesheet">${(input.extras ?? []).map((extra) => `<link href="${escapeHtml(extra.styleUri)}" rel="stylesheet">`).join('')}
   <title>${translated('ClawAI Coding Agent')}</title>
 </head>
 <body>
@@ -223,6 +224,7 @@ export function renderChatMarkup(input: ChatMarkupInput): string {
       <p id="modelSelectionHelp" class="model-selection-help">${translated('Choose between 2 and 5 models.')}</p>
     </section>
 
+    ${renderExtrasMarkup(translated)}
     ${renderComposerMarkup(translated)}
     </div>
     <p id="streamStatus" class="sr-only" role="status" aria-live="polite"></p>
@@ -280,7 +282,7 @@ export function renderChatMarkup(input: ChatMarkupInput): string {
   </section>
   <div id="i18n" hidden
     data-compaction-offer-title="${translated('Context nearly full')}"
-    data-compaction-offer-text="${translated('This conversation has used {0}% of the model’s room. Summarize it and continue in a new one? The original stays in your history.')}"
+    data-compaction-offer-text="${translated('This conversation has used {0}% of the model’s room. Summarize it and continue in a new one? This starts a new run and uses your plan allowance. The original stays in your history.')}"
     data-compaction-offer-accept="${translated('Summarize and continue')}"
     data-compaction-offer-decline="${translated('Not now')}"
     data-question-dismissed="${translated('Question dismissed without an answer.')}"
@@ -459,7 +461,7 @@ export function renderChatMarkup(input: ChatMarkupInput): string {
     data-waiting-conversation="${translated('Waiting for this conversation')}"
     data-waiting-count="${translated('{0} waiting')}"
     data-you="${translated('YOU')}"></div>
-  <script nonce="${escapeHtml(input.nonce)}" src="${escapeHtml(input.scriptUri)}"></script>
+  <script nonce="${escapeHtml(input.nonce)}" src="${escapeHtml(input.scriptUri)}"></script>${(input.extras ?? []).map((extra) => `<script nonce="${escapeHtml(input.nonce)}" src="${escapeHtml(extra.scriptUri)}"></script>`).join('')}
 </body>
 </html>`;
 }

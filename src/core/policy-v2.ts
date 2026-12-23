@@ -65,6 +65,11 @@ export const policySubjectSchema = z
      * for organization trust lists. Absent when there is no remote.
      */
     repository: z.string().max(512).optional(),
+    /**
+     * The protected files this call would write (`protected-paths.ts`), worked
+     * out by the host. Any entry makes the call ask, in every mode.
+     */
+    protectedPaths: z.array(z.string().max(4_096)).max(200).optional(),
   })
   .strict();
 
@@ -329,7 +334,24 @@ export function evaluatePolicyV2(
   // Before any ask: an approval card must never carry a change out of Plan.
   if (request.mode === 'PLAN' && request.effect !== 'read') return planDenial(request);
   if (immutableDecision !== undefined) return immutableDecision;
+  const protectedOutcome = protectedPathDecision(request);
+  if (protectedOutcome !== undefined) return protectedOutcome;
   return organizationOutcome ?? ruled ?? modeDecision(request, project);
+}
+
+/**
+ * A write to a file that can later run code, or change the agent's own limits,
+ * is asked about in every mode, whatever the mode or a trust list would allow.
+ * It is a rail and not a rule: only a deny, decided above, is stronger.
+ */
+function protectedPathDecision(request: PolicyRequest): PolicyV2Decision | undefined {
+  if ((request.subject?.protectedPaths?.length ?? 0) === 0) return undefined;
+  return {
+    outcome: 'ask',
+    code: 'PROTECTED_PATH_APPROVAL_REQUIRED',
+    risk: request.risk,
+    immutable: true,
+  };
 }
 
 function planDenial(request: PolicyRequest): PolicyV2Decision {

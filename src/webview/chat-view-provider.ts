@@ -14,6 +14,7 @@ import { editorAccountUsageRows } from '../services/account-usage-wording';
 
 import { CompactionOfferHost } from './chat-compaction-offer-host';
 import { toCompareLiveMessage } from './chat-compare-message';
+import { CHAT_EXTRAS, ChatExtraRouter, ExtraStateDiff, extraStateMessages } from './chat-extras';
 import { publicHistoryMessage } from './chat-history-message';
 import {
   inboundMessageSchema,
@@ -58,6 +59,9 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
   /** Sessions the user closed, most recent first, so one can be brought back. */
   private closedSessions: ClosedSession[] = [];
   private view: vscode.WebviewView | null = null;
+  /** Where a feature listens for its own panel messages; see `chat-extras.types.ts`. */
+  readonly extras = new ChatExtraRouter();
+  private readonly extraChanges = new ExtraStateDiff();
   private readonly offers = new CompactionOfferHost({
     panels: () => this.sessions.list(),
     abandoned: (requestId) => this.actions.compactionOfferAbandoned(requestId),
@@ -74,10 +78,10 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
   ) {
     this.unsubscribe = state.subscribe((snapshot) => {
       syncSessions(this.sessions, snapshot);
-      void this.broadcast({
-        type: 'state',
-        state: panelState(snapshot),
-      });
+      void this.broadcast({ type: 'state', state: panelState(snapshot) });
+      for (const message of this.extraChanges.changed(extraStateMessages(snapshot))) {
+        void this.broadcast(message);
+      }
     });
   }
 
@@ -135,10 +139,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
     const sessions = this.sessions.resetAccountState(DEFAULT_CHAT_SUBJECT, Date.now());
     for (const session of sessions) {
       session.target.title = DEFAULT_CHAT_SUBJECT;
-      void session.target.webview.postMessage({
-        type: 'session',
-        session: session.descriptor,
-      });
+      void session.target.webview.postMessage({ type: 'session', session: session.descriptor });
     }
     void this.broadcast({ type: 'accountReset' });
   }
@@ -146,9 +147,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
   async titleSessionFromPrompt(sessionId: string, prompt: string): Promise<void> {
     const session = this.sessions.get(sessionId);
     if (session?.descriptor.subject === DEFAULT_CHAT_SUBJECT) {
-      await this.updateSession(sessionId, {
-        subject: deriveConversationSubject(prompt),
-      });
+      await this.updateSession(sessionId, { subject: deriveConversationSubject(prompt) });
     }
   }
 
@@ -157,18 +156,12 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
     patch: { subject?: string; threadId?: string },
   ): Promise<void> {
     const before = this.sessions.get(sessionId)?.descriptor.threadId;
-    const session = this.sessions.update(sessionId, {
-      ...patch,
-      updatedAt: Date.now(),
-    });
+    const session = this.sessions.update(sessionId, { ...patch, updatedAt: Date.now() });
     if (session === undefined) {
       return;
     }
     session.target.title = session.descriptor.subject;
-    await session.target.webview.postMessage({
-      type: 'session',
-      session: session.descriptor,
-    });
+    await session.target.webview.postMessage({ type: 'session', session: session.descriptor });
     await this.offers.sessionChanged(before, session);
   }
 
@@ -328,6 +321,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
     sourceSessionId: string,
     sourceWebview: vscode.Webview,
   ): Promise<void> {
+    if (await this.handleExtra(message, sourceSessionId, sourceWebview)) return;
     const parsed = inboundMessageSchema.safeParse(message);
     if (!parsed.success) {
       const requestId = promptRequestId(message);
@@ -343,6 +337,23 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
       await this.dispatchMessage(request, sourceSessionId, sourceWebview);
     } catch (error: unknown) {
       await this.handleMessageError(error, request, sourceWebview);
+    }
+  }
+
+  /** Posts one extra's payload to every open panel. */
+  async postExtra(extra: string, payload: unknown): Promise<void> {
+    await this.broadcast({ type: 'extra', extra, payload });
+  }
+
+  private async handleExtra(message: unknown, sessionId: string, webview: vscode.Webview) {
+    try {
+      return await this.extras.handle(message, sessionId, (answer) => webview.postMessage(answer));
+    } catch (error: unknown) {
+      const text = error instanceof Error ? error.message : vscode.l10n.t('ClawAI request failed.');
+      await webview.postMessage({ type: 'error', message: text });
+      // The panel only tells a screen reader; a sighted person has to be told as well.
+      void vscode.window.showErrorMessage(text);
+      return true;
     }
   }
 
@@ -532,17 +543,14 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
   }
 
   private async postState(): Promise<void> {
-    await this.broadcast({
-      type: 'state',
-      state: panelState(this.state.snapshot),
-    });
+    await this.broadcast({ type: 'state', state: panelState(this.state.snapshot) });
   }
 
   private async postStateTo(webview: vscode.Webview): Promise<void> {
-    await webview.postMessage({
-      type: 'state',
-      state: panelState(this.state.snapshot),
-    });
+    await webview.postMessage({ type: 'state', state: panelState(this.state.snapshot) });
+    for (const message of extraStateMessages(this.state.snapshot)) {
+      await webview.postMessage(message);
+    }
   }
 
   private async postToSession(sessionId: string, message: unknown): Promise<void> {
@@ -550,10 +558,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
   }
 
   private configureWebview(webview: vscode.Webview, sessionId: string): void {
-    webview.options = {
-      enableScripts: true,
-      localResourceRoots: this.localResourceRoots(),
-    };
+    webview.options = { enableScripts: true, localResourceRoots: this.localResourceRoots() };
     webview.html = this.html(webview);
     webview.onDidReceiveMessage((message: unknown) => {
       void this.handleMessage(message, sessionId, webview);
@@ -562,22 +567,19 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
 
   private html(webview: vscode.Webview): string {
     const nonce = randomBytes(24).toString('base64url');
-    const scriptUri = webview.asWebviewUri(
-      vscode.Uri.joinPath(this.extensionUri, 'media', 'chat.js'),
-    );
-    const styleUri = webview.asWebviewUri(
-      vscode.Uri.joinPath(this.extensionUri, 'media', 'chat.css'),
-    );
-    const logoUri = webview.asWebviewUri(
-      vscode.Uri.joinPath(this.extensionUri, 'resources', 'icon.png'),
-    );
+    const uri = (...path: string[]): string =>
+      webview.asWebviewUri(vscode.Uri.joinPath(this.extensionUri, ...path)).toString();
     return renderChatMarkup({
       cspSource: webview.cspSource,
       language: vscode.env.language,
-      logoUri: logoUri.toString(),
+      logoUri: uri('resources', 'icon.png'),
       nonce,
-      scriptUri: scriptUri.toString(),
-      styleUri: styleUri.toString(),
+      scriptUri: uri('media', 'chat.js'),
+      styleUri: uri('media', 'chat.css'),
+      extras: CHAT_EXTRAS.map(({ id }) => ({
+        scriptUri: uri('media', 'extras', `${id}.js`),
+        styleUri: uri('media', 'extras', `${id}.css`),
+      })),
       translate: (message) => vscode.l10n.t(message),
     });
   }

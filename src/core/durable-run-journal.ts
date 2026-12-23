@@ -183,6 +183,18 @@ export function validateRunResume(
   };
 }
 
+/**
+ * Whether the journal ends in the middle of a tool call: requested or started,
+ * with no recorded ending. What such a call did is unknown, so it is never run
+ * again. A run that already failed was reported as failed and is not counted.
+ */
+export function wasInterruptedMidCall(journal: DurableRunJournal): boolean {
+  if (journal.lifecycle !== 'resumable' && journal.lifecycle !== 'blocked-by-drift') return false;
+  return journal.invocations.some(
+    ({ effectState }) => effectState === 'prepared' || effectState === 'executing',
+  );
+}
+
 export function appendApprovalReceipt(
   journal: DurableRunJournal,
   candidate: ApprovalReceipt,

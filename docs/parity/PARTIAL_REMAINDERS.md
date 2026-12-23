@@ -38,6 +38,6 @@ Two server paths ignored the thread's memory-off flag. First, `ChatContextGatewa
 
 ## 2026-12-05 wave (not parity rows)
 
-Built, wired in the editor only, unit tested, never run live: read-only SSH (`ssh.read`), contract checks
+Built, wired in the editor (and since 2026-12-23 in the command line and SDK), unit tested, never run live: read-only SSH (`ssh.read`), contract checks
 (`workspace.contract`) and file-defined sub-agents. Parent ledger T-07, T-09 and T-10 stay short of VERIFIED. Open:
-command-line and SDK surfaces, live proof. The row counts above were not recounted.
+live proof. The row counts above were not recounted.

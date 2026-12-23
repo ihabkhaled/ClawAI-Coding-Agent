@@ -14,6 +14,9 @@ import {
   PULL_REQUEST_UNTRUSTED_NOTICE,
   PULL_REQUEST_VIEW_FIELDS,
 } from '../core/pull-request-actions.constants';
+import { createPrTool } from '../sdk/pr-tool';
+
+import { ghRunner } from './pull-request-gh-runner';
 
 import type {
   PullRequestMergeMethod,
@@ -23,6 +26,7 @@ import type {
   PullRequestView,
 } from '../core/pull-request-actions.types';
 import type {
+  GitHubRepositoryRead,
   PullRequestActionsDependencies,
   PullRequestViewResult,
 } from './pull-request-actions-service.types';
@@ -70,6 +74,19 @@ export class PullRequestActionsService {
     const diff = await this.dependencies.run('gh', ['pr', 'diff', String(number)], cwd, signal);
     const text = diff.exitCode === 0 ? diff.stdout.slice(0, PULL_REQUEST_DIFF_CHARS) : '';
     return { viewed: true, pullRequest, diff: text, notice };
+  }
+
+  /** Runs, jobs, logs, deployments, issues and releases: the same fixed reads the CLI has. */
+  async readRepository(
+    rootKey: string,
+    operation: GitHubRepositoryRead,
+    args: Readonly<Record<string, unknown>>,
+    signal?: AbortSignal,
+  ): Promise<Record<string, unknown>> {
+    const cwd = this.cwd(rootKey);
+    if (!(await this.ghSignedIn(cwd, signal))) return { ok: false, detail: GH_MISSING };
+    const tool = createPrTool(ghRunner(this.dependencies.run));
+    return tool.execute(operation, args, { workspace: cwd, signal });
   }
 
   async review(

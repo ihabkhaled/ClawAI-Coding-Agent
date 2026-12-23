@@ -161,6 +161,10 @@ its answer afterwards.
   network, because you named them (needed for company DNS). A name you do not control should not be listed there.
 - Link-local, cloud metadata, multicast, unspecified and reserved addresses never open, allowed or not (1.129.0;
   before, an allow-listed host could point at them).
+- Engines: Playwright's Chromium by default; Firefox and the installed Chrome or Edge on request. Any browser that is not
+  Playwright's own Chromium is tested before a page opens: it must fail to reach a listener on this machine and the proxy
+  must have seen the attempt, or it is closed (a company proxy policy can redirect an installed browser). WebKit is
+  refused: its WebRTC and other direct connections cannot be turned off. The default engine is a user setting only.
 - If the proxy cannot start, the browser does not start. A refusal is written to the browser's network log.
 - `clawAI.browserOrigins` from an untrusted workspace is ignored (`restrictedConfigurations`).
 - Limits: public addresses stay reachable, so a page can still send what it already has to the internet; the editor
@@ -342,7 +346,7 @@ The extension host is one thread: a slow pattern stops every extension. Since 1.
   automaton, never turned into a regular expression (`wildcard-matcher.ts`).
 - A regular expression the model writes runs under a 2 second per-file limit (`time-limited.ts`).
 - Limits: a search regex can still cost up to 2 s per file until the first file that exceeds it ends the search;
-  Redaction cannot hide a private key whose end line was cut off, as before.
+  A private key whose end line was cut off is hidden from its header to the end of the text.
 
 ## Hidden text in external content
 

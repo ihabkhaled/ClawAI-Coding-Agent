@@ -6,7 +6,7 @@ safe to commit and share with your team as long as it holds no secrets.
 
 ## The .clawai folder
 
-Run **ClawAI: Initialize .clawai** to create starter files: `rules.md`,
+Run **ClawAI: Set Up Project Rules (.clawai)** to create starter files: `rules.md`,
 `architecture.md`, `memory.md`, `ignore`, four notes in `context/`, four in `skills/`
 and two in `prompts/`. It asks you to confirm, only adds files that are missing, and
 needs a trusted workspace. The other items in the table you create yourself.
@@ -56,8 +56,9 @@ Review $ARGUMENTS for correctness, security and missing tests.
   If the file has no placeholder, what you typed is added to the end.
 - The starter skill files (`typescript.md`, `react.md`, `node.md`, `nestjs.md`) become
   commands too, such as `/typescript`. Delete the ones you do not want.
-- ClawAI ships `/security-review`. A command with the same name in your project
-  replaces it.
+- ClawAI ships its own commands, such as `/verify` and `/security-review`. A command
+  with the same name in your project does not replace one: it is offered as
+  `/repo-verify`. A command in your own global skills folder does replace it.
 - An unknown command is sent as ordinary text.
 
 ## Output styles
@@ -79,11 +80,18 @@ enough to run code on your machine. Keep hooks you trust in your **user** settin
 ]
 ```
 
-- Events: `run-start`, `run-end`, `before-tool`, `after-tool`. `toolGlob` is an
-  optional pattern for the tool's name; `workspace.command` is the command tool.
-- Only a `before-tool` hook marked `blocking` can stop a call, when it exits with a
-  failure. Every other hook is advisory. A hook that takes longer than 10 seconds
-  is stopped and does not block anything.
+- Events that can be blocked: `before-tool` (a call is about to run), `approval-requested`
+  (a call is about to ask you) and `sub-agent-start`.
+- Events that only inform: `after-tool`, `interrupt` (a run stopped before finishing),
+  `before-compaction`, `sub-agent-end` and `model-switch`. `run-start` and `run-end` are
+  accepted, but nothing fires them yet.
+- `toolGlob` is an optional pattern for the tool's name; `workspace.command` is the command
+  tool. It applies to `before-tool`, `after-tool` and `approval-requested`.
+- A hook marked `blocking` refuses when it exits with a failure, takes longer than 10
+  seconds or cannot start. A hook can refuse, never approve: you are still asked.
+- A hook reads one line of JSON on its standard input, for example
+  `{"schemaVersion":1,"event":"interrupt","reason":"user"}`. It holds names and ids only,
+  shortened and with secrets removed, never your prompt, a command or a file.
 - Hooks run without a shell, only in a trusted workspace.
 
 ## Project policy

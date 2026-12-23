@@ -6,8 +6,11 @@ import {
   parseJsonSafely,
   parseServerSentEvents,
 } from '../../core/mcp/json-rpc';
+import { parseBearerChallenge } from '../../core/mcp/mcp-oauth-discovery';
+import { MCP_INSUFFICIENT_SCOPE } from '../../core/mcp/mcp-oauth.constants';
 import { MCP_MAX_MESSAGE_BYTES } from '../../core/mcp/mcp.constants';
 
+import { McpTokenRefusedError } from './mcp-credential-errors';
 import { guardedMcpFetch } from './mcp-pinned-fetch';
 
 import type { McpTransport } from '../../core/mcp/mcp.types';
@@ -66,7 +69,8 @@ export function responseFor(id: number, body: string, contentType: string): unkn
  *
  * A 401 is answered once, by asking the token provider to renew. A second 401
  * is final, so a misconfigured server cannot put the user in an authorization
- * loop.
+ * loop. With a token the user saved there is nothing to renew, so the first 401
+ * is final. A 403 for a missing scope is answered once too, and only with consent.
  */
 export class McpHttpTransport implements McpTransport {
   private nextId = 1;
@@ -121,17 +125,36 @@ export class McpHttpTransport implements McpTransport {
     let response = await this.send(body, await this.tokens.current(signal), timeoutMs, signal);
     if (response.status === 401) {
       await response.body?.cancel();
-      const renewed = await this.tokens.renew(signal);
+      const saved = this.endpoint.savedToken;
+      if (saved !== undefined) throw new McpTokenRefusedError(saved.server);
+      const challenge = parseBearerChallenge(response.headers.get('www-authenticate'));
+      const renewed = await this.tokens.renew(signal, challenge);
       if (renewed === undefined) throw new McpUnauthorizedError();
       response = await this.send(body, renewed, timeoutMs, signal);
       if (response.status === 401) throw new McpUnauthorizedError();
     }
+    if (response.status === 403) response = await this.stepUp(response, body, timeoutMs, signal);
     if (!response.ok) {
       await response.body?.cancel();
       throw new Error(`MCP server answered HTTP ${String(response.status)}`);
     }
     this.sessionId = response.headers.get('mcp-session-id') ?? this.sessionId;
     return response;
+  }
+
+  /** The refused response itself when no wider token was granted. */
+  private async stepUp(
+    refused: Response,
+    body: string,
+    timeoutMs: number,
+    signal?: AbortSignal,
+  ): Promise<Response> {
+    const challenge = parseBearerChallenge(refused.headers.get('www-authenticate'));
+    if (challenge.error !== MCP_INSUFFICIENT_SCOPE) return refused;
+    const token = await this.tokens.stepUp?.(challenge, signal);
+    if (token === undefined) return refused;
+    await refused.body?.cancel();
+    return this.send(body, token, timeoutMs, signal);
   }
 
   private send(

@@ -4,6 +4,8 @@ export interface OptInToolValues {
   readonly shellEnabled: boolean;
   readonly shellDeny: readonly string[];
   readonly contractChecksEnabled: boolean;
+  /** `clawAI.tools.mediaCreationEnabled`: absent means off. */
+  readonly mediaCreationEnabled?: true;
 }
 
 /** The most entries read from a list setting; a longer list is cut, not trusted. */
@@ -34,5 +36,8 @@ export function readOptInToolValues(userValue: (key: string) => unknown): OptInT
     shellEnabled: userValue('tools.shellEnabled') === true,
     shellDeny: stringList(userValue('tools.shellDeny')),
     contractChecksEnabled: userValue('tools.contractChecksEnabled') === true,
+    ...(userValue('tools.mediaCreationEnabled') === true
+      ? { mediaCreationEnabled: true as const }
+      : {}),
   };
 }

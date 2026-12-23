@@ -1,0 +1,85 @@
+/* context-meter: colours come from the panel's own theme tokens. */
+.context-meter {
+  display: grid;
+  gap: var(--sp-1);
+  padding-block: var(--sp-1);
+  padding-inline: var(--sp-2);
+  color: var(--claw-muted);
+  font-size: var(--fs-xs);
+}
+
+.context-meter-row,
+.context-meter-offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
+}
+
+.context-meter-bar {
+  flex: 1 1 6em;
+  min-inline-size: 4em;
+  block-size: 0.5em;
+  overflow: hidden;
+  border: 1px solid var(--claw-line);
+  border-radius: var(--radius-pill);
+  background: var(--claw-surface-sunken);
+}
+
+.context-meter-fill {
+  display: block;
+  block-size: 100%;
+  inline-size: 0;
+  background: var(--claw-running);
+}
+
+.context-meter[data-state='tight'] .context-meter-fill {
+  background: var(--claw-warning);
+}
+
+.context-meter[data-state='over'] .context-meter-fill {
+  background: var(--claw-danger);
+}
+
+.context-meter-value,
+.context-meter-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.context-meter-state,
+.context-meter-offer {
+  color: var(--claw-text);
+}
+
+.context-meter-details summary {
+  inline-size: fit-content;
+  cursor: pointer;
+}
+
+.context-meter-details summary:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: 2px;
+}
+
+.context-meter-breakdown {
+  display: grid;
+  gap: var(--sp-1);
+  margin: 0;
+  padding-block: var(--sp-1);
+  padding-inline: var(--sp-3) 0;
+  list-style: none;
+}
+
+.context-meter-breakdown li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+@media (forced-colors: active) {
+  .context-meter-fill,
+  .context-meter[data-state] .context-meter-fill {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+}

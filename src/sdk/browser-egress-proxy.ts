@@ -137,11 +137,23 @@ export async function startEgressProxy(options: BrowserEgressOptions): Promise<B
     });
   });
 
-  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  await new Promise<void>((done, reject) => {
+    server.once('error', reject);
+    const listening = (): void => {
+      server.off('error', reject);
+      done();
+    };
+    if (options.socketPath === undefined) server.listen(0, '127.0.0.1', listening);
+    else server.listen(options.socketPath, listening);
+  });
+  if (options.unref === true) server.unref();
   const address = server.address();
   const port = typeof address === 'object' && address !== null ? address.port : 0;
   return {
-    server: `http://127.0.0.1:${String(port)}`,
+    server:
+      options.socketPath === undefined
+        ? `http://127.0.0.1:${String(port)}`
+        : `unix:${options.socketPath}`,
     close: () =>
       new Promise<void>((done) => {
         for (const socket of sockets) socket.destroy();

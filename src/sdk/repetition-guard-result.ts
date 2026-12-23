@@ -20,6 +20,9 @@ export function stuckEvent(stuck: StuckInfo): AgentEvent {
 
 /** `result.error` for a stuck run. */
 export function describeStuck(stuck: StuckInfo): string {
+  if (stuck.sameCause === true) {
+    return `${STUCK_ERROR_PREFIX}: ${stuck.tool} ${stuck.operation} calls kept failing for the same reason (${String(stuck.times)} times lately, with no successful change in between), so the run was stopped.`;
+  }
   return `${STUCK_ERROR_PREFIX}: the run made the same ${describeWhat(stuck)} call ${String(stuck.times)} times and nothing changed, so it was stopped.`;
 }
 

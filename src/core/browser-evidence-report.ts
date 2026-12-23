@@ -3,11 +3,14 @@ import {
   MAX_BROWSER_EVIDENCE_COMMENTS,
   MAX_BROWSER_EVIDENCE_CONSOLE_ENTRIES,
   MAX_BROWSER_EVIDENCE_CONSOLE_MESSAGE_CHARS,
+  MAX_BROWSER_EVIDENCE_FAILURE_CHARS,
+  MAX_BROWSER_EVIDENCE_METHOD_CHARS,
   MAX_BROWSER_EVIDENCE_NETWORK_ENTRIES,
   MAX_BROWSER_EVIDENCE_NETWORK_URL_CHARS,
   MAX_BROWSER_EVIDENCE_SCREENSHOTS,
   MAX_BROWSER_EVIDENCE_STEPS,
 } from './browser-evidence-report.constants';
+import { neutralizeHiddenCharacters } from './external-text';
 import { redactText } from './redaction';
 
 import type {
@@ -33,6 +36,14 @@ export function toBrowserEvidenceLogLevel(consoleMessageType: string): BrowserEv
   return 'log';
 }
 
+/**
+ * Page text made safe to show and store: hidden characters go first, so they
+ * cannot split a secret and slip it past the redaction.
+ */
+function cleanPageText(text: string, limit: number): string {
+  return redactText(neutralizeHiddenCharacters(text).text).slice(0, limit);
+}
+
 function toStep(operation: BrowserEvidenceReportInput['operations'][number]): BrowserEvidenceStep {
   const hasScreenshot =
     operation.artifactPath !== undefined && operation.artifactHash !== undefined;
@@ -44,6 +55,9 @@ function toStep(operation: BrowserEvidenceReportInput['operations'][number]): Br
     ...(hasScreenshot ? { screenshotId: operation.evidenceId } : {}),
     consoleFailureCount: operation.consoleFailures.length,
     networkFailureCount: operation.networkFailures.length,
+    ...(operation.failureText === undefined
+      ? {}
+      : { failureText: cleanPageText(operation.failureText, MAX_BROWSER_EVIDENCE_FAILURE_CHARS) }),
   };
 }
 
@@ -63,21 +77,19 @@ function toScreenshotRef(
 function boundConsoleEntry(entry: BrowserEvidenceConsoleEntry): BrowserEvidenceConsoleEntry {
   return {
     ...entry,
-    message: redactText(entry.message).slice(0, MAX_BROWSER_EVIDENCE_CONSOLE_MESSAGE_CHARS),
+    message: cleanPageText(entry.message, MAX_BROWSER_EVIDENCE_CONSOLE_MESSAGE_CHARS),
   };
 }
 
 function boundNetworkEntry(entry: BrowserEvidenceNetworkEntry): BrowserEvidenceNetworkEntry {
   return {
     ...entry,
-    url: redactText(entry.url).slice(0, MAX_BROWSER_EVIDENCE_NETWORK_URL_CHARS),
+    method: cleanPageText(entry.method, MAX_BROWSER_EVIDENCE_METHOD_CHARS),
+    url: cleanPageText(entry.url, MAX_BROWSER_EVIDENCE_NETWORK_URL_CHARS),
     ...(entry.failureText === undefined
       ? {}
       : {
-          failureText: redactText(entry.failureText).slice(
-            0,
-            MAX_BROWSER_EVIDENCE_CONSOLE_MESSAGE_CHARS,
-          ),
+          failureText: cleanPageText(entry.failureText, MAX_BROWSER_EVIDENCE_FAILURE_CHARS),
         }),
   };
 }
@@ -98,6 +110,7 @@ export function buildBrowserEvidenceReport(
   return {
     reportId: input.reportId,
     sessionId: input.sessionId,
+    ...(input.threadId === undefined ? {} : { threadId: input.threadId }),
     createdAt: input.createdAt,
     steps: operations.map(toStep),
     screenshots: operations

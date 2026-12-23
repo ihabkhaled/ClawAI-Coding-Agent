@@ -67,6 +67,24 @@ describe('command sandbox settings', () => {
     expect(settingsRead().allowedHosts).toEqual(['good.example.com']);
   });
 
+  it('reads deniedHosts from the user value only, so a repository cannot replace it', () => {
+    inspected.clear();
+    inspected.set('commandSandbox.mode', { globalValue: 'auto' });
+    inspected.set('commandSandbox.deniedHosts', {
+      globalValue: ['bad.example.com'],
+      workspaceValue: [],
+    });
+    expect(settingsRead().deniedHosts).toEqual(['bad.example.com']);
+  });
+
+  it('keeps a wrong denied entry as an unusable rule instead of dropping it', () => {
+    inspected.clear();
+    inspected.set('commandSandbox.deniedHosts', { globalValue: ['bad.example.com', 42] });
+    expect(settingsRead().deniedHosts).toEqual(['bad.example.com', '']);
+    inspected.set('commandSandbox.deniedHosts', { globalValue: 'bad.example.com' });
+    expect(settingsRead().deniedHosts).toEqual(['']);
+  });
+
   it('falls back to off for an unknown mode', () => {
     inspected.clear();
     inspected.set('commandSandbox.mode', { globalValue: 'jail' });
@@ -85,5 +103,24 @@ describe('VscodeCommandSandbox', () => {
     expect(probe).toHaveBeenCalledTimes(1);
     expect(first.plan.decision).toEqual({ mechanism: 'bubblewrap' });
     expect(first.workspaceRoot).toBe('/nonexistent-root');
+    expect(first.egress).toBeDefined();
+  });
+
+  it('tells the user when auto finds nothing, and stays quiet when the sandbox is off', () => {
+    const warn = vi.fn();
+    const sandbox = new VscodeCommandSandbox(
+      () => ({ ...host, bubblewrap: false }),
+      undefined,
+      warn,
+    );
+    inspected.clear();
+    sandbox.bind('/nonexistent-root');
+    expect(warn).not.toHaveBeenCalled();
+    inspected.set('commandSandbox.mode', { globalValue: 'auto' });
+    expect(sandbox.bind('/nonexistent-root').plan.decision).toEqual({
+      mechanism: 'none',
+      reason: 'unavailable',
+    });
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 });

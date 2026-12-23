@@ -7,6 +7,7 @@ import { createTeam } from '../../src/sdk/agent-team';
 import { AGENT_TEAM_TOOL_OPERATIONS } from '../../src/sdk/agent-team-tool.constants';
 import { agentToolkit } from '../../src/sdk/agent-toolkit';
 import { BROWSER_TOOL_OPERATIONS } from '../../src/sdk/browser-tool.constants';
+import { CONTRACT_TOOL_OPERATIONS } from '../../src/sdk/contract-tool.constants';
 import { createAgent } from '../../src/sdk/create-agent';
 import { KNOWLEDGE_TOOL_OPERATIONS } from '../../src/sdk/knowledge-tool.constants';
 import { isPolicyDrivenMode, policyOutcome } from '../../src/sdk/permission-mode-policy';
@@ -14,6 +15,7 @@ import { needsApproval } from '../../src/sdk/permission-modes';
 import { AGENT_PLAN_TOOL_CATEGORIES } from '../../src/sdk/permission-modes.constants';
 import { PR_TOOL_OPERATIONS } from '../../src/sdk/pr-tool.constants';
 import { PROCESS_WATCH_OPERATIONS } from '../../src/sdk/process-watch-tool.constants';
+import { SSH_READ_TOOL_OPERATIONS } from '../../src/sdk/ssh-read-toolkit.constants';
 import { VISION_TOOL_OPERATIONS } from '../../src/sdk/vision-tool.constants';
 import { toolCategory } from '../../src/sdk/workspace-toolkit';
 
@@ -60,6 +62,8 @@ export function realDefinitions(): readonly RealDefinition[] {
     permissions: { allow: EVERY, httpAllowHosts: ['localhost'], shell: {} },
     loadKnowledge: true,
     pullRequests: true,
+    sshRead: true,
+    contractChecks: true,
     taskPlan: true,
     vision: {},
     browser: {},
@@ -79,6 +83,8 @@ const OWN_CATEGORIES: Readonly<Record<string, Readonly<Record<string, string | u
   'knowledge.context': KNOWLEDGE_TOOL_OPERATIONS,
   'vision.describe': VISION_TOOL_OPERATIONS,
   'agent.team': AGENT_TEAM_TOOL_OPERATIONS,
+  'ssh.read': SSH_READ_TOOL_OPERATIONS,
+  'workspace.contract': CONTRACT_TOOL_OPERATIONS,
 };
 
 function categoriesOf(tool: string, operation: string): readonly AgentToolCategory[] {

@@ -1,6 +1,13 @@
 import path from 'node:path';
 
 import {
+  egressEnvironment,
+  hasOpenNetwork,
+  relayCommand,
+  relayMount,
+  runtimeDirectoryMask,
+} from './command-sandbox-egress';
+import {
   CONTAINER_PIDS_LIMIT,
   CONTAINER_WORKSPACE,
   SANDBOX_CREDENTIAL_PATHS,
@@ -13,6 +20,7 @@ import type {
   CommandSandboxMechanism,
   CommandSandboxSettings,
   SandboxedSpawn,
+  SandboxEgressRoute,
 } from './command-sandbox.types';
 
 /**
@@ -23,12 +31,17 @@ import type {
  * Mount order is the policy. Later mounts sit on top of earlier ones, so the
  * read-only root comes first, the masks next, and the workspace bind last so a
  * mask can never hide the tree the command was asked to work on.
+ *
+ * With an egress route the network stays unshared, so the command has a
+ * loopback of its own and nothing else; the relay on it leads to the proxy.
  */
 export function bubblewrapArguments(
   launch: CommandSandboxLaunch,
   host: CommandSandboxHost,
   allowNetwork: boolean,
+  route?: SandboxEgressRoute,
 ): string[] {
+  const relay = route?.kind === 'socket' ? route : undefined;
   const masks = host.existingCredentialPaths.flatMap((credential) =>
     credential.kind === 'directory'
       ? ['--tmpfs', credential.path]
@@ -47,20 +60,23 @@ export function bubblewrapArguments(
     '/proc',
     '--tmpfs',
     '/tmp',
+    ...(relay === undefined ? [] : runtimeDirectoryMask()),
     ...temporary,
     ...masks,
     '--bind',
     launch.workspaceRoot,
     launch.workspaceRoot,
+    ...(relay === undefined ? [] : relayMount(relay)),
     '--unshare-all',
-    ...(allowNetwork ? ['--share-net'] : []),
+    ...(allowNetwork && route === undefined ? ['--share-net'] : []),
     '--die-with-parent',
     '--new-session',
     '--chdir',
     launch.cwd,
     '--',
-    launch.executable,
-    ...launch.arguments,
+    ...(relay === undefined
+      ? [launch.executable, ...launch.arguments]
+      : relayCommand(relay, launch)),
   ];
 }
 
@@ -77,11 +93,15 @@ const MACOS_TEMPORARY = ['/private/tmp', '/private/var/folders'] as const;
  *
  * In SBPL the last matching rule wins, which is why the credential deny comes
  * after the broad read allow, and the workspace write after both.
+ *
+ * With an egress route the only address the kernel lets the command connect to
+ * is the proxy's port on this machine; name lookups are denied with the rest.
  */
 export function seatbeltProfile(
   launch: CommandSandboxLaunch,
   host: CommandSandboxHost,
   allowNetwork: boolean,
+  route?: SandboxEgressRoute,
 ): string {
   const credentials = SANDBOX_CREDENTIAL_PATHS.map(
     (relative) => `(subpath ${sbplString(path.posix.join(host.homeDirectory, relative))})`,
@@ -102,18 +122,25 @@ export function seatbeltProfile(
     `(deny file-read* file-write* ${credentials})`,
     `(allow file-write* ${writable} (literal "/dev/null") (regex #"^/dev/tty") (subpath "/dev/fd"))`,
     '(allow file-ioctl (regex #"^/dev/tty"))',
-    ...(allowNetwork ? ['(allow network*)'] : []),
+    ...seatbeltNetwork(allowNetwork, route),
   ].join('\n');
+}
+
+function seatbeltNetwork(allowNetwork: boolean, route: SandboxEgressRoute | undefined): string[] {
+  if (route?.kind === 'loopback')
+    return [`(allow network-outbound (remote ip "localhost:${String(route.port)}"))`];
+  return allowNetwork && route === undefined ? ['(allow network*)'] : [];
 }
 
 export function seatbeltArguments(
   launch: CommandSandboxLaunch,
   host: CommandSandboxHost,
   allowNetwork: boolean,
+  route?: SandboxEgressRoute,
 ): string[] {
   return [
     '-p',
-    seatbeltProfile(launch, host, allowNetwork),
+    seatbeltProfile(launch, host, allowNetwork, route),
     launch.executable,
     ...launch.arguments,
   ];
@@ -142,13 +169,10 @@ function containerWorkdir(launch: CommandSandboxLaunch, host: CommandSandboxHost
  * Only the command's declared variables cross into the container. The host's
  * inherited PATH and HOME describe the host, and would be wrong inside it.
  *
- * `settings.allowedHosts` is read but never turned into docker flags here: a
- * container on `bridge` can still reach any IP directly, through its own
- * resolver, or through a DNS answer it is handed, so a flag that only steers
- * name resolution (`--dns`, `--add-host`) would claim a restriction the
- * network layer does not enforce. Real enforcement needs an egress proxy or
- * `DOCKER-USER` iptables rules, which is out of scope here; `commandSandboxReport`
- * says so instead of staying silent about it.
+ * With domain rules the container gets no network: a container on `bridge` can
+ * reach any address directly, so flags that only steer name resolution
+ * (`--dns`, `--add-host`) would claim a restriction nothing enforces.
+ * `commandSandboxReport` says so.
  */
 export function dockerArguments(
   launch: CommandSandboxLaunch,
@@ -178,7 +202,7 @@ export function dockerArguments(
     '--rm',
     '--interactive',
     '--network',
-    settings.allowNetwork ? 'bridge' : 'none',
+    hasOpenNetwork(settings) ? 'bridge' : 'none',
     '--cap-drop',
     'ALL',
     '--security-opt',
@@ -207,11 +231,15 @@ export function wrapForSandbox(
   launch: CommandSandboxLaunch,
   host: CommandSandboxHost,
   settings: CommandSandboxSettings,
+  route?: SandboxEgressRoute,
 ): SandboxedSpawn {
   const executable = SANDBOX_HELPER_EXECUTABLES[mechanism];
-  if (mechanism === 'bubblewrap')
-    return { executable, arguments: bubblewrapArguments(launch, host, settings.allowNetwork) };
-  if (mechanism === 'seatbelt')
-    return { executable, arguments: seatbeltArguments(launch, host, settings.allowNetwork) };
-  return { executable, arguments: dockerArguments(launch, host, settings) };
+  if (mechanism === 'docker')
+    return { executable, arguments: dockerArguments(launch, host, settings) };
+  const wrap = mechanism === 'bubblewrap' ? bubblewrapArguments : seatbeltArguments;
+  return {
+    executable,
+    arguments: wrap(launch, host, hasOpenNetwork(settings), route),
+    ...(route === undefined ? {} : { environment: egressEnvironment(route) }),
+  };
 }

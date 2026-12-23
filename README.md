@@ -4,12 +4,20 @@
 
 ClawAI Coding Agent puts a chat and a coding agent in your editor. Ask a
 question, fix a bug, write tests, or hand over a bigger task. It reads your
-project, proposes changes, and waits for your OK before it touches a file.
+project, proposes changes, and by default waits for your OK before it touches a
+file. You choose how much it may do without asking.
 
 It connects to your ClawAI account, so you can use many AI models from one
 place: hosted models, or models running on your own machine.
 
-Version 1.145.0 delivers a more capable agent that can plan, edit files, run
+This version adds a list of everything ClawAI does ("What Can I Do Here?"),
+connections to more than 200 platforms (some need an app or token you create
+first), ways to see and undo what the agent changed, and a set of opt-in
+helpers (a second model that approves routine actions, CI watch, pull request
+review) that are off until you turn them on. The details are in
+[CHANGELOG.md](CHANGELOG.md).
+
+Version 1.146.0 delivers a more capable agent that can plan, edit files, run
 commands, use git, and drive a browser, all with your approval, and it keeps
 working with the classic chat-and-review flow if a newer feature is not
 available on your ClawAI server. The approval choices now mean what they say
@@ -55,6 +63,12 @@ asking), and the agent can read several pages of one website.
   `src/app.ts:10-40` in a message to pull in exactly those lines.
 - Ask a quick side question without derailing the main task.
 - Choose how answers are written: default, concise, explanatory, or learning.
+
+### Not sure where to start?
+
+- Run **ClawAI: What Can I Do Here?** (or open the "More actions" menu of the
+  ClawAI chat). It lists what ClawAI does in eight groups: Ask, Change, Review,
+  Undo, Connect, Create, Automate and Settings, and runs the one you pick.
 
 ### Files and code changes
 
@@ -156,7 +170,7 @@ daily messages, credit and free requests used in one are used in all of them.
 - Add tools with **MCP servers** (local or remote) in your settings.
 - Browse, install, enable, and disable **plugins** from plugin marketplaces.
 - Teach ClawAI your project with **skills**, rules, and named sub-agents kept in
-  a `.clawai` folder. Create it with **ClawAI: Initialize .clawai**. A file `.clawai/agents/<name>.md`
+  a `.clawai` folder. Create it with **ClawAI: Set Up Project Rules (.clawai)**. A file `.clawai/agents/<name>.md`
   defines a sub-agent that can only have fewer tools than the task that names it.
 - Run your own commands at set points in a run with hooks (user settings only; project hooks are ignored).
 
@@ -209,13 +223,68 @@ Safety, in plain words:
 Every tool, with its limits and what is asked in each approval level, is in [docs/TOOLS.md](docs/TOOLS.md). Common questions are
 in [docs/FAQ-AGENT-TOOLS.md](docs/FAQ-AGENT-TOOLS.md); all options are in [docs/HEADLESS.md](docs/HEADLESS.md).
 
+### Connect your tools
+
+- **Connect a Platform** lets you pick from more than 200 ready-made entries
+  (GitHub, Jira, Notion, Sentry, AWS and more). ClawAI shows the exact address
+  or command, who publishes it and how you sign in before anything is saved. A
+  platform is "added" first and works after you sign in or save a token; every
+  use still asks.
+- Some entries need an app or a token you create first; the list marks them
+  "Needs your own app". We checked the addresses against each vendor's pages,
+  not a full sign-in for every entry, and the list says "Not tested yet" for
+  them. Tell us when one fails. Product names belong to their owners; ClawAI is
+  not affiliated with or endorsed by them.
+
+### See, review and undo what the agent did
+
+- **Show What ClawAI Changed** lists every file the agent edited with its file
+  tools in one tab, most important first, and undoes one file or all of them.
+  Files changed by a command (a formatter, a build) may not be listed.
+- **Find Problems in My Git Changes** checks your uncommitted work or branch
+  before you push. It shows the size and the cost class first and you can
+  cancel; it uses your plan allowance.
+- **Undo ClawAI's Last Edit (One Step)**, **Restore a Saved Checkpoint…** and
+  **Go Back to an Earlier Message…** are the other three ways back.
+- When ClawAI shows an edit plan for approval you can accept or reject each
+  change. File edits made step by step in an agent run are still approved one
+  call at a time.
+- Approval cards show the real effect of a command, request, database
+  statement or commit. Files that can run code later (editor tasks, git hooks,
+  CI files, package scripts, ClawAI's own settings) ask in every mode.
+
+### Make files, diagrams and media
+
+- **Save Answer or Selection as PDF, Word, Excel…** makes a real file in your
+  workspace. The agent can do it too once you turn on
+  `clawAI.tools.createFilesEnabled`; you are asked before every file.
+- Diagram files for draw.io, Excalidraw, Mermaid, PlantUML, Graphviz, D2, SVG
+  and Structurizr are made on your computer. "Draw a Diagram" sends file names
+  or text to the model you chose; only making the file is local.
+- Images, audio clips and short videos can be created with a model of your
+  account (`clawAI.tools.mediaCreationEnabled`, off by default). Each file uses
+  your plan and asks first.
+
+### Off by default: helpers that spend allowance or send data
+
+- Let another model approve routine actions (deletes, pushes and protected
+  files still come to you), ask other models for a second opinion on your git
+  changes, watch CI and fix failures, and check pull requests that wait for
+  you. Each uses your plan allowance and says so before you turn it on.
+- Ask from a code comment, suggested next message, tab completion
+  (experimental), following the agent in the editor, keeping the computer awake
+  and failure reports are off until you switch them on.
+
 ### Privacy and zero-retention
 
 - You sign in through your browser. The extension never sees your password.
 - Tokens are kept in VS Code's secure storage, never in settings or files.
 - Turn on **Zero data retention** to keep run history in memory only, ask the
-  server not to keep your content, and block uploads and sharing.
-- Nothing is sent to a telemetry service unless you set one up yourself.
+  server not to keep your content, and block uploads, sharing, and file and
+  media creation. It works only in the editor, not in the command line or SDK.
+- Nothing about failed runs is sent unless you turn on failure reports and agree
+  to the list of what is sent. Run traces go only to an address you set
+  yourself.
 - **Online status.** While you are signed in and VS Code is open (even in the
   background), the extension tells ClawAI once a minute that you are online, so
   the web app shows it. The message is empty: **nothing about your project, your
@@ -257,28 +326,32 @@ in [docs/FAQ-AGENT-TOOLS.md](docs/FAQ-AGENT-TOOLS.md); all options are in [docs/
 
 Open the Command Palette (`Ctrl+Shift+P`) and type `ClawAI`.
 
-| Command                        | Shortcut (Windows/Linux)       | macOS shortcut                |
-| ------------------------------ | ------------------------------ | ----------------------------- |
-| ClawAI: Open Chat              | `Ctrl+Shift+A`                 | `Cmd+Shift+A`                 |
-| ClawAI: Ask About Selection    | `Ctrl+Shift+Enter` (selection) | `Cmd+Shift+Enter` (selection) |
-| ClawAI: Select Model           | `Ctrl+Alt+M`                   | `Cmd+Alt+M`                   |
-| ClawAI: Review Selected Code   | `Ctrl+Alt+R`                   | `Cmd+Alt+R`                   |
-| ClawAI: Generate Tests         | `Ctrl+Alt+U`                   | `Cmd+Alt+U`                   |
-| ClawAI: Fix Selected Code      | `Ctrl+Alt+X` (selection)       | `Cmd+Alt+X` (selection)       |
-| ClawAI: Cancel Active Request  | `Ctrl+Alt+Escape`              | `Cmd+Alt+Escape`              |
-| ClawAI: Undo Last ClawAI Edit  | `Ctrl+Alt+Z`                   | `Cmd+Alt+Z`                   |
-| ClawAI: Search Run History     | `Ctrl+Alt+H`                   | `Cmd+Alt+H`                   |
-| ClawAI: Reopen Closed Chat     | `Ctrl+Alt+T`                   | `Cmd+Alt+T`                   |
-| ClawAI: Toggle Focus View      | `Ctrl+Alt+F`                   | `Cmd+Alt+F`                   |
-| ClawAI: Compare Models         | none                           | none                          |
-| ClawAI: Generate Plan          | none                           | none                          |
-| ClawAI: Audit Workspace        | none                           | none                          |
-| ClawAI: Initialize .clawai     | none                           | none                          |
-| ClawAI: Create Checkpoint      | none                           | none                          |
-| ClawAI: Manage Plugins         | none                           | none                          |
-| ClawAI: Manage Scheduled Tasks | none                           | none                          |
-| ClawAI: Show Usage             | none                           | none                          |
-| ClawAI: Show Logs              | none                           | none                          |
+| Command                                    | Shortcut (Windows/Linux)       | macOS shortcut                |
+| ------------------------------------------ | ------------------------------ | ----------------------------- |
+| ClawAI: New Chat                           | `Ctrl+Shift+A`                 | `Cmd+Shift+A`                 |
+| ClawAI: Ask About Selection                | `Ctrl+Shift+Enter` (selection) | `Cmd+Shift+Enter` (selection) |
+| ClawAI: Select Model                       | `Ctrl+Alt+M`                   | `Cmd+Alt+M`                   |
+| ClawAI: Review Selected Code               | `Ctrl+Alt+R`                   | `Cmd+Alt+R`                   |
+| ClawAI: Generate Tests                     | `Ctrl+Alt+U`                   | `Cmd+Alt+U`                   |
+| ClawAI: Fix Selected Code                  | `Ctrl+Alt+X` (selection)       | `Cmd+Alt+X` (selection)       |
+| ClawAI: Cancel Active Request              | `Ctrl+Alt+Escape`              | `Cmd+Alt+Escape`              |
+| ClawAI: Undo ClawAI's Last Edit (One Step) | `Ctrl+Alt+Z`                   | `Cmd+Alt+Z`                   |
+| ClawAI: Search Run History                 | `Ctrl+Alt+H`                   | `Cmd+Alt+H`                   |
+| ClawAI: Reopen Closed Chat                 | `Ctrl+Alt+T`                   | `Cmd+Alt+T`                   |
+| ClawAI: Toggle Focus View                  | `Ctrl+Alt+F`                   | `Cmd+Alt+F`                   |
+| ClawAI: Compare Models                     | none                           | none                          |
+| ClawAI: Generate Plan                      | none                           | none                          |
+| ClawAI: Audit Workspace                    | none                           | none                          |
+| ClawAI: Set Up Project Rules (.clawai)     | none                           | none                          |
+| ClawAI: What Can I Do Here?                | none                           | none                          |
+| ClawAI: Connect a Platform                 | none                           | none                          |
+| ClawAI: Show What ClawAI Changed           | none                           | none                          |
+| ClawAI: Find Problems in My Git Changes    | none                           | none                          |
+| ClawAI: Create Checkpoint                  | none                           | none                          |
+| ClawAI: Manage Plugins                     | none                           | none                          |
+| ClawAI: Manage Scheduled Tasks             | none                           | none                          |
+| ClawAI: Show Usage                         | none                           | none                          |
+| ClawAI: Show Logs                          | none                           | none                          |
 
 Keyboard shortcuts marked "(selection)" work while text is selected in the
 editor. Review Selected Code and Generate Tests work while an editor has focus. You can also right-click a selection to ask, fix, or review it.
@@ -287,22 +360,22 @@ editor. Review Selected Code and Generate Tests work while an editor has focus. 
 
 Open Settings and search for `clawAI`.
 
-| Setting                                      | What it does                                                                      |
-| -------------------------------------------- | --------------------------------------------------------------------------------- |
-| `clawAI.backendEnvironment`                  | Local, Cloud, or Custom server. Use `clawAI.backendCustomUrl` for a custom.       |
-| `clawAI.permissionMode`                      | How much ClawAI must ask before it acts.                                          |
-| `clawAI.agentMode`                           | Automatic execution, or read-only planning.                                       |
-| `clawAI.routingMode`                         | Automatic model choice, or a strategy such as local-only or cost saver.           |
-| `clawAI.effortMode`                          | How much work a single run may do, from low to ultra.                             |
-| `clawAI.zeroDataRetention`                   | Keep run history in memory only and ask the server not to keep content.           |
-| `clawAI.commandSandbox.mode`                 | Run agent commands in an OS sandbox or Docker.                                    |
-| `clawAI.tools.contractChecksEnabled`         | Let the agent check an API against a contract file. Off by default.               |
-| `clawAI.exclude`                             | Files ClawAI must never read as context.                                          |
-| `clawAI.maxContextFiles` / `maxContextBytes` | How much of your project goes into one request.                                   |
-| `clawAI.autosave`                            | Save your unsaved files before a reviewed edit.                                   |
-| `clawAI.loadKnowledge`                       | Start each agent run with a summary of `CLAUDE.md` or `AGENTS.md`.                |
-| `clawAI.outputStyle`                         | How answers are written.                                                          |
-| `clawAI.codeLensEnabled`                     | Show "Explain", "Generate tests" and "Document" above every file. Off by default. |
+| Setting                                      | What it does                                                                                                         |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `clawAI.backendEnvironment`                  | Local, Cloud, or Custom server. Use `clawAI.backendCustomUrl` for a custom.                                          |
+| `clawAI.permissionMode`                      | How much ClawAI must ask before it acts.                                                                             |
+| `clawAI.agentMode`                           | Automatic execution, or read-only planning.                                                                          |
+| `clawAI.routingMode`                         | Automatic model choice, or a strategy such as local-only or cost saver.                                              |
+| `clawAI.effortMode`                          | How much work a single run may do, from low to ultra (up to 100 model turns and 250 tool calls).                     |
+| `clawAI.zeroDataRetention`                   | Keep run history in memory only and ask the server not to keep content.                                              |
+| `clawAI.commandSandbox.mode`                 | Run agent commands in an OS sandbox or Docker.                                                                       |
+| `clawAI.tools.contractChecksEnabled`         | Let the agent check an API against a contract file. Off by default.                                                  |
+| `clawAI.exclude`                             | Files ClawAI's own file tools must never open, search, list, change or send. A terminal command can still read them. |
+| `clawAI.maxContextFiles` / `maxContextBytes` | How much of your project goes into one request.                                                                      |
+| `clawAI.autosave`                            | Save your unsaved files before a reviewed edit.                                                                      |
+| `clawAI.loadKnowledge`                       | Start each agent run with a summary of `CLAUDE.md` or `AGENTS.md`.                                                   |
+| `clawAI.outputStyle`                         | How answers are written.                                                                                             |
+| `clawAI.codeLensEnabled`                     | Show "Explain", "Generate tests" and "Document" above every file. Off by default.                                    |
 
 Secrets such as tokens and API keys are never settings.
 
@@ -330,7 +403,7 @@ always blocked.
 Run **ClawAI: Refresh Models**. Your account decides which models you can use.
 
 **How do I undo what the agent did?**
-Run **ClawAI: Undo Last ClawAI Edit** (`Ctrl+Alt+Z`), or restore a checkpoint.
+Run **ClawAI: Undo ClawAI's Last Edit (One Step)** (`Ctrl+Alt+Z`), or restore a checkpoint.
 
 ## See it in action
 

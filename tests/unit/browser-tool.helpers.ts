@@ -49,6 +49,10 @@ const PAGES: Readonly<Record<string, string>> = {
     DEVICE_FACTS,
     '<meta name="viewport" content="width=device-width,initial-scale=1">',
   ),
+  '/direction':
+    '<!doctype html><html lang="en" dir="ltr"><head><title>T</title></head><body><p id="d"></p>' +
+    '<script>document.getElementById("d").textContent = ' +
+    '"direction=" + getComputedStyle(document.documentElement).direction;</script></body></html>',
   '/form': page(
     '<label>Item <select id="item"><option>Mug</option><option value="h">Hat</option></select></label><input type="checkbox" id="gift"><label for="gift">Gift</label>',
   ),

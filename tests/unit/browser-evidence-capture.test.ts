@@ -17,6 +17,7 @@ type Listener = (event: unknown) => void;
 function fakePage(): {
   page: BrowserEvidenceCapturePage;
   emitConsole: (message: BrowserEvidenceCaptureConsoleMessage) => void;
+  emitPageError: (error: Error) => void;
   emitRequestFinished: (request: BrowserEvidenceCaptureRequest) => void;
   emitRequestFailed: (request: BrowserEvidenceCaptureRequest) => void;
   listenerCount: () => number;
@@ -38,6 +39,9 @@ function fakePage(): {
     page,
     emitConsole: (message) => {
       emit('console', message);
+    },
+    emitPageError: (error) => {
+      emit('pageerror', error);
     },
     emitRequestFinished: (request) => {
       emit('requestfinished', request);
@@ -114,13 +118,40 @@ describe('BrowserEvidenceCapture', () => {
   it('stops collecting and detaches its listeners once stopped', () => {
     const fake = fakePage();
     const capture = new BrowserEvidenceCapture(fake.page, { now: () => 'T' });
-    expect(fake.listenerCount()).toBe(3);
+    expect(fake.listenerCount()).toBe(4);
 
     capture.stop();
     fake.emitConsole(consoleMessage('error', 'after stop'));
 
     expect(fake.listenerCount()).toBe(0);
     expect(capture.collect().consoleEntries).toEqual([]);
+  });
+
+  it('collects an exception the page never caught', () => {
+    const fake = fakePage();
+    const capture = new BrowserEvidenceCapture(fake.page, { now: () => 'T' });
+
+    fake.emitPageError(new Error('x is not defined'));
+
+    expect(capture.collect().consoleEntries).toEqual([
+      { timestamp: 'T', level: 'error', message: 'x is not defined' },
+    ]);
+  });
+
+  it('keeps an error that arrives after more ordinary traffic than the cap holds', () => {
+    const fake = fakePage();
+    const capture = new BrowserEvidenceCapture(fake.page, { now: () => 'T', errorsOnly: true });
+
+    for (let index = 0; index < 400; index += 1) {
+      fake.emitConsole(consoleMessage('log', 'fine'));
+      fake.emitRequestFinished(request({ existingResponse: () => ({ status: () => 200 }) }));
+    }
+    fake.emitConsole(consoleMessage('error', 'boom'));
+    fake.emitRequestFinished(request({ existingResponse: () => ({ status: () => 500 }) }));
+
+    const { consoleEntries, networkEntries } = capture.collect();
+    expect(consoleEntries.map(({ message }) => message)).toEqual(['boom']);
+    expect(networkEntries.map(({ status }) => status)).toEqual([500]);
   });
 
   it('never collects past its entry caps', () => {

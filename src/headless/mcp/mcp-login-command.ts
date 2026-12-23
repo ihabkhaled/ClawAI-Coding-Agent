@@ -7,6 +7,7 @@ import { MCP_OAUTH_TIMEOUT_MS } from '../../core/mcp/mcp.constants';
 import { redactText } from '../../core/redaction';
 import { mcpOf } from '../headless-inputs';
 
+import { mcpCredentialHint } from './mcp-credential-variable';
 import { createMcpOAuth, tokenFileFor } from './mcp-login-service';
 import { fileTokenStore } from './mcp-token-file';
 
@@ -15,11 +16,15 @@ import type { HeadlessEnvironment, HeadlessIo } from '../headless-args.types';
 import type { HeadlessLogin, McpLoginContext } from './mcp-login.types';
 
 /** The named server as a server that can sign in, or the sentence saying why it cannot. */
-async function loginServer(login: HeadlessLogin): Promise<McpHttpServerConfig | string> {
+async function loginServer(
+  login: HeadlessLogin,
+  cwd: string,
+): Promise<McpHttpServerConfig | string> {
   const mcp = await mcpOf(login.mcpConfig);
   const load = parseMcpConfig(mcp.config, 'user');
   const server = load.servers.find((candidate) => candidate.name === login.server);
   if (server === undefined) return `The MCP config has no server named "${login.server}".`;
+  if (server.credential !== undefined) return mcpCredentialHint(server, cwd);
   if (server.transport !== 'http' || server.oauth === undefined) {
     return `MCP server "${login.server}" is not configured with oauth, so there is nothing to sign in to.`;
   }
@@ -53,7 +58,7 @@ export async function runMcpLogin(
   };
   let server: McpHttpServerConfig | string;
   try {
-    server = await loginServer(login);
+    server = await loginServer(login, context.cwd);
   } catch (error) {
     return usage(error instanceof Error ? error.message : 'The MCP config could not be read.');
   }
@@ -71,6 +76,9 @@ export async function runMcpLogin(
     prompt: {
       timeoutMs: context.timeoutMs ?? MCP_OAUTH_TIMEOUT_MS,
       show: (url) => {
+        const page = new URL(url);
+        const redirect = page.searchParams.get('redirect_uri') ?? '';
+        io.stdout(`Sign-in host: ${page.host}\nRedirect address: ${redirect}\n`);
         io.stdout(`Open this URL to authorize "${server.name}":\n${url}\n`);
         context.openUrl?.(url);
       },

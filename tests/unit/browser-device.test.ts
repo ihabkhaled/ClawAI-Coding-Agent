@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { deviceProfile } from '../../src/sdk/browser-device';
+import { deviceProfile } from '../../src/core/browser-device';
 import { loadPlaywright } from '../../src/sdk/browser-session';
 import { createBrowserTool } from '../../src/sdk/browser-tool';
 
@@ -146,6 +146,16 @@ describe.skipIf(!(await canLaunch()))('browser.page on a chosen device', () => {
     await call('open', { url: `${site.origin}/device` });
 
     expect(await facts()).toContain('w=1440 dpr=1');
+  });
+
+  it('lays a left-to-right page out right to left when told to', async () => {
+    const opened = await call('open', {
+      url: `${site.origin}/direction`,
+      device: { name: 'phone', rtl: true },
+    });
+
+    expect(opened.device).toMatchObject({ rtl: true });
+    expect(await facts()).toContain('direction=rtl');
   });
 
   it('keeps the address check after a device change', async () => {

@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { runHeadlessSession } from '../headless/headless-session';
 import { HeadlessTransport, sha256 } from '../headless/headless-transport';
 
-import { runWithFallbacks } from './agent-run-fallback';
+import { isTransientProviderEnding, runWithFallbacks } from './agent-run-fallback';
 import { AGENT_SDK_DEFAULTS } from './agent-sdk.constants';
 import { toolCallOf, toolResultFor } from './agent-tool-result';
 import { profileDeadlineMs, resolveRunBudget } from './budget-profiles';
@@ -137,7 +137,7 @@ export async function runAgent(options: AgentRunOptions): Promise<AgentRunResult
       threadId,
       ...(memory === undefined ? {} : { memory }),
     });
-    let swallowed = false;
+    const ending: { held: HeadlessStreamEvent | undefined } = { held: undefined };
     const ended = runEndedWatch();
     const report = await runHeadlessSession({
       events: () => transport.events(token, run, options.signal),
@@ -154,14 +154,14 @@ export async function runAgent(options: AgentRunOptions): Promise<AgentRunResult
       now,
       deadlineMs: input.timeLeftMs(),
       onEvent: (event) => {
-        // A rate-limited ending is not reported while a fallback can still take
-        // over: the caller would see a failure that the run then recovers from.
+        // An ending that a fallback or a retry can still take over is held back:
+        // the caller would see a failure that the run then recovers from.
         if (
-          progress.rest.length > 0 &&
           options.signal?.aborted !== true &&
-          isRateLimitedTerminal(event)
+          (isTransientProviderEnding(event) ||
+            (progress.rest.length > 0 && isRateLimitedTerminal(event)))
         ) {
-          swallowed = true;
+          ending.held = event;
           return;
         }
         options.onEvent?.(event);
@@ -169,7 +169,8 @@ export async function runAgent(options: AgentRunOptions): Promise<AgentRunResult
       ...(options.signal === undefined ? {} : { signal: options.signal }),
     });
     ended.assertExplained(report.terminalEvent, options.signal);
-    return { report, runId: run.runId, threadId, swallowed };
+    const { held } = ending;
+    return { report, runId: run.runId, threadId, swallowed: held !== undefined, held };
   };
 
   return runWithFallbacks(
@@ -181,6 +182,10 @@ export async function runAgent(options: AgentRunOptions): Promise<AgentRunResult
       now,
       signal: options.signal,
       onModelFallback: options.onModelFallback,
+      onProviderRetry: options.onProviderRetry,
+      onProviderPaused: options.onProviderPaused,
+      onHeldEnding: options.onEvent,
+      sleep: options.sleep,
     },
     attempt,
   );

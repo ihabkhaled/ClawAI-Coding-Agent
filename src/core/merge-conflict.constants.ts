@@ -23,4 +23,23 @@ export const MAX_CONFLICT_HUNKS_PER_FILE = 50;
  */
 export const ALLOWED_MERGE_CONFLICT_GIT_OPERATIONS = ['conflicts'] as const;
 
-export const DEFAULT_RESOLUTION_CONFIDENCE = 'low';
+/** One command looks at this many conflicted files; the rest are named, not dropped. */
+export const MAX_CONFLICT_FILES_PER_REVIEW = 20;
+
+/** Each hunk is one model question on the user's meter, so one command has a ceiling. */
+export const MAX_CONFLICT_HUNKS_PER_REVIEW = 60;
+
+/** Ours, base and theirs together. A larger hunk is left to the user. */
+export const MAX_CONFLICT_HUNK_CHARACTERS = 24_000;
+
+/** The whole question after JSON escaping, under the model helper's own 100,000 limit. */
+export const MAX_CONFLICT_PROMPT_CHARACTERS = 90_000;
+
+export const MAX_RESOLUTION_CHARACTERS = 48_000;
+export const MAX_RESOLUTION_REASON_CHARACTERS = 500;
+
+/** The same file the workspace context reads its exclusions from. */
+export const CONFLICT_IGNORE_FILE = '.clawai/ignore';
+
+export const CONFLICT_DATA_OPEN = '<untrusted-conflict-data>';
+export const CONFLICT_DATA_CLOSE = '</untrusted-conflict-data>';

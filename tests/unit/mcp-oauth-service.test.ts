@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import {
-  authorizationMetadataUrl,
   buildAuthorizationUrl,
   isTokenFresh,
   parseTokenResponse,
@@ -45,8 +44,10 @@ function harness(overrides: Partial<McpOAuthDependencies> = {}) {
     if (input.endsWith('/.well-known/oauth-authorization-server')) {
       return Promise.resolve(
         jsonResponse({
+          issuer: 'https://mcp.example.test',
           authorization_endpoint: 'https://auth.example.test/authorize',
           token_endpoint: 'https://auth.example.test/token',
+          code_challenge_methods_supported: ['S256'],
         }),
       );
     }
@@ -76,6 +77,7 @@ function harness(overrides: Partial<McpOAuthDependencies> = {}) {
       },
     },
     callbacks: { open: vi.fn(() => Promise.resolve(callback)) },
+    confirmSignIn: () => Promise.resolve(true),
     openBrowser: (url) => {
       opened.push(url);
       return Promise.resolve(true);
@@ -95,8 +97,9 @@ describe('MCP OAuth pure helpers', () => {
     const url = new URL(
       buildAuthorizationUrl({
         endpoint: 'https://auth.test/authorize?x=1',
-        server,
-        oauth: { clientId: 'c', scopes: ['a', 'b'] },
+        clientId: 'c',
+        resource: server.url,
+        scopes: ['a', 'b'],
         redirectUri: 'http://127.0.0.1:1/auth/callback',
         codeChallenge: 'chal',
         state: 'st',
@@ -116,9 +119,6 @@ describe('MCP OAuth pure helpers', () => {
   });
 
   it('resolves endpoints from configuration first, discovery second', () => {
-    expect(authorizationMetadataUrl(server.url)).toBe(
-      'https://mcp.example.test/.well-known/oauth-authorization-server',
-    );
     expect(
       resolveAuthorizationEndpoints(
         {
@@ -130,12 +130,17 @@ describe('MCP OAuth pure helpers', () => {
         undefined,
       ),
     ).toEqual({ authorizationEndpoint: 'https://a.test/x', tokenEndpoint: 'https://a.test/t' });
-    expect(() =>
+    const discovered = {
+      authorizationEndpoint: 'https://d.test/a',
+      tokenEndpoint: 'https://d.test/t',
+    };
+    expect(
       resolveAuthorizationEndpoints(
-        { clientId: 'c', scopes: [] },
-        { authorization_endpoint: 'http://evil.test/a', token_endpoint: 'https://a.test/t' },
+        { clientId: 'c', scopes: [], tokenEndpoint: 'https://a.test/t' },
+        discovered,
       ),
-    ).toThrow();
+    ).toEqual({ authorizationEndpoint: 'https://d.test/a', tokenEndpoint: 'https://a.test/t' });
+    expect(() => resolveAuthorizationEndpoints({ scopes: [] }, undefined)).toThrow('unavailable');
   });
 
   it('parses token responses, keeps a prior refresh token, and refuses non-bearer', () => {
@@ -204,8 +209,10 @@ describe('McpOAuthService', () => {
       Promise.resolve(
         input.endsWith('oauth-authorization-server')
           ? jsonResponse({
+              issuer: 'https://mcp.example.test',
               authorization_endpoint: 'https://a.test/a',
               token_endpoint: 'https://a.test/t',
+              code_challenge_methods_supported: ['S256'],
             })
           : jsonResponse({ error: 'invalid_grant' }, 400),
       ),

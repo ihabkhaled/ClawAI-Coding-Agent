@@ -17,7 +17,7 @@
 - OpenAPI 3 or Postman v2 JSON inside the workspace, 1 MiB, 200 operations.
 - GET and HEAD only, one at a time, no redirects, only to the origin of `url`; 25 requests by default, 10 s each.
 - Only `accept` and `content-type` headers come from the file; auth blocks and scripts are never read; credential-named query values are dropped.
-- Checks status, content type (OpenAPI) and required top-level keys. `ok` is false when operations were not run.
+- Checks status, content type (OpenAPI), required top-level keys and the JSON types of top-level properties. `ok` is false when operations were not run.
 
 ## Decisions
 
@@ -28,14 +28,22 @@
 
 - 2026-12-05: added, off by default, editor only. Requested by the owner (coding agent wave). Before: no such tool.
 
+- 2026-12-23: command line (`--contract-checks`) and SDK (`contractChecks`), category `contract`, hosts from
+  `--http-allow-host`. Business: a delivery can prove its API in CI. Two limits fixed: a top-level property of the wrong
+  type is now a failure (before: only a missing key was), and a request cancelled in flight counts as not run (before: it
+  was counted nowhere). Property types and required keys are compared only when the answer has the documented status.
+  Not verified: no check was run by the author, no live API.
+
 ## Tests and evidence
+
+- `tests/unit/sdk-opt-in-tools.test.ts`, `headless-args-opt-in.test.ts` (2026-12-23).
 
 - `tests/unit/contract-import.test.ts`, `contract-runner.test.ts`, `opt-in-wave-wiring.test.ts`.
 - Tested, 2026-12-05, on Windows, mocked or on temporary repositories: type check, the unit suite (9107 passed, 8 skipped) and the build. Not run: a real editor window, the extension-host and click-through lanes, a live ClawAI backend or model, a live SSH server, a live API for the contract checks, the Linux gate, macOS.
 
 ## Known gaps and risks
 
-- Never run against a live API. Protected endpoints show as status mismatches. No Swagger 2, nested schema checks, CLI or SDK.
+- Never run against a live API. Protected endpoints show as status mismatches. No Swagger 2, nested schema checks, formats or `oneOf`. `clawai orchestrate` does not offer it.
 
 ## Open questions
 

@@ -1,0 +1,174 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://clawai.dev/schemas/clawai-plugin.schema.json",
+  "title": "ClawAI plugin manifest",
+  "description": "Mirrors pluginManifestSchema in src/core/plugin-manifest.schema.ts. A plugin's hooks run only after a person approves them, and its MCP servers are started by the MCP client under the same policy as any other.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "version", "publisher"],
+  "definitions": {
+    "pluginName": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+    },
+    "containedPath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "pattern": "^(?!(?:[\\s\\S]*/)?(?:[cC][oO][nN]|[pP][rR][nN]|[aA][uU][xX]|[nN][uU][lL]|[cC][oO][mM][1-9]|[lL][pP][tT][1-9])(?:\\.[^/]*)?(?:/|$))(?:[^<>\"|?*\\\\:/\\u0000-\\u001f]*[^<>\"|?*\\\\:/\\u0000-\\u001f. ]/)*[^<>\"|?*\\\\:/\\u0000-\\u001f]*[^<>\"|?*\\\\:/\\u0000-\\u001f. ]$"
+    },
+    "pathList": {
+      "type": "array",
+      "maxItems": 20,
+      "default": [],
+      "items": {
+        "$ref": "#/definitions/containedPath"
+      }
+    },
+    "hook": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["event", "command"],
+      "properties": {
+        "event": {
+          "enum": [
+            "run-start",
+            "run-end",
+            "before-tool",
+            "after-tool",
+            "approval-requested",
+            "interrupt",
+            "before-compaction",
+            "sub-agent-start",
+            "sub-agent-end",
+            "model-switch"
+          ],
+          "description": "When the hook runs."
+        },
+        "command": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "description": "The program to run, without a shell. ${pluginRoot} becomes the plugin's own folder."
+        },
+        "arguments": {
+          "type": "array",
+          "maxItems": 64,
+          "default": [],
+          "items": {
+            "type": "string",
+            "maxLength": 4096
+          }
+        },
+        "toolGlob": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Which tools the hook applies to, for example git.*. Every tool when absent."
+        },
+        "blocking": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether a failing hook blocks, on the events that can be blocked."
+        }
+      }
+    },
+    "mcpServer": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Exactly one of command or url.",
+      "oneOf": [
+        {
+          "required": ["command"]
+        },
+        {
+          "required": ["url"]
+        }
+      ],
+      "properties": {
+        "command": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "args": {
+          "type": "array",
+          "maxItems": 64,
+          "default": [],
+          "items": {
+            "type": "string",
+            "maxLength": 4096
+          }
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 2048
+        }
+      }
+    }
+  },
+  "properties": {
+    "name": {
+      "$ref": "#/definitions/pluginName",
+      "description": "Lowercase letters, digits and dashes, at most 63 characters."
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+(?:[-+][0-9A-Za-z.-]+)?$",
+      "description": "A semantic version, for example 1.2.0."
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "default": ""
+    },
+    "publisher": {
+      "$ref": "#/definitions/pluginName",
+      "description": "The publisher id. The plugin is known as publisher.name."
+    },
+    "contributes": {
+      "type": "object",
+      "additionalProperties": false,
+      "default": {},
+      "properties": {
+        "skills": {
+          "$ref": "#/definitions/pathList",
+          "description": "Folders of Markdown skills, relative to the plugin."
+        },
+        "commands": {
+          "$ref": "#/definitions/pathList",
+          "description": "Folders of Markdown commands, relative to the plugin."
+        },
+        "outputStyles": {
+          "$ref": "#/definitions/pathList",
+          "description": "Folders of Markdown output styles, relative to the plugin."
+        },
+        "agents": {
+          "$ref": "#/definitions/pathList",
+          "description": "Agent definitions, relative to the plugin."
+        },
+        "hooks": {
+          "type": "array",
+          "maxItems": 20,
+          "default": [],
+          "items": {
+            "$ref": "#/definitions/hook"
+          },
+          "description": "Commands run at moments of a run. Off until a person approves them."
+        },
+        "mcpServers": {
+          "type": "object",
+          "maxProperties": 20,
+          "default": {},
+          "propertyNames": {
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          },
+          "additionalProperties": {
+            "$ref": "#/definitions/mcpServer"
+          }
+        }
+      }
+    }
+  }
+}

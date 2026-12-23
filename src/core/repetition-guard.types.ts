@@ -16,6 +16,8 @@ export interface StuckInfo {
   readonly times: number;
   /** The path, pattern or query it was about; empty when it had none. */
   readonly target: string;
+  /** The calls differed but kept failing for one reason; absent when one call was repeated. */
+  readonly sameCause?: true;
 }
 
 /** One remembered call. `epoch` counts the workspace changes made before it. */

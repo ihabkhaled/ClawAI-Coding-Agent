@@ -189,6 +189,10 @@ function startRequest(
     clientRequestId: input.clientRequestId,
     idempotencyKey: input.idempotencyKey,
     prompt: input.prompt,
+    // Named here or it is lost: every field of the wire request is copied one by one.
+    ...(input.fileIds === undefined || input.fileIds.length === 0
+      ? {}
+      : { fileIds: input.fileIds }),
     manifestHash: input.manifestHash,
     // Hashed here, over exactly what is sent: the backend checks this against
     // JSON.stringify of the catalog it received, stubs included.

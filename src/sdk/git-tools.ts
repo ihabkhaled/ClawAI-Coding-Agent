@@ -1,5 +1,6 @@
 import path from 'node:path';
 
+import { assertNoHookBypass } from '../core/git-bypass';
 import { containedPath } from '../core/workspace-containment';
 
 import { branchName, explicitPaths, revision } from './git-tools-args';
@@ -33,6 +34,7 @@ export async function executeGitTool(
   workspace: string,
   signal?: AbortSignal,
 ): Promise<unknown> {
+  assertNoHookBypass(operation, args);
   const context: GitToolContext = { workspace, signal, args };
   const read = await readOperation(operation, context);
   if (read !== undefined) return read;

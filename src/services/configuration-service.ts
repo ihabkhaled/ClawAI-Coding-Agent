@@ -6,7 +6,7 @@ import {
   type AutosavePolicy,
 } from '../core/autosave-policy';
 import { COMMAND_SANDBOX_MODES } from '../core/command-sandbox.constants';
-import { normalizeAutoCompactionMode } from '../core/compaction-trigger';
+import { narrowAutoCompactionMode } from '../core/compaction-trigger';
 import {
   BACKEND_CLOUD_URL,
   connectionEnvironmentSchema,
@@ -25,7 +25,18 @@ import {
   DEFAULT_MAX_CONTEXT_FILES,
 } from '../core/context-defaults.constants';
 import { normalizeEffortMode } from '../core/effort-mode';
-import { lifecycleHooksSchema } from '../core/lifecycle-hook';
+import {
+  answerFolderChoices,
+  folderChoiceApplies,
+  namedFolderChoices,
+  namedValue,
+  ownValue,
+  pendingFolderChoices,
+  readFolderChoiceRecord,
+  type FolderChoiceKey,
+  type NamedFolderChoice,
+} from '../core/folder-choices';
+import { readLifecycleHooks } from '../core/lifecycle-hook';
 import { narrowPermissionMode } from '../core/organization-permission-floor';
 import { normalizeOutputStyle } from '../core/output-style';
 import { readSignaturePolicy, readTrustedPublishers } from '../core/plugin-signature-policy';
@@ -34,6 +45,7 @@ import { normalizeViewDensity } from '../core/view-density';
 
 import {
   AGENT_MODE_CHOICE_KEY,
+  FOLDER_CHOICES_KEY,
   PERMISSION_CHOICE_KEY,
   ROUTING_MODE_CHOICE_KEY,
 } from './configuration-service.constants';
@@ -92,6 +104,23 @@ function effectivePermissionMode(configuration: vscode.WorkspaceConfiguration): 
   return narrowPermissionMode(normalizePermissionMode(own), limits);
 }
 
+/**
+ * A model or effort choice, with a folder's own settings used only after the
+ * person said yes to exactly that value in this workspace. Without the private
+ * store (a test, or an editor that gave none) nothing is held back.
+ */
+function appliedValue(configuration: vscode.WorkspaceConfiguration, key: FolderChoiceKey): unknown {
+  if (permissionChoices === undefined) return configuration.get<unknown>(key);
+  const inspected = configuration.inspect<unknown>(key);
+  const named = namedValue(inspected);
+  const record = readFolderChoiceRecord(permissionChoices.get(FOLDER_CHOICES_KEY));
+  const harmless =
+    named === undefined ||
+    JSON.stringify(named) === JSON.stringify(ownValue(inspected)) ||
+    folderChoiceApplies(record, key, named);
+  return harmless ? configuration.get<unknown>(key) : ownValue(inspected);
+}
+
 /** The user's selector choice for this workspace, else their own setting. */
 function userOwn(
   configuration: vscode.WorkspaceConfiguration,
@@ -112,10 +141,26 @@ function effectiveAgentMode(configuration: vscode.WorkspaceConfiguration): Agent
  * name something at least as strict.
  */
 function effectiveRoutingMode(configuration: vscode.WorkspaceConfiguration): RoutingMode {
-  const merged = normalizeRoutingMode(configuration.get<unknown>('routingMode') ?? 'AUTO');
   const own = userOwn(configuration, 'routingMode', ROUTING_MODE_CHOICE_KEY);
+  const named = normalizeRoutingMode(configuration.get<unknown>('routingMode') ?? 'AUTO');
+  // A folder may always ask for more privacy; only its other choices wait for a yes.
+  if (named === 'LOCAL_ONLY') return named;
+  if (named === 'PRIVACY_FIRST' && own !== 'LOCAL_ONLY') return named;
+  const merged = normalizeRoutingMode(appliedValue(configuration, 'routingMode') ?? 'AUTO');
   if (own !== 'LOCAL_ONLY' && own !== 'PRIVACY_FIRST') return merged;
   return merged === 'LOCAL_ONLY' ? merged : own;
+}
+
+/**
+ * Automatic compaction starts a paid run with nobody there, so only the user's
+ * own setting may choose it; a repository's files can only make it stricter.
+ */
+function effectiveAutoCompact(configuration: vscode.WorkspaceConfiguration): AutoCompactionMode {
+  const inspected = configuration.inspect<unknown>('autoCompact');
+  return narrowAutoCompactionMode(inspected?.globalValue ?? inspected?.defaultValue, [
+    inspected?.workspaceValue,
+    inspected?.workspaceFolderValue,
+  ]);
 }
 
 /** A repository may exclude more from context, never less than the user does. */
@@ -230,6 +275,10 @@ function telemetrySettings(
   };
 }
 
+function stringOr(value: unknown): string {
+  return typeof value === 'string' ? value : '';
+}
+
 function stringList(value: unknown): string[] {
   return Array.isArray(value)
     ? value.filter((entry): entry is string => typeof entry === 'string')
@@ -266,7 +315,7 @@ export function readCommandSandboxSettings(
 /** Hooks run programs, so only the user's own settings may name them. */
 function userHooks(configuration: vscode.WorkspaceConfiguration): readonly LifecycleHook[] {
   const value = configuration.inspect<unknown>('hooks')?.globalValue;
-  return lifecycleHooksSchema.safeParse(value).data ?? [];
+  return readLifecycleHooks(value).hooks;
 }
 
 /**
@@ -444,7 +493,7 @@ export class ConfigurationService {
       viewDensity: normalizeViewDensity(configuration.get<unknown>('viewDensity')),
       outputStyle: normalizeOutputStyle(configuration.get<unknown>('outputStyle')),
       hooks: userHooks(configuration),
-      effortMode: normalizeEffortMode(configuration.get<unknown>('effortMode')),
+      effortMode: normalizeEffortMode(appliedValue(configuration, 'effortMode')),
       speedMode: normalizeSpeedMode(configuration.get<unknown>('speedMode')),
       backendCustomUrl,
       backendEnvironment,
@@ -454,15 +503,15 @@ export class ConfigurationService {
       frontendUrl: resolveConnectionEndpoint('frontend', frontendEnvironment, frontendCustomUrl),
       requestTimeoutMs: numberSetting(configuration, 'requestTimeoutMs', 60_000),
       routingMode: effectiveRoutingMode(configuration),
-      selectedModel: folderAware.get<string>('selectedModel') ?? '',
-      fallbackModels: stringList(folderAware.get<unknown>('fallbackModels')),
+      selectedModel: stringOr(appliedValue(folderAware, 'selectedModel')),
+      fallbackModels: stringList(appliedValue(folderAware, 'fallbackModels')),
       maxContextBytes: numberSetting(configuration, 'maxContextBytes', DEFAULT_MAX_CONTEXT_BYTES),
       maxContextFiles: numberSetting(configuration, 'maxContextFiles', DEFAULT_MAX_CONTEXT_FILES),
       exclude: effectiveExclude(configuration),
       historyLimit: numberSetting(configuration, 'historyLimit', 50),
       permissionMode: effectivePermissionMode(configuration),
       autosave: normalizeAutosavePolicy(configuration.get<unknown>('autosave')),
-      autoCompact: normalizeAutoCompactionMode(configuration.get<unknown>('autoCompact')),
+      autoCompact: effectiveAutoCompact(configuration),
       loadKnowledge: configuration.get<unknown>('loadKnowledge') !== false,
       browserOrigins: configuration.get<string[]>('browserOrigins') ?? [],
       userBrowserOrigins: userBrowserOrigins(configuration),
@@ -498,6 +547,7 @@ export class ConfigurationService {
     await vscode.workspace
       .getConfiguration('clawAI')
       .update('effortMode', mode, vscode.ConfigurationTarget.Workspace);
+    await this.acceptOwnChoice(['effortMode']);
   }
 
   async selectSpeedMode(mode: SpeedMode): Promise<void> {
@@ -535,6 +585,7 @@ export class ConfigurationService {
     await configuration.update('routingMode', mode, vscode.ConfigurationTarget.Workspace);
     await configuration.update('selectedModel', '', vscode.ConfigurationTarget.Workspace);
     await clearSelectedModelFolderOverride();
+    await this.acceptOwnChoice(['routingMode', 'selectedModel']);
   }
 
   async selectManual(modelKey: string): Promise<void> {
@@ -543,5 +594,34 @@ export class ConfigurationService {
     await clearSelectedModelFolderOverride();
     await configuration.update('selectedModel', modelKey, vscode.ConfigurationTarget.Workspace);
     await configuration.update('routingMode', 'MANUAL_MODEL', vscode.ConfigurationTarget.Workspace);
+    await this.acceptOwnChoice(['routingMode', 'selectedModel']);
+  }
+
+  /** Model and effort choices this folder's settings name that nobody has said yes or no to yet. */
+  pendingFolderChoices(): NamedFolderChoice[] {
+    if (permissionChoices === undefined) return [];
+    const record = readFolderChoiceRecord(permissionChoices.get(FOLDER_CHOICES_KEY));
+    return pendingFolderChoices(this.namedChoices(), record);
+  }
+
+  /** The person's answer to those: yes uses the folder's values here, no keeps their own. */
+  async answerFolderChoices(choices: readonly NamedFolderChoice[], accept: boolean): Promise<void> {
+    if (permissionChoices === undefined) return;
+    const record = readFolderChoiceRecord(permissionChoices.get(FOLDER_CHOICES_KEY));
+    await permissionChoices.update(
+      FOLDER_CHOICES_KEY,
+      answerFolderChoices(record, choices, accept),
+    );
+  }
+
+  /** A choice made in the pickers is the person's own, so it needs no question. */
+  private async acceptOwnChoice(keys: readonly FolderChoiceKey[]): Promise<void> {
+    const own = this.namedChoices().filter((choice) => keys.includes(choice.key));
+    if (own.length > 0) await this.answerFolderChoices(own, true);
+  }
+
+  private namedChoices(): NamedFolderChoice[] {
+    const configuration = folderAwareConfiguration();
+    return namedFolderChoices((key) => configuration.inspect<unknown>(key));
   }
 }

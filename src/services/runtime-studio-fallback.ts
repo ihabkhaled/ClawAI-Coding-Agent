@@ -1,4 +1,5 @@
 import { parseFallbackModels } from '../core/fallback-model-list';
+import { sharedProviderCircuit, withoutPausedProviders } from '../core/provider-circuit';
 import { abortableSleep } from '../headless/retry-policy';
 import {
   FALLBACK_CONTINUATION_PROMPT,
@@ -8,8 +9,13 @@ import { isAccountWideLimit } from '../sdk/model-fallback';
 import { failurePayloadCode, isFailureEnding } from '../sdk/runtime-failure';
 
 import { codeOf, fallbackReasonFor, isFallbackText } from './runtime-studio-fallback-notice';
-import { executeWithProviderRetry } from './runtime-studio-retry';
+import {
+  executeWithProviderRetry,
+  providerPausedError,
+  watchingProvider,
+} from './runtime-studio-retry';
 
+import type { ProviderCircuit } from '../core/provider-circuit.types';
 import type { RuntimeEvent } from '../core/runtime/runtime-protocol.schemas';
 import type { RetryWait } from './runtime-studio-retry.types';
 import type { ModelFallbackReason, RuntimeStudioInput } from './runtime-studio.types';
@@ -31,6 +37,7 @@ interface ChainEntry {
   readonly last: boolean;
   readonly onLimited: (reason: ModelFallbackReason) => void;
   readonly wait: RetryWait;
+  readonly circuit: ProviderCircuit;
 }
 
 /** The model a run is on, named `provider/model`; `AUTO` when the router chose. */
@@ -118,11 +125,49 @@ function attemptChainEntry<D extends FallbackDependencies>(
   entry: ChainEntry,
   attempt: (dependencies: D) => Promise<void>,
 ): Promise<void> {
-  const { choice, index, last, onLimited, wait } = entry;
+  const { choice, index, last, onLimited, wait, circuit } = entry;
+  const { provider } = choice;
+  const watched = watchingProvider(attempt, provider, circuit);
   const onModel = dependenciesFor(dependencies, choice, index, last ? undefined : onLimited);
-  if (!last) return attempt(onModel);
-  const context = { task: dependencies.input.prompt, model: studioModelLabel(choice), wait };
-  return executeWithProviderRetry(onModel, context, attempt);
+  if (!last) return watched(onModel);
+  const model = studioModelLabel(choice);
+  const context = { task: dependencies.input.prompt, model, provider, circuit, wait };
+  return executeWithProviderRetry(onModel, context, watched);
+}
+
+/** The chain without models on a provider the circuit breaker paused; throws when none is left. */
+async function availableChain(
+  chain: readonly StudioModel[],
+  input: RuntimeStudioInput,
+  circuit: ProviderCircuit,
+): Promise<StudioModel[]> {
+  const available = withoutPausedProviders(chain, circuit);
+  const [primary] = chain;
+  const [first] = available;
+  if (primary === undefined || first === primary) return available;
+  const provider = primary.provider ?? '';
+  if (first === undefined) throw await providerPausedError(provider, circuit.pausedForMs(provider));
+  input.onModelFallback?.({
+    from: studioModelLabel(primary),
+    to: studioModelLabel(first),
+    reason: 'provider-paused',
+  });
+  return available;
+}
+
+/** Tells the observer the walk moved on from one model to the next. */
+function announceFallback(
+  input: FallbackDependencies['input'],
+  previous: StudioModel | undefined,
+  choice: StudioModel,
+  reason: ModelFallbackReason,
+): void {
+  if (previous === undefined) return;
+  input.onModelFallback?.({
+    from: studioModelLabel(previous),
+    to: studioModelLabel(choice),
+    reason,
+  });
 }
 
 /**
@@ -133,35 +178,32 @@ function attemptChainEntry<D extends FallbackDependencies>(
  * and carry on, so nothing already done is repeated blindly. Each model is used
  * once, and the walk stops at once on a cancel. With no fallback configured a
  * refusal ends the run with the original error. The last model of the list is
- * also retried when only its provider was briefly unavailable.
+ * also retried when only its provider was briefly unavailable. A model whose
+ * provider keeps failing is skipped until the circuit breaker's pause is over.
  * `attempt` is the whole single-model execution.
  */
 export async function executeWithModelFallback<D extends FallbackDependencies>(
   dependencies: D,
   attempt: (dependencies: D) => Promise<void>,
   wait: RetryWait = abortableSleep,
+  circuit: ProviderCircuit = sharedProviderCircuit,
 ): Promise<void> {
   const { input } = dependencies;
-  const chain = studioModelChain(input, dependencies.configuration().fallbackModels);
+  const configured = studioModelChain(input, dependencies.configuration().fallbackModels);
+  const chain = await availableChain(configured, input, circuit);
   let lastReason: ModelFallbackReason = 'rate-limit';
   for (const [index, choice] of chain.entries()) {
     const last = index === chain.length - 1;
     let limited = false;
     let reason: ModelFallbackReason = 'rate-limit';
-    const previous = chain[index - 1];
-    if (previous !== undefined) {
-      input.onModelFallback?.({
-        from: studioModelLabel(previous),
-        to: studioModelLabel(choice),
-        reason: lastReason,
-      });
-    }
+    announceFallback(input, chain[index - 1], choice, lastReason);
     const onLimited = (why: ModelFallbackReason): void => {
       limited = true;
       reason = why;
     };
     try {
-      await attemptChainEntry(dependencies, { choice, index, last, onLimited, wait }, attempt);
+      const entry = { choice, index, last, onLimited, wait, circuit };
+      await attemptChainEntry(dependencies, entry, attempt);
     } catch (error) {
       if (last || input.signal.aborted || !isStudioRateLimit(error)) throw error;
       limited = true;

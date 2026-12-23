@@ -1,4 +1,5 @@
 import { redactPrivateKeys, redactWebTokens } from './redaction-linear';
+import { globalSecretKeyFormats } from './secret-key-formats.constants';
 
 const sensitiveKeyPattern =
   /(?:access.?token|refresh.?token|authorization|cookie|password|passphrase|secret|api.?key|client.?secret|credential|token)/iu;
@@ -21,9 +22,16 @@ const sensitiveQueryPattern =
 const jsonOauthPattern = /("(?:code|authorization_code|id_token)"\s*:\s*")[^"]+/giu;
 /** The whole header: `Cookie: a=1; sid=…` carries several secrets, not one. */
 const cookieHeaderPattern = /(\b(?:Set-)?Cookie\s*:\s*)[^\r\n"]+/giu;
-/** Vendor key formats are a secret wherever they appear, named or not. */
-export const vendorKeyPattern =
-  /\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{12,}|xox[abprs]-[A-Za-z0-9-]{10,})/gu;
+/**
+ * Vendor key formats are a secret wherever they appear, named or not. One list,
+ * shared with the staged-diff scan (`secret-key-formats.constants.ts`).
+ */
+export const vendorKeyPattern = new RegExp(
+  globalSecretKeyFormats()
+    .map((pattern) => `(?:${pattern.source})`)
+    .join('|'),
+  'gu',
+);
 
 /**
  * A word boundary does not sit between an underscore and a letter, so it
@@ -99,4 +107,17 @@ export function redactText(value: string): string {
     .replace(databasePasswordPattern, '$1[REDACTED]')
     .replace(quotedAssignmentPattern, '$1$2[REDACTED]$2')
     .replace(sensitiveAssignmentPattern, '$1[REDACTED]');
+}
+
+/**
+ * A value as one line of redacted JSON that still parses. A key block with no end
+ * is hidden to the end of its own string; in the finished line that would be the
+ * end of the JSON.
+ */
+export function redactJson(value: unknown): string {
+  return redactText(
+    JSON.stringify(value, (_key, entry: unknown) =>
+      typeof entry === 'string' ? redactPrivateKeys(entry) : entry,
+    ),
+  );
 }

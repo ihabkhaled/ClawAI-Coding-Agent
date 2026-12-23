@@ -2,6 +2,7 @@ import { build, context } from 'esbuild';
 import { copyFile, cp, rm } from 'node:fs/promises';
 import process, { argv } from 'node:process';
 import { emitSdkTypes } from './scripts/emit-sdk-types.mjs';
+import { writeThirdPartyNotices } from './scripts/third-party-notices.mjs';
 
 const watch = argv.includes('--watch');
 // playwright-core is ~7 MB of the 10 MB extension bundle and is only needed once
@@ -89,6 +90,8 @@ const sdkOptions = {
 };
 
 async function copyNativeRuntime() {
+  // The licence texts of the bundled packages travel with the extension (THIRD_PARTY_NOTICES.txt).
+  writeThirdPartyNotices();
   await copyFile('node_modules/playwright-core/browsers.json', 'browsers.json');
   await rm('dist/prebuilds', { recursive: true, force: true });
   await cp('node_modules/node-pty/prebuilds', 'dist/prebuilds', { recursive: true });

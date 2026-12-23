@@ -3,6 +3,7 @@ import {
   gatewayErrorReason,
   platformErrorCode,
 } from '../core/backend-error-body';
+import { passwordChangeRefusal } from '../core/password-change';
 import { redactText } from '../core/redaction';
 import { limitKind } from '../core/retry-classifier';
 
@@ -45,11 +46,12 @@ export async function throwBackendResponseError(lease: ResponseLease): Promise<n
     backendErrorReason(safeBody, code) ?? gatewayErrorReason(lease.response.status, safeBody);
   // A quota, plan or credit refusal is an answer about the account: never retried.
   const limited = limitKind(lease.response.status, code) !== undefined;
+  const refusalCode = limited ? code : passwordChangeRefusal(lease.response.status, body);
   throw new BackendRequestError(
     reason ?? (safeBody.length === 0 ? statusMessage : `${statusMessage} ${safeBody}`),
     lease.response.status,
     !limited && isRetryableStatus(lease.response.status),
-    limited ? { refusalCode: code } : {},
+    refusalCode === undefined ? {} : { refusalCode },
   );
 }
 

@@ -1,6 +1,21 @@
 /* global acquireVsCodeApi, document, Event, navigator, window */
 
 const vscode = acquireVsCodeApi();
+
+// The one door between `media/extras/*.js` and the host; see chat-extras.types.ts.
+window.clawExtras = {
+  post(extra, payload) {
+    vscode.postMessage({ type: 'extra', extra, payload });
+  },
+  on(extra, listener) {
+    window.addEventListener('message', (event) => {
+      if (event.data?.type === 'extra' && event.data.extra === extra) listener(event.data.payload);
+    });
+  },
+  threadId() {
+    return currentSession?.threadId;
+  },
+};
 const byId = (id) => document.querySelector(`#${id}`);
 const elements = {
   activeRunList: byId('activeRunList'),
@@ -143,6 +158,9 @@ const streamStates = new Map();
 const activityLists = new Map();
 const requestTokens = new Map();
 const requestInputs = new Map();
+// What a finished answer said before its diagrams and formulas were drawn; "Copy" copies this.
+const answerSources = new WeakMap();
+const DRAWABLE_ANSWER_PATTERN = /```mermaid|\$\$|\\\[|\\\(/u;
 const MAX_RETRY_INPUTS = 25;
 const MAX_RETRY_ATTACHMENT_CHARS = 32 * 1024 * 1024;
 const MAX_ATTACHMENTS = 10;
@@ -667,13 +685,23 @@ function copyButton(body) {
   const button = textElement('button', 'message-action', labels.copy);
   button.type = 'button';
   button.addEventListener('click', async () => {
-    await navigator.clipboard.writeText(body.textContent ?? '');
+    await navigator.clipboard.writeText(answerSources.get(body) ?? body.textContent ?? '');
     button.textContent = labels.copied;
     window.setTimeout(() => {
       button.textContent = labels.copy;
     }, 1200);
   });
   return button;
+}
+
+// Hands a finished answer to media/extras/answer-rich.js, which draws its diagrams and formulas. The
+// mark lets that file find an answer that finished before it loaded.
+function drawFinishedAnswer(container) {
+  const content = container.firstChild?.data;
+  if (typeof content !== 'string' || !DRAWABLE_ANSWER_PATTERN.test(content)) return;
+  answerSources.set(container, content);
+  container.dataset.answerRich = 'waiting';
+  window.clawExtras.renderAnswer?.(container);
 }
 
 function retryButton(requestId) {
@@ -937,6 +965,7 @@ function appendHistoryTurns(messages) {
       historyMessageModelLabel(message),
     );
     body.dataset.streamPlaceholder = 'false';
+    if (role === 'assistant') drawFinishedAnswer(body);
     appendRewindAction(body, message.id);
   }
 }
@@ -946,6 +975,8 @@ function appendHistoryTurns(messages) {
 function appendRewindAction(body, messageId) {
   if (typeof messageId !== 'string' || messageId.length === 0) return;
   const card = body.closest('.message-card');
+  // Read by media/extras/chat-navigation.js to bookmark an answer and to jump back to it.
+  card.closest('.message').dataset.messageId = messageId;
   let actions = card.querySelector('.message-actions');
   if (actions === null) {
     actions = document.createElement('div');
@@ -959,6 +990,7 @@ function appendRewindAction(body, messageId) {
     vscode.postMessage({ type: 'rewindToMessage', messageId });
   });
   actions.append(button);
+  window.clawExtras.renderTurnActions?.(actions, messageId);
 }
 
 function operationLabel(operation) {
@@ -2064,6 +2096,8 @@ function renderStructuredCompare(responseBody, compare, requestId) {
     { input: 0, output: 0, source: 'reported', total: 0 },
   );
   setRequestTokens(requestId, aggregate);
+  answerSources.set(responseBody, responseBody.textContent);
+  for (const { content } of run.cards.values()) drawFinishedAnswer(content);
 }
 
 function renderApproval(request) {
@@ -2087,7 +2121,7 @@ function renderApproval(request) {
     request.kind === 'workspaceContext' || request.kind === 'editGeneration'
       ? labels.alwaysAllow
       : labels.approve;
-  elements.approvalReview.hidden = request.kind !== 'finalDiff';
+  elements.approvalReview.hidden = !['finalDiff', 'protectedFinalDiff'].includes(request.kind);
   elements.approvalKind.textContent = [
     request.kind.replaceAll(/([A-Z])/gu, ' $1').trim(),
     request.effect?.risk,
@@ -3697,9 +3731,10 @@ elements.approvalPanel.addEventListener('keydown', (event) => {
   if (event.key !== 'Tab') {
     return;
   }
+  // Only what can be seen: a button inside a hidden section is not [hidden] itself, and the loop must not land on it.
   const focusable = [
     ...elements.approvalPanel.querySelectorAll('button:not([hidden]):not(:disabled)'),
-  ];
+  ].filter((button) => button.getClientRects().length > 0);
   const first = focusable.at(0);
   const last = focusable.at(-1);
   if (event.shiftKey && document.activeElement === first) {
@@ -4150,6 +4185,7 @@ window.addEventListener('message', (event) => {
     } else if (responseBody && typeof message.result?.content === 'string') {
       responseBody.textContent = message.result.content;
       responseBody.dataset.streamPlaceholder = 'false';
+      drawFinishedAnswer(responseBody);
       if (message.result.editPlan?.files) {
         appendChangeReceipt(
           responseBody,

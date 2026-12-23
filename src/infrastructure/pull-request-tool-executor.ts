@@ -5,11 +5,19 @@ import {
   PULL_REQUEST_REVIEW_BODY_CHARS,
   PULL_REQUEST_REVIEW_EVENTS,
 } from '../core/pull-request-actions.constants';
+import { sealGitHubResult } from '../core/pull-request-text';
 import { CONVENTIONAL_TYPES } from '../core/pull-request.constants';
 import { runtimeToolInputSchemas } from '../core/runtime/runtime-tool-input-schemas';
+import { ISSUE_STATES, RELEASE_TAG_PATTERN } from '../sdk/pr-repository.constants';
+import {
+  ACTIONS_BRANCH_PATTERN,
+  ACTIONS_COMMIT_PATTERN,
+  ACTIONS_UNTRUSTED_NOTICE,
+} from '../sdk/pr-runs.constants';
 
 import type { ToolDefinition, ToolInvocation } from '../core/runtime/runtime-tool-contracts';
 import type { PullRequestActionsService } from '../services/pull-request-actions-service';
+import type { GitHubRepositoryRead } from '../services/pull-request-actions-service.types';
 import type { PullRequestService } from '../services/pull-request-service';
 import type {
   RuntimeToolExecutionOutput,
@@ -50,10 +58,35 @@ const mergeSchema = z
   .object({ rootKey, number: pullRequestNumber, method: z.enum(PULL_REQUEST_MERGE_METHODS) })
   .strip();
 
+const githubId = z.number().int().min(1).max(Number.MAX_SAFE_INTEGER);
+const runSchema = z.object({ rootKey, id: githubId }).strip();
+
+/** What each repository read may be given; anything else the model sends is dropped. */
+const repositoryReadSchemas = {
+  runs: z
+    .object({
+      rootKey,
+      branch: z.string().regex(ACTIONS_BRANCH_PATTERN).optional(),
+      commit: z.string().regex(ACTIONS_COMMIT_PATTERN).optional(),
+    })
+    .strip(),
+  jobs: runSchema,
+  logs: runSchema,
+  deployments: z.object({ rootKey, id: githubId.optional() }).strip(),
+  issues: z
+    .object({ rootKey, number: githubId.optional(), state: z.enum(ISSUE_STATES).optional() })
+    .strip(),
+  releases: z.object({ rootKey, tag: z.string().regex(RELEASE_TAG_PATTERN).optional() }).strip(),
+} as const satisfies Record<GitHubRepositoryRead, z.ZodType<{ rootKey: string }>>;
+
+function isRepositoryRead(operation: string): operation is GitHubRepositoryRead {
+  return Object.hasOwn(repositoryReadSchemas, operation);
+}
+
 export const pullRequestToolDefinition: ToolDefinition = {
   schemaVersion: '2.0',
   name: 'workspace.pull-request',
-  version: '2.0.0',
+  version: '2.1.0',
   description:
     'Open and follow a GitHub pull request for the current branch through the signed-in gh CLI. ' +
     'draft takes rootKey and optional baseBranch, title, summary and type, and returns a ' +
@@ -67,16 +100,33 @@ export const pullRequestToolDefinition: ToolDefinition = {
     'review takes number, event (comment, approve, request-changes) and body, and merge takes ' +
     'number and method (squash, merge, rebase); each shows its exact words to the person ' +
     'first, and merge refuses a draft, a conflict, requested changes or checks that are not ' +
-    'green. Commit your work with workspace.git before publishing.',
-  operations: ['draft', 'publish', 'fetch-checks', 'fetch-failure-logs', 'view', 'review', 'merge'],
+    'green. Commit your work with workspace.git before publishing. Read-only, about the ' +
+    'repository: runs (branch, commit), jobs (id) and logs (id) for GitHub Actions; deployments ' +
+    '(id for its statuses); issues (number to read one, or state); releases (tag to read one).',
+  operations: [
+    'draft',
+    'publish',
+    'fetch-checks',
+    'fetch-failure-logs',
+    'view',
+    'review',
+    'merge',
+    'runs',
+    'jobs',
+    'logs',
+    'deployments',
+    'issues',
+    'releases',
+  ],
   riskClasses: ['inspect', 'network', 'publish'],
   targetIds: ['target:workspace'],
   inputSchema: runtimeToolInputSchemas.pullRequest,
 };
 
 /**
- * The model's door to pull requests: draft, publish, the checks after, and
- * reading, reviewing and merging one that exists.
+ * The model's door to pull requests: draft, publish, the checks after, reading,
+ * reviewing and merging one that exists, and reading the repository's Actions
+ * runs, deployments, issues and releases.
  *
  * `publish` is classified as publication by its name, so the runtime policy
  * asks before it runs; the service then shows the exact title and description
@@ -96,6 +146,9 @@ export class PullRequestToolExecutor implements RuntimeToolExecutorPort {
     if (invocation.toolName !== pullRequestToolDefinition.name) {
       throw new Error('Unknown pull request tool');
     }
+    if (isRepositoryRead(invocation.operation)) {
+      return this.readRepository(invocation.operation, invocation.arguments, signal);
+    }
     switch (invocation.operation) {
       case 'draft':
         return {
@@ -111,17 +164,21 @@ export class PullRequestToolExecutor implements RuntimeToolExecutorPort {
         };
       case 'fetch-checks': {
         const { rootKey: key, number } = numberSchema.parse(invocation.arguments);
-        return { structured: { ...(await this.pullRequests.checks(key, number, signal)) } };
+        return this.sealed({
+          ...(await this.pullRequests.checks(key, number, signal)),
+          notice: ACTIONS_UNTRUSTED_NOTICE,
+        });
       }
       case 'fetch-failure-logs': {
         const { rootKey: key, number } = numberSchema.parse(invocation.arguments);
-        return { structured: { ...(await this.pullRequests.failureLogs(key, number, signal)) } };
+        return this.sealed({
+          ...(await this.pullRequests.failureLogs(key, number, signal)),
+          notice: ACTIONS_UNTRUSTED_NOTICE,
+        });
       }
       case 'view': {
         const { rootKey: key, number, includeDiff } = viewSchema.parse(invocation.arguments);
-        return {
-          structured: { ...(await this.actions.view(key, number, includeDiff === true, signal)) },
-        };
+        return this.sealed(await this.actions.view(key, number, includeDiff === true, signal));
       }
       case 'review': {
         const { rootKey: key, ...request } = reviewSchema.parse(invocation.arguments);
@@ -134,5 +191,19 @@ export class PullRequestToolExecutor implements RuntimeToolExecutorPort {
       default:
         throw new Error('Unknown pull request operation');
     }
+  }
+
+  private async readRepository(
+    operation: GitHubRepositoryRead,
+    candidate: ToolInvocation['arguments'],
+    signal?: AbortSignal,
+  ): Promise<RuntimeToolExecutionOutput> {
+    const { rootKey: key, ...args } = repositoryReadSchemas[operation].parse(candidate);
+    return this.sealed(await this.actions.readRepository(key, operation, args, signal));
+  }
+
+  /** Other people's words: hidden text marked, secrets removed, before the model reads them. */
+  private sealed(result: object): RuntimeToolExecutionOutput {
+    return { structured: sealGitHubResult(pullRequestToolDefinition.name, result) };
   }
 }

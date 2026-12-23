@@ -5,7 +5,6 @@ import {
   type CollectedContext,
   type ContextCandidate,
   type ContextReceipt,
-  workspaceGlobToRegExp,
 } from '../core/context-collector';
 import {
   resolveSmartContext,
@@ -13,6 +12,7 @@ import {
   type WorkspaceReadiness,
 } from '../core/context-mode';
 import { EMPTY_CONTEXT } from '../core/empty-context';
+import { excludeGlob } from '../core/exclude-glob';
 import { findFileRangeReferences, findMentionedPaths } from '../core/file-range-reference';
 import { memoryFileCandidates } from '../core/memory-file-discovery';
 import { forEachPrefetched, readConcurrency } from '../core/speed-mode';
@@ -22,6 +22,8 @@ import {
 } from '../core/workspace-file-containment';
 import { isSensitiveWorkspacePath } from '../core/workspace-path-policy';
 
+import { projectNotesFor } from './project-memory-context';
+import { scopedRulesFor } from './scoped-rules-context';
 import { WorkspaceScopeService } from './workspace-scope-service';
 
 import type { WorkspaceScopeSnapshot } from '../core/workspace-scope.types';
@@ -229,7 +231,7 @@ export class WorkspaceContextService {
     const canonicalWorkspacePath = await this.canonicalWorkspacePath(folder.uri);
     const ignore = await this.readIgnore(folder.uri, canonicalWorkspacePath);
     const excludedPatterns = [...configuration.exclude, ...ignore];
-    const patterns = excludedPatterns.map(workspaceGlobToRegExp);
+    const patterns = excludedPatterns.map(excludeGlob);
     const uris = await vscode.workspace.findFiles(
       new vscode.RelativePattern(folder, '**/*'),
       undefined,
@@ -269,13 +271,18 @@ export class WorkspaceContextService {
    * package are both true, and when they disagree the package is the one that
    * meant it — so the nearer file is read last and therefore speaks last. A
    * fixed three files at the root could not express that at all.
+   *
+   * Rules written for some files only come after it, for the files `request`
+   * names and the ones that are open.
    */
-  async projectRules(): Promise<string> {
+  async projectRules(request = ''): Promise<string> {
     const folder = this.scope.selectedFolder();
     const canonicalWorkspacePath = await this.canonicalWorkspacePath(folder.uri);
     const globalContext = await this.globalContext?.readAll();
     const contents: string[] =
       globalContext === undefined || globalContext.length === 0 ? [] : [globalContext];
+    const notes = projectNotesFor(folder.uri.fsPath);
+    if (notes.length > 0) contents.push(notes);
     for (const candidate of memoryFileCandidates(this.activeRelativePath())) {
       const uri = vscode.Uri.joinPath(folder.uri, ...candidate.split('/'));
       await this.assertRealPathInsideWorkspace(canonicalWorkspacePath, uri);
@@ -284,6 +291,8 @@ export class WorkspaceContextService {
         contents.push(`# ${this.scope.relativePath(uri)}\n${content}`);
       }
     }
+    const scoped = scopedRulesFor(folder.uri.fsPath, request);
+    if (scoped.length > 0) contents.push(scoped);
     return contents.join('\n\n');
   }
 

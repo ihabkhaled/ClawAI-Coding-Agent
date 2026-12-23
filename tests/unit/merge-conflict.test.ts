@@ -108,6 +108,31 @@ describe('parseConflictMarkers', () => {
     expect(result).toEqual({ ok: false, filePath: 'src/g.ts', reason: 'nested-marker', line: 3 });
   });
 
+  it('refuses a second separator or an end marker before the separator', () => {
+    const twoSeparators = '<<<<<<< HEAD\na\n=======\nb\n=======\nc\n>>>>>>> feature';
+    const noSeparator = '<<<<<<< HEAD\na\n>>>>>>> feature';
+    expect(parseConflictMarkers('a.md', twoSeparators)).toMatchObject({ reason: 'nested-marker' });
+    expect(parseConflictMarkers('a.md', noSeparator)).toMatchObject({ reason: 'nested-marker' });
+  });
+
+  it('reads a longer run of marker characters as content', () => {
+    const content = [
+      'Title',
+      '==========',
+      '<<<<<<< HEAD',
+      'Ours',
+      '========',
+      '=======',
+      'Theirs',
+      '>>>>>>> feature',
+    ].join('\n');
+    const result = parseConflictMarkers('a.md', content);
+    expect(result.ok && result.file.hunks[0]).toMatchObject({
+      ours: 'Ours\n========',
+      theirs: 'Theirs',
+    });
+  });
+
   it('refuses an orphan marker with no opening <<<<<<< of its own', () => {
     const result = parseConflictMarkers('src/h.ts', 'before\n=======\nafter');
     expect(result).toEqual({ ok: false, filePath: 'src/h.ts', reason: 'orphan-marker', line: 2 });
@@ -146,6 +171,24 @@ describe('applyConflictResolutions', () => {
       new Map([['src/a.ts#2', proposal()]]),
     );
     expect(resolved).toBe(['line before', 'resolved line', 'line after'].join('\n'));
+  });
+
+  it('keeps Windows line endings in a file that uses them', () => {
+    const resolved = applyConflictResolutions(
+      plainConflict.replaceAll('\n', '\r\n'),
+      [hunk()],
+      new Map([['src/a.ts#2', proposal({ resolvedText: 'one\ntwo' })]]),
+    );
+    expect(resolved).toBe('line before\r\none\r\ntwo\r\nline after');
+  });
+
+  it('removes the whole conflict when the resolution is empty', () => {
+    const resolved = applyConflictResolutions(
+      plainConflict,
+      [hunk()],
+      new Map([['src/a.ts#2', proposal({ resolvedText: '' })]]),
+    );
+    expect(resolved).toBe('line before\nline after');
   });
 
   it('leaves a hunk untouched when it has no proposal', () => {

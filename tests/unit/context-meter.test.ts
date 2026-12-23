@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { isRouterSelectedMode } from '../../src/core/configuration';
-import { contextMeter } from '../../src/core/context-meter';
+import { contextBreakdown, contextMeter } from '../../src/core/context-meter';
 import { selectedModelCapacity } from '../../src/core/model-catalog';
 
 import type { ModelCatalogEntry } from '../../src/core/model-catalog';
@@ -61,8 +61,8 @@ describe('contextMeter', () => {
 
   it('carries the caller-supplied breakdown through unchanged', () => {
     const breakdown = [
-      { category: 'history' as const, tokens: 800 },
-      { category: 'attachments' as const, tokens: 200 },
+      { category: 'messages' as const, tokens: 800 },
+      { category: 'rest' as const, tokens: 200 },
     ];
     expect(contextMeter(1_000, 40_000, breakdown).breakdown).toEqual(breakdown);
   });
@@ -71,5 +71,27 @@ describe('contextMeter', () => {
     const result = contextMeter(0, 40_000);
     expect(result.percent).toBe(0);
     expect(Number.isInteger(result.percent)).toBe(true);
+  });
+});
+
+describe('contextBreakdown', () => {
+  it('splits the total into messages, answers and the rest, and the parts add up', () => {
+    const parts = contextBreakdown(1_000, { messageBytes: 400, answerBytes: 1_201 });
+    expect(parts).toEqual([
+      { category: 'messages', tokens: 100 },
+      { category: 'answers', tokens: 301 },
+      { category: 'rest', tokens: 599 },
+    ]);
+    expect(parts.reduce((total, part) => total + part.tokens, 0)).toBe(1_000);
+  });
+
+  it('leaves out a part that uses nothing', () => {
+    expect(contextBreakdown(100, { messageBytes: 400, answerBytes: 0 })).toEqual([
+      { category: 'messages', tokens: 100 },
+    ]);
+  });
+
+  it('gives no split when the text alone is larger than the total', () => {
+    expect(contextBreakdown(100, { messageBytes: 4_000, answerBytes: 4_000 })).toEqual([]);
   });
 });

@@ -98,8 +98,14 @@ export const GIT_GH_CREDENTIAL_ARGUMENTS: readonly string[] = [
   'credential.helper=!gh auth git-credential',
 ];
 
-/** Config a push pins so nothing but the named branch is sent. */
-export const GIT_PUSH_CONFIG: readonly string[] = ['push.followTags=false'];
+/**
+ * Config a push pins: nothing but the named branch is sent, and the upstream it
+ * records is only `remote` and `merge`, never a `rebase` line beside them.
+ */
+export const GIT_PUSH_CONFIG: readonly string[] = [
+  'push.followTags=false',
+  'branch.autoSetupRebase=never',
+];
 
 /** The most commits a `log` call returns, whatever the model asks for. */
 export const GIT_LOG_MAX_COUNT = 50;

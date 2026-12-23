@@ -80,6 +80,59 @@ export default tseslint.config(
       ],
     },
   },
+  // Layers import downwards only: views and webview -> services -> infrastructure -> backend -> core.
+  // `core`, `sdk` and `headless` also never see the editor. A type import is allowed: it costs the
+  // layer below nothing at run time. Review finding M8 (R5): nothing stopped the next upward import.
+  {
+    files: [
+      'src/core/**/*.ts',
+      'src/sdk/**/*.ts',
+      'src/headless/**/*.ts',
+      'src/backend/**/*.ts',
+      'src/infrastructure/**/*.ts',
+      'src/services/**/*.ts',
+    ],
+    ignores: [
+      // These create the views they register, so they are where a view is wired in. Moving
+      // the creation to `extension.ts` is its own change; the list may only get shorter.
+      'src/services/features/agents-overview-feature.ts',
+      'src/services/features/specifications-feature.ts',
+      'src/services/register-chat-participant.ts',
+      'src/services/register-plugin-tree.ts',
+    ],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '(?:^|/)(?:views|webview)(?:/|$)',
+              allowTypeImports: true,
+              message: 'A lower layer must not import views or webview; move what it needs down.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/core/**/*.ts', 'src/sdk/**/*.ts', 'src/headless/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          paths: [{ name: 'vscode', message: 'core, sdk and headless never import the editor.' }],
+          patterns: [
+            {
+              regex: '(?:^|/)(?:views|webview)(?:/|$)',
+              allowTypeImports: true,
+              message: 'A lower layer must not import views or webview; move what it needs down.',
+            },
+          ],
+        },
+      ],
+    },
+  },
   {
     files: [
       'src/core/runtime/runtime-event-stream.types.ts',

@@ -9,6 +9,8 @@ import {
 import { redactText } from '../core/redaction';
 import { runCommandSpec } from '../infrastructure/bounded-command-runner';
 
+import { classifyForEngine } from './database-engine-classifier';
+
 import type { DatabaseProfileMetadata, DatabaseProfileVault } from './database-profile-vault';
 
 const databaseRequestSchema = z
@@ -55,7 +57,9 @@ interface DatabaseApprovalPort {
     classification: DatabaseStatementClass,
     statementHash: string,
     backupAcknowledged: boolean,
-    signal?: AbortSignal,
+    signal: AbortSignal | undefined,
+    /** The operation and the statement as they will be sent. */
+    request: Pick<DatabaseRequest, 'operation' | 'statement'>,
   ): Promise<boolean>;
   productionWritesEnabled(): boolean;
 }
@@ -77,105 +81,6 @@ function redactSensitiveColumns(output: string): string {
       })
       .join('\n'),
   );
-}
-
-function classifyForEngine(
-  engine: DatabaseProfileMetadata['engine'],
-  statement: string,
-): ReturnType<typeof classifyDatabaseStatement> {
-  if (engine === 'redis') return classifyRedis(statement);
-  if (engine === 'mongodb') return classifyMongo(statement);
-  if (engine === 'neo4j') return classifyNeo4j(statement);
-  if (engine === 'elasticsearch' || engine === 'opensearch')
-    return classifySearchDocument(statement);
-  return classifyDatabaseStatement(statement);
-}
-
-function classifyRedis(statement: string): ReturnType<typeof classifyDatabaseStatement> {
-  const verb = statement.trim().split(/\s/u)[0]?.toUpperCase() ?? '';
-  const reads = new Set([
-    'GET',
-    'MGET',
-    'HGET',
-    'HGETALL',
-    'LRANGE',
-    'SMEMBERS',
-    'ZRANGE',
-    'SCAN',
-    'TYPE',
-    'TTL',
-    'EXISTS',
-    'INFO',
-  ]);
-  const writes = new Set([
-    'SET',
-    'MSET',
-    'DEL',
-    'HSET',
-    'LPUSH',
-    'RPUSH',
-    'SADD',
-    'ZADD',
-    'EXPIRE',
-  ]);
-  return {
-    classification: reads.has(verb) ? 'read' : writes.has(verb) ? 'write' : 'admin',
-    normalizedVerb: verb,
-    statementCount: 1,
-  };
-}
-
-function classifyMongo(statement: string): ReturnType<typeof classifyDatabaseStatement> {
-  try {
-    const candidate: unknown = JSON.parse(statement);
-    const command = z.record(z.string(), z.unknown()).parse(candidate);
-    const verb = Object.keys(command)[0]?.toLowerCase() ?? '';
-    const reads = new Set([
-      'find',
-      'aggregate',
-      'count',
-      'distinct',
-      'listcollections',
-      'listindexes',
-      'collstats',
-      'dbstats',
-      'explain',
-    ]);
-    const writes = new Set([
-      'insert',
-      'update',
-      'delete',
-      'findandmodify',
-      'create',
-      'createindexes',
-      'dropindexes',
-    ]);
-    return {
-      classification: reads.has(verb) ? 'read' : writes.has(verb) ? 'write' : 'admin',
-      normalizedVerb: verb.toUpperCase(),
-      statementCount: 1,
-    };
-  } catch {
-    return { classification: 'ambiguous', normalizedVerb: '', statementCount: 0 };
-  }
-}
-
-function classifyNeo4j(statement: string): ReturnType<typeof classifyDatabaseStatement> {
-  const verb = statement.trim().split(/\s/u)[0]?.toUpperCase() ?? '';
-  if (['MATCH', 'OPTIONAL', 'RETURN', 'EXPLAIN', 'PROFILE'].includes(verb))
-    return { classification: 'read', normalizedVerb: verb, statementCount: 1 };
-  if (['CREATE', 'MERGE', 'SET', 'REMOVE', 'DELETE', 'DETACH'].includes(verb))
-    return { classification: 'write', normalizedVerb: verb, statementCount: 1 };
-  return { classification: 'ambiguous', normalizedVerb: verb, statementCount: 1 };
-}
-
-function classifySearchDocument(statement: string): ReturnType<typeof classifyDatabaseStatement> {
-  try {
-    z.record(z.string(), z.unknown()).parse(JSON.parse(statement));
-    return { classification: 'read', normalizedVerb: 'SEARCH', statementCount: 1 };
-  } catch {
-    return { classification: 'ambiguous', normalizedVerb: '', statementCount: 0 };
-  }
 }
 
 export class DatabaseWorkbenchService {
@@ -242,6 +147,7 @@ export class DatabaseWorkbenchService {
         statementHash,
         request.backupAcknowledged,
         signal,
+        request,
       ))
     )
       throw new Error('Database write was not approved');

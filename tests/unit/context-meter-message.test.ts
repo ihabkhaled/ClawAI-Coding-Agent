@@ -1,156 +1,131 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { postContextMeterTo, toContextMeterMessage } from '../../src/webview/context-meter-message';
+import {
+  contextMeterReading,
+  contextWindowMessage,
+  parseContextMeterRequest,
+} from '../../src/core/context-meter-message';
 
-import type {
-  ContextMeterMessage,
-  ContextMeterPanel,
-} from '../../src/webview/context-meter-message.types';
+import type { ContextMeterMeasureRequest } from '../../src/core/context-meter-message.types';
+import type { ModelCatalogEntry } from '../../src/core/model-catalog';
 
-/** A deliberately malformed update, for cases `ContextMeterMessage`'s own types would reject at compile time. */
-function invalid(update: Record<string, unknown>): Omit<ContextMeterMessage, 'type'> {
-  return update as unknown as Omit<ContextMeterMessage, 'type'>;
+function entry(contextTokens: number | null): ModelCatalogEntry {
+  return {
+    id: 'id',
+    key: 'PROVIDER:model',
+    provider: 'PROVIDER',
+    model: 'model',
+    displayName: 'Model',
+    isLocal: false,
+    source: 'connector',
+    supportsStreaming: true,
+    supportsTools: true,
+    supportsVision: false,
+    supportsStructuredOutput: false,
+    contextTokens,
+  };
 }
 
-function panelFor(threadId: string | undefined, postMessage = vi.fn(async () => true)) {
-  return { descriptor: { threadId }, target: { webview: { postMessage } } };
-}
+const chosen = (contextTokens: number | null) => ({
+  routingMode: 'MANUAL_MODEL' as const,
+  selectedModel: 'PROVIDER:model',
+  models: [entry(contextTokens)],
+});
+const automatic = { ...chosen(40_000), routingMode: 'AUTO' as const };
 
-describe('toContextMeterMessage', () => {
-  it('builds the host to panel message for a known window', () => {
-    expect(
-      toContextMeterMessage({
-        threadId: 't-1',
-        state: 'ok',
-        usedTokens: 1_000,
-        totalTokens: 40_000,
-        percent: 3,
-        offerCompaction: false,
-        breakdown: [{ category: 'history', tokens: 1_000 }],
-      }),
-    ).toEqual({
-      type: 'contextMeter',
+const measure: ContextMeterMeasureRequest = {
+  type: 'measure',
+  threadId: 't-1',
+  usedTokens: 1_000,
+  messageBytes: 400,
+  answerBytes: 800,
+};
+
+describe('parseContextMeterRequest', () => {
+  it('accepts a measurement, with or without a saved conversation, and a summarize request', () => {
+    expect(parseContextMeterRequest(measure)).toEqual(measure);
+    expect(parseContextMeterRequest({ ...measure, threadId: null })).toMatchObject({
+      threadId: null,
+    });
+    expect(parseContextMeterRequest({ type: 'compact', threadId: 't-1' })).toEqual({
+      type: 'compact',
+      threadId: 't-1',
+    });
+  });
+
+  it.each([
+    ['nothing', undefined],
+    ['a string', 'measure'],
+    ['an unknown type', { type: 'erase', threadId: 't-1' }],
+    ['a negative total', { ...measure, usedTokens: -1 }],
+    ['a fractional total', { ...measure, usedTokens: 1.5 }],
+    ['an endless total', { ...measure, usedTokens: Number.POSITIVE_INFINITY }],
+    ['a window the panel made up', { ...measure, totalTokens: 9_000_000 }],
+    ['a summarize request for no conversation', { type: 'compact', threadId: null }],
+    ['an empty conversation id', { type: 'compact', threadId: '' }],
+    ['an oversized conversation id', { type: 'compact', threadId: 'x'.repeat(201) }],
+  ])('refuses %s', (_name, payload) => {
+    expect(parseContextMeterRequest(payload)).toBeUndefined();
+  });
+});
+
+describe('contextWindowMessage', () => {
+  it('reports the selected model window', () => {
+    expect(contextWindowMessage(chosen(40_000))).toEqual({
+      type: 'window',
+      totalTokens: 40_000,
+      gap: null,
+    });
+  });
+
+  it('says why there is no window instead of guessing one', () => {
+    expect(contextWindowMessage(automatic)).toMatchObject({ totalTokens: null, gap: 'automatic' });
+    expect(contextWindowMessage(chosen(null))).toMatchObject({
+      totalTokens: null,
+      gap: 'unreported',
+    });
+    expect(contextWindowMessage({ ...chosen(40_000), selectedModel: 'GONE:model' })).toMatchObject({
+      totalTokens: null,
+      gap: 'unreported',
+    });
+  });
+});
+
+describe('contextMeterReading', () => {
+  it('keeps the total the panel shows and adds the window, the split and the reserve', () => {
+    expect(contextMeterReading(measure, chosen(40_000))).toEqual({
+      type: 'reading',
       threadId: 't-1',
       state: 'ok',
       usedTokens: 1_000,
       totalTokens: 40_000,
       percent: 3,
       offerCompaction: false,
-      breakdown: [{ category: 'history', tokens: 1_000 }],
+      gap: null,
+      reservedTokens: 10_000,
+      breakdown: [
+        { category: 'messages', tokens: 100 },
+        { category: 'answers', tokens: 200 },
+        { category: 'rest', tokens: 700 },
+      ],
     });
   });
 
-  it('builds the message for an unknown window with null total and percent', () => {
-    expect(
-      toContextMeterMessage({
-        threadId: 't-1',
-        state: 'unknown',
-        usedTokens: 500,
-        totalTokens: null,
-        percent: null,
-        offerCompaction: false,
-        breakdown: [],
-      }),
-    ).toMatchObject({ state: 'unknown', totalTokens: null, percent: null });
+  it('offers to summarize at the compaction threshold and not a token sooner', () => {
+    const at = (usedTokens: number) =>
+      contextMeterReading({ ...measure, usedTokens }, chosen(40_000)).offerCompaction;
+    expect(at(27_000)).toBe(true);
+    expect(at(26_999)).toBe(false);
   });
 
-  it.each([
-    [
-      'an empty thread',
-      {
-        threadId: '',
-        state: 'ok',
-        usedTokens: 1,
-        totalTokens: 10,
-        percent: 10,
-        offerCompaction: false,
-        breakdown: [],
-      },
-    ],
-    [
-      'an unknown category',
-      {
-        threadId: 't-1',
-        state: 'ok',
-        usedTokens: 1,
-        totalTokens: 10,
-        percent: 10,
-        offerCompaction: false,
-        breakdown: [{ category: 'invented', tokens: 1 }],
-      },
-    ],
-    [
-      'a percent above 100',
-      {
-        threadId: 't-1',
-        state: 'ok',
-        usedTokens: 1,
-        totalTokens: 10,
-        percent: 101,
-        offerCompaction: false,
-        breakdown: [],
-      },
-    ],
-    [
-      'a negative token count',
-      {
-        threadId: 't-1',
-        state: 'ok',
-        usedTokens: -1,
-        totalTokens: 10,
-        percent: 10,
-        offerCompaction: false,
-        breakdown: [],
-      },
-    ],
-    [
-      'a state outside the fixed set',
-      {
-        threadId: 't-1',
-        state: 'full',
-        usedTokens: 1,
-        totalTokens: 10,
-        percent: 10,
-        offerCompaction: false,
-        breakdown: [],
-      },
-    ],
-  ])('refuses %s', (_name, update) => {
-    expect(toContextMeterMessage(invalid(update))).toBeNull();
-  });
-});
-
-describe('postContextMeterTo', () => {
-  const update = {
-    threadId: 't-1',
-    state: 'ok' as const,
-    usedTokens: 1_000,
-    totalTokens: 40_000,
-    percent: 3,
-    offerCompaction: false,
-    breakdown: [],
-  };
-
-  it('posts only to the panels holding this conversation', async () => {
-    const matching = vi.fn(async () => true);
-    const other = vi.fn(async () => true);
-    const panels: ContextMeterPanel[] = [panelFor('t-1', matching), panelFor('t-2', other)];
-
-    expect(await postContextMeterTo(panels, update)).toBe(true);
-    expect(matching).toHaveBeenCalledTimes(1);
-    expect(other).not.toHaveBeenCalled();
-  });
-
-  it('reports false when no open panel holds this conversation', async () => {
-    const panels: ContextMeterPanel[] = [panelFor('t-2')];
-    expect(await postContextMeterTo(panels, update)).toBe(false);
-  });
-
-  it('reports false for a malformed update without posting anything', async () => {
-    const post = vi.fn(async () => true);
-    const panels: ContextMeterPanel[] = [panelFor('t-1', post)];
-
-    expect(await postContextMeterTo(panels, { ...update, percent: 200 })).toBe(false);
-    expect(post).not.toHaveBeenCalled();
+  it('never offers or measures against an unknown window', () => {
+    expect(contextMeterReading({ ...measure, usedTokens: 9_000_000 }, automatic)).toMatchObject({
+      state: 'unknown',
+      totalTokens: null,
+      percent: null,
+      reservedTokens: null,
+      offerCompaction: false,
+      gap: 'automatic',
+    });
   });
 });

@@ -1,6 +1,10 @@
 import * as vscode from 'vscode';
 
-import type { ApprovalBroker } from '../core/approval-broker';
+import { reviewText, runnableText } from '../core/approval-card';
+
+import { askWithFullText } from './runtime-approval-document';
+
+import type { ApprovalBroker, ApprovalEffectSummary } from '../core/approval-broker';
 import type { DatabaseStatementClass } from '../core/database-statement-policy';
 import type { BrowserNavigationApprovalPort } from './browser-controller-service';
 import type { DatabaseProfileMetadata } from './database-profile-vault';
@@ -12,23 +16,48 @@ import type { DatabaseProfileMetadata } from './database-profile-vault';
  * what it is for, what it touches, and what cannot be taken back.
  */
 
+/** One such dialog around the full text of what is sent, posted, run or committed. */
+function askEffect(
+  approvals: ApprovalBroker,
+  card: {
+    readonly title: string;
+    readonly message: string;
+    readonly text: string;
+    readonly effect: Omit<ApprovalEffectSummary, 'sanitizedPreview'>;
+  },
+  signal: AbortSignal | undefined,
+): Promise<boolean> {
+  const { title, message, text, effect } = card;
+  return askWithFullText(text, (preview) =>
+    approvals.request(
+      {
+        kind: 'runtimeEffect',
+        title,
+        message,
+        effect: { ...effect, sanitizedPreview: preview },
+      },
+      signal,
+    ),
+  );
+}
+
 /** The reviewed-diff approval a Git commit needs before it is created. */
 export function gitCommitApproval(
   approvals: ApprovalBroker,
 ): (diff: string, hash: string, signal?: AbortSignal) => Promise<boolean> {
   return (diff, hash, signal) =>
-    approvals.request(
+    askEffect(
+      approvals,
       {
-        kind: 'runtimeEffect',
         title: vscode.l10n.t('Approve staged Git changes'),
         message: vscode.l10n.t('Review the exact staged diff before creating this commit.'),
+        text: reviewText(diff),
         effect: {
           purpose: vscode.l10n.t('Create a reviewed Git commit'),
           target: hash,
           risk: 'R3',
           sideEffects: [vscode.l10n.t('The staged repository state will receive a new commit.')],
           reversibility: 'partially-reversible',
-          sanitizedPreview: diff,
         },
       },
       signal,
@@ -49,13 +78,14 @@ export function pullRequestActionApproval(
     const title = merge
       ? vscode.l10n.t('Approve pull request merge')
       : vscode.l10n.t('Approve pull request review');
-    return approvals.request(
+    return askEffect(
+      approvals,
       {
-        kind: 'runtimeEffect',
         title,
         message: merge
           ? vscode.l10n.t('Review the pull request and its checks before it is merged.')
           : vscode.l10n.t('Review the exact text before it is posted on the pull request.'),
+        text: reviewText(preview),
         effect: {
           purpose: title,
           target: hash,
@@ -66,7 +96,6 @@ export function pullRequestActionApproval(
               : vscode.l10n.t('The review is posted on the pull request as you.'),
           ],
           reversibility: merge ? 'irreversible' : 'partially-reversible',
-          sanitizedPreview: preview,
         },
       },
       signal,
@@ -79,13 +108,14 @@ export function pullRequestApproval(
   approvals: ApprovalBroker,
 ): (preview: string, hash: string, signal?: AbortSignal) => Promise<boolean> {
   return (preview, hash, signal) =>
-    approvals.request(
+    askEffect(
+      approvals,
       {
-        kind: 'runtimeEffect',
         title: vscode.l10n.t('Approve pull request'),
         message: vscode.l10n.t(
           'Review the exact title and description before this pull request is opened.',
         ),
+        text: reviewText(preview),
         effect: {
           purpose: vscode.l10n.t('Open a pull request'),
           target: hash,
@@ -96,14 +126,13 @@ export function pullRequestApproval(
             ),
           ],
           reversibility: 'partially-reversible',
-          sanitizedPreview: preview,
         },
       },
       signal,
     );
 }
 
-/** The approval a database write needs; production raises the risk to R4. */
+/** The approval a database write needs, with the statement; production raises the risk to R4. */
 export function databaseWriteApproval(
   approvals: ApprovalBroker,
 ): (
@@ -111,21 +140,26 @@ export function databaseWriteApproval(
   classification: DatabaseStatementClass,
   statementHash: string,
   backupAcknowledged: boolean,
-  signal?: AbortSignal,
+  signal: AbortSignal | undefined,
+  request: { readonly operation: string; readonly statement: string },
 ) => Promise<boolean> {
-  return (profile, classification, statementHash, backupAcknowledged, signal) =>
-    approvals.request(
+  return async (profile, classification, statementHash, backupAcknowledged, signal, request) =>
+    askEffect(
+      approvals,
       {
-        kind: 'runtimeEffect',
         title: vscode.l10n.t('Approve database change'),
         message: vscode.l10n.t('Review this database effect before execution.'),
+        text: `${request.operation}\n${runnableText(request.statement)}\n${statementHash}`,
         effect: {
-          purpose: `${classification} database operation`,
+          purpose: vscode.l10n.t('Change a database: {0}', classification),
           target: `${profile.label} · ${profile.environment}`,
           risk: profile.environment === 'production' ? 'R4' : 'R3',
-          sideEffects: [backupAcknowledged ? 'Backup acknowledged' : 'No backup acknowledgement'],
+          sideEffects: [
+            backupAcknowledged
+              ? vscode.l10n.t('The agent says a backup exists.')
+              : vscode.l10n.t('No backup was confirmed.'),
+          ],
           reversibility: 'partially-reversible',
-          sanitizedPreview: statementHash,
         },
       },
       signal,

@@ -69,6 +69,8 @@ function operationOf(
     statuses: documentedStatuses(item),
     contentTypes: [],
     requiredKeys: [],
+    propertyTypes: [],
+    bodyStatus: undefined,
     unresolved: unresolved ? 'The URL has a variable with no usable value.' : undefined,
   };
 }

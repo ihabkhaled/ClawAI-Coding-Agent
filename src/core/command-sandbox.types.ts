@@ -22,19 +22,13 @@ export interface CommandSandboxSettings {
   /** Network stays off unless this is set, for every mechanism. */
   readonly allowNetwork: boolean;
   /**
-   * Hosts the sandbox is meant to reach when `allowNetwork` is true. Empty
-   * means every host, unchanged from before this setting existed.
-   *
-   * Not enforced at the network layer by any mechanism here: bubblewrap and
-   * seatbelt have no per-host primitive, and a container on docker's `bridge`
-   * network can still reach any address directly, through its own resolver,
-   * or through a DNS answer it is handed. Real enforcement needs an egress
-   * proxy or `DOCKER-USER` iptables rules, which is out of scope; the value is
-   * kept so a future enforcement path has somewhere to read it from, and
-   * `commandSandboxReport` says plainly that it is not enforced rather than
-   * staying silent about it.
+   * Hosts a sandboxed command may reach when `allowNetwork` is true: `host`,
+   * `host:port`, `*.example.com`, or `*` for any public host. With this list and
+   * `deniedHosts` both empty the network is fully open, as before domain rules.
    */
   readonly allowedHosts: readonly string[];
+  /** Hosts refused even when `allowedHosts` admits them. A name covers its subdomains. */
+  readonly deniedHosts?: readonly string[] | undefined;
 }
 
 /** What the host was probed to have. */
@@ -70,8 +64,11 @@ export interface CommandSandboxReport {
   readonly sandbox: CommandSandboxMechanism | 'none';
   /** `workspace` when writes outside the workspace and temp dirs are refused. */
   readonly filesystem: 'workspace' | 'unconfined';
-  readonly network: 'off' | 'on';
+  /** `listed-hosts` when the only way out is the proxy that applies the domain rules. */
+  readonly network: 'off' | 'on' | 'listed-hosts';
   readonly detail: string;
+  /** Connections the domain rules refused while the command ran, when there were any. */
+  readonly refusedConnections?: readonly string[];
 }
 
 /** The command to confine, after the host executable has been resolved. */
@@ -89,6 +86,35 @@ export interface CommandSandboxLaunch {
 export interface SandboxedSpawn {
   readonly executable: string;
   readonly arguments: readonly string[];
+  /** Added to the child's environment: where its proxy is. Absent without domain rules. */
+  readonly environment?: Readonly<Record<string, string>>;
+}
+
+/**
+ * How a confined command reaches the egress proxy, its only way out.
+ *
+ * `loopback`: the sandbox shares the host's network but may connect to this one
+ * port (Seatbelt). `socket`: the sandbox has a network of its own with nothing
+ * in it (bubblewrap), so a small relay inside it carries connections to the
+ * proxy's Unix socket.
+ */
+export type SandboxEgressRoute =
+  | { readonly kind: 'loopback'; readonly port: number }
+  | {
+      readonly kind: 'socket';
+      /** Private directory holding only the socket; mounted read-only in the sandbox. */
+      readonly directory: string;
+      readonly socketPath: string;
+      /** A Node executable that runs the relay inside the sandbox. */
+      readonly relayExecutable: string;
+    };
+
+/** The local proxy that applies the domain rules, as the launcher sees it. */
+export interface CommandEgressPort {
+  /** Starts the proxy if needed; rejects when it cannot run, and then so must the command. */
+  readonly route: (mechanism: CommandSandboxMechanism) => Promise<SandboxEgressRoute>;
+  /** Connections refused at or after this time (ms since the epoch). */
+  readonly refusedSince: (since: number) => readonly string[];
 }
 
 /** Everything the runner needs to confine one command. */

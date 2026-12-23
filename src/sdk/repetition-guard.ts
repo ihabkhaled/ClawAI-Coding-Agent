@@ -1,4 +1,7 @@
 import { createRepetitionWatch } from '../core/repetition-guard';
+import { createRuntimeNoProgressWatch } from '../core/runtime/runtime-no-progress';
+import { EXECUTOR_FAILURE_CODE } from '../core/runtime/runtime-no-progress.constants';
+import { runtimeRepetitionClass } from '../core/runtime/runtime-repetition';
 
 import {
   COMMAND_TOOL_NAME,
@@ -10,7 +13,11 @@ import {
 } from './repetition-guard.constants';
 import { SHELL_TOOL_NAME } from './shell-tool.constants';
 
-import type { RepetitionCallKind, RepetitionGuardOptions } from '../core/repetition-guard.types';
+import type {
+  RepetitionCallKind,
+  RepetitionGuardOptions,
+  StuckInfo,
+} from '../core/repetition-guard.types';
 import type { AgentToolCall, AgentToolkit } from './agent-sdk.types';
 import type { RepetitionGuard } from './repetition-guard.types';
 
@@ -32,9 +39,31 @@ function alwaysChanges(call: AgentToolCall): boolean {
   );
 }
 
-/** Watches the calls a run makes and breaks a loop before it eats the budget; see the core engine. */
+/** The error as the model gets it: the note first, because a long message is cut at its end. */
+function withNote(note: string | undefined, message: string, error: unknown): unknown {
+  return note === undefined ? error : new Error(`${note} ${message}`, { cause: error });
+}
+
+/**
+ * Watches the calls a run makes and breaks a loop before it eats the budget; see the core engine.
+ *
+ * Different calls that keep failing for one cause are caught too: the model is
+ * told to change strategy and, much later, the run is stuck the same way. A
+ * refusal never counts, and a tool whose answer changes over time only advises.
+ */
 export function createRepetitionGuard(options: RepetitionGuardOptions): RepetitionGuard {
-  const watch = createRepetitionWatch(options);
+  let stuck: StuckInfo | undefined;
+  const onStuck = (info: StuckInfo): void => {
+    if (stuck !== undefined) return;
+    stuck = info;
+    options.onStuck(info);
+  };
+  const watch = createRepetitionWatch({ onStuck });
+  const noProgress = createRuntimeNoProgressWatch({
+    onStuck: (info) => {
+      onStuck({ ...info, sameCause: true });
+    },
+  });
   const guard = (inner: AgentToolkit): AgentToolkit => ({
     ...inner,
     execute: async (call, signal) => {
@@ -46,11 +75,18 @@ export function createRepetitionGuard(options: RepetitionGuardOptions): Repetiti
         result = await (signal === undefined ? inner.execute(call) : inner.execute(call, signal));
       } catch (error) {
         watch.failed(alwaysChanges(call));
-        throw error;
+        const message = error instanceof Error ? error.message : 'Tool failed';
+        const note = noProgress.failed(
+          call,
+          { code: EXECUTOR_FAILURE_CODE, message },
+          runtimeRepetitionClass(call).guarded,
+        );
+        throw withNote(note, message, error);
       }
+      noProgress.succeeded(kind);
       watch.succeeded(call, kind, result);
       return watch.annotate(result);
     },
   });
-  return { guard, stuck: watch.stuck };
+  return { guard, stuck: () => stuck };
 }

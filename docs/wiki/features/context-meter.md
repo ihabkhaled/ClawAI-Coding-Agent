@@ -1,95 +1,68 @@
-# Context meter and per-run token estimate
+# Context meter
 
-> The composer shows how full the selected model's context window is, what is using it, and offers to
-> summarize at the same point the compaction trigger already does.
+> A line above the message box shows how full the selected model's context window is, what is using it, and
+> offers to summarize at the same point the compaction trigger does.
 
-## Business why
+## Why
 
-- Backlog item 4, `docs/plans/2026-12-05-feature-backlog.md` ("Where we stand"): "Context meter — Not found
-  in the panel" while Claude Code already shows context usage. User value High, security risk Low, size S.
-- The existing `conversationTokenMeter` chip (`src/webview/chat-markup.ts`) shows only a running token count
-  with no total, no percent and no state; `contextCount` reads the static placeholder `Not collected yet`
-  and nothing in `media/chat.js` ever fills it in.
+- **Business:** backlog item 4 (`docs/plans/2026-12-05-feature-backlog.md`): Claude Code shows context usage and
+  this agent did not. High user value, low security risk.
+- **Product:** a person could not tell what was filling a conversation, or why a model showed no total, until
+  the server dropped the oldest messages.
+- **Technical:** the budget and compaction rules already existed; a second set of thresholds would drift
+  ([ADR 0012](../../adr/0012-context-meter-reuses-the-compaction-budget.md)).
 
-## Product why
+## Before and after
 
-- Problem: a person cannot tell how close a conversation is to overflowing, or what is taking the room, until
-  the server has already dropped the oldest turns or a compaction modal interrupts the run.
-- Acceptance criteria (backlog item 4):
-  - The composer shows used and total context for the selected model, and what takes the space.
-  - An unknown window or `AUTO` routing shows "unknown", never a guessed number.
-  - Offers compaction at the same threshold the compaction trigger uses.
-  - Meets screen reader and right-to-left rules.
+- Before: only the token chip in the status row (`total / window tokens`), and tested meter code nothing called.
+- After: the chat extra `context-meter` shows a bar, "{0} of {1} tokens used", a "nearly full" or "full" label,
+  an expandable list of what uses the space, and a "Summarize and continue" button at the compaction threshold.
+  It stays hidden until the conversation has used tokens.
 
 ## How it works
 
-- `src/core/context-meter.ts` (`contextMeter(spentTokens, capacity, breakdown?)`): pure function, no `vscode`
-  import. Reuses `contextBudget` and `truncationRisk` (`src/core/context-budget.ts`), `shouldCompact`
-  (`src/core/context-compaction.ts`) and `usedPercentOf` (`src/core/compaction-trigger-offers.ts`) rather than
-  redefining the reserve fraction or the `0.9`/`0.85` thresholds. A `null` capacity — which
-  `selectedModelCapacity` (`src/core/model-catalog.ts`) already returns for an unreported window or any
-  router-selected routing mode, `AUTO` included — always yields `state: 'unknown'`, `totalTokens: null` and
-  `percent: null`.
-- `src/webview/context-meter-markup.ts` (`renderContextMeterMarkup`): renders the meter from one
-  `ContextMeterResult`, following the `ChatMarkupTranslator` pattern used by
-  `src/webview/chat-composer-markup.ts`. The filled bar is `role="progressbar"` with
-  `aria-valuemin`/`aria-valuemax`/`aria-valuenow` and an `aria-label` carrying the same sentence as the visible
-  text, so a screen reader gets the same information as a sighted user. The fill uses the logical
-  `inline-size` CSS property (not `width`), so it grows from the correct edge in a right-to-left layout with no
-  direction-specific CSS of its own. The unknown state renders no progressbar and no number at all.
-- `src/webview/context-meter-message.ts` / `.types.ts` (`toContextMeterMessage`, `postContextMeterTo`): the
-  host-to-panel message that would carry a `ContextMeterResult` to an open conversation panel, mirroring
-  `src/webview/chat-compaction-offer.ts`'s shape and delivery contract (posts only to panels holding the given
-  thread; returns `false` for a malformed update or no holder).
-- Breakdown categories are a fixed set (`systemPrompt | tools | history | attachments | other`,
-  `ContextMeterCategory`) rather than a free string, so every category has a translated label the markup
-  knows how to show; nothing currently supplies real numbers for them (see Known gaps).
+- `media/extras/context-meter.js` reads the used total from the token chip (`#tokenCount`) and never counts it
+  again, so the two show the same number. It sends that total, plus the byte size of the messages and answers on
+  screen, to the host at most every 250 ms.
+- `src/services/features/context-meter-feature.ts` checks the message and answers with a reading built by
+  `src/core/context-meter-message.ts`. The window comes from the host's model catalogue, never from the panel.
+- **Unknown stays unknown.** AUTO and the other router modes say to select a model; a chosen model with no
+  reported window says so. Neither shows a bar or a total.
+- **What takes the space:** your messages and the answers (estimated at 4 bytes per token) and the rest, which is
+  the total minus those two: files, tools, instructions and earlier messages sent again. Nothing reports those
+  separately, so they are one row. If the text alone is larger than the total, no split is shown. A last row shows
+  the room kept free for the next answer.
+- **Summarizing** is offered by `shouldCompact` (`COMPACTION_THRESHOLD`), the trigger's own rule. The button runs
+  the existing compaction for the conversation it was pressed in, without a second question, like accepting the
+  inline offer. While the inline offer is on screen the button is hidden.
+- No percent is written: the inline offer's percent is of the prompt allowance, so a percent of the whole window
+  next to it would look like a contradiction.
+- Accessibility: `role="meter"` with `aria-valuetext`, state in words as well as colour, a native `<details>`,
+  logical CSS properties. The meter is not a live region because the token chip already announces the total.
 
-## Decisions
+## How it fails
 
-- `offerCompaction` is decided against `availableForPrompt` (`shouldCompact`'s own denominator), exactly as
-  the compaction trigger decides it, so the meter and the trigger can never disagree about when a conversation
-  is nearly full. The displayed `percent` is of the whole window (`capacity`), because that is the number the
-  "used and total" wording in the acceptance criteria calls the total; the two are deliberately not required
-  to cross their thresholds together.
-- Numbers are formatted with `String()`, never passed through the translator: a translator has nothing to
-  translate in a digit string, and every translated string is a whole, grammatical sentence with the numbers
-  substituted in afterwards (`'{0} of {1} tokens used'`), not word fragments concatenated at different
-  positions per locale.
-- The state (`ok` / `tight` / `over`) is carried in `data-state`, in the visible text and in the `aria-label`
-  together, not as a color-only signal.
+- A malformed message is ignored. A late reading for another conversation or an older total is dropped.
+- Summarizing while an answer is running is refused with a notice; an error shows in the panel and the button
+  works again. The original conversation is always kept.
+- If the feature is not registered, the meter stays hidden.
 
-## Tests and evidence
+## Security
 
-- `tests/unit/context-meter.test.ts`: known capacity gives a percent and the right state; `null` capacity and
-  `AUTO` routing (via `selectedModelCapacity`) both give `unknown` with no percent; compaction is offered at
-  exactly `0.9` of `availableForPrompt` and not a token sooner; a supplied breakdown passes through unchanged.
-- `tests/unit/context-meter-markup.test.ts`: unknown rendering has no progressbar and no number; known
-  rendering exposes the accessible `aria-valuemin`/`max`/`now` and `aria-label`; every human-readable label
-  goes through the translator while token counts never do; the breakdown list and the compaction hint appear
-  only when the result supplies them.
-- `tests/unit/context-meter-message.test.ts`: valid and invalid shapes for `toContextMeterMessage`
-  (empty thread, a category outside the fixed set, an out-of-range percent, a negative token count, a state
-  outside the fixed set); `postContextMeterTo` posts only to the panel holding the given thread and never
-  posts a malformed update.
+- The host accepts a strict message shape only and summarizes only a conversation in the account's history or open
+  in a panel. Text is written with `textContent`. No setting, tool, network call or file access was added; the
+  button spends tokens exactly as the existing compaction does.
 
-## Known gaps and risks
+## Tests
 
-- Not wired: nothing in `src/webview/chat-composer-markup.ts` or `media/chat.js` calls
-  `renderContextMeterMarkup`, computes a `contextMeter()` result, or sends/receives a `contextMeter` message.
-  The existing `conversationTokenMeter` chip and `contextWarning` text are unchanged.
-- No data source for the breakdown yet. `src/sdk/tool-catalog-size.ts` can estimate a tools figure; there is no
-  known source for a system-prompt, history or attachments figure.
-- GAP: which token count should drive the meter — the panel's running total (what `AutoCompactionService`
-  already uses) or a `chars/4` estimate of the unsent draft (`estimateTextTokens`) — and whether to label an
-  estimate as one. Recommendation in the build report: the running total for the sent conversation, an
-  estimate only for the unsent draft.
-- GAP: whether to add a `tight` visual state at `0.85` of `availableForPrompt` (reusing `truncationRisk`) was
-  a design choice made without an owner sign-off; the acceptance criteria only require the `0.9` compaction
-  threshold.
+- `tests/unit/context-meter.test.ts`, `context-meter-message.test.ts`, `context-meter-markup.test.ts`,
+  `context-meter-feature.test.ts`, and `context-meter-script.test.ts` (the panel script against a small fake page).
 
-## Open questions
+## Not verified and known limits
 
-- GAP: who owns writing the twelve non-English translations for the new strings (see the build report's
-  `localeKeysNeeded`), and when do they land — `npm run l10n:build` was deliberately not run this wave to avoid
-  touching `l10n/bundle.l10n.*.json` while another agent's gate fixes are uncommitted.
+- The tests were written on 2026-12-23 without being run, and the meter has not been looked at in a real editor,
+  with a screen reader or in a right-to-left language.
+- The used total is the panel's existing one. It adds each turn's reported input and output, so a server that
+  counts the whole history as input on every turn makes it larger than the real window use. The compaction trigger
+  uses the same number.
+- The Playwright page (`scripts/serve-webview-fixture.mjs`) does not load the extras, so no browser test covers it.

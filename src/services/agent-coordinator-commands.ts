@@ -9,6 +9,7 @@ import { applyModelSelection } from './agent-coordinator-runtime';
 import { createCheckpoint, restoreCheckpoint } from './checkpoint-command';
 import { withLimitNotice } from './command-failure-notice';
 import { compactConversation } from './compact-conversation-command';
+import { summarizeThread } from './conversation-compaction';
 import {
   captureConversationAnchor,
   rewindConversation,
@@ -19,6 +20,7 @@ import { selectOutputStyle } from './select-output-style-command';
 import { sendFeedback } from './send-feedback-command';
 import { showSessionRecap } from './session-recap-command';
 import { showUsage } from './show-usage-command';
+import { openSideAnswer } from './side-answer-document';
 import { askSideQuestion } from './side-question-command';
 import { archiveChat, browseArchivedChats, renameChat } from './thread-organization-command';
 import { exportTranscript } from './transcript-export-command';
@@ -149,15 +151,19 @@ export function coordinatorCommands(parts: CommandCollaborators): CoordinatorCom
     askSideQuestion: () =>
       withLimitNotice(() =>
         askSideQuestion({
-          scratchThreadId: () => parts.sideQuestions().id(),
-          ask: (threadId, question) => parts.summarize()(threadId, question),
-          openAnswer: async (markdown) => {
-            const document = await vscode.workspace.openTextDocument({
-              content: markdown,
-              language: 'markdown',
-            });
-            await vscode.window.showTextDocument(document, { preview: false });
-          },
+          activeThreadId: () => parts.view()?.activeThreadId(),
+          listMessages: (threadId, limit) => parts.backend().listMessages(threadId, limit),
+          scratchThreadId: () => parts.sideQuestions().open(),
+          // No compaction announcement: nothing is being compacted.
+          ask: (threadId, prompt) =>
+            summarizeThread(
+              parts.backend(),
+              parts.configuration().read(),
+              parts.state().snapshot.models,
+              threadId,
+              prompt,
+            ),
+          openAnswer: openSideAnswer,
         }),
       ),
     compactConversation: () =>

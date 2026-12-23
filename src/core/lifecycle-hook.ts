@@ -1,13 +1,14 @@
 import { z } from 'zod';
 
 import { globMatches } from './glob-match';
+import { NEW_HOOK_EVENTS, RUN_HOOK_EVENTS } from './lifecycle-hook-events.constants';
 
-import type { HookDecision, LifecycleHook } from './lifecycle-hook.types';
+import type { LifecycleHook } from './lifecycle-hook.types';
 
 /** The moments a hook can run at. */
-export const HOOK_EVENTS = ['run-start', 'run-end', 'before-tool', 'after-tool'] as const;
+export const HOOK_EVENTS = [...RUN_HOOK_EVENTS, ...NEW_HOOK_EVENTS] as const;
 
-/** How long a hook may take before it is killed and treated as having said nothing. */
+/** How long a hook may take before it is killed; a blocking guard that is killed refuses. */
 export const HOOK_TIMEOUT_MS = 10_000;
 
 export const lifecycleHookSchema = z
@@ -21,12 +22,28 @@ export const lifecycleHookSchema = z
      * wrote deliberately.
      */
     toolGlob: z.string().min(1).max(200).optional(),
-    /** Whether a non-zero exit blocks the call. Only meaningful before a tool runs. */
+    /** Whether failing, hanging or crashing blocks. Only on `BLOCKABLE_HOOK_EVENTS`. */
     blocking: z.boolean().default(false),
   })
   .strict();
 
-export const lifecycleHooksSchema = z.array(lifecycleHookSchema).max(50);
+export const MAX_LIFECYCLE_HOOKS = 50;
+
+/**
+ * The user's hooks, entry by entry: one typing mistake must not switch off the
+ * blocking guards written beside it. `rejected` is what the user is warned about.
+ */
+export function readLifecycleHooks(value: unknown): {
+  readonly hooks: readonly LifecycleHook[];
+  readonly rejected: number;
+} {
+  if (value === undefined || value === null) return { hooks: [], rejected: 0 };
+  if (!Array.isArray(value)) return { hooks: [], rejected: 1 };
+  const hooks = value
+    .slice(0, MAX_LIFECYCLE_HOOKS)
+    .flatMap((entry: unknown) => lifecycleHookSchema.safeParse(entry).data ?? []);
+  return { hooks, rejected: value.length - hooks.length };
+}
 
 /**
  * The hooks that apply to one event, in the order they were configured.
@@ -45,29 +62,4 @@ export function hooksForEvent(
     if (hook.toolGlob === undefined) return true;
     return toolName !== undefined && globMatches(hook.toolGlob, toolName);
   });
-}
-
-/**
- * What a finished hook means for the call it was watching.
- *
- * Only a hook that asked to be blocking can block, and only before the tool
- * runs — a hook after the fact has nothing left to prevent. Everything else is
- * advisory, so a broken hook slows a run down rather than stopping it.
- *
- * A timeout is explicitly *not* a block. A hook that hangs has said nothing,
- * and treating silence as refusal would let a wedged script halt every run on
- * the machine.
- */
-export function decideFromHook(
-  hook: LifecycleHook,
-  exitCode: number | undefined,
-  timedOut: boolean,
-): HookDecision {
-  if (timedOut) return { blocked: false, reason: 'timed-out' };
-  if (!hook.blocking || hook.event !== 'before-tool') {
-    return { blocked: false, reason: exitCode === 0 ? 'passed' : 'advisory-failure' };
-  }
-  return exitCode === 0
-    ? { blocked: false, reason: 'passed' }
-    : { blocked: true, reason: 'refused' };
 }

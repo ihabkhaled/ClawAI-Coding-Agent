@@ -13,7 +13,11 @@ export const browserToolDefinition: ToolDefinition = {
   schemaVersion: '2.0',
   name: 'workspace.browser',
   version: '2.0.0',
-  description: 'Control an isolated visible browser and collect bounded, hashed evidence.',
+  description:
+    'Control an isolated visible browser and collect bounded, hashed evidence. ' +
+    'launch takes engine: chromium|firefox|chrome|msedge. new-context takes viewport, or device ' +
+    '{name?: phone-s|phone|phone-l|tablet|laptop|desktop|desktop-l, landscape?, zoom?: 1-4, ' +
+    'scheme?: dark|light, locale?, rtl?: force right-to-left}.',
   operations: [
     'launch',
     'close',

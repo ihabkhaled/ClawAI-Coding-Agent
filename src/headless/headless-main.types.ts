@@ -14,4 +14,6 @@ export interface ToolLimits {
   readonly allowedExecutables: readonly string[];
   /** When set, every file and git change is checked against it; see `write-scope.ts`. */
   readonly writeScope?: WriteScope | undefined;
+  /** The user's `exclude` globs: files they name are private, like those in an ignore file. */
+  readonly privateExclude?: readonly string[] | undefined;
 }

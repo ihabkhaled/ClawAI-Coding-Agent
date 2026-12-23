@@ -87,4 +87,50 @@ describe('parseAnswerRichBlocks', () => {
       .join('');
     expect(rebuilt).toBe(markdown);
   });
+
+  it('finds bracket formulas on their own line and inline formulas in a sentence', () => {
+    const parsed = parseAnswerRichBlocks('So \\(x^2\\) grows:\n\\[\ny = x^2\n\\]\nDone.');
+
+    expect(parsed.segments).toEqual([
+      { kind: 'text', text: 'So ' },
+      { kind: 'math-inline', source: 'x^2' },
+      { kind: 'text', text: ' grows:\n' },
+      { kind: 'math-block', source: '\ny = x^2\n' },
+      { kind: 'text', text: '\nDone.' },
+    ]);
+  });
+
+  it.each([
+    'Run this:\n```bash\necho $$ > a.pid; kill $$\n```\nDone.',
+    'The shell writes `$$` twice: `$$`.',
+    'Kill process $$ and then wait for $$ to finish.',
+    'Match a bracket with \\[ and close it with \\].',
+    'The group \\(foo\\) is escaped.',
+    'Never closed \\( x^2 and \\[ y',
+    '```mermaid\n\n```',
+    '',
+  ])('leaves text that only looks like a formula alone: %j', (markdown) => {
+    const parsed = parseAnswerRichBlocks(markdown);
+
+    expect(parsed.richBlockCount).toBe(0);
+    expect(parsed.segments.map((segment) => ('text' in segment ? segment.text : '')).join('')).toBe(
+      markdown,
+    );
+  });
+
+  it('does not look inside another code fence for a diagram', () => {
+    const markdown = '````markdown\n```mermaid\ngraph TD\nA-->B\n```\n````';
+
+    expect(parseAnswerRichBlocks(markdown).richBlockCount).toBe(0);
+  });
+
+  it.each(['\\[\n', '\\(', '`', '$$ a b ', '``` '])(
+    'stays quick on a wall of openers: %j',
+    (opener) => {
+      const started = performance.now();
+      parseAnswerRichBlocks(opener.repeat(20_000));
+
+      expect(performance.now() - started).toBeLessThan(3_000);
+    },
+  );
 });

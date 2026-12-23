@@ -16,6 +16,7 @@ export const HEADLESS_EXIT_CODES: Readonly<Record<HeadlessOutcome, HeadlessExitC
   unauthenticated: 3,
   blocked: 4,
   exhausted: 5,
+  'password-change-required': 6,
   cancelled: 130,
 };
 

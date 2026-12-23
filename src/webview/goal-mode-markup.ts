@@ -1,97 +1,75 @@
-import { z } from 'zod';
-
 import type { ChatMarkupTranslator } from './chat-markup.types';
-import type {
-  GoalModePanel,
-  GoalModeRefusedMessage,
-  GoalModeStatusMessage,
-} from './goal-mode-markup.types';
 
-const goalModeStatusSchema = z.object({
-  type: z.literal('goalModeStatus'),
-  runId: z.string().min(1).max(200),
-  statement: z.string().min(1).max(2_000),
-  checks: z
-    .array(
-      z.object({
-        id: z.string().min(1).max(50),
-        text: z.string().min(1).max(500),
-        state: z.enum(['met', 'open', 'waived']),
-      }),
-    )
-    .min(1)
-    .max(12),
-  usage: z.object({
-    turnsUsed: z.number().int().min(0),
-    elapsedMs: z.number().int().min(0),
-    spendDisplay: z.string().min(1).max(100),
-  }),
-  limits: z.object({
-    maxTurns: z.number().int().min(1),
-    maxWallClockMs: z.number().int().min(1),
-    spendLimitDisplay: z.string().min(1).max(100),
-  }),
-  outcome: z.enum(['continue', 'stop-budget', 'stop-met', 'stop-stopped']),
-});
+export {
+  goalModeOpenMessage,
+  toGoalModeRefusedMessage,
+  toGoalModeStatusMessage,
+} from '../core/goal-mode-messages';
 
-/** The status update to post to the panel, or `null` when it is malformed. */
-export function toGoalModeStatusMessage(
-  status: Omit<GoalModeStatusMessage, 'type'>,
-): GoalModeStatusMessage | null {
-  const parsed = goalModeStatusSchema.safeParse({ type: 'goalModeStatus', ...status });
-  return parsed.success ? parsed.data : null;
+function checkRowTemplate(translated: ChatMarkupTranslator): string {
+  return `<template id="goalCheckTemplate">
+      <div class="goal-check" role="listitem">
+        <select class="goal-check-kind" aria-label="${translated('Kind of check')}">
+          <option value="command">${translated('Command must succeed')}</option>
+          <option value="person">${translated('I confirm it myself')}</option>
+        </select>
+        <input class="goal-check-text" type="text" maxlength="500" required aria-label="${translated('Done check')}">
+        <button class="quiet-button goal-check-remove" type="button">${translated('Remove')}</button>
+      </div>
+    </template>`;
 }
 
-/** Posts a status update to every open panel. False when nothing was holding one. */
-export async function postGoalModeStatusTo(
-  panels: readonly GoalModePanel[],
-  status: Omit<GoalModeStatusMessage, 'type'>,
-): Promise<boolean> {
-  const message = toGoalModeStatusMessage(status);
-  if (message === null || panels.length === 0) return false;
-  const results = await Promise.all(
-    panels.map((panel) => panel.target.webview.postMessage(message)),
-  );
-  return results.some(Boolean);
+function formMarkup(translated: ChatMarkupTranslator): string {
+  return `<form id="goalForm" class="goal-card" hidden>
+      <p class="goal-hint">${translated('State a goal and the checks that must pass before this run ends. The model cannot edit these checks.')}</p>
+      <label for="goalStatement">${translated('Goal')}</label>
+      <textarea id="goalStatement" maxlength="2000" rows="3" required></textarea>
+      <p class="goal-hint">${translated('A command check runs in the workspace folder after every turn, with your usual approvals. It passes when the command exits with 0.')}</p>
+      <div id="goalChecks" class="goal-checks" role="list" aria-label="${translated('Done checks')}"></div>
+      <button id="goalAddCheck" class="quiet-button" type="button">${translated('Add a check')}</button>
+      <fieldset class="goal-limits">
+        <legend>${translated('Required limits')}</legend>
+        <label>${translated('Turn limit')}<input id="goalMaxTurns" type="number" min="1" max="100" step="1" required></label>
+        <label>${translated('Time limit (minutes)')}<input id="goalMaxMinutes" type="number" min="1" max="120" step="1" required></label>
+        <label>${translated('Spend limit (USD)')}<input id="goalMaxSpend" type="number" min="0.01" max="100" step="0.01" required></label>
+      </fieldset>
+      <p class="goal-hint">${translated('Spend counts everything this account uses while the goal runs, and is read every 30 seconds, so the last step can go slightly over.')}</p>
+      <p id="goalRefusal" class="goal-refusal" role="alert"></p>
+      <button id="goalStart" class="send-button goal-start" type="submit">${translated('Start goal mode')}</button>
+    </form>`;
 }
 
-/** The refusal to post back when a start request's statement or limits were rejected. */
-export function toGoalModeRefusedMessage(
-  requestId: string,
-  refusal: string,
-): GoalModeRefusedMessage {
-  return { type: 'goalModeRefused', requestId, refusal };
+function liveMarkup(translated: ChatMarkupTranslator): string {
+  return `<section id="goalLive" class="goal-card" hidden aria-label="${translated('Goal progress')}">
+      <p id="goalLiveStatement" class="goal-live-statement" dir="auto"></p>
+      <ul id="goalLiveChecks" class="goal-live-checks" aria-label="${translated('Done checks')}"></ul>
+      <p id="goalLiveUsage" class="goal-hint"></p>
+      <p id="goalLiveState" role="status" aria-live="polite"></p>
+      <form id="goalAnswer" class="goal-answer" hidden>
+        <label for="goalAnswerNote">${translated('What is missing? (optional)')}</label>
+        <input id="goalAnswerNote" type="text" maxlength="500">
+        <div class="goal-actions">
+          <button id="goalAnswerYes" class="quiet-button" type="button">${translated('Yes, all done')}</button>
+          <button class="quiet-button" type="submit">${translated('Not yet, keep going')}</button>
+        </div>
+      </form>
+      <div class="goal-actions">
+        <button id="goalStop" class="quiet-button" type="button">${translated('Stop')}</button>
+        <button id="goalClose" class="quiet-button" type="button" hidden>${translated('Close')}</button>
+      </div>
+    </section>`;
 }
 
 /**
- * The panel's goal-mode form: a statement, its done checks, and the three
- * limits goal mode requires before a run may start.
- *
- * It renders hidden and replaces the ordinary composer only once the host
- * posts `goalModeOpen` — goal mode is a mode the user asks for, not a second
- * place to type beside the one they already have.
+ * Goal mode above the composer: a button, the form with the goal, its done
+ * checks and the three required limits, and the live view while a goal runs.
+ * It stays hidden until its own script shows it.
  */
 export function renderGoalModeMarkup(translated: ChatMarkupTranslator): string {
-  return `<section id="goalMode" class="goal-mode" hidden aria-label="${translated('Goal mode')}">
-      <h2 class="goal-mode-title">${translated('Goal mode')}</h2>
-      <p class="goal-mode-hint">${translated('State a goal and the checks that must pass before this run ends. The model cannot edit these checks.')}</p>
-      <label for="goalStatement">${translated('Goal')}</label>
-      <textarea id="goalStatement" class="goal-statement" maxlength="2000" required></textarea>
-      <div id="goalChecks" class="goal-checks" role="list" aria-label="${translated('Done checks')}"></div>
-      <button id="goalAddCheck" type="button" class="icon-button goal-add-check">${translated('Add a check')}</button>
-      <fieldset class="goal-limits">
-        <legend>${translated('Required limits')}</legend>
-        <label for="goalMaxTurns">${translated('Turn limit')}</label>
-        <input id="goalMaxTurns" type="number" min="1" max="100" required>
-        <label for="goalMaxMinutes">${translated('Time limit (minutes)')}</label>
-        <input id="goalMaxMinutes" type="number" min="1" max="120" required>
-        <label for="goalMaxSpend">${translated('Spend limit (USD)')}</label>
-        <input id="goalMaxSpend" type="number" min="0.01" max="100" step="0.01" required>
-      </fieldset>
-      <div class="goal-mode-actions">
-        <button id="goalStart" type="submit" class="primary-button">${translated('Start goal mode')}</button>
-        <button id="goalStop" type="button" class="secondary-button" hidden>${translated('Stop')}</button>
-      </div>
-      <p id="goalStatus" class="goal-status" role="status" aria-live="polite"></p>
-    </section>`;
+  return `<div id="goalMode" class="goal-mode" hidden data-label-met="${translated('Passed')}" data-label-open="${translated('Not passed yet')}">
+    <button id="goalToggle" class="quiet-button" type="button" aria-expanded="false" aria-controls="goalForm">${translated('Goal mode')}</button>
+    ${formMarkup(translated)}
+    ${liveMarkup(translated)}
+    ${checkRowTemplate(translated)}
+  </div>`;
 }

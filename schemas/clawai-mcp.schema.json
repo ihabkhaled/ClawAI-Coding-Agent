@@ -19,6 +19,23 @@
           "type": "string",
           "minLength": 1,
           "description": "Relative to the workspace root, and must stay inside it."
+        },
+        "credential": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["placement"],
+          "description": "Says which environment variable the token goes in. Never the token: the user enters it in a password box.",
+          "properties": {
+            "placement": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["in", "name"],
+              "properties": {
+                "in": { "const": "env" },
+                "name": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,127}$" }
+              }
+            }
+          }
         }
       }
     },
@@ -40,13 +57,77 @@
         "oauth": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["clientId"],
           "properties": {
-            "clientId": { "type": "string", "minLength": 1 },
+            "clientId": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Leave out to let the authorization server register this client by itself."
+            },
             "authorizationEndpoint": { "type": "string" },
             "tokenEndpoint": { "type": "string" },
             "scopes": { "type": "array", "items": { "type": "string" }, "maxItems": 50 },
-            "resource": { "type": "string" }
+            "resource": { "type": "string" },
+            "clientSecretRequired": {
+              "type": "boolean",
+              "description": "The provider also issued a client secret. You are asked for it at sign-in; never write it here."
+            },
+            "callbackPort": {
+              "type": "integer",
+              "minimum": 1024,
+              "maximum": 65535,
+              "description": "Fixed port for a provider that needs one exact redirect address: http://127.0.0.1:<port>/auth/callback"
+            }
+          }
+        },
+        "credential": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["placement"],
+          "description": "Says where the token goes. Never the token: the user enters it in a password box. Not together with oauth.",
+          "properties": {
+            "placement": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["in"],
+                  "properties": { "in": { "const": "bearer" } }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["in", "username"],
+                  "properties": {
+                    "in": { "const": "basic" },
+                    "username": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "pattern": "^[^:]+$",
+                      "description": "The user name of Authorization: Basic. Not a secret; the token is asked for."
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["in", "name"],
+                  "properties": {
+                    "in": { "const": "header" },
+                    "name": {
+                      "type": "string",
+                      "maxLength": 64,
+                      "pattern": "^[A-Za-z][A-Za-z0-9]*([-_][A-Za-z0-9]+)*$"
+                    },
+                    "prefix": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9 _=:-]{0,39}$",
+                      "description": "Sent right before the token, such as \"ApiKey \"."
+                    }
+                  }
+                }
+              ]
+            }
           }
         }
       }

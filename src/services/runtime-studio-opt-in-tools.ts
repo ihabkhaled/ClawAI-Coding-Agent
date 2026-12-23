@@ -4,6 +4,8 @@ import {
   ContractToolExecutor,
   contractToolDefinition,
 } from '../infrastructure/contract-tool-executor';
+import { EDITOR_READERS } from '../infrastructure/editor-readers-holder.constants';
+import { EditorToolExecutor, editorToolDefinition } from '../infrastructure/editor-tool-executor';
 import {
   HttpRequestToolExecutor,
   httpRequestToolDefinition,
@@ -54,6 +56,10 @@ export function optInToolRegistrations(
         },
         resolveRoot,
       ),
+    },
+    {
+      definition: editorToolDefinition,
+      executor: new EditorToolExecutor(() => EDITOR_READERS.current()),
     },
     {
       definition: sshReadToolDefinition,

@@ -39,7 +39,7 @@ export async function sandboxBackgroundLaunch(
   return {
     executablePath: launch.spawnPath,
     arguments: launch.spawnArguments,
-    environment: plan.environment,
+    environment: { ...plan.environment, ...launch.environment },
     cwd: confinedCwd,
     ...(launch.sandbox === undefined ? {} : { sandbox: launch.sandbox }),
   };

@@ -3,7 +3,7 @@ import { redactText } from '../core/redaction';
 export interface BackendRequestErrorDetail {
   /** The transport code of a dropped connection (`ECONNRESET`, ...), when there was one. */
   readonly code?: string | undefined;
-  /** The platform code of a quota, plan or credit refusal. */
+  /** The platform code of a quota, plan, credit or change-your-password refusal. */
   readonly refusalCode?: string | undefined;
   /** The server's `Retry-After` in milliseconds, already capped. */
   readonly retryAfterMs?: number | undefined;

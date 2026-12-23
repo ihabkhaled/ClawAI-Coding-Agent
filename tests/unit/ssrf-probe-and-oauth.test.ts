@@ -141,6 +141,7 @@ async function signIn(serverUrl: string, tokenEndpoint: string, authorizationEnd
           dispose: () => undefined,
         }),
     },
+    confirmSignIn: () => Promise.resolve(true),
     openBrowser: (url) => {
       opened.push(url);
       return Promise.resolve(true);
@@ -150,7 +151,12 @@ async function signIn(serverUrl: string, tokenEndpoint: string, authorizationEnd
       const payload =
         init.method === 'POST'
           ? { access_token: 'granted', token_type: 'Bearer' }
-          : { authorization_endpoint: authorizationEndpoint, token_endpoint: tokenEndpoint };
+          : {
+              issuer: new URL(serverUrl).origin,
+              authorization_endpoint: authorizationEndpoint,
+              token_endpoint: tokenEndpoint,
+              code_challenge_methods_supported: ['S256'],
+            };
       return Promise.resolve(new Response(JSON.stringify(payload), { status: 200 }));
     },
     now: () => 1_000,

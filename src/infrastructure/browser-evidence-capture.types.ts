@@ -27,11 +27,13 @@ export interface BrowserEvidenceCaptureRequest {
 
 export interface BrowserEvidenceCapturePage {
   on(event: 'console', listener: (message: BrowserEvidenceCaptureConsoleMessage) => void): void;
+  on(event: 'pageerror', listener: (error: Error) => void): void;
   on(
     event: 'requestfinished' | 'requestfailed',
     listener: (request: BrowserEvidenceCaptureRequest) => void,
   ): void;
   off(event: 'console', listener: (message: BrowserEvidenceCaptureConsoleMessage) => void): void;
+  off(event: 'pageerror', listener: (error: Error) => void): void;
   off(
     event: 'requestfinished' | 'requestfailed',
     listener: (request: BrowserEvidenceCaptureRequest) => void,
@@ -41,4 +43,9 @@ export interface BrowserEvidenceCapturePage {
 export interface BrowserEvidenceCaptureOptions {
   /** Overridable for tests; defaults to the wall clock. */
   readonly now?: () => string;
+  /**
+   * Keeps only console errors and requests that failed or were answered with
+   * 400 or more, so ordinary traffic cannot use up the caps before the error.
+   */
+  readonly errorsOnly?: boolean;
 }

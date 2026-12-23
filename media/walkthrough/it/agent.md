@@ -1,7 +1,7 @@
 # Esegui un'attività dell'agente
 
 Descrivi una modifica, ad esempio: "Aggiungi la validazione degli input al modulo di registrazione e un test."
-L'agente pianifica, modifica ed esegue i controlli. Ogni modifica ai file viene mostrata come diff e richiede prima la tua approvazione.
+L'agente pianifica, modifica ed esegue i controlli. Per impostazione predefinita, ogni modifica ai file viene mostrata come diff e richiede prima la tua approvazione. Nel selettore di approvazione puoi lasciargli fare di più senza chiedere.
 
 Usa la modalità Plan quando vuoi solo un piano senza modifiche.
 

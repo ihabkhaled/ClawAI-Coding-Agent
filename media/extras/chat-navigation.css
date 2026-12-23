@@ -1,0 +1,143 @@
+/* chat-navigation: colours come from the editor theme; every offset is logical, so right to left works. */
+.chat-nav {
+  display: grid;
+  gap: var(--sp-1);
+  padding-block: var(--sp-1);
+  padding-inline: var(--sp-2);
+  font-size: var(--fs-xs);
+}
+
+.chat-nav[hidden],
+.chat-nav [hidden] {
+  display: none;
+}
+
+.chat-nav-bar,
+.chat-nav-find {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
+}
+
+.chat-nav-input {
+  flex: 1 1 10em;
+  min-inline-size: 0;
+  padding-block: 2px;
+  padding-inline: var(--sp-2);
+  color: var(--vscode-input-foreground);
+  background: var(--vscode-input-background);
+  border: 1px solid var(--vscode-input-border, transparent);
+  border-radius: 2px;
+  font: inherit;
+}
+
+.chat-nav-count,
+.chat-nav-empty {
+  color: var(--claw-muted);
+}
+
+.chat-nav-items {
+  display: grid;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chat-nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.chat-nav-open {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  padding: var(--sp-1);
+  overflow: hidden;
+  color: var(--vscode-textLink-foreground);
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+}
+
+.chat-nav-open:hover {
+  text-decoration: underline;
+}
+
+.chat-nav button:focus-visible,
+.chat-nav input:focus-visible,
+.chat-nav-code button:focus-visible,
+.message-action[data-nav-bookmark]:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: 2px;
+}
+
+.message-action[data-nav-bookmark][aria-pressed='true'] {
+  font-weight: 600;
+  color: var(--vscode-textLink-foreground);
+}
+
+.chat-nav-code {
+  margin-block-start: var(--sp-2);
+  font-size: var(--fs-xs);
+}
+
+.chat-nav-code summary {
+  cursor: pointer;
+  color: var(--claw-muted);
+}
+
+.chat-nav-block {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
+  margin-block-start: var(--sp-1);
+  padding-block: var(--sp-1);
+  padding-inline: var(--sp-2);
+  border: 1px solid var(--claw-border);
+  border-radius: 3px;
+}
+
+.chat-nav-block-name {
+  flex: 1 1 8em;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.chat-nav-block-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+
+::highlight(chat-nav-find) {
+  color: var(--vscode-editor-foreground);
+  background: var(--vscode-editor-findMatchHighlightBackground, rgba(234, 92, 0, 0.33));
+}
+
+::highlight(chat-nav-find-current) {
+  color: var(--vscode-editor-foreground);
+  background: var(--vscode-editor-findMatchBackground, rgba(162, 98, 0, 0.8));
+}
+
+.message.chat-nav-current .message-card {
+  outline: 1px dashed var(--vscode-editor-findMatchBorder, var(--vscode-focusBorder));
+}
+
+.message.chat-nav-flash .message-card {
+  outline: 2px solid var(--vscode-focusBorder);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .message.chat-nav-flash .message-card {
+    transition: outline-color 0.4s ease;
+  }
+}

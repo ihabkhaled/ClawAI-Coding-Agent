@@ -1,6 +1,7 @@
 import type { HeadlessOutcome } from '../core/headless-outcome.types';
 import type { HeadlessStreamEvent } from '../headless/headless-session.types';
 import type { HeadlessRunRequest } from '../headless/headless-transport.types';
+import type { RetryNotice } from '../headless/retry-policy.types';
 import type { AGENT_SDK_DEFAULTS } from './agent-sdk.constants';
 import type { VisionImage } from './vision-tool.types';
 
@@ -140,6 +141,12 @@ export interface AgentRunOptions {
   readonly fallbackModels?: readonly AgentModelChoice[] | undefined;
   /** Told when a rate-limited model was replaced by a fallback. */
   readonly onModelFallback?: ((info: { from: string; to: string }) => void) | undefined;
+  /** Told before each wait for a provider that was briefly down; the same model is then tried again. */
+  readonly onProviderRetry?: ((notice: RetryNotice) => void) | undefined;
+  /** Told when a provider that keeps failing is left alone for `waitMs`. */
+  readonly onProviderPaused?: ((info: { provider: string; waitMs: number }) => void) | undefined;
+  /** How that wait is done; it must return early when the signal aborts. Substituted in tests. */
+  readonly sleep?: ((ms: number, signal?: AbortSignal) => Promise<void>) | undefined;
   readonly title?: string | undefined;
   /** Continues this existing thread instead of creating one. */
   readonly threadId?: string | undefined;

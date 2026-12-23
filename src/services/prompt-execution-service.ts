@@ -12,6 +12,7 @@ import {
 } from './agent-coordinator-prompts';
 import { runCompare } from './compare-stream-collector';
 import { generationConcurrencyKey } from './generation-scheduler';
+import { enqueueRuntimeChat, planRuntimeChat } from './runtime-chat';
 import { buildAnalysisPrompt } from './workflow-service';
 import { refuseCompareUnderZeroRetention } from './zero-retention-compare-guard';
 
@@ -25,12 +26,15 @@ import type { ChatService } from './chat-service';
 import type { ConfigurationService } from './configuration-service';
 import type { ConversationSessionService } from './conversation-session-service';
 import type { GenerationScheduler } from './generation-scheduler';
+import type { RuntimeChatCandidate, RuntimeChatPort, RuntimeChatTurn } from './runtime-chat.types';
 import type { SessionControlPort } from './session-control.types';
 import type { WorkflowKind } from './workflow-service';
 
 interface PromptExecutionDependencies {
   activateThread(threadId: string, requestId: string): void;
   assertAdmission(admission: RequestAdmission): void;
+  /** Runs first when the person sends a message: what must be settled before a run reads the settings. */
+  beforeSend?(): Promise<void>;
   attachments: AttachmentRequestService;
   backend(): BackendClient;
   captureAdmission(threadId?: string): RequestAdmission;
@@ -45,7 +49,9 @@ interface PromptExecutionDependencies {
   configuration: ConfigurationService;
   conversations: ConversationSessionService;
   generations: GenerationScheduler;
-  projectRules(): Promise<string>;
+  projectRules(request?: string): Promise<string>;
+  /** Absent, every turn takes the older path. */
+  runtimeChat?: RuntimeChatPort;
   state: ExtensionState;
   view(): ChatViewProvider | null;
 }
@@ -54,6 +60,7 @@ export class PromptExecutionService {
   constructor(private readonly dependencies: PromptExecutionDependencies) {}
 
   async send(input: ChatPromptInput): Promise<void> {
+    await this.dependencies.beforeSend?.();
     const { admission, session } = await this.admit(input.admission);
     const configuration = this.dependencies.configuration.read();
     const modelCatalog = [...this.dependencies.state.snapshot.models];
@@ -72,6 +79,25 @@ export class PromptExecutionService {
       modelCatalog,
       selection.routingMode === 'AUTO' ? 'AUTO' : requestedModelKey,
     );
+    const routed = await this.sendOnRuntime(
+      {
+        admission,
+        attachments: input.attachments ?? [],
+        content: input.content,
+        modelLabel,
+        requestId,
+        selection,
+      },
+      {
+        contextMode: input.contextMode,
+        researchMode: input.researchMode,
+        requestId,
+        selection,
+        session,
+        prompt: () => Promise.resolve(input.content),
+      },
+    );
+    if (routed) return;
     await this.dependencies.generations.enqueue(
       requestId,
       'chat',
@@ -260,6 +286,20 @@ export class PromptExecutionService {
       modelCatalog,
       selection.routingMode === 'AUTO' ? 'AUTO' : requestedModelKey,
     );
+    const buildPrompt = async (): Promise<string> => {
+      const rules = await this.dependencies.projectRules(request);
+      return buildAnalysisPrompt({
+        kind,
+        request,
+        context: [],
+        ...(rules.length === 0 ? {} : { rules }),
+      });
+    };
+    const routed = await this.sendOnRuntime(
+      { admission, attachments: [], content: request, modelLabel, requestId, selection },
+      { contextMode, requestId, selection, session, prompt: buildPrompt },
+    );
+    if (routed) return;
     await this.dependencies.generations.enqueue(
       requestId,
       'chat',
@@ -275,13 +315,7 @@ export class PromptExecutionService {
           signal,
         );
         signal.throwIfAborted();
-        const rules = await this.dependencies.projectRules();
-        const prompt = buildAnalysisPrompt({
-          kind,
-          request,
-          context: [],
-          ...(rules.length === 0 ? {} : { rules }),
-        });
+        const prompt = await buildPrompt();
         signal.throwIfAborted();
         const threadId = await this.dependencies.conversations.threadForRequest(requestId);
         signal.throwIfAborted();
@@ -316,6 +350,27 @@ export class PromptExecutionService {
         modelLabel,
       },
     );
+  }
+
+  /** Sends the turn as a read-only V2 run when V2 carries all of it. False means: use the older path. */
+  private async sendOnRuntime(
+    turn: Omit<RuntimeChatTurn, 'prompt'>,
+    candidate: RuntimeChatCandidate,
+  ): Promise<boolean> {
+    const { runtimeChat } = this.dependencies;
+    if (runtimeChat === undefined) return false;
+    let prompt: string | undefined;
+    try {
+      prompt = await planRuntimeChat(runtimeChat, this.dependencies.state, candidate);
+    } catch (error: unknown) {
+      // Nothing is queued yet, so nothing else would release the conversation.
+      this.dependencies.conversations.forgetRequest(turn.requestId);
+      this.dependencies.view()?.releaseRequest(turn.requestId);
+      throw error;
+    }
+    if (prompt === undefined) return false;
+    await enqueueRuntimeChat(this.dependencies, runtimeChat, { ...turn, prompt });
+    return true;
   }
 
   private async admit(input?: RequestAdmission): Promise<{

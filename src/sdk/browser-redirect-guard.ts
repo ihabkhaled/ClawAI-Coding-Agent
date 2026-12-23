@@ -26,12 +26,16 @@ function problemWith(url: string, resourceType: string, limits: BrowserLimits): 
  * ones the check refuses. A page that opens after this runs (a popup) has a
  * short gap before its guard is attached, which is why a popup past the page
  * limit is closed and the default limit is one.
+ *
+ * Only Chromium can pause a request this way. On Firefox every hop still passes
+ * the egress proxy, which judges the address with the same policy.
  */
 export async function guardRedirects(
   session: BrowserSession,
   page: Page,
   limits: BrowserLimits,
 ): Promise<void> {
+  if (session.engine === 'firefox') return;
   const cdp = await session.context.newCDPSession(page);
   cdp.on('Fetch.requestPaused', (event) => {
     const problem = problemWith(event.request.url, event.resourceType, limits);

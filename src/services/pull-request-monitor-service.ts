@@ -8,6 +8,7 @@ import type {
   PullRequestMonitorPolicy,
   PullRequestWatchEnd,
   PullRequestWatchState,
+  PullRequestWatchTakeover,
 } from './pull-request-monitor-service.types';
 
 /**
@@ -29,6 +30,7 @@ export class PullRequestMonitorService {
   private readonly watches = new Map<string, PullRequestWatchState>();
   private readonly policy: PullRequestMonitorPolicy;
   private fix: PullRequestFixStarter | undefined;
+  private takeover: PullRequestWatchTakeover | undefined;
   private disposed = false;
 
   constructor(
@@ -43,6 +45,11 @@ export class PullRequestMonitorService {
   /** Where "fix it" goes. Bound after construction, by whoever can start a run. */
   bindFix(starter: PullRequestFixStarter): void {
     this.fix = starter;
+  }
+
+  /** Offers "fix it" to the repeating CI watch first; it answers false to leave it here. */
+  bindTakeover(takeover: PullRequestWatchTakeover): void {
+    this.takeover = takeover;
   }
 
   /** Starts watching; false when it already is, or when the watch limit is reached. */
@@ -112,6 +119,7 @@ export class PullRequestMonitorService {
 
   private async offerFix(pr: WatchedPullRequest, summary: PullRequestCheckSummary): Promise<void> {
     if (!(await this.dependencies.alerts.failed(pr, summary))) return;
+    if (this.takeover !== undefined && (await this.takeover(pr))) return;
     const fix = this.fix;
     if (fix === undefined) return;
     // Without logs the fix run still starts, from the check names: a log that

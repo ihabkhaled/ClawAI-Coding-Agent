@@ -1,11 +1,19 @@
 import { AGENT_SDK_DEFAULTS } from './agent-sdk.constants';
+import { withinAgentFile } from './agent-team-file';
 import { browserToolkit } from './browser-toolkit';
+import { contractToolkit } from './contract-toolkit';
+import { diagramToolkit } from './diagram-toolkit';
 import { httpDocumentText } from './document-text-http';
+import { httpFileCreation } from './file-creation-http';
+import { fileCreationToolkit } from './file-creation-toolkit';
 import { knowledgeToolkit } from './knowledge-toolkit';
 import { mcpToolkit } from './mcp-toolkit';
+import { httpMediaCreation } from './media-creation-http';
+import { mediaCreationToolkit } from './media-creation-toolkit';
 import { permissionsForMode } from './permission-modes';
 import { prToolkit } from './pr-toolkit';
 import { processWatchToolkit } from './process-watch-toolkit';
+import { sshReadToolkit } from './ssh-read-toolkit';
 import { PLAN_TOOL_WITHHELD_PATTERN } from './task-plan-tool.constants';
 import { combineToolkits, restrictToolkit } from './toolkit-compose';
 import { resolveToolsProfile } from './tools-profile';
@@ -52,6 +60,9 @@ export function agentToolkit(
     ...(offersProcessWatch(permissions)
       ? [processWatchToolkit(config.workspaceRoot, permissions, memory)]
       : []),
+    ...(config.diagrams === true
+      ? [diagramToolkit(config.workspaceRoot, permissions, memory)]
+      : []),
     ...optionalParts(config, permissions, token, team),
   ];
   const combined = parts.length === 1 ? workspace : combineToolkits(parts);
@@ -64,9 +75,9 @@ export function agentToolkit(
       : [...(config.disallowedTools ?? []), PLAN_TOOL_WITHHELD_PATTERN],
   });
   // A profile narrows what the model is offered and may call; it grants nothing.
-  return profile?.allow === undefined
-    ? filtered
-    : restrictToolkit(filtered, { allow: profile.allow });
+  const profiled =
+    profile?.allow === undefined ? filtered : restrictToolkit(filtered, { allow: profile.allow });
+  return withinAgentFile(profiled, config.teamLink?.tools);
 }
 
 /** The toolkits that exist only when their option, grant or research mode asks for them. */
@@ -76,8 +87,20 @@ function optionalParts(
   token: () => string | undefined,
   team: AgentTeam | undefined,
 ): readonly AgentToolkit[] {
+  return [
+    ...researchParts(config, permissions, token),
+    ...deliveryParts(config, permissions, token, team),
+  ].filter((part): part is AgentToolkit => part !== undefined);
+}
+
+/** Knowledge, tools from servers, the web, the browser and vision. */
+function researchParts(
+  config: AgentConfig,
+  permissions: AgentPermissions,
+  token: () => string | undefined,
+): readonly (AgentToolkit | undefined)[] {
   const backendUrl = config.backendUrl ?? AGENT_SDK_DEFAULTS.backendUrl;
-  const parts: (AgentToolkit | undefined)[] = [
+  return [
     config.loadKnowledge === true ? knowledgeToolkit(config.workspaceRoot, permissions) : undefined,
     config.mcp === undefined
       ? undefined
@@ -96,10 +119,39 @@ function optionalParts(
           model: config.vision.model,
           port: config.vision.port ?? httpVision(backendUrl, token),
         }),
+  ];
+}
+
+/** Pull requests, remote reads, checks, file and media creation, and the team. */
+function deliveryParts(
+  config: AgentConfig,
+  permissions: AgentPermissions,
+  token: () => string | undefined,
+  team: AgentTeam | undefined,
+): readonly (AgentToolkit | undefined)[] {
+  const backendUrl = config.backendUrl ?? AGENT_SDK_DEFAULTS.backendUrl;
+  return [
     config.pullRequests === true ? prToolkit(config.workspaceRoot, permissions) : undefined,
+    config.sshRead === true
+      ? sshReadToolkit([config.workspaceRoot, ...(config.teamLink?.roots ?? [])], permissions)
+      : undefined,
+    config.contractChecks === true ? contractToolkit(config.workspaceRoot, permissions) : undefined,
+    config.createMedia === undefined
+      ? undefined
+      : mediaCreationToolkit({
+          workspace: config.workspaceRoot,
+          permissions,
+          port: config.createMedia.port ?? httpMediaCreation(backendUrl, token),
+        }),
+    config.fileCreation === true
+      ? fileCreationToolkit({
+          workspace: config.workspaceRoot,
+          permissions,
+          port: httpFileCreation(backendUrl, token),
+        })
+      : undefined,
     team?.toolkit(permissions.allow, permissions.approve),
   ];
-  return parts.filter((part): part is AgentToolkit => part !== undefined);
 }
 
 function effectivePermissions(config: AgentConfig): AgentPermissions {

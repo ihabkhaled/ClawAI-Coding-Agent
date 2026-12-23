@@ -17,3 +17,8 @@ Parts with their own licences
 Third-party packages that ship in the extension keep their own licences; nothing
 here changes them. In the source repository, skills/akinator/ is under its own
 MIT License.
+
+Product names
+Product and company names in the platform list and in the documentation belong
+to their owners. ClawAI is not affiliated with or endorsed by them. Their
+names are used only to say which service a connection reaches.

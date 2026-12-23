@@ -164,7 +164,9 @@ function report(
     results.filter((result) => result.outcome === outcome).length;
   const passed = count('passed');
   const unread = collection.unread.map((name) => redactText(name));
-  const notRun = collection.operations.length - results.length + collection.omitted + unread.length;
+  // A request cut off in flight was not checked, so it is not run rather than failed.
+  const reached = results.length - count('cancelled');
+  const notRun = collection.operations.length - reached + collection.omitted + unread.length;
   return {
     // Nothing checked is not a pass, and neither is anything left unrun.
     ok: !stopped && notRun === 0 && passed > 0 && passed === results.length,

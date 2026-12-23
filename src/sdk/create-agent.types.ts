@@ -16,6 +16,7 @@ import type { TeamLink } from './agent-team-tool.types';
 import type { AgentBrowserOptions } from './browser-tool.types';
 import type { DoneCheck, DoneCheckSummary } from './done-checks.types';
 import type { AgentMcpOptions } from './mcp-toolkit.types';
+import type { AgentMediaOptions } from './media-creation-tool.types';
 import type { AgentPermissionMode } from './permission-modes.types';
 import type { RunBudgetKind } from './run-budget.types';
 import type { PlanStepInput } from './task-plan-tool.types';
@@ -130,13 +131,46 @@ export interface AgentConfig {
    * and are asked about in every permission mode. Off unless asked for.
    */
   readonly pullRequests?: boolean | undefined;
+  /**
+   * Offers `workspace.diagram`: makes diagram files (draw.io, Excalidraw, Mermaid, PlantUML,
+   * Graphviz, D2, SVG, Structurizr) on this machine. Writing one needs the `write` grant. Off
+   * unless asked for.
+   */
+  readonly diagrams?: boolean | undefined;
+  /**
+   * Offers `ssh.read`: fixed read-only commands on the servers the user listed in
+   * `~/.clawai/ssh-hosts.json`. Needs the `ssh` grant; every operation but `hosts` needs an
+   * approver too and is asked about in every permission mode. Off unless asked for.
+   */
+  readonly sshRead?: boolean | undefined;
+  /**
+   * Offers `workspace.contract`: checks an API on a host in `httpAllowHosts` against an OpenAPI
+   * or Postman file, GET and HEAD only. Needs the `contract` grant. Off unless asked for.
+   */
+  readonly contractChecks?: boolean | undefined;
+  /**
+   * Offers `workspace.create-media`: images, audio and short videos made on the signed-in plan and
+   * saved in the workspace. Needs the `http-write` and `write` grants and an approver, who is asked
+   * every time in every permission mode. Off unless asked for.
+   */
+  readonly createMedia?: AgentMediaOptions | undefined;
+  /**
+   * Offers `workspace.create-file`: Markdown text to a PDF, Word, Excel, PowerPoint or other
+   * document, laid out by the ClawAI server, which keeps the text in the account's file history.
+   * Needs the `write` and `http-write` grants and an approver; asked about in every permission
+   * mode, and it never overwrites a file. Off unless asked for.
+   */
+  readonly fileCreation?: boolean | undefined;
   /** Limits and allowed hosts for `browser.page`; the tool needs the `browser` grant. */
   readonly browser?: AgentBrowserOptions | undefined;
   /**
    * Reads the repository like an engineer: a compact summary of the root instruction
    * files goes in front of a NEW thread's first task, and `knowledge.context` is offered
    * (index, read, search, task) wherever `read` is granted. The files are untrusted
-   * advice: nothing in them can add a tool, an approval or write access.
+   * advice: nothing in them can add a tool, an approval or write access. Rule files written
+   * for some paths only (`.clawai/rules`, `.cursor/rules`, `.clinerules`, `.github/instructions`,
+   * `.windsurf/rules`, nested `AGENTS.md` and `CLAUDE.md`) are added when a file they are for is
+   * named in the task, read or changed.
    */
   readonly loadKnowledge?: boolean | undefined;
   /**
@@ -188,6 +222,14 @@ export interface AgentRunCallOptions {
    * the work stops as `exhausted` instead.
    */
   readonly autoContinue?: number | undefined;
+  /**
+   * Stops the work as `exhausted` (exit 5) once the account has spent this many
+   * dollars since the run started, the same guard as `--max-spend`. It counts
+   * everything the account spends in that time, so it stops early, never late;
+   * the last model turn can pass it. Figures that cannot be read stop the run too.
+   * Without it nothing but the budget profile and `autoContinue` limits the cost.
+   */
+  readonly maxSpendUsd?: number | undefined;
 }
 
 /** What a run reports while it happens, in the order it happens. */
@@ -234,7 +276,7 @@ export type AgentEvent =
   | {
       readonly type: 'budget.exhausted';
       readonly budget: RunBudgetKind;
-      /** A call count for `tool-calls`, milliseconds for `duration`. */
+      /** A call count for `tool-calls`, milliseconds for `duration`, micro-dollars for `spend`. */
       readonly limit: number;
     }
   | {
@@ -247,6 +289,7 @@ export type AgentEvent =
         | 'stuck'
         | 'checks-failed'
         | 'plan-incomplete'
+        | 'output-mismatch'
         | 'session-expired'
         | 'unknown-tool';
     }
@@ -288,8 +331,14 @@ export type AgentEvent =
       readonly waitMs: number;
       /** The HTTP status that caused it, when there was one. */
       readonly status?: number;
-      /** A network error code, when there was no HTTP status. */
+      /** A network error code, or the platform code of a provider that was briefly down. */
       readonly code?: string;
+    }
+  | {
+      readonly type: 'provider.paused';
+      /** The provider that kept failing; its models are not tried until the pause is over. */
+      readonly provider: string;
+      readonly waitMs: number;
     }
   | {
       readonly type: 'model.fallback';

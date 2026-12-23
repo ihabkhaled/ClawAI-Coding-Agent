@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  HOOK_EVENTS,
-  decideFromHook,
-  hooksForEvent,
-  lifecycleHookSchema,
-} from '../../src/core/lifecycle-hook';
+import { HOOK_EVENTS, hooksForEvent, lifecycleHookSchema } from '../../src/core/lifecycle-hook';
+import { decideFromHook } from '../../src/core/lifecycle-hook-block';
 
 import type { LifecycleHook } from '../../src/core/lifecycle-hook.types';
 
@@ -100,10 +96,19 @@ describe('decideFromHook', () => {
     );
   });
 
-  it('treats a timeout as silence, not refusal', () => {
+  it('refuses when a blocking pre-tool hook hangs or crashes', () => {
     expect(decideFromHook(hook({ blocking: true }), undefined, true)).toEqual({
-      blocked: false,
+      blocked: true,
       reason: 'timed-out',
     });
+    expect(decideFromHook(hook({ blocking: true }), undefined, false)).toEqual({
+      blocked: true,
+      reason: 'crashed',
+    });
+  });
+
+  it('stays advisory when a hook that is not blocking hangs or crashes', () => {
+    expect(decideFromHook(hook(), undefined, true).blocked).toBe(false);
+    expect(decideFromHook(hook(), undefined, false).blocked).toBe(false);
   });
 });

@@ -14,6 +14,7 @@ import {
   KNOWLEDGE_WALK_MAX_ENTRIES,
   KNOWLEDGE_WALK_MAX_FILES,
 } from './knowledge-tool.constants';
+import { workspacePrivateGuard } from './private-files-workspace';
 
 import type { IgnoreStack } from './knowledge-ignore';
 import type { KnowledgeFile, KnowledgeKind, KnowledgeListing } from './knowledge-tool.types';
@@ -107,6 +108,7 @@ function sizeOf(absolute: string): number | undefined {
 interface WalkState {
   readonly workspace: string;
   readonly ignore: IgnoreStack;
+  readonly isPrivate: (relative: string, directory: boolean) => boolean;
   readonly files: KnowledgeFile[];
   readonly queue: Pending[];
   visited: number;
@@ -123,18 +125,28 @@ function sortedEntries(absolute: string): Dirent[] {
   }
 }
 
+function isSkippedDirectory(state: WalkState, name: string, relative: string): boolean {
+  return (
+    KNOWLEDGE_SKIPPED_DIRECTORIES.has(name) ||
+    state.ignore.ignored(relative, true) ||
+    state.isPrivate(relative, true)
+  );
+}
+
+function isHiddenFile(state: WalkState, relative: string): boolean {
+  return state.ignore.ignored(relative, false) || state.isPrivate(relative, false);
+}
+
 function visit(state: WalkState, from: Pending, entry: Dirent): void {
   if (entry.isSymbolicLink()) return;
   const relative = from.directory.length === 0 ? entry.name : `${from.directory}/${entry.name}`;
   if (entry.isDirectory()) {
-    const skip =
-      KNOWLEDGE_SKIPPED_DIRECTORIES.has(entry.name) || state.ignore.ignored(relative, true);
-    if (!skip && from.depth < KNOWLEDGE_WALK_MAX_DEPTH) {
+    if (!isSkippedDirectory(state, entry.name, relative) && from.depth < KNOWLEDGE_WALK_MAX_DEPTH) {
       state.queue.push({ directory: relative, depth: from.depth + 1 });
     }
     return;
   }
-  if (!entry.isFile() || state.ignore.ignored(relative, false)) return;
+  if (!entry.isFile() || isHiddenFile(state, relative)) return;
   const kind = knowledgeKind(relative);
   const bytes = kind === undefined ? undefined : sizeOf(path.join(state.workspace, relative));
   if (kind !== undefined && bytes !== undefined) state.files.push({ path: relative, bytes, kind });
@@ -149,9 +161,11 @@ function visit(state: WalkState, from: Pending, entry: Dirent): void {
  * symbolic link and never reads a file.
  */
 export function listKnowledgeFiles(workspace: string, signal?: AbortSignal): KnowledgeListing {
+  const guard = workspacePrivateGuard(workspace);
   const state: WalkState = {
     workspace,
     ignore: createIgnoreStack(),
+    isPrivate: (relative, directory) => guard.exclusionOf(relative, directory) !== undefined,
     files: [],
     queue: [{ directory: '', depth: 0 }],
     visited: 0,

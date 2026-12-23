@@ -1,4 +1,5 @@
 import type { AgentMode } from './agent-mode.types';
+import type { PermissionMode } from './permission-policy.types';
 
 /**
  * The mode a resumed run runs in.
@@ -17,6 +18,19 @@ export function resumeAgentMode(
   currentMode: AgentMode,
 ): AgentMode {
   return journalMode === 'PLAN' || currentMode === 'PLAN' ? 'PLAN' : 'AUTO';
+}
+
+/**
+ * The approval mode the tool policy enforces.
+ *
+ * Choosing the Plan agent promises that nothing changes. Said only in the prompt,
+ * that promise lasted until the model ignored it, so it is enforced here as well.
+ */
+export function enforcedPermissionMode(
+  permissionMode: PermissionMode,
+  agentMode: AgentMode,
+): PermissionMode {
+  return agentMode === 'PLAN' ? 'PLAN' : permissionMode;
 }
 
 export function applyAgentModeToPrompt(mode: AgentMode, content: string): string {

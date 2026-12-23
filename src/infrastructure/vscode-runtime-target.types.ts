@@ -32,6 +32,10 @@ export interface RuntimeHostProbe {
   readonly optInTools?: OptInToolValues;
   /** True only when the user's own SSH host inventory says enabled. */
   readonly sshReadEnabled?: boolean;
+  /** True only when the user's own settings switch file creation on. */
+  readonly fileCreationEnabled?: boolean;
+  /** True only when the user's own settings switch `workspace.editor` on. */
+  readonly editorToolEnabled?: boolean;
   readonly prerequisites: {
     readonly browser: boolean;
     readonly container: boolean;

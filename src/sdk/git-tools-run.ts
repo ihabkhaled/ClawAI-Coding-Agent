@@ -3,7 +3,9 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { env, platform } from 'node:process';
 
+import { GIT_MESSAGE_ENVIRONMENT } from '../core/git-failure.constants';
 import { inheritedEnvironment } from '../core/inherited-environment';
+import { stripTerminalCodes } from '../core/terminal-codes';
 import {
   assertRepositoryConfigSafe,
   prepareGitSpawn,
@@ -26,6 +28,8 @@ import type {
   GitRunResult,
   GitToolContext,
 } from './git-tools.types';
+
+export { stripTerminalCodes } from '../core/terminal-codes';
 
 /** Keeps the first and last characters of a stream; the middle is counted, not stored. */
 export function appendBounded(text: BoundedText, chunk: string): void {
@@ -168,21 +172,12 @@ export function runGit(
     cwd: context.workspace,
     environment: {
       ...prepared.environment,
+      ...GIT_MESSAGE_ENVIRONMENT,
       GIT_LITERAL_PATHSPECS: invocation.literalPathspecs === false ? '0' : '1',
     },
     timeoutMs: invocation.timeoutMs,
     signal: context.signal,
   });
-}
-
-/**
- * Removes colour and cursor escape sequences from tool output.
- *
- * A test runner or a hook prints them when it thinks it is on a terminal, and
- * they cost the model tokens and hide the words the line is made of.
- */
-export function stripTerminalCodes(text: string): string {
-  return text.replaceAll(new RegExp(String.raw`\u001B\[[0-9;?]*[ -/]*[@-~]`, 'gu'), '');
 }
 
 /** A run as the bounded JSON a tool returns, with `extra` fields beside it. */

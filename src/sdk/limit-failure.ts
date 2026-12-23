@@ -1,5 +1,6 @@
 import { billingPageForBackend } from '../core/billing-link';
 import { describeLimitRefusal, limitRefusal, refusalCodeOf } from '../core/limit-refusal';
+import { describePasswordChange, isPasswordChangeRequired } from '../core/password-change';
 
 import { AGENT_SDK_DEFAULTS } from './agent-sdk.constants';
 import { failurePayloadCode } from './runtime-failure';
@@ -33,11 +34,17 @@ export function limitFailureOfEvent(
     : sentence(code, backendUrl);
 }
 
-/** The limit a thrown refusal (a refused start or result) reports, added to a failed result. */
+/**
+ * What a thrown refusal (a refused sign-in, start or result) about the account
+ * reports, added to a failed result: a limit, or a password to change.
+ */
 export function limitFieldsOfError(
   error: unknown,
   backendUrl: string | undefined,
 ): Partial<Pick<AgentResult, 'error' | 'limitCode'>> {
+  if (isPasswordChangeRequired(error)) {
+    return { error: describePasswordChange(backendUrl ?? AGENT_SDK_DEFAULTS.backendUrl) };
+  }
   const code = refusalCodeOf(error);
   return code === undefined ? {} : sentence(code, backendUrl);
 }

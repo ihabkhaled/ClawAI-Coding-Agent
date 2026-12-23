@@ -33,7 +33,7 @@ The runner file is `dist/headless.mjs` in the extension's install folder. If a
   `--output-format text|json|stream-json` (`--json` is a shortcut). Run it with
   `--help` to see every option your version supports.
 - **Exit codes:** 0 done, 1 failed, 2 usage error, 3 sign-in problem, 4 permission
-  denied, 5 budget used up, 130 cancelled.
+  denied, 5 budget used up, 6 password change required, 130 cancelled.
 
 Command-line conversations appear in your history, marked as coming from the
 command line, and can be resumed in VS Code. See

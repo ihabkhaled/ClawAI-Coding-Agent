@@ -1,3 +1,5 @@
+import { BUILT_IN_TASK_SKILLS } from './built-in-task-skills.constants';
+
 import type { SkillDefinition } from './skill-definition.types';
 
 /**
@@ -26,9 +28,13 @@ const SECURITY_REVIEW: SkillDefinition = {
     '5. Record every issue with workspace.quality report, source "security-review", with a concrete remediation and an honest confidence. Report nothing you cannot point to in the code.',
     '6. Finish with a short summary: counts by severity and whether anything blocks a release.',
     '',
+    'If a tool named here is not available, say so and go on without it.',
     'Use only workspace tools. Do not send code or findings to any external service.',
   ].join('\n'),
 };
 
 /** The commands the extension ships, before any workspace or global skill. */
-export const BUILT_IN_SKILLS: readonly SkillDefinition[] = [SECURITY_REVIEW];
+export const BUILT_IN_SKILLS: readonly SkillDefinition[] = [
+  SECURITY_REVIEW,
+  ...BUILT_IN_TASK_SKILLS,
+];

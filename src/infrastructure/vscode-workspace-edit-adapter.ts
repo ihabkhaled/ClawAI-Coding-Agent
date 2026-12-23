@@ -4,12 +4,14 @@ import * as vscode from 'vscode';
 
 import { tokenizeWorkspaceCommand } from '../core/command-tokenizer';
 import { NO_CURRENT_DIRECTORY_LOOKUP_VARIABLE } from '../core/executable-lookup.constants';
+import { isProtectedPath } from '../core/protected-paths';
 import {
   isRealPathInsideWorkspace,
   resolveCanonicalWorkspacePath,
 } from '../core/workspace-file-containment';
 
 import { runBoundedCommand } from './bounded-command-runner';
+import { landingPaths } from './protected-path-landing';
 
 import type { EditPlan, WorkspaceCommand } from '../core/edit-plan';
 import type { ExternalOutputGrant } from '../core/external-output-grants';
@@ -104,6 +106,11 @@ export class VscodeWorkspaceEditAdapter implements WorkspaceEditPort {
     } finally {
       changed.dispose();
     }
+  }
+
+  /** Formatting belongs to the edit it followed, so one undo takes back both. */
+  amendLast(previous: EditReview, plan: EditPlan, review: EditReview): void {
+    if (this.lastBackup?.review === previous) this.lastBackup = { plan, review };
   }
 
   async undoLast(): Promise<boolean> {
@@ -226,8 +233,13 @@ export class VscodeWorkspaceEditAdapter implements WorkspaceEditPort {
       const uri = this.targetUri(rootUri, file.path);
       await this.assertTargetInsideWorkspace(rootUri, uri, file.operation === 'create');
       const before = await this.readOptional(uri);
+      const protectedTarget =
+        rootUri.scheme === 'file'
+          ? landingPaths(rootUri.fsPath, file.path).find((landing) => isProtectedPath(landing))
+          : undefined;
       previews.push({
         path: file.path,
+        ...(protectedTarget === undefined ? {} : { protectedTarget }),
         ...(file.rootKey === undefined
           ? {}
           : { rootKey: file.rootKey, rootUri: rootUri.toString() }),

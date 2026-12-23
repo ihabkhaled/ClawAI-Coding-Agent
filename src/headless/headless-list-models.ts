@@ -1,7 +1,7 @@
 import { headlessExitCode, outcomeFromError } from '../core/headless-outcome';
-import { redactText } from '../core/redaction';
 import { AGENT_SDK_DEFAULTS } from '../sdk/agent-sdk.constants';
 
+import { commandFailureText } from './headless-failure-text';
 import { HeadlessTransport } from './headless-transport';
 
 import type { AgentAuth } from '../sdk/create-agent.types';
@@ -33,12 +33,12 @@ export async function runListModels(
     io.stderr('No credential: set CLAW_TOKEN, or CLAW_EMAIL and CLAW_PASSWORD.\n');
     return headlessExitCode('unauthenticated');
   }
-  const transport = new HeadlessTransport(
+  const backendUrl =
     request.backendUrl ??
-      environment.CLAW_BACKEND_URL ??
-      environment.CLAW_LIVE_BACKEND_URL ??
-      AGENT_SDK_DEFAULTS.backendUrl,
-  );
+    environment.CLAW_BACKEND_URL ??
+    environment.CLAW_LIVE_BACKEND_URL ??
+    AGENT_SDK_DEFAULTS.backendUrl;
+  const transport = new HeadlessTransport(backendUrl);
   try {
     const token = 'token' in auth ? auth.token : await transport.signIn(auth);
     const models = await transport.connectorModels(token);
@@ -46,7 +46,7 @@ export async function runListModels(
     return 0;
   } catch (error) {
     const outcome = outcomeFromError(error, { aborted: false, signingIn: false });
-    io.stderr(`${redactText(error instanceof Error ? error.message : 'Listing models failed')}\n`);
+    io.stderr(`${commandFailureText(error, backendUrl, 'Listing models failed')}\n`);
     return headlessExitCode(outcome);
   }
 }

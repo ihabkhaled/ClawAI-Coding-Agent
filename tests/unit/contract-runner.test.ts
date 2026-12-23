@@ -55,6 +55,8 @@ function operation(target: string, extra: Partial<ContractOperation> = {}): Cont
     statuses: ['200'],
     contentTypes: ['application/json'],
     requiredKeys: ['id'],
+    propertyTypes: [],
+    bodyStatus: undefined,
     unresolved: undefined,
     ...extra,
   };
@@ -196,9 +198,40 @@ describe('contract runner', () => {
       passed: 1,
       failed: 0,
       refused: 0,
-      notRun: 1,
+      // The cancelled request itself and the one after it.
+      notRun: 2,
     });
     expect(report.results[1]).toMatchObject({ outcome: 'cancelled', problems: ['Cancelled.'] });
+  });
+
+  it('reports a top-level property of the wrong type, naming the types and not the value', async () => {
+    const propertyTypes = [
+      { name: 'id', types: ['string', 'null'] },
+      { name: 'absent', types: ['string'] },
+    ];
+    const options = { enabled: true, http, baseUrl: base };
+    const wrong = await runContract(collection(operation('/ok', { propertyTypes })), options);
+    expect(wrong).toMatchObject({ ok: false, failed: 1 });
+    expect(wrong.results[0]?.problems).toEqual([
+      'Wrong type: id is number, expected string or null.',
+    ]);
+    const right = [{ name: 'id', types: ['integer'] }];
+    expect(
+      await runContract(collection(operation('/ok', { propertyTypes: right })), options),
+    ).toMatchObject({ ok: true, passed: 1 });
+  });
+
+  it('does not hold a response to the body documented for another status', async () => {
+    const other = operation('/ok', {
+      requiredKeys: ['name'],
+      propertyTypes: [{ name: 'id', types: ['string'] }],
+      bodyStatus: '201',
+    });
+    const options = { enabled: true, http, baseUrl: base };
+    expect(await runContract(collection(other), options)).toMatchObject({ ok: true });
+    expect(await runContract(collection({ ...other, bodyStatus: '2XX' }), options)).toMatchObject({
+      failed: 1,
+    });
   });
 
   it('sends nothing once cancelled, before the first request or during an approval', async () => {

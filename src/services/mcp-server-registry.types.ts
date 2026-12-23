@@ -18,6 +18,11 @@ export interface McpRegistryDependencies {
   /** MCP servers enabled plugins declare; admitted by the same policy and trust rules. */
   readonly pluginConfig?: () => Promise<McpConfigLoad>;
   readonly workspaceTrusted: () => boolean;
+  /**
+   * Changes whenever the token saved for a server does, so a connection opened
+   * with a replaced or deleted token is not used again. Never the token.
+   */
+  readonly credentialMark?: ((server: McpServerConfig) => Promise<string>) | undefined;
   readonly connect: (server: McpServerConfig, signal?: AbortSignal) => Promise<McpSession>;
 }
 
@@ -29,6 +34,8 @@ export interface McpServerListing {
   readonly target: string;
   readonly connected: boolean;
   readonly oauth: boolean;
+  /** Present when the server signs in with a token the user saves. */
+  readonly tokenRequired?: true;
 }
 
 export interface McpServerReport {

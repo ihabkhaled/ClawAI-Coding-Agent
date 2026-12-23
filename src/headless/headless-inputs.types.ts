@@ -6,6 +6,8 @@ import type { PlanStepInput } from '../sdk/task-plan-tool.types';
 export type HeadlessInputs =
   | {
       readonly ok: true;
+      /** The task to run: `-p` as given, or the text of the built-in command it names. */
+      readonly prompt: string;
       readonly systemPrompt?: string;
       readonly mcp?: AgentMcpOptions;
       /** Checks from `--done-check-file`, then from `--done-check`. */

@@ -1,19 +1,39 @@
 import * as vscode from 'vscode';
 
-/**
- * Where the badge count comes from.
- *
- * A dedicated port rather than `ExtensionState` directly: this wave builds
- * every item as new files only (`docs/plans/2026-12-05-feature-backlog.md`
- * item 11), so `src/core/extension-state.ts` cannot grow an
- * agents-overview slice yet. A later wave adapts the real sub-agent,
- * process and schedule sources into this shape and registers the view in
- * `extension.ts` (item 11's `wiringNeeded`).
- */
-export interface AgentsOverviewBadgeSource {
+import { agentsOverviewItems } from './agents-overview-items';
+import { recordTreeProbe } from './tree-probe';
+
+import type { AgentOverviewRow } from '../core/agents-overview.types';
+
+/** Where the rows and the badge count come from; `AgentsOverviewSource` in the services. */
+export interface AgentsOverviewViewSource {
+  readonly rows: () => readonly AgentOverviewRow[];
   /** How many rows are waiting on the user right now. */
   readonly count: () => number;
   readonly subscribe: (listener: () => void) => () => void;
+}
+
+class AgentsOverviewTree implements vscode.TreeDataProvider<vscode.TreeItem>, vscode.Disposable {
+  private readonly changeEmitter = new vscode.EventEmitter<vscode.TreeItem | undefined>();
+  readonly onDidChangeTreeData = this.changeEmitter.event;
+
+  constructor(private readonly source: AgentsOverviewViewSource) {}
+
+  refresh(): void {
+    this.changeEmitter.fire(undefined);
+  }
+
+  getTreeItem(element: vscode.TreeItem): vscode.TreeItem {
+    return element;
+  }
+
+  getChildren(element?: vscode.TreeItem): vscode.TreeItem[] {
+    return element === undefined ? agentsOverviewItems(this.source.rows()) : [];
+  }
+
+  dispose(): void {
+    this.changeEmitter.dispose();
+  }
 }
 
 /**
@@ -25,22 +45,22 @@ export interface AgentsOverviewBadgeSource {
  */
 export class AgentsOverviewView implements vscode.Disposable {
   private readonly view: vscode.TreeView<vscode.TreeItem>;
+  private readonly tree: AgentsOverviewTree;
   private readonly unsubscribe: () => void;
 
-  constructor(
-    viewId: string,
-    provider: vscode.TreeDataProvider<vscode.TreeItem>,
-    badge: AgentsOverviewBadgeSource,
-  ) {
-    this.view = vscode.window.createTreeView(viewId, { treeDataProvider: provider });
-    this.unsubscribe = badge.subscribe(() => {
-      this.syncBadge(badge);
+  constructor(viewId: string, source: AgentsOverviewViewSource) {
+    this.tree = new AgentsOverviewTree(source);
+    recordTreeProbe(viewId, this.tree);
+    this.view = vscode.window.createTreeView(viewId, { treeDataProvider: this.tree });
+    this.unsubscribe = source.subscribe(() => {
+      this.tree.refresh();
+      this.syncBadge(source);
     });
-    this.syncBadge(badge);
+    this.syncBadge(source);
   }
 
-  private syncBadge(badge: AgentsOverviewBadgeSource): void {
-    const count = badge.count();
+  private syncBadge(source: AgentsOverviewViewSource): void {
+    const count = source.count();
     this.view.badge =
       count === 0 ? undefined : { value: count, tooltip: vscode.l10n.t('{0} need you', count) };
   }
@@ -48,5 +68,6 @@ export class AgentsOverviewView implements vscode.Disposable {
   dispose(): void {
     this.unsubscribe();
     this.view.dispose();
+    this.tree.dispose();
   }
 }

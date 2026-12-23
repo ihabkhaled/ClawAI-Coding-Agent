@@ -1,0 +1,68 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://clawai.dev/schemas/clawai-marketplace.schema.json",
+  "title": "ClawAI plugin marketplace catalog",
+  "description": "Mirrors marketplaceCatalogSchema in src/core/plugin-marketplace.schema.ts. Each entry pins the exact bytes of one plugin version.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "plugins"],
+  "definitions": {
+    "pluginName": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "publisher", "version", "source", "sha256"],
+      "properties": {
+        "name": {
+          "$ref": "#/definitions/pluginName"
+        },
+        "publisher": {
+          "$ref": "#/definitions/pluginName"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+(?:[-+][0-9A-Za-z.-]+)?$",
+          "description": "A semantic version, for example 1.2.0."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1000,
+          "default": ""
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048,
+          "description": "An https .zip URL, a path relative to the catalog, or a folder in a local marketplace."
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "The lowercase SHA-256 digest of the plugin."
+        },
+        "signature": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Base64 detached Ed25519 signature, written by scripts/sign-plugin-catalog.mjs."
+        }
+      }
+    }
+  },
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "plugins": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "$ref": "#/definitions/entry"
+      }
+    }
+  }
+}

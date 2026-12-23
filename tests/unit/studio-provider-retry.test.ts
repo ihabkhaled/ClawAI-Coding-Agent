@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 // The queued runner builds a RuntimeUiProjector, which imports the editor API.
 vi.mock('vscode', () => ({ l10n: { t: (message: string) => message } }));
 
+import { createProviderCircuit } from '../../src/core/provider-circuit';
+import { PROVIDER_CIRCUIT_FAILURES } from '../../src/core/provider-circuit.constants';
 import { runQueuedAgent } from '../../src/services/run-queued-agent';
 import { executeWithModelFallback } from '../../src/services/runtime-studio-fallback';
 
@@ -26,6 +28,7 @@ function setup(fallbackModels: readonly string[] = [], controller = new AbortCon
   const notices: ModelFallbackInfo[] = [];
   const waits: number[] = [];
   const seen: RuntimeStudioInput[] = [];
+  const circuit = createProviderCircuit(() => 0);
   const input: RuntimeStudioInput = {
     prompt: 'do it',
     threadId: 'thread-1',
@@ -52,8 +55,9 @@ function setup(fallbackModels: readonly string[] = [], controller = new AbortCon
         return Promise.resolve();
       },
       waiting,
+      circuit,
     );
-  return { delivered, notices, waits, seen, run, controller };
+  return { delivered, notices, waits, seen, run, controller, circuit };
 }
 
 describe('a provider that is briefly unavailable', () => {
@@ -149,6 +153,55 @@ describe('a provider that is briefly unavailable', () => {
   });
 });
 
+describe('a provider that keeps failing', () => {
+  const failTimes = (circuit: ReturnType<typeof setup>['circuit'], count: number): void => {
+    for (let index = 0; index < count; index += 1) circuit.recordFailure('OLLAMA');
+  };
+
+  it('is not waited for once it is paused, and its failure is shown with the reason', async () => {
+    const { run, seen, delivered, waits, notices, circuit } = setup();
+    failTimes(circuit, PROVIDER_CIRCUIT_FAILURES - 1);
+    const down = failed('CLOUD_PROVIDER_UNAVAILABLE');
+
+    await run([down]);
+
+    expect(seen).toHaveLength(1);
+    expect(waits).toEqual([]);
+    expect(delivered).toEqual([down]);
+    expect(notices).toEqual([{ from: 'OLLAMA/a', to: 'OLLAMA/a', reason: 'provider-paused' }]);
+  });
+
+  it('is not tried at all while paused, and the error says so', async () => {
+    const { run, seen, circuit } = setup();
+    failTimes(circuit, PROVIDER_CIRCUIT_FAILURES);
+
+    await expect(run([completed])).rejects.toThrow('is paused for now');
+    expect(seen).toHaveLength(0);
+  });
+
+  it('hands the untouched request to a fallback on another provider', async () => {
+    const { run, seen, notices, circuit } = setup(['b', 'GEMINI/c']);
+    failTimes(circuit, PROVIDER_CIRCUIT_FAILURES);
+
+    await run([completed]);
+
+    expect(seen.map(({ provider, model, prompt }) => [provider, model, prompt])).toEqual([
+      ['GEMINI', 'c', 'do it'],
+    ]);
+    expect(notices).toEqual([{ from: 'OLLAMA/a', to: 'GEMINI/c', reason: 'provider-paused' }]);
+  });
+
+  it('counts a failure once, and forgets the failures when a run completes', async () => {
+    const { run, circuit } = setup();
+    failTimes(circuit, PROVIDER_CIRCUIT_FAILURES - 2);
+
+    await run([failed('CLOUD_PROVIDER_UNAVAILABLE'), completed]);
+    failTimes(circuit, PROVIDER_CIRCUIT_FAILURES - 1);
+
+    expect(circuit.pausedForMs('OLLAMA')).toBe(0);
+  });
+});
+
 describe('what the panel is told about a switch', () => {
   async function detailsFor(info: ModelFallbackInfo): Promise<string> {
     const posted: unknown[] = [];
@@ -193,6 +246,15 @@ describe('what the panel is told about a switch', () => {
 
     expect(shown).toContain('Credit used up on {0}, continuing on {1}');
     expect(shown).not.toContain('rate limited');
+  });
+
+  it('says that a provider was paused, with or without a model taking over', async () => {
+    const alone = await detailsFor({ from: 'A/a', to: 'A/a', reason: 'provider-paused' });
+    const switched = await detailsFor({ from: 'A/a', to: 'B/b', reason: 'provider-paused' });
+
+    expect(alone).toContain('Provider paused');
+    expect(alone).toContain('{0} keeps failing, so it will not be tried again for a few minutes');
+    expect(switched).toContain('{0} keeps failing and is paused for now; continuing on {1}');
   });
 
   it('says it is trying again, not that it switched', async () => {

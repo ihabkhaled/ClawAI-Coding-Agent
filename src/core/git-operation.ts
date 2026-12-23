@@ -151,6 +151,8 @@ export interface GitReceipt {
   readonly afterWorkingTreeHash: string;
   readonly stagedDiffHash?: string;
   readonly pushedRef?: string;
+  /** On an operation that can trigger hooks: whether the repository's hooks were allowed to run. */
+  readonly hooksEnabled?: boolean;
   readonly output: string;
   /** Present only for `pr-readiness`, which answers a question rather than running a command. */
   readonly pullRequest?: PullRequestReadiness & { readonly facts: PullRequestFacts };

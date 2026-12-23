@@ -13,7 +13,7 @@
 - User problem: the agent runs commands that can read `~/.ssh` or reach the network; logs, exports and feedback reports can carry tokens.
 - Who: every user; organizations that require confinement.
 - How it shows up:
-  - Settings `clawAI.commandSandbox.mode` (`off`, `auto`, `bubblewrap`, `seatbelt`, `docker`), `commandSandbox.dockerImage`, `commandSandbox.allowNetwork` (off by default).
+  - Settings `clawAI.commandSandbox.mode` (`off`, `auto`, `bubblewrap`, `seatbelt`, `docker`), `commandSandbox.dockerImage`, `commandSandbox.allowNetwork` (off by default), `commandSandbox.allowedHosts`, `commandSandbox.deniedHosts`.
   - Every command result reports which `sandbox` ran it.
   - The diagnostic report says what isolation the machine can give, "including none" (1.35.0).
   - Masking in logs, transcripts, diagnostics, feedback, telemetry spans, terminal output and CLI output.
@@ -76,11 +76,21 @@ Secret handling rules:
 those database variables passed and a quoted value was cut at its first space. Why: `ssh.read` can bring server text to
 the model. Redaction stays pattern based. Requested by the owner (coding agent wave, 2026-12-05). Tested, 2026-12-05, on Windows, mocked or on temporary repositories: type check, the unit suite (9107 passed, 8 skipped) and the build. Not run: a real editor window, the extension-host and click-through lanes, a live ClawAI backend or model, a live SSH server, a live API for the contract checks, the Linux gate, macOS.
 
+## Change 2026-12-23: site rules, the offer and the CLI
+
+- **What.** `allowedHosts` is now enforced, `deniedHosts` is new and wins, and both apply to bubblewrap and Seatbelt. A new installation on Linux or macOS is offered the sandbox once. The CLI has `--sandbox` and the SDK `createCommandSandbox`, with the same rules.
+- **Why.** Business: customers ask what stops their data leaving. Product: "network on" was all or nothing. Technical: nothing enforced the host list.
+- **Before.** A sandboxed command with network access reached any address. **After.** With any rule set, its only way out is a proxy in the extension that checks every connection.
+- **How it fails.** Closed. If the proxy does not start, or a rule cannot be read, the command does not run or has no network. Docker gets no network when rules exist. `auto` with no mechanism still runs the command, says so in the result, and warns the user once per window.
+- **Security.** Private, loopback and metadata addresses are refused even when listed, on the address actually dialled. Repository settings are ignored. Limits: [ADR 0014](../../adr/0014-command-sandbox-domain-rules-and-windows-options.md).
+- **Not covered.** In the editor, `workspace.shell` scripts, agent terminals, gates and MCP servers run outside the sandbox. In the CLI, `clawai orchestrate` has no sandbox flags.
+- **Not verified.** Nothing was run when this was written: no tests, no Linux, macOS or Docker host, no real editor.
+
 ## Tests and evidence
 
 - Redaction: `redaction.test.ts`, `redaction-mutation-kills.test.ts`, `privacy-secret-corpus.test.ts`.
 - Secrets: `staged-secret-scan.test.ts`, `job-secrets.test.ts`, `runner-job-secrets.test.ts`, `bounded-command-runner.env.test.ts`.
-- Sandbox: `command-sandbox.test.ts`, `command-sandbox-wrappers.test.ts`, `command-sandbox-host-probe.test.ts`, `sandbox-capability.test.ts`, `vscode-sandbox-probe.test.ts`, `vscode-command-sandbox.test.ts`, `bounded-command-runner.sandbox.test.ts`, `structured-command-sandbox.test.ts`, `remote-command-loop.sandbox.test.ts`, `security-mcp-channel-sandbox.test.ts`.
+- Sandbox: `command-sandbox.test.ts`, `command-sandbox-egress.test.ts`, `command-egress-policy.test.ts`, `command-egress-gate.test.ts`, `command-confinement.test.ts`, `command-sandbox-offer.test.ts`, `headless-args-sandbox.test.ts`, `command-sandbox-wrappers.test.ts`, `command-sandbox-host-probe.test.ts`, `sandbox-capability.test.ts`, `vscode-sandbox-probe.test.ts`, `vscode-command-sandbox.test.ts`, `bounded-command-runner.sandbox.test.ts`, `structured-command-sandbox.test.ts`, `remote-command-loop.sandbox.test.ts`, `security-mcp-channel-sandbox.test.ts`.
 - Live proof, as the audit states it ([audit F051](../../parity/AUDIT_F032_F055.md)): proven live with docker on Windows; bubblewrap and seatbelt are unit-tested only. The Runtime V2 doc adds that real sandboxes are not exercised by `npm run check` ([TESTING](../../TESTING.md)).
 - A security pass after 1.99.0 reports "about 300 attack rounds" on the script screen, process watcher and code checker ([CHANGELOG](../../../CHANGELOG.md), 1.99.0). The rounds are described in [DETAILED_CHANGELOG](../../releases/DETAILED_CHANGELOG.md): 85 on browser and http, about 160 on shell, process watch and gates, 78 on agent team, knowledge, vision and task plan.
 
@@ -95,5 +105,5 @@ the model. Redaction stays pattern based. Requested by the owner (coding agent w
 ## Open questions
 
 - _Unknown - ask the owner and record the answer._ Should the sandbox default move from `off` to `auto`?
-- _Unknown - ask the owner and record the answer._ Is a Windows-native sandbox planned?
+- _Unknown - ask the owner and record the answer._ Is a Windows-native sandbox planned? [ADR 0014](../../adr/0014-command-sandbox-domain-rules-and-windows-options.md) says which options to try first.
 - _Unknown - ask the owner and record the answer._ Enterprise-deal value of the sandbox and masking.

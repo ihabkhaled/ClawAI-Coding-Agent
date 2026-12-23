@@ -1,8 +1,9 @@
 import { decideGoalLoopStep, parseGoalLoopLimits } from '../core/goal-loop';
-import { declareGoal, goalPermitsEnd, openChecks } from '../core/run-goal';
+import { declareGoal, openChecks, resolveCheck } from '../core/run-goal';
 
 import type {
   GoalLoopDecision,
+  GoalLoopLimitProblem,
   GoalLoopLimits,
   GoalLoopLimitsInput,
   GoalLoopUsage,
@@ -11,7 +12,12 @@ import type { RunGoal } from '../core/run-goal.types';
 
 export type GoalModeStartResult =
   | { readonly started: true; readonly checks: readonly { id: string; text: string }[] }
-  | { readonly started: false; readonly refusal: string };
+  | {
+      readonly started: false;
+      /** `goal` is a statement or check list that could not be declared. */
+      readonly problem: GoalLoopLimitProblem | 'goal';
+      readonly refusal: string;
+    };
 
 export interface GoalModeStatus {
   readonly goal: RunGoal;
@@ -49,9 +55,13 @@ export class GoalModeService {
     rawLimits: GoalLoopLimitsInput,
   ): GoalModeStartResult {
     const parsedLimits = parseGoalLoopLimits(rawLimits);
-    if (!parsedLimits.valid) return { started: false, refusal: parsedLimits.refusal };
+    if (!parsedLimits.valid) {
+      return { started: false, problem: parsedLimits.problem, refusal: parsedLimits.refusal };
+    }
     const declared = declareGoal(this.runs.get(runId)?.goal, statement, checks);
-    if (!declared.declared) return { started: false, refusal: declared.refusal };
+    if (!declared.declared) {
+      return { started: false, problem: 'goal', refusal: declared.refusal };
+    }
     this.runs.set(runId, {
       goal: declared.goal,
       limits: parsedLimits.limits,
@@ -76,10 +86,22 @@ export class GoalModeService {
   ): GoalLoopDecision | undefined {
     const run = this.runs.get(runId);
     if (run === undefined) return undefined;
+    run.usage = { ...run.usage, turnsUsed: run.usage.turnsUsed + 1 };
+    return this.recordUsage(runId, turnSpendMicroUsd, elapsedMs);
+  }
+
+  /** Time and spend moved on without a turn ending, such as halfway through a long one. */
+  recordUsage(
+    runId: string,
+    addedSpendMicroUsd: number,
+    elapsedMs: number,
+  ): GoalLoopDecision | undefined {
+    const run = this.runs.get(runId);
+    if (run === undefined) return undefined;
     run.usage = {
       elapsedMs,
-      spendMicroUsd: run.usage.spendMicroUsd + Math.max(0, turnSpendMicroUsd),
-      turnsUsed: run.usage.turnsUsed + 1,
+      spendMicroUsd: run.usage.spendMicroUsd + Math.max(0, addedSpendMicroUsd),
+      turnsUsed: run.usage.turnsUsed,
     };
     return decideGoalLoopStep({
       limits: run.limits,
@@ -87,6 +109,25 @@ export class GoalModeService {
       stopRequested: run.stopRequested,
       usage: run.usage,
     });
+  }
+
+  /**
+   * What the host found when it ran a check, or what the user answered.
+   *
+   * A failed result opens the check again: a later turn can break what an
+   * earlier one fixed, and the run is held to the last result, not the best.
+   */
+  recordCheck(runId: string, checkId: string, passed: boolean, evidence: string): void {
+    const run = this.runs.get(runId);
+    if (run === undefined) return;
+    const reopened: RunGoal = {
+      statement: run.goal.statement,
+      checks: run.goal.checks.map((check) =>
+        check.id === checkId ? { id: check.id, text: check.text, state: 'open' as const } : check,
+      ),
+    };
+    const resolved = passed ? resolveCheck(reopened, checkId, 'met', evidence) : undefined;
+    run.goal = resolved?.resolved === true ? resolved.goal : reopened;
   }
 
   /**
@@ -105,14 +146,6 @@ export class GoalModeService {
     const run = this.runs.get(runId);
     if (run === undefined) return undefined;
     return { goal: run.goal, limits: run.limits, usage: run.usage };
-  }
-
-  /** Whether the run may end as `completed`: the same rule as an ordinary goal. */
-  permitsEnd(
-    runId: string,
-    lifecycle: 'abandoned' | 'completed',
-  ): { readonly allowed: true } | { readonly allowed: false; readonly refusal: string } {
-    return goalPermitsEnd(this.runs.get(runId)?.goal, lifecycle);
   }
 
   /** Drops this run's goal-mode state, once it has ended. */

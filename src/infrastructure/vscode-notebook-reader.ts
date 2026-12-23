@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 
 import { resolveNotebookUri } from './notebook-path-guard';
+import { editorPrivateGuard } from './vscode-private-files';
 
 import type { NotebookReaderPort } from '../services/notebook-tool.types';
 
@@ -19,7 +20,9 @@ export class VscodeNotebookReader implements NotebookReaderPort {
   constructor(private readonly workspaceRootUri: (rootKey: string) => vscode.Uri) {}
 
   async read(rootKey: string, path: string): Promise<string> {
-    const uri = resolveNotebookUri(this.workspaceRootUri(rootKey), path);
+    const root = this.workspaceRootUri(rootKey);
+    editorPrivateGuard(root, 'tool').assertAllowed(path);
+    const uri = resolveNotebookUri(root, path);
     const bytes = await vscode.workspace.fs.readFile(uri);
     if (bytes.byteLength > MAX_NOTEBOOK_BYTES) {
       throw new Error(`Notebook is larger than ${String(MAX_NOTEBOOK_BYTES)} bytes: ${path}`);

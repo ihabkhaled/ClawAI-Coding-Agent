@@ -1,0 +1,112 @@
+/* The browser evidence report. Colours are the panel's own theme tokens. */
+.browser-evidence {
+  border: 1px solid var(--claw-border);
+  border-radius: 6px;
+  background: var(--claw-card);
+  color: var(--claw-text);
+  margin-block: 0.5rem;
+  margin-inline: 0.75rem;
+  padding-block: 0.4rem;
+  padding-inline: 0.6rem;
+  min-inline-size: 0;
+}
+
+.browser-evidence > summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.browser-evidence > summary:focus-visible,
+.browser-evidence button:focus-visible,
+.browser-evidence textarea:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: 2px;
+}
+
+#browserEvidenceSummary,
+.browser-evidence-status {
+  color: var(--claw-muted);
+}
+
+/* Long reports scroll inside their own box, so the composer stays in reach. */
+.browser-evidence-body {
+  max-block-size: 45vh;
+  overflow: auto;
+}
+
+.browser-evidence ol,
+.browser-evidence ul {
+  margin-block: 0.4rem;
+  padding-inline-start: 1.5rem;
+}
+
+.browser-evidence li {
+  margin-block-end: 0.4rem;
+  overflow-wrap: anywhere;
+}
+
+.browser-evidence h3 {
+  font-size: inherit;
+  margin-block: 0.6rem 0.2rem;
+}
+
+.browser-evidence p {
+  margin-block: 0.2rem;
+}
+
+.browser-evidence-problem {
+  color: var(--claw-danger);
+}
+
+.browser-evidence .text-button {
+  background: none;
+  border: 0;
+  color: var(--claw-accent);
+  cursor: pointer;
+  padding: 0;
+  text-align: start;
+}
+
+.browser-evidence .text-button:hover {
+  text-decoration: underline;
+}
+
+.browser-evidence-shot img {
+  border: 1px solid var(--claw-border);
+  display: block;
+  margin-block: 0.4rem;
+  max-inline-size: 100%;
+}
+
+.browser-evidence-comment {
+  align-items: flex-end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-block: 0.3rem;
+}
+
+.browser-evidence-comment textarea {
+  background: var(--claw-field);
+  border: 1px solid var(--claw-border);
+  color: var(--vscode-input-foreground);
+  flex: 1 1 12rem;
+  font: inherit;
+  min-inline-size: 0;
+  resize: vertical;
+}
+
+.browser-evidence-send {
+  background: var(--vscode-button-background);
+  border: 0;
+  border-radius: 4px;
+  color: var(--vscode-button-foreground);
+  cursor: pointer;
+  padding-block: 0.3rem;
+  padding-inline: 0.7rem;
+}
+
+.browser-evidence-send:disabled {
+  cursor: default;
+  opacity: 0.6;
+}

@@ -14,6 +14,7 @@ import { RuntimeEventStreamService } from '../../src/services/runtime-event-stre
 import type { RuntimeCommandBinding } from '../../src/backend/backend-client.types';
 
 const IDLE = 1_000;
+const CEILING = 10 * IDLE;
 const encoder = new TextEncoder();
 const HEARTBEAT = { type: 'HEARTBEAT' };
 const NON_TERMINAL = [
@@ -79,7 +80,11 @@ function harness() {
     }),
     { delete: async () => undefined, load: async () => binding, save: async () => undefined },
   );
-  const service = new RuntimeEventStreamService(transport, { now: () => clock.now, idleMs: IDLE });
+  const service = new RuntimeEventStreamService(transport, {
+    now: () => clock.now,
+    idleMs: IDLE,
+    progressCeilingMs: CEILING,
+  });
   const onEvent = vi.fn();
   const state: FollowState = { settled: false, error: undefined };
   const following = service
@@ -172,7 +177,7 @@ describe('the run ends only on a terminal event', () => {
 });
 
 describe('the idle window as it stands', () => {
-  it('is held open by non-heartbeat status events, not by heartbeats', async () => {
+  it('is held open by status events below the progress ceiling, not by heartbeats', async () => {
     const h = harness();
     await h.open();
     for (let sequence = 0; sequence < 4; sequence += 1) {
@@ -187,6 +192,19 @@ describe('the idle window as it stands', () => {
     expect(h.state.settled).toBe(false);
     h.send(0, frame(4, 'run.failed'));
     await h.following;
+  });
+
+  it('fails a run that only reports status past the progress ceiling', async () => {
+    const h = harness();
+    await h.open();
+    h.clock.now = CEILING;
+    h.send(0, frame(0, 'status.changed'));
+    await h.open(2);
+    h.clock.now = CEILING + IDLE;
+    h.send(1, frame(1, 'status.changed'));
+    await h.following;
+    expect(h.state.error).toBeInstanceOf(RuntimeStreamIdleError);
+    expect(h.onEvent).toHaveBeenCalledTimes(2);
   });
 
   it('re-attaches once after a silent window and fails on the second', async () => {

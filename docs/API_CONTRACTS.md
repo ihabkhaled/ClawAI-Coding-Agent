@@ -201,13 +201,13 @@ When `clawAI.zeroDataRetention` is on, or an organization's retention ceiling
 is 0 days, every request carries `X-Claw-Zero-Retention: 1`. These are refused
 locally with a non-retryable 403 (`ZeroRetentionRefusedError`) before anything
 is sent: `POST /files/upload`, `POST /artifacts`, and `POST` or `PATCH`
-`/chat-threads/:id/share`. The backend redacts content after the turn or run
+`/chat-threads/:id/share`, and `POST /chat-threads/:id/branch` (a branch is a second stored copy). The backend redacts content after the turn or run
 ends; that half cannot be verified from this repository.
 
 ### Headless exit codes
 
-`clawai -p` exits 0 ok, 1 failed, 2 usage, 3 auth, 4 denied, 5 budget, 130
-aborted (`src/core/headless-outcome.constants.ts`). Changed in 1.82.0: the old 3
+`clawai -p` exits 0 ok, 1 failed, 2 usage, 3 auth, 4 denied, 5 budget, 6 password
+change required, 130 aborted (`src/core/headless-outcome.constants.ts`). Changed in 1.82.0: the old 3
 (blocked) is now 4, and the old 4 (cancelled) is now 130.
 
 ### Live lane

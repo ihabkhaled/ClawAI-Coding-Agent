@@ -52,7 +52,10 @@ export const EXTERNAL_TEXT_TOOL_NAMES: ReadonlySet<string> = new Set([
   'ssh.read',
   'workspace.browser',
   'workspace.contract',
+  'workspace.create-media',
+  'workspace.editor',
   'workspace.pr',
+  'workspace.pull-request',
   'workspace.web',
 ]);
 
@@ -61,7 +64,10 @@ export const EXTERNAL_TEXT_TOOL_NAMES: ReadonlySet<string> = new Set([
  * invisible. Only these tools and fields: a comment in a diff or a source file
  * is real content that a reviewer has to see.
  */
-export const COMMENT_HIDING_TOOL_NAMES: ReadonlySet<string> = new Set(['workspace.pr']);
+export const COMMENT_HIDING_TOOL_NAMES: ReadonlySet<string> = new Set([
+  'workspace.pr',
+  'workspace.pull-request',
+]);
 export const RENDERED_PROSE_KEYS: ReadonlySet<string> = new Set(['body', 'description']);
 
 export const HIDDEN_CONTENT_NOTE =

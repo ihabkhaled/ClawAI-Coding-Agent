@@ -48,12 +48,16 @@ import { compareModels } from './compare-models-command';
 import { ConfigurationService } from './configuration-service';
 import { continueInNewConversation, summarizeThread } from './conversation-compaction';
 import { ConversationSessionService } from './conversation-session-service';
+import { userProtectedPaths } from './feature-settings';
 import { GenerationScheduler } from './generation-scheduler';
+import { interviewPorts, planModeForInterview } from './interview-plan-mode';
 import { ModelService } from './model-service';
+import { showOutdatedServerNotice } from './outdated-server-notice';
 import { panelReports } from './panel-reports';
 import { PromptExecutionService } from './prompt-execution-service';
 import { RequestAdmissionService } from './request-admission-service';
 import { runQueuedAgent } from './run-queued-agent';
+import { runtimeChatPort } from './runtime-chat';
 import { RuntimeProtocolService } from './runtime-protocol-service';
 import { RuntimeRecoveryLauncher } from './runtime-recovery-launcher';
 import { confirmSafeEdits } from './safe-edit-confirmation';
@@ -93,12 +97,12 @@ export class AgentCoordinator implements vscode.Disposable {
   private readonly modelService: ModelService;
   private readonly attachmentRequests: AttachmentRequestService;
   private readonly promptExecutions: PromptExecutionService;
-  private readonly safeEdits: SafeEditService;
+  readonly safeEdits: SafeEditService;
   private readonly generations: GenerationScheduler;
   private readonly conversations: ConversationSessionService;
   private readonly activeThreads = new GenerationThreadRegistry();
   private readonly runtimeRecovery: RuntimeRecoveryLauncher;
-  private readonly runtimeStudio: VscodeRuntimeStudio;
+  readonly runtimeStudio: VscodeRuntimeStudio;
   private readonly boundaries: AgentCoordinatorBoundaries;
   private readonly workflowActions: AgentCoordinatorWorkflowActions;
   private view: ChatViewProvider | null = null;
@@ -216,7 +220,7 @@ export class AgentCoordinator implements vscode.Disposable {
       (configuration) => {
         this.backend = createBackendClient(configuration, this.sessionVault);
       },
-      new RuntimeProtocolService(() => this.backend),
+      new RuntimeProtocolService(() => this.backend, showOutdatedServerNotice),
       () =>
         refreshAgentData(
           this.backend,
@@ -266,7 +270,9 @@ export class AgentCoordinator implements vscode.Disposable {
       conversations: this.conversations,
       generations: this.generations,
       projectRules: () => this.context.projectRules(),
+      runtimeChat: runtimeChatPort(this.logger, this.runtimeStudio),
       state: this.state,
+      beforeSend: this.panel.beforeSend,
       view: () => this.view,
     });
     this.chatParticipant = new ChatParticipantService(
@@ -290,6 +296,7 @@ export class AgentCoordinator implements vscode.Disposable {
         previews,
         summary,
         signal,
+        userProtectedPaths(),
       ),
     );
     const agentExecutions = new AgentExecutionPresenter(
@@ -411,6 +418,7 @@ export class AgentCoordinator implements vscode.Disposable {
 
   async runAgent(input: RunAgentInput): Promise<void> {
     const requestId = input.requestId ?? randomUUID();
+    await planModeForInterview(input.content, interviewPorts(this.configuration, this.view));
     // Expanded once, here, before the prompt reaches any transport. Doing it
     // deeper would mean every path that sends a prompt had to remember to,
     // and one of them would forget.
@@ -491,19 +499,15 @@ export class AgentCoordinator implements vscode.Disposable {
         this.state.snapshot.models,
         threadId,
         instruction,
+        { hooks: this.runtimeStudio.hooks, history: this.state.snapshot.history },
       ),
-    startContinuation: () => (seed) =>
-      continueInNewConversation(
-        (input) => this.runAgent(input),
-        () => this.openChat(),
-        seed,
-      ),
+    startContinuation: () => (seed) => continueInNewConversation(this, seed),
   });
 
   /** What the panel reports and this side resolves: tokens, compaction answers, dropped files. */
   readonly panel = panelReports({
     snapshot: () => this.state.snapshot,
-    configuration: () => this.configuration.read(),
+    configuration: this.configuration,
     workspaceRoot: () => this.workspaceScope.selectedFolder().uri.fsPath,
     appendToComposer: async (text) => this.view?.appendToComposer(text),
     compact: () => this.commands.compactConversation(),

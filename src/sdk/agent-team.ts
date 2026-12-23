@@ -3,10 +3,12 @@ import { env } from 'node:process';
 
 import { headlessStateDirectory } from '../headless/headless-session-store';
 
+import { readFileAgents } from './agent-file-source';
 import { agentName, nameProblem, parseNames, parseTimeout } from './agent-team-args';
 import { createTeamBus } from './agent-team-bus';
 import { cancelQueued } from './agent-team-child';
 import { childView, isOver } from './agent-team-report';
+import { teamInputSchema } from './agent-team-schema';
 import { budgetRoom, callsHeld, spawnChild } from './agent-team-spawn';
 import {
   AGENT_TEAM_TOOL_DESCRIPTION,
@@ -262,7 +264,9 @@ function toolkitFor(
         operations,
         riskClasses: ['process'],
         targetIds: ['target:workspace'],
-        inputSchema: AGENT_TEAM_TOOL_INPUT_SCHEMA,
+        inputSchema: operations.includes('spawn')
+          ? teamInputSchema(context.grants, readFileAgents(context.config.workspaceRoot))
+          : AGENT_TEAM_TOOL_INPUT_SCHEMA,
       },
     ],
     authorize: async (call) => {

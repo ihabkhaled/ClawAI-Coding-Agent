@@ -7,6 +7,7 @@ import { VscodeSubAgentWorktreeAdapter } from '../infrastructure/vscode-sub-agen
 
 import { FileAgentCatalogService } from './file-agent-catalog-service';
 import { FileLeaseManager } from './file-lease-manager';
+import { HookedSubAgentExecutor } from './hooked-sub-agent-executor';
 import { RuntimeSubAgentExecutor } from './runtime-sub-agent-executor';
 import { SubAgentCoordinatorService } from './sub-agent-coordinator-service';
 import { SubAgentDefinitionsService } from './sub-agent-definitions-service';
@@ -17,6 +18,7 @@ import { pluginAgents, workspacePluginStore } from './workspace-plugins';
 import type { OutputLogger } from '../infrastructure/output-logger';
 import type { RuntimeRootRegistry } from '../infrastructure/vscode-sub-agent-worktree-adapter';
 import type { FindingsService } from './findings-service';
+import type { LifecycleEventPort } from './lifecycle-hook.types';
 import type { RuntimeSubAgentDependencies } from './runtime-sub-agent-executor';
 
 export interface SubAgentAssembly {
@@ -33,6 +35,8 @@ interface SubAgentAssemblyInput {
   readonly epochs: RuntimeSubAgentDependencies['currentEpochs'];
   readonly findings: FindingsService;
   readonly logger: OutputLogger;
+  /** The user's hooks, told when each sub-agent starts and ends; a start can be refused. */
+  readonly hooks?: LifecycleEventPort;
 }
 
 /** The selected root, or none when no folder is open. */
@@ -70,17 +74,18 @@ export function assembleSubAgents(input: SubAgentAssemblyInput): SubAgentAssembl
     new VscodeFileAgentSource(() => selectedRoot(input.files, input.selectedFolderKey)),
     () => vscode.workspace.isTrusted,
   );
+  const executor = new RuntimeSubAgentExecutor({
+    ...input.runtime,
+    fileAgents: () => fileAgents.load(),
+    // The project's own presets first; enabled plugins add the names left free.
+    subAgentPresets: async () =>
+      mergeSubAgentDefinitions(await subAgentDefinitions.load(), await pluginAgents(plugins)),
+  });
   return {
     worktreeAdapter,
     worktrees,
     coordinator: new SubAgentCoordinatorService(
-      new RuntimeSubAgentExecutor({
-        ...input.runtime,
-        fileAgents: () => fileAgents.load(),
-        // The project's own presets first; enabled plugins add the names left free.
-        subAgentPresets: async () =>
-          mergeSubAgentDefinitions(await subAgentDefinitions.load(), await pluginAgents(plugins)),
-      }),
+      input.hooks === undefined ? executor : new HookedSubAgentExecutor(executor, input.hooks),
       new FileLeaseManager(),
       input.epochs,
       new SubAgentFindingsObserver(

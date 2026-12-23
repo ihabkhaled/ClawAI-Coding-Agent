@@ -1,4 +1,5 @@
 import { parseMentionQuery, rankMentionCandidates } from '../core/mention-match';
+import { PANEL_COMMAND_NAMES } from '../core/panel-commands.constants';
 import { parseSlashQuery } from '../core/slash-command';
 
 import type {
@@ -34,12 +35,14 @@ export class MentionSuggestionService {
    */
   private async commandSuggestions(query: string, caretIndex: number): Promise<MentionSuggestions> {
     const skills = await this.skills.list();
+    const names = new Set([...PANEL_COMMAND_NAMES, ...skills.map(({ name }) => name)]);
     return {
       start: 0,
       end: caretIndex,
-      paths: skills
-        .filter((skill) => skill.name.startsWith(query))
-        .map((skill) => `/${skill.name}`),
+      paths: [...names]
+        .filter((name) => name.startsWith(query))
+        .sort((left, right) => left.localeCompare(right))
+        .map((name) => `/${name}`),
     };
   }
 

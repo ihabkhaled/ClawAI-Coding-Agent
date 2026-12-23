@@ -21,6 +21,9 @@ export interface PullRequestAlertPort {
 /** Starts an agent run from a prompt. Bound late: the run starter is built after the studio. */
 export type PullRequestFixStarter = (prompt: string) => Promise<void>;
 
+/** Takes over a pull request the person asked to have fixed; false when it does not want it. */
+export type PullRequestWatchTakeover = (pr: WatchedPullRequest) => Promise<boolean>;
+
 export interface PullRequestMonitorPolicy {
   readonly firstDelayMs: number;
   readonly maxDelayMs: number;

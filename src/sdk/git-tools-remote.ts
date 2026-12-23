@@ -10,6 +10,7 @@ import {
   formatCommitMessage,
   timeoutMilliseconds,
 } from './git-tools-args';
+import { operationOutcome } from './git-tools-failure';
 import { currentBranch, outcome, runGit } from './git-tools-run';
 import {
   GIT_MAX_CONFLICTS,
@@ -42,12 +43,7 @@ export async function commitOperation(context: GitToolContext): Promise<ToolResu
       timeoutMs: timeoutMilliseconds(context.args, GIT_SLOW_TIMEOUT_MS),
     });
     if (result.exitCode !== 0) {
-      return outcome(result, {
-        committed: false,
-        failure:
-          `The commit did not happen: git exited ${String(result.exitCode)}. A pre-commit or commit-msg hook ` +
-          'may have refused it: read stderr, fix the cause, stage again and retry. Never bypass the hook.',
-      });
+      return operationOutcome('commit', result, { committed: false });
     }
     const hash = await headHash(context);
     return outcome(result, { committed: true, ...(hash === undefined ? {} : { hash }) });
@@ -96,12 +92,12 @@ export async function pullOperation(context: GitToolContext): Promise<ToolResult
   });
   if (result.exitCode === 0) return outcome(result, { conflicts: [] });
   const conflicts = await conflictedFiles(context);
-  if (conflicts.length === 0) return outcome(result, { conflicts });
+  if (conflicts.length === 0) return operationOutcome('pull', result, { conflicts });
   const abort = await runGit(context, ['rebase', '--abort'], {
     write: true,
     timeoutMs: GIT_QUICK_TIMEOUT_MS,
   });
-  return outcome(result, { conflicts, rebaseAborted: abort.exitCode === 0 });
+  return operationOutcome('pull', result, { conflicts, rebaseAborted: abort.exitCode === 0 });
 }
 
 /** The files left conflicted by the last merge, rebase or stash pop. */
@@ -146,7 +142,13 @@ export async function pushOperation(context: GitToolContext): Promise<ToolResult
     },
   );
   const rejected = /\[rejected\]|non-fast-forward|fetch first/iu.test(result.stderr);
-  return outcome(result, { branch, pushed: result.exitCode === 0, rejected });
+  const pushed = result.exitCode === 0;
+  return operationOutcome('push', result, {
+    branch,
+    pushed,
+    rejected,
+    ...(pushed && !explicit ? { upstream: { remote: GIT_REMOTE_NAME, branch } } : {}),
+  });
 }
 
 async function headBranch(context: GitToolContext): Promise<string> {

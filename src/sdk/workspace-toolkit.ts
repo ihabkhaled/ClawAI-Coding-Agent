@@ -2,13 +2,14 @@ import path from 'node:path';
 
 import { allowedExecutables } from '../headless/headless-command-policy';
 
-import { createCommandTool } from './command-tool';
+import { createCommandTool, sandboxedCommandRuntime } from './command-tool';
 import { redactingCommandTool, secretCommandRuntime } from './command-tool-secrets';
 import { httpCategory } from './http-tool-request';
 import { HTTP_TOOL_NAME } from './http-tool.constants';
 import { createNotesStore } from './notes-store';
 import { createNotesTool } from './notes-tool';
 import { isApproved } from './permission-modes';
+import { authorizeWithProtectedPaths } from './protected-write-check';
 import { SHELL_TOOL_NAME } from './shell-tool.constants';
 import { executeWorkspaceTool } from './workspace-tool-executor';
 import { grantedCategories, workspaceExtras } from './workspace-toolkit-extras';
@@ -21,7 +22,7 @@ import { scopeCommandTool } from './write-scope-audit';
 
 import type { JobSecretEnvironment } from '../core/job-secrets.types';
 import type { AgentToolCall, AgentToolkit } from './agent-sdk.types';
-import type { CommandTool } from './command-tool.types';
+import type { CommandRuntime, CommandTool } from './command-tool.types';
 import type { ShellTool } from './shell-tool.types';
 import type {
   AgentApprovalRequest,
@@ -60,7 +61,10 @@ export function workspaceToolkit(
     allowedExecutables: allowedExecutables(permissions.allowedExecutables ?? []),
     writeScope: writeScope ?? guard,
   };
-  const baseCommands = baseCommandTool(memory.secretEnvironment);
+  const baseCommands = baseCommandTool(
+    memory.secretEnvironment,
+    sandboxedCommandRuntime(permissions.sandbox, limits.workspace),
+  );
   const commands =
     writeScope === undefined ? baseCommands : scopeCommandTool(baseCommands, writeScope);
   const store =
@@ -88,8 +92,7 @@ export function workspaceToolkit(
       if (category === undefined || !granted.includes(category)) return false;
       if (category === 'shell')
         return authorizeShell(call, extras.shell, limits.workspace, permissions);
-      if (permissions.approve === undefined) return true;
-      return isApproved(await permissions.approve(approvedSnapshot(call, category)));
+      return authorizeWithProtectedPaths(call, category, limits.workspace, permissions);
     },
   };
 }
@@ -121,9 +124,12 @@ function approvedSnapshot(call: AgentToolCall, category: AgentToolCategory): Age
 }
 
 /** The command tool; with a routine's secrets it spawns with them and scrubs its results. */
-function baseCommandTool(secrets: JobSecretEnvironment | undefined): CommandTool {
-  if (secrets === undefined || Object.keys(secrets).length === 0) return createCommandTool();
-  return redactingCommandTool(createCommandTool(secretCommandRuntime(secrets)), secrets);
+function baseCommandTool(
+  secrets: JobSecretEnvironment | undefined,
+  runtime: CommandRuntime,
+): CommandTool {
+  if (secrets === undefined || Object.keys(secrets).length === 0) return createCommandTool(runtime);
+  return redactingCommandTool(createCommandTool(secretCommandRuntime(secrets, runtime)), secrets);
 }
 
 /** The category a call falls in, or undefined for a tool this SDK does not run. */

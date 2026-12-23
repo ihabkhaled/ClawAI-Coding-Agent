@@ -84,6 +84,21 @@ describe('code review graph', () => {
     expect(() => buildReviewGraph({ ...graphInput(), dimensions: [] })).toThrow();
   });
 
+  it('keeps the goal within the task limit for a change of thousands of files', () => {
+    const changedPaths = Array.from(
+      { length: 3_000 },
+      (_, index) => `src/file-${String(index)}.ts`,
+    );
+    const graph = buildReviewGraph({
+      ...graphInput(),
+      changedPaths,
+      diff: 'x'.repeat(50_000),
+    });
+    expect(() => subAgentGraphSchema.parse(graph)).not.toThrow();
+    expect(graph.tasks[0]?.goal).toContain('- src/file-0.ts');
+    expect(graph.tasks[0]?.goal).toMatch(/and \d+ more/u);
+  });
+
   it('rejects out-of-diff findings, promotes corroborated ones, and ranks', () => {
     const verification = verifyReviewFindings(
       [

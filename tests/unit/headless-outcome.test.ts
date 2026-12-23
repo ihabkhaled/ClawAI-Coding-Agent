@@ -19,6 +19,7 @@ const ALL: readonly HeadlessOutcome[] = [
   'blocked',
   'cancelled',
   'exhausted',
+  'password-change-required',
 ];
 
 describe('headlessExitCode', () => {
@@ -63,6 +64,7 @@ describe('headlessExitCode', () => {
       unauthenticated: 3,
       blocked: 4,
       exhausted: 5,
+      'password-change-required': 6,
       cancelled: 130,
     });
   });

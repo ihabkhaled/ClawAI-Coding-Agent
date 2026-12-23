@@ -41,6 +41,15 @@ describe('prepareArtifact', () => {
     expect(result).toMatchObject({ status: 'blocked', reason: 'secret-remains' });
   });
 
+  it('masks a whole private key block and still publishes the rest', () => {
+    const begin = ['-----BEGIN RSA', 'PRIVATE KEY-----'].join(' ');
+    const end = ['-----END RSA', 'PRIVATE KEY-----'].join(' ');
+    const result = prepareArtifact({ path: 'notes.txt', content: `a\n${begin}\nxyz\n${end}\nb` });
+    if (result.status !== 'ready') throw new Error('expected ready');
+    expect(result.content).not.toContain('xyz');
+    expect(result.content).toContain('b');
+  });
+
   it('blocks binary and oversized files, and defaults unknown types to text', () => {
     expect(prepareArtifact({ path: 'a.bin', content: 'a\u0000b' })).toMatchObject({
       reason: 'binary',

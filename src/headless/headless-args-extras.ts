@@ -53,6 +53,7 @@ type Extras = Partial<
     | 'toolsProfile'
     | 'deferTools'
     | 'pullRequests'
+    | 'diagrams'
   >
 >;
 

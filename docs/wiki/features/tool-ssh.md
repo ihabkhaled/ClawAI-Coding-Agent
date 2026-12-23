@@ -30,7 +30,15 @@
 
 - 2026-12-05: added, off by default, editor only. Requested by the owner (coding agent wave). Before: no such tool.
 
+- 2026-12-23: command line (`--ssh-read`) and SDK (`sshRead`). Business: a server can be diagnosed from a terminal, where
+  operators work. Technical: the editor's executor is reused, so the commands, key pinning and home-only list are the
+  same. New category `ssh`, never a default; every connection is asked about and denied with nobody to ask. A sub-agent
+  gets it only when its spawn names it, and its parents' folders are refused as places for the list or a key.
+  Not verified: no check was run by the author, no live server.
+
 ## Tests and evidence
+
+- `tests/unit/sdk-opt-in-tools.test.ts`, `headless-args-opt-in.test.ts` (2026-12-23).
 
 - `tests/unit/ssh-read-command.test.ts`, `ssh-read-process.test.ts`, `ssh-read-tool-executor.test.ts`.
 - Tested, 2026-12-05, on Windows, mocked or on temporary repositories: type check, the unit suite (9107 passed, 8 skipped) and the build. Not run: a real editor window, the extension-host and click-through lanes, a live ClawAI backend or model, a live SSH server, a live API for the contract checks, the Linux gate, macOS.
@@ -39,7 +47,7 @@
 
 - Never run against a live SSH server; failure wording matches assumed OpenSSH messages.
 - The remote account decides what read-only really means; `containers` needs docker access. Logs can carry secrets.
-- Linux servers with systemd only. No CLI or SDK. Editing the inventory may not offer the tool until the manifest is rebuilt.
+- Linux servers with systemd only. `clawai orchestrate` does not offer it. Editing the inventory may not offer the tool until the manifest is rebuilt.
 
 ## Open questions
 

@@ -10,5 +10,5 @@ export type LifecycleHook = z.infer<typeof lifecycleHookSchema>;
 /** Why a hook did or did not stop the call it was watching. */
 export interface HookDecision {
   blocked: boolean;
-  reason: 'advisory-failure' | 'passed' | 'refused' | 'timed-out';
+  reason: 'advisory-failure' | 'crashed' | 'passed' | 'refused' | 'timed-out';
 }

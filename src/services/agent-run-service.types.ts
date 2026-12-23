@@ -1,6 +1,7 @@
 import type { AgentRunSnapshot } from '../core/agent-run';
 import type { CollectedContext } from '../core/context-collector';
 import type { ContextMode } from '../core/context-mode';
+import type { ReviewChange } from '../core/edit-hunks.types';
 import type { EditPlan, WorkspaceCommand } from '../core/edit-plan';
 import type { ExternalOutputGrant } from '../core/external-output-grants';
 import type { ResolvedModelSelection } from '../core/model-catalog';
@@ -18,7 +19,8 @@ export interface AgentRunContextPort {
     mode: Exclude<ContextMode, 'smart'>,
     configuration: RuntimeConfiguration,
   ): Promise<CollectedContext>;
-  projectRules(): Promise<string>;
+  /** `request` names the files whose own rules are wanted too. */
+  projectRules(request?: string): Promise<string>;
 }
 
 export interface AgentRunSessionPort {
@@ -96,6 +98,10 @@ export interface AgentRunResult {
   commandError?: string;
   commandResults?: CommandExecutionResult[];
   filesApplied?: boolean;
+  /** The proposed changes the reviewer refused one by one. */
+  rejectedChanges?: readonly ReviewChange[];
+  /** New errors the editor reports in the files this run wrote. */
+  newErrors?: number;
   threadId?: string;
   tokens?: TokenReceipt;
 }

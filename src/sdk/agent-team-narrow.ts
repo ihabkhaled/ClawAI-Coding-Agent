@@ -47,14 +47,29 @@ export interface ChildGrant {
 const WRITING: readonly AgentToolCategory[] = ['write', 'git-write', 'command', 'shell'];
 
 /** What a child is never given unless the spawn names it: the network and the shell are opt-in per child. */
-const OPT_IN: readonly AgentToolCategory[] = ['agents', 'shell', 'http', 'http-write', 'browser'];
+const OPT_IN: readonly AgentToolCategory[] = [
+  'agents',
+  'shell',
+  'http',
+  'http-write',
+  'browser',
+  'ssh',
+  'contract',
+];
+
+/** What a child gets when the spawn names no categories: the parent's, without the opt-in ones. */
+export function defaultCategories(
+  allow: readonly AgentToolCategory[],
+): readonly AgentToolCategory[] {
+  return allow.filter((category) => !OPT_IN.includes(category));
+}
 
 /** The categories the spawn asks for: its list, or the parent's quiet ones, plus the shell when switched on. */
 function wantedCategories(
   parent: ParentGrant,
   request: SpawnRequest,
 ): readonly AgentToolCategory[] {
-  const base = request.tools ?? parent.allow.filter((category) => !OPT_IN.includes(category));
+  const base = request.tools ?? defaultCategories(parent.allow);
   return request.shell === true && !base.includes('shell') ? [...base, 'shell'] : base;
 }
 
@@ -75,7 +90,8 @@ function networkProblem(parent: ParentGrant, request: SpawnRequest): string | un
  * scope must lie inside the parent's; asked for none, the child keeps the
  * parent's own, or the folder it was given. Whatever the parent denies the
  * child is denied. Http hosts and browser hosts must lie inside the parent's
- * lists, and a child has http only when it is given at least one host.
+ * lists, and a child has http only when it is given at least one host. Contract
+ * checks reach the hosts given, or the parent's own when none are.
  */
 export function narrowGrant(parent: ParentGrant, request: SpawnRequest): ChildGrant | string {
   const refused = networkProblem(parent, request);
@@ -101,10 +117,22 @@ export function narrowGrant(parent: ParentGrant, request: SpawnRequest): ChildGr
     writeDeny: parent.writeDeny === undefined ? undefined : rebaseGlobs(parent.writeDeny, folder),
     parentGlobs: writes ? scope.parent : [],
     writes,
-    httpAllowHosts: granted.some((category) => category.startsWith('http')) ? hosts : [],
+    httpAllowHosts: childHosts(parent, granted, hosts),
     browserAllowHosts: granted.includes('browser') ? (request.browserAllowHosts ?? []) : [],
     shell: granted.includes('shell'),
   };
+}
+
+/** The hosts a child reaches: none without http or contract, which alone may use the parent's list. */
+function childHosts(
+  parent: ParentGrant,
+  granted: readonly AgentToolCategory[],
+  hosts: readonly string[],
+): readonly string[] {
+  if (granted.includes('contract') && hosts.length === 0) return parent.httpAllowHosts ?? [];
+  return granted.some((category) => category.startsWith('http') || category === 'contract')
+    ? hosts
+    : [];
 }
 
 function scopeFor(

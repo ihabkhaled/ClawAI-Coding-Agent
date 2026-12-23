@@ -6,6 +6,8 @@ import {
   PULL_REQUEST_MAX_COMMENTS,
   PULL_REQUEST_MAX_FILES,
 } from './pull-request-actions.constants';
+import { cleanGitHubText } from './pull-request-text';
+import { redactText } from './redaction';
 
 import type {
   PullRequestMergeBlocker,
@@ -21,7 +23,7 @@ const text = (limit: number) =>
   z
     .string()
     .default('')
-    .transform((value) => cut(value, limit));
+    .transform((value) => cut(redactText(value), limit));
 const person = z
   .object({ login: z.string().default('unknown') })
   .partial()
@@ -118,7 +120,7 @@ export function mergePreview(
   checks: string,
 ): string {
   return [
-    `Merge #${String(view.number)}: ${view.title}`,
+    `Merge #${String(view.number)}: ${cleanGitHubText(view.title)}`,
     `Into: ${view.base}  From: ${view.head}  By: ${view.author}`,
     `Head commit: ${view.headCommit ?? 'unknown'}`,
     `Method: ${method}`,
@@ -134,9 +136,13 @@ export function reviewPreview(
   event: PullRequestReviewEvent,
   body: string,
 ): string {
-  return [`Review #${String(view.number)}: ${view.title}`, `Verdict: ${event}`, '', body].join(
-    '\n',
-  );
+  return [
+    // The title is somebody else's: hidden or reordering characters must not disguise what is approved.
+    `Review #${String(view.number)}: ${cleanGitHubText(view.title)}`,
+    `Verdict: ${event}`,
+    '',
+    body,
+  ].join('\n');
 }
 
 /** The `gh pr review` flag for a verdict. */

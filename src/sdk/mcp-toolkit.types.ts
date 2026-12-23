@@ -23,4 +23,10 @@ export interface AgentMcpOptions {
    * token but must not open a browser; `clawai --mcp-login` does the sign-in.
    */
   readonly tokens?: ((server: McpHttpServerConfig) => McpTokenProvider) | undefined;
+  /**
+   * The token for a server configured with `credential`, or undefined when there
+   * is none; such a server is then refused. Return a value only for the exact
+   * address or command it was meant for.
+   */
+  readonly credentials?: ((server: McpServerConfig) => Promise<string | undefined>) | undefined;
 }

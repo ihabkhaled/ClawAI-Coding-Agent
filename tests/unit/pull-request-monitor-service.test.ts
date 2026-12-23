@@ -101,6 +101,19 @@ describe('PullRequestMonitorService', () => {
     expect(fix).not.toHaveBeenCalled();
   });
 
+  it.each([
+    [true, 0],
+    [false, 1],
+  ])('lets the CI watch take a failure over (%j)', async (taken, runs) => {
+    const { monitor, timers, fix } = harness([summarizeChecks([{ name: 'u', bucket: 'fail' }])]);
+    const takeover = vi.fn(async () => taken);
+    monitor.bindTakeover(takeover);
+    monitor.watch(pr);
+    await timers.fire();
+    expect(takeover).toHaveBeenCalledWith(pr);
+    expect(fix).toHaveBeenCalledTimes(runs);
+  });
+
   it('gives up after the poll limit', async () => {
     const { monitor, timers, ended, checks } = harness([pending, pending, pending, pending]);
     monitor.watch(pr);

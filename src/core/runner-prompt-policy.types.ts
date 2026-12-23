@@ -19,7 +19,9 @@ export type RunnerToolCategory =
   | 'http-write'
   | 'browser'
   | 'shell'
-  | 'agents';
+  | 'agents'
+  | 'ssh'
+  | 'contract';
 
 export interface RunnerToolRequest {
   readonly category: RunnerToolCategory;

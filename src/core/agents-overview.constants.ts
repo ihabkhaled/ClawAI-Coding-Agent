@@ -1,10 +1,11 @@
 import type { AgentOverviewKind } from './agents-overview.types';
 
-/**
- * The view id this list will register under once a later wave wires it into
- * `package.json` and `extension.ts` (see item 11's `wiringNeeded`).
- */
+/** The contributed view this list renders in. */
 export const AGENTS_OVERVIEW_VIEW_ID = 'clawAI.agentsOverview';
+
+/** How much of a source's text is read, then shown, as a row title. */
+export const AGENT_OVERVIEW_TITLE_READ = 2_000;
+export const AGENT_OVERVIEW_TITLE_LENGTH = 120;
 
 /** Stable, non-translated id for each kind's row icon; the label is translated separately. */
 export const AGENT_OVERVIEW_KIND_ICONS: Readonly<Record<AgentOverviewKind, string>> = {

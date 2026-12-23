@@ -1,0 +1,36 @@
+.conversation-branch {
+  display: grid;
+  gap: var(--sp-1);
+  max-block-size: 20vh;
+  margin-block: var(--sp-1);
+  overflow-y: auto;
+}
+
+.conversation-branch[hidden] {
+  display: none;
+}
+
+.conversation-branch-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.conversation-branch-label {
+  color: var(--claw-muted);
+  font-size: var(--fs-xs);
+}
+
+.conversation-branch-link {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.conversation-branch-link:focus-visible,
+.message-action[data-action='branch']:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: 1px;
+}

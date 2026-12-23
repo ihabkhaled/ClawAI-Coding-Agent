@@ -11,6 +11,11 @@ vi.mock('node:fs/promises', () => ({
   realpath: vi.fn(async (value: string) => value),
 }));
 
+// These tests use made-up folders; the private-file lists have their own tests.
+vi.mock('../../src/infrastructure/vscode-private-files', () => ({
+  editorPrivateGuard: () => ({ exclusionOf: () => undefined, assertAllowed: () => undefined }),
+}));
+
 vi.mock('vscode', () => {
   const uri = (fsPath: string) => ({
     fsPath,

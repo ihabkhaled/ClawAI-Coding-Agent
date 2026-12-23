@@ -5,7 +5,7 @@ export interface RetryNotice {
   readonly waitMs: number;
   /** The HTTP status that caused the retry, when there was one. */
   readonly status?: number;
-  /** A network error code, when there was no HTTP status. */
+  /** A network error code, or the platform code of a provider that was briefly down. */
   readonly code?: string;
 }
 

@@ -13,7 +13,10 @@ import {
   reattachWhenIdle,
   createRuntimeStreamIdleTracker,
 } from '../core/runtime/runtime-stream-idle';
-import { RUNTIME_STREAM_IDLE_MS } from '../core/runtime/runtime-stream-idle.constants';
+import {
+  RUNTIME_STREAM_IDLE_MS,
+  RUNTIME_STREAM_PROGRESS_CEILING_MS,
+} from '../core/runtime/runtime-stream-idle.constants';
 import {
   asStreamTransportFailure,
   createCleanCloseAllowance,
@@ -45,6 +48,14 @@ export class RuntimeEventStreamService {
     private readonly idleOptions: RuntimeStreamIdleOptions = {},
   ) {}
 
+  private idleTracker(): RuntimeStreamProgress['idle'] {
+    return createRuntimeStreamIdleTracker(
+      this.idleOptions.now ?? Date.now,
+      this.idleOptions.idleMs ?? RUNTIME_STREAM_IDLE_MS,
+      this.idleOptions.progressCeilingMs ?? RUNTIME_STREAM_PROGRESS_CEILING_MS,
+    );
+  }
+
   async follow(
     runId: string,
     runtime: RuntimeStreamRuntimePort,
@@ -59,13 +70,7 @@ export class RuntimeEventStreamService {
     if (!Number.isInteger(initialCursor) || initialCursor < -1) {
       throw new Error('Runtime stream cursor is invalid');
     }
-    const progress: RuntimeStreamProgress = {
-      cursor: initialCursor,
-      idle: createRuntimeStreamIdleTracker(
-        this.idleOptions.now ?? Date.now,
-        this.idleOptions.idleMs ?? RUNTIME_STREAM_IDLE_MS,
-      ),
-    };
+    const progress: RuntimeStreamProgress = { cursor: initialCursor, idle: this.idleTracker() };
     const dispatchState: RuntimeDispatchState = {
       failureController: new AbortController(),
       pendingDispatches: new Set<Promise<void>>(),
@@ -215,7 +220,7 @@ export class RuntimeEventStreamService {
           const event = readRuntimeStreamEvent(candidate);
           if (event.sequence <= progress.cursor) continue;
           progress.cursor = event.sequence;
-          progress.idle.recordEvent();
+          progress.idle.recordEvent(event.type);
           throwRuntimeDispatchFailure(dispatchState);
           await observer.onEvent(event);
           if (

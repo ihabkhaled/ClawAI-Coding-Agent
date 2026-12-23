@@ -3,13 +3,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { agentToolkit } from '../../src/sdk/agent-toolkit';
 import { TOOL_PERMISSION_ROWS } from '../../src/sdk/tool-permission-table.constants';
 
+import type { MediaCreationPort } from '../../src/backend/media-creation-client.types';
 import type { AgentToolCall } from '../../src/sdk/agent-sdk.types';
 import type { AgentPermissionMode } from '../../src/sdk/permission-modes.types';
 import type { ToolPermissionRow } from '../../src/sdk/tool-permission-table.types';
 import type { VisionPort } from '../../src/sdk/vision-tool.types';
 import type { AgentToolCategory } from '../../src/sdk/workspace-toolkit.types';
 
-/** The tools the composed toolkit builds itself (workspace.pr only with `pullRequests`, which toolkitFor sets); `agent.team` needs a team and is covered in agent-team-modes. */
+/** The tools the composed toolkit builds itself (workspace.pr only with `pullRequests` and workspace.diagram only with `diagrams`, which toolkitFor sets); `agent.team` needs a team and is covered in agent-team-modes. */
 const COMPOSED = TOOL_PERMISSION_ROWS.filter((row) => row.category !== 'agents');
 
 const EVERYTHING: readonly AgentToolCategory[] = [
@@ -22,11 +23,18 @@ const EVERYTHING: readonly AgentToolCategory[] = [
   'http-write',
   'browser',
   'shell',
+  'ssh',
+  'contract',
 ];
 
 const VISION: VisionPort = {
   models: () => Promise.resolve([]),
   ask: () => Promise.reject(new Error('never reached: only authorize is called')),
+};
+
+const MEDIA: MediaCreationPort = {
+  models: () => Promise.resolve([]),
+  create: () => Promise.reject(new Error('never reached: only authorize is called')),
 };
 
 function callOf(row: ToolPermissionRow): AgentToolCall {
@@ -60,6 +68,11 @@ function toolkitFor(mode: AgentPermissionMode, approve: (() => boolean) | undefi
     taskPlan: true,
     loadKnowledge: true,
     pullRequests: true,
+    diagrams: true,
+    sshRead: true,
+    contractChecks: true,
+    fileCreation: true,
+    createMedia: { port: MEDIA },
     vision: { port: VISION },
   });
 }

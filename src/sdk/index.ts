@@ -34,6 +34,7 @@ export { permissionsForMode } from './permission-modes';
 export { mcpToolkit } from './mcp-toolkit';
 export { browserToolkit } from './browser-toolkit';
 export type { AgentBrowserOptions } from './browser-tool.types';
+export { createCommandSandbox } from './command-confinement';
 export { combineToolkits, restrictToolkit } from './toolkit-compose';
 export { toolIdentifiers, toolPermitted } from './tool-filter';
 export {
@@ -52,6 +53,19 @@ export { HEADLESS_EXIT_CODES } from '../core/headless-outcome.constants';
 export { containedPath } from '../core/workspace-containment';
 export { inheritedEnvironment } from '../core/inherited-environment';
 
+export type { AgentMediaOptions } from './media-creation-tool.types';
+export type {
+  MediaCreationOptions,
+  MediaCreationPort,
+} from '../backend/media-creation-client.types';
+export type { MediaCreationRequest, MediaKind, MediaModel } from '../core/media-creation.types';
+export type { McpAuthChallenge } from '../core/mcp/mcp-oauth.types';
+export type {
+  McpHttpCredentialConfig,
+  McpHttpCredentialPlacement,
+  McpStdioCredentialConfig,
+  McpStdioCredentialPlacement,
+} from '../core/mcp/mcp-credential.types';
 export type { AgentVisionOptions, VisionPort } from './vision-tool.types';
 export type {
   AgentBudgetField,
@@ -109,6 +123,18 @@ export type {
 export type { McpTokenProvider } from '../infrastructure/mcp/mcp-transport.types';
 export type { RetryTuning } from '../headless/retry-policy.types';
 export type { ShellOptions } from './shell-tool.types';
+export type {
+  AgentCommandSandbox,
+  AgentCommandSandboxOptions,
+  CommandConfinedLaunch,
+  CommandConfinement,
+  CommandConfineRequest,
+} from './command-confinement.types';
+export type {
+  CommandSandboxMechanism,
+  CommandSandboxMode,
+  CommandSandboxReport,
+} from '../core/command-sandbox.types';
 export type { StuckInfo } from '../core/repetition-guard.types';
 export type { AgentMemoryMode, AgentModelChoice } from './agent-sdk.types';
 export type {

@@ -31,6 +31,7 @@ export class ScheduledTaskService {
   private handle: unknown;
   private runner: ScheduledTaskRunner | undefined;
   private disposed = false;
+  private readonly listeners = new Set<() => void>();
 
   constructor(
     private readonly store: ScheduleStorePort,
@@ -44,6 +45,7 @@ export class ScheduledTaskService {
   async start(runner: ScheduledTaskRunner): Promise<void> {
     this.runner = runner;
     this.tasks = restoreTasks(this.store.read(), this.now());
+    this.announce();
     await this.store.write(this.tasks);
     this.arm();
   }
@@ -52,10 +54,19 @@ export class ScheduledTaskService {
     return this.tasks;
   }
 
+  /** Called after the schedule changed. The result stops listening. */
+  subscribe(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
   async create(request: ScheduleRequest): Promise<SchedulePlan> {
     const plan = planScheduledTask(request, this.tasks.length, this.now(), this.newId());
     if (!plan.planned) return plan;
     this.tasks = [...this.tasks, plan.task];
+    this.announce();
     await this.store.write(this.tasks);
     this.arm();
     return plan;
@@ -65,6 +76,7 @@ export class ScheduledTaskService {
     const remaining = this.tasks.filter((task) => task.id !== id);
     if (remaining.length === this.tasks.length) return false;
     this.tasks = remaining;
+    this.announce();
     await this.store.write(this.tasks);
     this.arm();
     return true;
@@ -73,6 +85,10 @@ export class ScheduledTaskService {
   dispose(): void {
     this.disposed = true;
     this.disarm();
+  }
+
+  private announce(): void {
+    for (const listener of this.listeners) listener();
   }
 
   private disarm(): void {
@@ -102,6 +118,7 @@ export class ScheduledTaskService {
         const next = afterRun(task, now);
         return next === undefined ? [] : [next];
       });
+      this.announce();
       await this.store.write(this.tasks);
     }
     this.arm();

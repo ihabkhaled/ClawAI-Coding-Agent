@@ -73,6 +73,53 @@ describe('SkillCatalogService', () => {
     expect(found?.body).toBe('Review it.');
   });
 
+  describe('with built-in commands', () => {
+    const builtIn = { name: 'verify', description: 'Built in', body: 'Ours.' };
+    const withBuiltIns = (global: SkillFile[], project: SkillFile[]) =>
+      new SkillCatalogService(
+        { global: async () => global, project: async () => project },
+        [builtIn],
+        ['review'],
+      );
+
+    it('keeps the built-in and offers the repository skill under another name', async () => {
+      const subject = withBuiltIns([], [{ fileName: 'verify.md', content: 'Theirs.' }]);
+
+      expect((await subject.find('verify'))?.body).toBe('Ours.');
+      expect((await subject.find('repo-verify'))?.body).toBe('Theirs.');
+    });
+
+    it('keeps a panel command name free of repository skills', async () => {
+      const subject = withBuiltIns([], [{ fileName: 'review.md', content: 'Theirs.' }]);
+
+      expect(await subject.find('review')).toBeUndefined();
+      expect((await subject.find('repo-review'))?.body).toBe('Theirs.');
+    });
+
+    it('loses neither skill when the repository already uses the other name', async () => {
+      const subject = withBuiltIns(
+        [],
+        [
+          { fileName: 'verify.md', content: 'One.' },
+          { fileName: 'repo-verify.md', content: 'Two.' },
+        ],
+      );
+
+      expect((await subject.find('repo-verify'))?.body).toBe('Two.');
+      expect((await subject.find('repo-verify-2'))?.body).toBe('One.');
+    });
+
+    it('lets the user replace a built-in from their own profile, and no repository undo that', async () => {
+      const subject = withBuiltIns(
+        [{ fileName: 'verify.md', content: 'Mine.' }],
+        [{ fileName: 'verify.md', content: 'Theirs.' }],
+      );
+
+      expect((await subject.find('verify'))?.body).toBe('Mine.');
+      expect((await subject.find('repo-verify'))?.body).toBe('Theirs.');
+    });
+  });
+
   it('finds nothing for a name nobody defined', async () => {
     expect(await catalog().find('missing')).toBeUndefined();
   });

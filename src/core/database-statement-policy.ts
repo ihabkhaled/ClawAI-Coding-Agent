@@ -59,6 +59,10 @@ function maskQuoted(statement: string): string {
   );
 }
 
+function writeOrDdlWord(words: readonly string[]): string | undefined {
+  return words.find((word) => writeVerbs.has(word) || ddlVerbs.has(word));
+}
+
 /**
  * A `WITH` statement's own verb is never read off the raw token stream's
  * first match: a write or DDL verb anywhere in it — including inside a CTE
@@ -75,46 +79,54 @@ function effectiveVerb(statement: string): string {
   const tokens = masked.toUpperCase().match(/[A-Z_]+|[()]/gu) ?? [];
   const words = tokens.filter((token) => token !== '(' && token !== ')');
   const first = words[0] ?? '';
-  if (first !== 'WITH') return first;
+  // EXPLAIN ANALYZE runs what it explains, and `SELECT ... INTO` creates a table: neither is a read.
+  if (first === 'EXPLAIN') return writeOrDdlWord(words) ?? first;
+  if (first === 'SELECT' && words.includes('INTO')) return 'CREATE';
+  return first === 'WITH' ? withVerb(tokens, words) : first;
+}
 
-  for (const token of words) {
-    if (writeVerbs.has(token) || ddlVerbs.has(token)) return token;
-  }
-
+function withVerb(tokens: readonly string[], words: readonly string[]): string {
+  const changing = writeOrDdlWord(words);
+  if (changing !== undefined) return changing;
   let depth = 0;
   for (const token of tokens) {
-    if (token === '(') {
-      depth += 1;
-      continue;
-    }
-    if (token === ')') {
-      depth -= 1;
-      continue;
-    }
-    if (depth !== 0) continue;
-    if (readVerbs.has(token)) return token;
+    if (token === '(') depth += 1;
+    else if (token === ')') depth -= 1;
+    else if (depth === 0 && readVerbs.has(token)) return token;
   }
   return '';
 }
 
+const AMBIGUOUS: ClassifiedDatabaseStatement = {
+  classification: 'ambiguous',
+  normalizedVerb: '',
+  statementCount: 1,
+};
+
+/** The statement is already known to be one; what class its verb and text put it in. */
+function classifyOne(statement: string): ClassifiedDatabaseStatement {
+  const verb = effectiveVerb(statement);
+  const done = (classification: DatabaseStatementClass): ClassifiedDatabaseStatement => ({
+    classification,
+    normalizedVerb: verb,
+    statementCount: 1,
+  });
+  if (shellFilePattern.test(statement)) return done('shell-file');
+  // A pragma that assigns a value changes the database; one that only asks does not.
+  if (adminPattern.test(statement) || (verb === 'PRAGMA' && maskQuoted(statement).includes('='))) {
+    return done('admin');
+  }
+  if (readVerbs.has(verb)) return done('read');
+  if (writeVerbs.has(verb)) return done('write');
+  return done(ddlVerbs.has(verb) ? 'ddl' : 'ambiguous');
+}
+
 export function classifyDatabaseStatement(sql: string): ClassifiedDatabaseStatement {
   if (sql.length === 0 || sql.length > 1_048_576 || sql.includes('\0'))
-    return { classification: 'ambiguous', normalizedVerb: '', statementCount: 0 };
-  if (riskyQuotingPattern.test(sql))
-    return { classification: 'ambiguous', normalizedVerb: '', statementCount: 1 };
+    return { ...AMBIGUOUS, statementCount: 0 };
+  // psql runs a program after a backslash outside quotes (`\!`), and reads more meta-commands the same way.
+  if (riskyQuotingPattern.test(sql) || maskQuoted(sql).includes('\\')) return AMBIGUOUS;
   const statements = lexicalStatements(sql);
-  if (statements.length !== 1)
-    return { classification: 'ambiguous', normalizedVerb: '', statementCount: statements.length };
-  const statement = statements[0] ?? '';
-  const verb = effectiveVerb(statement);
-  if (shellFilePattern.test(statement))
-    return { classification: 'shell-file', normalizedVerb: verb, statementCount: 1 };
-  if (adminPattern.test(statement))
-    return { classification: 'admin', normalizedVerb: verb, statementCount: 1 };
-  if (readVerbs.has(verb))
-    return { classification: 'read', normalizedVerb: verb, statementCount: 1 };
-  if (writeVerbs.has(verb))
-    return { classification: 'write', normalizedVerb: verb, statementCount: 1 };
-  if (ddlVerbs.has(verb)) return { classification: 'ddl', normalizedVerb: verb, statementCount: 1 };
-  return { classification: 'ambiguous', normalizedVerb: verb, statementCount: 1 };
+  if (statements.length !== 1) return { ...AMBIGUOUS, statementCount: statements.length };
+  return classifyOne(statements[0] ?? '');
 }

@@ -1,4 +1,5 @@
-import { RuntimeUiProjector } from './runtime-ui-projection';
+import { RunLifecycleWatch } from './run-lifecycle-watch';
+import { runStudioRequest } from './studio-request';
 
 import type { QueuedAgentInput, QueuedAgentParts, QueuedAgentView } from './run-queued-agent.types';
 
@@ -29,46 +30,28 @@ export async function runQueuedAgent(
     parts.state.snapshot.runtime.protocolSelection.mode !== 'runtime-v2' ||
     requiresLegacyPayload
   ) {
-    await parts.workflows.execute(queuedInput, signal, requestId);
+    try {
+      await parts.workflows.execute(queuedInput, signal, requestId);
+    } catch (error: unknown) {
+      new RunLifecycleWatch(parts.studio.hooks, signal).finished(true);
+      throw error;
+    }
     return;
   }
-  const attachments = queuedInput.attachments ?? [];
-  // Uploaded before the run starts, because the run start carries the ids. The
-  // lease is the transaction: accepted only once the run settles without
-  // throwing, rolled back otherwise, so a failed run leaves no orphan upload.
-  const lease =
-    attachments.length === 0
-      ? undefined
-      : await parts.workflows.acquireAttachments(attachments, signal, requestId);
-  const threadId = await parts.workflows.runtimeThread(queuedInput, requestId);
-  const projector = new RuntimeUiProjector(view.view, view.logger, requestId);
-  try {
-    await parts.studio.execute({
+  await runStudioRequest(
+    {
+      ...view,
+      studio: parts.studio,
+      acquireAttachments: (attachments, requestSignal, id) =>
+        parts.workflows.acquireAttachments(attachments, requestSignal, id),
+      thread: () => parts.workflows.runtimeThread(queuedInput, requestId),
+    },
+    {
       prompt: queuedInput.content,
-      ...(lease === undefined ? {} : { fileIds: lease.fileIds }),
-      threadId,
+      attachments: queuedInput.attachments ?? [],
+      selection: queuedInput.selection,
       requestId,
-      ...(queuedInput.selection.provider === undefined
-        ? {}
-        : { provider: queuedInput.selection.provider }),
-      ...(queuedInput.selection.model === undefined ? {} : { model: queuedInput.selection.model }),
       signal,
-      onEvent: (event) => {
-        projector.project(event);
-      },
-      onApproval: (phase, effect) => {
-        projector.approval(phase, effect);
-      },
-      onModelFallback: (info) => {
-        projector.modelFallback(info.from, info.to, info.reason);
-      },
-    });
-  } catch (error: unknown) {
-    await lease?.rollback();
-    throw error;
-  }
-  lease?.accept();
-  // Only the non-throwing path settles here: a thrown failure is already
-  // reported, and cancelled, by the generation failure boundary.
-  await projector.settle();
+    },
+  );
 }

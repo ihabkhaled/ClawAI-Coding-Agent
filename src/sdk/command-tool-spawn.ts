@@ -13,6 +13,7 @@ import {
   UNSAFE_SHIM_ARGUMENT,
 } from './command-tool.constants';
 
+import type { CommandConfinement } from './command-confinement.types';
 import type { CommandRequest, CommandRuntime } from './command-tool.types';
 import type { ChildProcess } from 'node:child_process';
 
@@ -127,6 +128,41 @@ function signalGroup(pid: number, signal: NodeJS.Signals): void {
   }
 }
 
+function notFound(executable: string): Error {
+  return new Error(`Executable ${executable} was not found on PATH.`);
+}
+
+function assertGitFlags(request: CommandRequest): void {
+  if (!isGitExecutable(request.executable)) return;
+  const problem = gitCommandFlagProblem(request.arguments);
+  if (problem !== undefined) throw new Error(`workspace.command refused: ${problem}.`);
+}
+
+/** Starts the request inside the operator's sandbox; git is hardened first, as it is outside one. */
+function startConfined(
+  request: CommandRequest,
+  file: string | undefined,
+  environment: Record<string, string>,
+  platform: NodeJS.Platform,
+  confine: CommandConfinement,
+): ChildProcess {
+  if (file === undefined && confine.needsHostFile) throw notFound(request.executable);
+  assertGitFlags(request);
+  const prepared = prepareGitSpawn(request.executable, request.arguments, request.cwd, environment);
+  const launch = confine.wrap({
+    name: request.executable,
+    file,
+    arguments: prepared.arguments,
+    cwd: request.cwd,
+    environment: prepared.environment,
+  });
+  return startCommand(launch.executable, launch.arguments, {
+    cwd: request.cwd,
+    environment: launch.environment,
+    platform,
+  });
+}
+
 /**
  * Resolves and starts one request. A missing executable and an argument a
  * Windows shim would read as syntax are refused here, with a message that
@@ -135,13 +171,11 @@ function signalGroup(pid: number, signal: NodeJS.Signals): void {
 export function launchCommand(request: CommandRequest, runtime: CommandRuntime): ChildProcess {
   const environment = commandEnvironment(runtime.environment, runtime.platform, runtime.secrets);
   const resolved = resolveCommandExecutable(request.executable, runtime, environment);
-  if (resolved === undefined) {
-    throw new Error(`Executable ${request.executable} was not found on PATH.`);
+  if (runtime.confine !== undefined) {
+    return startConfined(request, resolved, environment, runtime.platform, runtime.confine);
   }
-  const gitProblem = isGitExecutable(request.executable)
-    ? gitCommandFlagProblem(request.arguments)
-    : undefined;
-  if (gitProblem !== undefined) throw new Error(`workspace.command refused: ${gitProblem}.`);
+  if (resolved === undefined) throw notFound(request.executable);
+  assertGitFlags(request);
   const shim = runtime.platform === 'win32' && /\.(?:cmd|bat)$/iu.test(resolved);
   if (shim && request.arguments.some(isUnsafeShimArgument)) {
     throw new Error(

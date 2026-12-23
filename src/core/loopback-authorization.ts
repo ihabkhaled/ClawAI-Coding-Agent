@@ -58,6 +58,7 @@ export class LoopbackAuthorizationServer {
   private resolveCompletion: ((code: string) => void) | undefined;
   private pendingResponse: ServerResponse | undefined;
   private settled = false;
+  private responseIssuerValue: string | undefined;
   private timeout: NodeJS.Timeout | undefined;
 
   private constructor(
@@ -76,18 +77,24 @@ export class LoopbackAuthorizationServer {
     state: string,
     timeoutMs = 10 * 60 * 1_000,
     translate: (message: string) => string = (message) => message,
+    port = 0,
   ): Promise<LoopbackAuthorizationServer> {
     const server = createServer();
     const instance = new LoopbackAuthorizationServer(state, server, translate);
     server.on('request', (request, response) => {
       instance.handle(request.url, request.method, response);
     });
-    await instance.listen(timeoutMs);
+    await instance.listen(timeoutMs, port);
     return instance;
   }
 
   get callbackUri(): string {
     return this.callbackUriValue;
+  }
+
+  /** RFC 9207 `iss` of the accepted callback; absent when the server sent none. */
+  get responseIssuer(): string | undefined {
+    return this.responseIssuerValue;
   }
 
   waitForCallback(): Promise<string> {
@@ -112,10 +119,11 @@ export class LoopbackAuthorizationServer {
     this.server.close();
   }
 
-  private async listen(timeoutMs: number): Promise<void> {
+  /** Port 0 lets the system choose; a taken fixed port is an error, never another port. */
+  private async listen(timeoutMs: number, port: number): Promise<void> {
     await new Promise<void>((resolve, reject) => {
       this.server.once('error', reject);
-      this.server.listen(0, LOOPBACK_HOST, () => {
+      this.server.listen(port, LOOPBACK_HOST, () => {
         this.server.off('error', reject);
         resolve();
       });
@@ -158,6 +166,7 @@ export class LoopbackAuthorizationServer {
       this.settled = true;
       this.clearTimeout();
       this.pendingResponse = response;
+      this.responseIssuerValue = callback.searchParams.get('iss') ?? undefined;
       this.resolveCompletion?.(parsed.code);
     } catch {
       respond(response, 400, 'Authorization could not be verified.');

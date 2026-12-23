@@ -1,11 +1,12 @@
 import type { PdfTextPort } from '../backend/pdf-text-client';
 import type { AgentToolCall } from './agent-sdk.types';
+import type { AgentCommandSandbox } from './command-confinement.types';
 import type { NoteAddedInfo, NotesStore } from './notes-tool.types';
 import type { ShellOptions } from './shell-tool.types';
 import type { PlanStore, PlanSummary } from './task-plan-tool.types';
 import type { WriteScopeListener } from './write-scope.types';
 
-/** The kinds of work a run can be granted, one flag each; `git-write` is commit, push and the other git operations that change something; `mcp` is the configured MCP servers; `http` is GET and HEAD to the allowed hosts, `http-write` is POST, PUT, PATCH and DELETE; `browser` is the headless browser page tool; `shell` is `workspace.shell`, which also needs its own switch; `agents` is `agent.team`, whose children can never hold more than the parent. */
+/** The kinds of work a run can be granted, one flag each; `git-write` is commit, push and the other git operations that change something; `mcp` is the configured MCP servers; `http` is GET and HEAD to the allowed hosts, `http-write` is POST, PUT, PATCH and DELETE; `browser` is the headless browser page tool; `shell` is `workspace.shell`, which also needs its own switch; `agents` is `agent.team`, whose children can never hold more than the parent; `ssh` is `ssh.read` and `contract` is `workspace.contract`, and each also needs its own switch. */
 export type AgentToolCategory =
   | 'read'
   | 'write'
@@ -17,11 +18,15 @@ export type AgentToolCategory =
   | 'http-write'
   | 'browser'
   | 'shell'
-  | 'agents';
+  | 'agents'
+  | 'ssh'
+  | 'contract';
 
 /** One tool call awaiting the caller's decision, with the category it falls in. */
 export interface AgentApprovalRequest extends AgentToolCall {
   readonly category: AgentToolCategory;
+  /** The protected files the call would write; present means it is asked about in every mode. */
+  readonly protectedPaths?: readonly string[] | undefined;
 }
 
 /**
@@ -43,6 +48,12 @@ export interface AgentPermissions {
   /** Globs no change may match; wins over `writeScope`, and alone means "anywhere but here". */
   readonly writeDeny?: readonly string[] | undefined;
   /**
+   * Added to the built-in list of files a write always asks about, such as `.vscode/`
+   * and CI workflows (`core/protected-paths.constants.ts`). It can only add. With no
+   * `approve` such a write is refused.
+   */
+  readonly protectedPaths?: readonly string[] | undefined;
+  /**
    * Offer every operation to the model even when only some are granted; the
    * withheld ones are refused on arrival as `PERMISSION_DENIED`. Plan mode sets
    * it: a model that asks for a write there gets a refusal it can answer with,
@@ -57,6 +68,11 @@ export interface AgentPermissions {
    * Every script is put to `approve`, and with no `approve` it is denied.
    */
   readonly shell?: ShellOptions | undefined;
+  /**
+   * Confines every program the run starts (commands, scripts, watched processes,
+   * gates and checks), sub-agents included. From `createCommandSandbox`; none by default.
+   */
+  readonly sandbox?: AgentCommandSandbox | undefined;
   readonly approve?: ((request: AgentApprovalRequest) => boolean | Promise<boolean>) | undefined;
 }
 

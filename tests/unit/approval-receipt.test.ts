@@ -309,6 +309,7 @@ describe('approval receipts from the policy adapter', () => {
     expect(written).toHaveLength(1);
     const [entry] = written;
     expect(Object.keys(entry ?? {}).sort()).toEqual([
+      'argumentHash',
       'decidedAt',
       'decidedBy',
       'decision',

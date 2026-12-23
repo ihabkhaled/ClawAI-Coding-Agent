@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 
 import { isSensitiveWorkspacePath } from '../core/workspace-path-policy';
 
+import { editorPrivateGuard } from './vscode-private-files';
 import {
   WORKSPACE_SCAN_EXCLUDE_GLOB,
   WORKSPACE_SCAN_MAX_RESULTS,
@@ -46,11 +47,12 @@ export class VscodeMentionIndex implements MentionIndexPort {
       WORKSPACE_SCAN_EXCLUDE_GLOB,
       WORKSPACE_SCAN_MAX_RESULTS,
     );
+    const guard = editorPrivateGuard(folder.uri);
     const files: string[] = [];
     const directories = new Set<string>();
     for (const uri of uris) {
       const path = vscode.workspace.asRelativePath(uri, false).replaceAll('\\', '/');
-      if (isSensitiveWorkspacePath(path)) continue;
+      if (isSensitiveWorkspacePath(path) || guard.exclusionOf(path) !== undefined) continue;
       files.push(path);
       let cut = path.lastIndexOf('/');
       while (cut > 0 && directories.size < MAX_DIRECTORIES) {

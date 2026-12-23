@@ -1,11 +1,13 @@
 import { redactText } from '../core/redaction';
 
 import { createTeamLead } from './agent-team';
+import { sandboxedCommandRuntime } from './command-tool';
 import { runDoneChecks } from './done-checks';
 import { ORCHESTRATE_SUMMARY_CHARS, ORCHESTRATE_TAIL_CHARS } from './orchestrate-plan.constants';
 import { toDoneCheck } from './orchestrate-validate';
 
 import type { AgentFactory, TeamChild } from './agent-team-tool.types';
+import type { AgentCommandSandbox } from './command-confinement.types';
 import type { AgentConfig } from './create-agent.types';
 import type { DoneCheck, DoneChecksReport } from './done-checks.types';
 import type {
@@ -132,6 +134,7 @@ function refused(message: string): AgentAttempt {
 export function teamRunner(input: RunnerInput): AgentRunner {
   const base = leadConfig(input.config, input.ceiling);
   const { workspaceRoot } = input.config;
+  const runtime = sandboxedCommandRuntime(input.config.permissions?.sandbox, workspaceRoot);
   return async (job) => {
     const lead = createTeamLead(base, input.factory, {
       signal: job.signal,
@@ -153,7 +156,7 @@ export function teamRunner(input: RunnerInput): AgentRunner {
       const verified =
         child.state === 'cancelled' || checks.length === 0
           ? []
-          : checkResults(await runDoneChecks(checks, workspaceRoot, job.signal));
+          : checkResults(await runDoneChecks(checks, workspaceRoot, job.signal, runtime));
       return attemptOf(child, verified);
     } finally {
       await lead.team.close();
@@ -162,6 +165,8 @@ export function teamRunner(input: RunnerInput): AgentRunner {
 }
 
 /** The gate runner: the plan's own checks, run by the orchestrator in the workspace. */
-export function checkGate(workspaceRoot: string): GateRunner {
-  return async (checks, signal) => checkResults(await runDoneChecks(checks, workspaceRoot, signal));
+export function checkGate(workspaceRoot: string, sandbox?: AgentCommandSandbox): GateRunner {
+  const runtime = sandboxedCommandRuntime(sandbox, workspaceRoot);
+  return async (checks, signal) =>
+    checkResults(await runDoneChecks(checks, workspaceRoot, signal, runtime));
 }

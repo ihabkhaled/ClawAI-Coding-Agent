@@ -2,6 +2,11 @@ import { z } from 'zod';
 
 import { isCloudMetadataHost } from '../network-address';
 
+import {
+  isFreeName,
+  mcpHttpCredentialSchema,
+  mcpStdioCredentialSchema,
+} from './mcp-credential-schema';
 import { MAX_MCP_SERVER_NAME_LENGTH, MAX_MCP_SERVERS, MCP_LOOPBACK_HOSTS } from './mcp.constants';
 
 import type { McpConfigLoad, McpServerConfig, McpServerOrigin } from './mcp.types';
@@ -48,18 +53,28 @@ export const mcpStdioServerSchema = z
     env: z.record(z.string().min(1).max(200), z.string().max(8_192)).default({}),
     /** Relative to the workspace root; absent means the root itself. */
     cwd: z.string().min(1).max(4_096).optional(),
+    credential: mcpStdioCredentialSchema.optional(),
   })
-  .strict();
+  .strict()
+  .refine(
+    ({ credential, env }) => credential === undefined || isFreeName(env, credential.placement.name),
+    'The token variable is already set in env',
+  );
 
 export const mcpOAuthSchema = z
   .object({
-    clientId: z.string().min(1).max(500),
-    /** Discovered from the server origin's metadata when absent. */
+    /** Absent: the authorization server is asked to register this client (RFC 7591). */
+    clientId: z.string().min(1).max(500).optional(),
+    /** Discovered from the server's metadata when absent. */
     authorizationEndpoint: mcpUrlSchema.optional(),
     tokenEndpoint: mcpUrlSchema.optional(),
     scopes: z.array(z.string().min(1).max(200)).max(50).default([]),
     /** RFC 8707 resource indicator; defaults to the server URL. */
     resource: mcpUrlSchema.optional(),
+    /** The provider also issued a client secret. A flag only: the secret itself is refused here. */
+    clientSecretRequired: z.boolean().optional(),
+    /** For a provider that compares the whole redirect address; otherwise the port changes. */
+    callbackPort: z.number().int().min(1_024).max(65_535).optional(),
   })
   .strict();
 
@@ -82,8 +97,17 @@ export const mcpHttpServerSchema = z
     url: mcpUrlSchema,
     headers: z.record(safeHeaderName, z.string().max(2_048)).default({}),
     oauth: mcpOAuthSchema.optional(),
+    credential: mcpHttpCredentialSchema.optional(),
   })
-  .strict();
+  .strict()
+  .refine(
+    ({ credential, oauth }) => credential === undefined || oauth === undefined,
+    'An MCP server signs in with oauth or with a token, not both',
+  )
+  .refine(({ credential, headers }) => {
+    const placement = credential?.placement;
+    return placement?.in !== 'header' || isFreeName(headers, placement.name);
+  }, 'The token header is already set in headers');
 
 export const mcpServerEntrySchema = z.union([mcpStdioServerSchema, mcpHttpServerSchema]);
 
@@ -109,6 +133,7 @@ function toServer(
       args: entry.args,
       env: entry.env,
       ...(entry.cwd === undefined ? {} : { cwd: entry.cwd }),
+      ...(entry.credential === undefined ? {} : { credential: entry.credential }),
     };
   }
   return {
@@ -118,6 +143,7 @@ function toServer(
     url: entry.url,
     headers: entry.headers,
     ...(entry.oauth === undefined ? {} : { oauth: entry.oauth }),
+    ...(entry.credential === undefined ? {} : { credential: entry.credential }),
   };
 }
 

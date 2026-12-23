@@ -4,6 +4,12 @@ export type WildcardAtom =
   | { readonly kind: 'literal'; readonly text: string }
   /** `[^/]` */
   | { readonly kind: 'one' }
+  /** `[a-z]` or `[^a-z]`, as inclusive ranges; never a `/`. */
+  | {
+      readonly kind: 'class';
+      readonly negated: boolean;
+      readonly ranges: readonly (readonly [string, string])[];
+    }
   /** `[^/]*` */
   | { readonly kind: 'segment' }
   /** `.*`, or `[\s\S]*` when `acrossLines` is set. */

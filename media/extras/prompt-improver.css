@@ -1,0 +1,28 @@
+/* The line above the message box that reports a rewrite and offers to undo it. */
+.prompt-improver {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-block: var(--sp-1);
+  color: var(--claw-muted);
+  font-size: var(--fs-sm);
+}
+
+.prompt-improver-status {
+  flex: 1 1 12em;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.prompt-improver .quiet-button:focus-visible,
+#promptImproverStart:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #promptImproverStart[data-busy='true'] .claw-icon {
+    animation: none;
+  }
+}

@@ -12,6 +12,8 @@ const STEP_FILES = [
   'review.md',
   'pull-request.md',
   'extras.md',
+  'connect-tools.md',
+  'check-changes.md',
 ];
 
 const LOCALES = ['ar', 'de', 'es', 'fa', 'fr', 'hi', 'it', 'ja', 'pt', 'ru', 'th', 'zh'];

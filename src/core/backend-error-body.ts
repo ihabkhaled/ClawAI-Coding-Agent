@@ -40,7 +40,8 @@ export function backendErrorCode(body: string): string | undefined {
   return code.length === 0 ? undefined : code;
 }
 
-function errorRecord(body: string): Record<string, unknown> | undefined {
+/** The JSON object of an error body, or nothing when it is not one. */
+export function errorRecord(body: string): Record<string, unknown> | undefined {
   const trimmed = body.trim();
   if (!trimmed.startsWith('{')) {
     return undefined;

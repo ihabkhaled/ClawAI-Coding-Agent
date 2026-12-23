@@ -198,6 +198,8 @@ export class RuntimeToolDispatcher {
       admission.invocation.toolName,
       deadline.signal,
     );
+    // A cancel stops the hook too; that is a cancel, not the hook's refusal.
+    deadline.signal.throwIfAborted();
     if (hook?.blocked === true) {
       return {
         status: 'denied',

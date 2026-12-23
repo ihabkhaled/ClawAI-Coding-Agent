@@ -15,6 +15,8 @@ import type { RuntimeJsonObject } from './runtime-tool-contracts';
 const text = { type: 'string', maxLength: 1_048_576 } as const;
 const integer = { type: 'integer', minimum: 0, maximum: 16_777_216 } as const;
 const wideInteger = { type: 'integer', minimum: 0, maximum: 1_000_000_000 } as const;
+/** GitHub's run and deployment ids passed one thousand million long ago. */
+const githubId = { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER } as const;
 const flag = { type: 'boolean' } as const;
 const opaque = { type: 'object', properties: {}, additionalProperties: true } as const;
 const texts = { type: 'array', items: text, maxItems: 10_000 } as const;
@@ -284,6 +286,8 @@ export const runtimeToolInputSchemas = {
     relativePaths: texts,
     artifactPath: text,
     viewport: opaque,
+    engine: text,
+    device: opaque,
     timeoutMs: integer,
     fullPage: flag,
     attempts: integer,
@@ -483,6 +487,11 @@ export const runtimeToolInputSchemas = {
       event: { type: 'string', enum: [...PULL_REQUEST_REVIEW_EVENTS] },
       body: text,
       includeDiff: flag,
+      id: githubId,
+      branch: text,
+      commit: text,
+      state: { type: 'string', enum: ['open', 'closed', 'all'] },
+      tag: text,
     },
     ['rootKey'],
   ),

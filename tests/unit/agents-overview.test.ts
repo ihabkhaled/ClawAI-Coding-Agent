@@ -24,12 +24,18 @@ describe('agentsOverviewRows', () => {
   it('lists a chat, a sub-agent, a background process and a scheduled run together', () => {
     const rows = agentsOverviewRows(
       input({
-        chats: [{ sessionId: 's1', subject: 'Fix the build', activity: 'idle', updatedAt: NOW }],
-        subAgents: [
-          { taskId: 't1', goal: 'Write tests', status: 'running', tokens: 500, updatedAt: NOW },
+        chats: [
+          {
+            sessionId: 's1',
+            subject: 'Fix the build',
+            activity: 'idle',
+            stoppable: false,
+            updatedAt: NOW,
+          },
         ],
+        subAgents: [{ taskId: 't1', goal: 'Write tests', status: 'running', tokens: 500 }],
         backgroundProcesses: [
-          { sessionId: 'p1', targetId: 'npm run dev', lifecycle: 'running', startedAt: NOW },
+          { sessionId: 'p1', title: 'npm run dev', lifecycle: 'running', startedAt: NOW },
         ],
         scheduledRuns: [{ id: 'r1', label: 'Nightly audit', nextRunAt: NOW, runs: 0, maxRuns: 5 }],
       }),
@@ -57,6 +63,7 @@ describe('agentsOverviewRows', () => {
             sessionId: 's1',
             subject: 'Deploy the release',
             activity: 'awaiting-approval',
+            stoppable: true,
             updatedAt: NOW,
           },
         ],
@@ -80,15 +87,21 @@ describe('agentsOverviewRows', () => {
   it('puts what waits on the user ahead of everything else, regardless of kind', () => {
     const rows = agentsOverviewRows(
       input({
-        chats: [{ sessionId: 's1', subject: 'Idle chat', activity: 'idle', updatedAt: NOW }],
+        chats: [
+          {
+            sessionId: 's1',
+            subject: 'Idle chat',
+            activity: 'idle',
+            stoppable: false,
+            updatedAt: NOW,
+          },
+        ],
         scheduledRuns: [
           { id: 'r1', label: 'Nightly audit', nextRunAt: NOW - 1, runs: 0, maxRuns: 5 },
         ],
-        subAgents: [
-          { taskId: 't1', goal: 'Blocked task', status: 'blocked', tokens: 0, updatedAt: NOW - 2 },
-        ],
+        subAgents: [{ taskId: 't1', goal: 'Blocked task', status: 'blocked', tokens: 0 }],
         backgroundProcesses: [
-          { sessionId: 'p1', targetId: 'npm run dev', lifecycle: 'running', startedAt: NOW - 3 },
+          { sessionId: 'p1', title: 'npm run dev', lifecycle: 'running', startedAt: NOW - 3 },
         ],
       }),
     );
@@ -105,6 +118,7 @@ describe('agentsOverviewRows', () => {
             sessionId: 's2',
             subject: 'Needs a decision',
             activity: 'awaiting-approval',
+            stoppable: true,
             updatedAt: NOW,
           },
         ],
@@ -147,7 +161,6 @@ describe('agentsOverviewRows', () => {
             goal: 'Review the diff',
             status: 'succeeded',
             tokens: 1234,
-            updatedAt: NOW,
           },
         ],
       }),
@@ -160,11 +173,61 @@ describe('agentsOverviewRows', () => {
   it('throws on two rows claiming the same id, instead of silently dropping one', () => {
     const duplicate = input({
       chats: [
-        { sessionId: 'dup', subject: 'First', activity: 'idle', updatedAt: NOW },
-        { sessionId: 'dup', subject: 'Second', activity: 'idle', updatedAt: NOW },
+        { sessionId: 'dup', subject: 'First', activity: 'idle', stoppable: false, updatedAt: NOW },
+        { sessionId: 'dup', subject: 'Second', activity: 'idle', stoppable: false, updatedAt: NOW },
       ],
     });
 
     expect(() => agentsOverviewRows(duplicate)).toThrow(/Duplicate agents-overview row id/u);
+  });
+
+  it('never offers Approve or Stop on a question, but counts it as waiting', () => {
+    const [row] = agentsOverviewRows(
+      input({
+        chats: [
+          {
+            sessionId: 'question:q1',
+            subject: 'Which database?',
+            activity: 'awaiting-answer',
+            stoppable: false,
+            updatedAt: 0,
+          },
+        ],
+      }),
+    );
+
+    expect(row).toMatchObject({ waitingOnUser: true, actions: ['open'] });
+  });
+
+  it('shows the soonest schedule first', () => {
+    const rows = agentsOverviewRows(
+      input({
+        scheduledRuns: [
+          { id: 'late', label: 'Late', nextRunAt: NOW + 2, runs: 0, maxRuns: 5 },
+          { id: 'soon', label: 'Soon', nextRunAt: NOW + 1, runs: 0, maxRuns: 5 },
+        ],
+      }),
+    );
+
+    expect(rows.map((row) => row.title)).toEqual(['Soon', 'Late']);
+  });
+
+  it('keeps an untrusted title to one short line with hidden characters made visible', () => {
+    const [row] = agentsOverviewRows(
+      input({
+        backgroundProcesses: [
+          {
+            sessionId: 'p1',
+            title: `safe\u202Eevil\nsecond line ${'x'.repeat(5_000)}`,
+            lifecycle: 'running',
+            startedAt: NOW,
+          },
+        ],
+      }),
+    );
+
+    expect(row?.title).toContain('hidden characters removed');
+    expect(row?.title).not.toMatch(/[\u202E\n]/u);
+    expect(row?.title.length).toBeLessThanOrEqual(121);
   });
 });

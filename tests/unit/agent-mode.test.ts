@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { applyAgentModeToPrompt, resumeAgentMode } from '../../src/core/agent-mode';
+import {
+  applyAgentModeToPrompt,
+  enforcedPermissionMode,
+  resumeAgentMode,
+} from '../../src/core/agent-mode';
 
 describe('agent mode', () => {
   it('leaves prompts unchanged in Auto mode', () => {
@@ -13,6 +17,19 @@ describe('agent mode', () => {
     expect(prompt).toContain('read-only');
     expect(prompt).toContain('implementation plan');
     expect(prompt).toContain('Fix the failing test');
+  });
+});
+
+describe('enforcedPermissionMode', () => {
+  it.each(['ASK', 'AUTO_EDIT', 'AUTONOMOUS_SCOPED', 'BYPASS_PERMISSIONS'] as const)(
+    'makes the Plan agent read-only whatever %s would allow',
+    (mode) => {
+      expect(enforcedPermissionMode(mode, 'PLAN')).toBe('PLAN');
+    },
+  );
+
+  it('leaves the approval mode alone for the Auto agent', () => {
+    expect(enforcedPermissionMode('AUTO_EDIT', 'AUTO')).toBe('AUTO_EDIT');
   });
 });
 

@@ -1,6 +1,7 @@
 import path from 'node:path';
 
 import { redactText } from '../core/redaction';
+import { subAgentDefinitionNameSchema } from '../core/sub-agent-definitions';
 
 import { parseExtras } from './agent-team-extras';
 import {
@@ -32,6 +33,8 @@ const CATEGORIES: readonly AgentToolCategory[] = [
   'http-write',
   'browser',
   'agents',
+  'ssh',
+  'contract',
 ];
 
 const MODEL_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,79}$/u;
@@ -57,12 +60,12 @@ export function agentName(raw: unknown): string {
 function categories(raw: unknown): readonly AgentToolCategory[] | string | undefined {
   if (raw === undefined) return undefined;
   if (!Array.isArray(raw))
-    return '"tools" is a list of: read, write, command, git, git-write, http, http-write, browser, agents.';
+    return '"tools" is a list of: read, write, command, git, git-write, http, http-write, browser, agents, ssh, contract.';
   const found: AgentToolCategory[] = [];
   for (const entry of raw) {
     const category = CATEGORIES.find((candidate) => candidate === entry);
     if (category === undefined || category === 'mcp') {
-      return `"${String(entry).slice(0, 30)}" is not a tool category a child can be given: use read, write, command, git, git-write, http, http-write, browser, agents (shell is the "shell": true switch).`;
+      return `"${String(entry).slice(0, 30)}" is not a tool category a child can be given: use read, write, command, git, git-write, http, http-write, browser, agents, ssh, contract (shell is the "shell": true switch).`;
     }
     found.push(category);
   }
@@ -145,19 +148,24 @@ function limitsOf(args: Args): Limits | string {
   };
 }
 
-type Placement = Pick<SpawnRequest, 'model' | 'workspaceSubdir' | 'isolation'>;
+type Placement = Pick<SpawnRequest, 'model' | 'workspaceSubdir' | 'isolation' | 'agentFile'>;
 
 function placementOf(args: Args): Placement | string {
   const subdir = subdirectoryOf(args.workspaceSubdir);
   if (typeof subdir === 'object') return subdir.problem;
   const model = text(args.model);
   if (model.length > 0 && !MODEL_PATTERN.test(model)) return '"model" is not a model id.';
+  const agentFile = args.agent === undefined ? undefined : text(args.agent);
+  if (agentFile !== undefined && !subAgentDefinitionNameSchema.safeParse(agentFile).success) {
+    return '"agent" is the name of a file in .clawai/agents, without .md.';
+  }
   const isolation = args.isolation ?? 'none';
   if (isolation !== 'none' && isolation !== 'worktree') return '"isolation" is none or worktree.';
   return {
     model: model.length === 0 ? undefined : model,
     workspaceSubdir: subdir,
     isolation,
+    agentFile,
   };
 }
 

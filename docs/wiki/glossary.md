@@ -76,7 +76,7 @@ Some words have two meanings here (turn, receipt, grant, flagship, hook, plan). 
 - **Orchestrate plan** - a JSON plan of staged agents run by `clawai orchestrate`; each stage ends in a gate the orchestrator runs. See [ORCHESTRATION](../ORCHESTRATION.md).
 - **Worktree** - a separate git checkout the agent or a sub-agent works in, so edits do not collide. See [workspaces](features/workspace-worktrees.md).
 - **Side question** - a quick question answered outside the conversation. See [chat page](features/chat-and-streaming.md).
-- **Headless CLI** - `clawai -p "task"`: one run with no editor. Exit codes: 0 done, 1 failed, 2 usage, 3 sign-in, 4 denied, 5 budget, 130 cancelled. See [headless CLI](features/headless-cli.md).
+- **Headless CLI** - `clawai -p "task"`: one run with no editor. Exit codes: 0 done, 1 failed, 2 usage, 3 sign-in, 4 denied, 5 budget, 6 password change required, 130 cancelled. See [headless CLI](features/headless-cli.md).
 - **SDK** - `dist/sdk.mjs`, with `createAgent` and `runAgent`, to drive the agent from other programs. See [SDK](features/sdk.md).
 
 ## Safety and approvals

@@ -10,6 +10,7 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 
+import { isOnlyUpstreamChange } from './write-scope-guard-upstream';
 import {
   WRITE_SCOPE_GIT_GUARDED_DIRECTORIES,
   WRITE_SCOPE_GIT_GUARDED_FILES,
@@ -20,6 +21,7 @@ import {
   WRITE_SCOPE_PARENT_MAX_ENTRIES,
 } from './write-scope.constants';
 
+import type { ExpectedUpstream, PushLanding } from './write-scope-guard-upstream.types';
 import type {
   GuardedFile,
   GuardReport,
@@ -101,18 +103,35 @@ function restore(file: string, before: GuardedFile | undefined): boolean {
   try {
     if (before === undefined) unlinkSync(file);
     else if (before.content === undefined) return false;
-    else writeFileSync(file, before.content);
+    else {
+      // a link put in its place is removed, never written through
+      if (lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink() === true) unlinkSync(file);
+      writeFileSync(file, before.content);
+    }
     return true;
   } catch {
     return false;
   }
 }
 
+/** Whether `.git/config` changed by nothing but the upstream our own push recorded. */
+function isOwnUpstream(
+  before: GuardedFile | undefined,
+  after: GuardedFile | undefined,
+  upstream: ExpectedUpstream | undefined,
+): boolean {
+  if (upstream === undefined) return false;
+  if (before?.content === undefined || after?.content === undefined) return false;
+  return isOnlyUpstreamChange(before.content, after.content, upstream);
+}
+
 function verifyGit(
   gitDirectory: string,
   before: ReadonlyMap<string, GuardedFile>,
   label: (file: string) => string,
+  upstream: ExpectedUpstream | undefined,
 ): GuardReport {
+  const config = path.join(gitDirectory, 'config');
   const after = gitSnapshot(gitDirectory);
   const paths: string[] = [];
   const reverted: string[] = [];
@@ -120,6 +139,7 @@ function verifyGit(
   for (const file of new Set([...before.keys(), ...after.keys()])) {
     const was = before.get(file);
     if (!changed(was, after.get(file))) continue;
+    if (file === config && isOwnUpstream(was, after.get(file), upstream)) continue;
     paths.push(label(file));
     (restore(file, was) ? reverted : failed).push(label(file));
   }
@@ -194,11 +214,11 @@ export function captureWriteGuard(workspace: string): WriteScopeGuard {
   const parentBefore = parent === root ? undefined : parentSnapshot(parent);
   const label = (file: string): string => path.relative(root, file).split(path.sep).join('/');
   return {
-    verify: () =>
+    verify: (landing) =>
       merge([
         gitDirectory === undefined || gitBefore === undefined
           ? undefined
-          : verifyGit(gitDirectory, gitBefore, label),
+          : verifyGit(gitDirectory, gitBefore, label, landing?.upstream),
         parentBefore === undefined
           ? undefined
           : verifyParent(parent, path.basename(root), parentBefore),
@@ -206,12 +226,24 @@ export function captureWriteGuard(workspace: string): WriteScopeGuard {
   };
 }
 
-/** Verifies the guard; a change is undone, emitted as write-scope.violation, and fails the call. */
-export function enforceGuard(guard: WriteScopeGuard, scope: WriteScope, tool: string): void {
-  const report = guard.verify();
+/**
+ * Verifies the guard; a change is undone, emitted as write-scope.violation, and fails the call.
+ * After a push that landed, `landing` accepts its own upstream lines, and a refusal
+ * says the commits are already on the remote so the push is not repeated.
+ */
+export function enforceGuard(
+  guard: WriteScopeGuard,
+  scope: WriteScope,
+  tool: string,
+  landing?: PushLanding,
+): void {
+  const report = guard.verify(landing);
   if (report.paths.length === 0) return;
   scope.onViolation?.({ tool, paths: report.paths.slice(0, WRITE_SCOPE_MAX_REPORTED) });
   const parts = [
+    ...(landing === undefined
+      ? []
+      : ['The push itself reached the remote; do not push again. Something it ran did more.']),
     `Write scope: ${tool} changed .git hooks/config or entries outside the workspace: ${report.paths.join(', ')}.`,
   ];
   if (report.reverted.length > 0) parts.push(`Reverted: ${report.reverted.join(', ')}.`);

@@ -3,6 +3,7 @@ import type { RunBudgetLimits, RunBudgetTrip } from './run-budget.types';
 
 /** The message a caller reads in `result.error` when a guard stopped the run. */
 export function describeBudgetTrip(trip: RunBudgetTrip): string {
+  if (trip.budget === 'spend') return 'Stopped: the spend limit was reached.';
   return trip.budget === 'tool-calls'
     ? `Stopped: the run asked for more than ${String(trip.limit)} tool call(s).`
     : `Stopped: the run was still going after ${String(trip.limit / 1_000)} second(s).`;

@@ -213,6 +213,7 @@ const SAMPLES: Record<string, Json> = {
   },
   'run.retrying (status)': { type: 'run.retrying', attempt: 1, waitMs: 1000, status: 503 },
   'run.retrying (code)': { type: 'run.retrying', attempt: 2, waitMs: 2100, code: 'ECONNRESET' },
+  'provider.paused': { type: 'provider.paused', provider: 'OLLAMA', waitMs: 180_000 },
   'model.fallback': {
     type: 'model.fallback',
     from: 'OLLAMA/kimi-k3',

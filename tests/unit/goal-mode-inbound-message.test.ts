@@ -1,83 +1,49 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseGoalModeInboundMessage } from '../../src/webview/goal-mode-inbound-message';
+import { parseGoalModeInboundMessage } from '../../src/core/goal-mode-inbound-message';
 
-const requestId = '11111111-1111-4111-8111-111111111111';
+const start = {
+  checks: [{ kind: 'command', text: 'npm test' }],
+  maxMinutes: 10,
+  maxSpendUsd: 1,
+  maxTurns: 5,
+  statement: 'Ship the fix',
+  type: 'goalModeStart',
+};
 
 describe('parseGoalModeInboundMessage', () => {
   it('parses a start request with its statement, checks and three limits', () => {
-    const message = parseGoalModeInboundMessage({
-      checks: ['tests pass'],
-      maxMinutes: 10,
-      maxSpendUsd: 1,
-      maxTurns: 5,
-      requestId,
-      statement: 'Ship the fix',
-      type: 'goalModeStart',
+    expect(parseGoalModeInboundMessage(start)).toEqual(start);
+  });
+
+  it('parses a stop and a sync', () => {
+    expect(parseGoalModeInboundMessage({ type: 'goalModeStop' })).toEqual({ type: 'goalModeStop' });
+    expect(parseGoalModeInboundMessage({ type: 'goalModeSync' })).toEqual({ type: 'goalModeSync' });
+  });
+
+  it('parses an answer, with an empty note when none was typed', () => {
+    expect(parseGoalModeInboundMessage({ type: 'goalModeAnswer', passed: false })).toEqual({
+      type: 'goalModeAnswer',
+      passed: false,
+      note: '',
     });
-
-    expect(message).toMatchObject({ statement: 'Ship the fix', type: 'goalModeStart' });
   });
 
-  it('parses a stop request', () => {
-    const message = parseGoalModeInboundMessage({ requestId, type: 'goalModeStop' });
-
-    expect(message).toEqual({ requestId, type: 'goalModeStop' });
+  it.each([
+    ['no checks', { checks: [] }],
+    ['too many checks', { checks: Array.from({ length: 13 }, () => start.checks[0]) }],
+    ['an unknown kind of check', { checks: [{ kind: 'model', text: 'trust me' }] }],
+    ['an empty check', { checks: [{ kind: 'command', text: '  ' }] }],
+    ['an empty statement', { statement: '   ' }],
+    ['a missing spend limit', { maxSpendUsd: null }],
+    ['a missing turn limit', { maxTurns: undefined }],
+    ['a missing time limit', { maxMinutes: '' }],
+  ])('refuses a start request with %s', (_name, patch) => {
+    expect(parseGoalModeInboundMessage({ ...start, ...patch })).toBeNull();
   });
 
-  it('refuses a start request with no checks, rather than inventing one', () => {
-    const message = parseGoalModeInboundMessage({
-      checks: [],
-      maxMinutes: 10,
-      maxSpendUsd: 1,
-      maxTurns: 5,
-      requestId,
-      statement: 'Ship the fix',
-      type: 'goalModeStart',
-    });
-
-    expect(message).toBeNull();
-  });
-
-  it('refuses more checks than a reader can hold at once', () => {
-    const message = parseGoalModeInboundMessage({
-      checks: Array.from({ length: 13 }, (_, index) => `check ${String(index)}`),
-      maxMinutes: 10,
-      maxSpendUsd: 1,
-      maxTurns: 5,
-      requestId,
-      statement: 'Ship the fix',
-      type: 'goalModeStart',
-    });
-
-    expect(message).toBeNull();
-  });
-
-  it('refuses an empty statement', () => {
-    const message = parseGoalModeInboundMessage({
-      checks: ['tests pass'],
-      maxMinutes: 10,
-      maxSpendUsd: 1,
-      maxTurns: 5,
-      requestId,
-      statement: '   ',
-      type: 'goalModeStart',
-    });
-
-    expect(message).toBeNull();
-  });
-
-  it('refuses a request id that is not a uuid', () => {
-    const message = parseGoalModeInboundMessage({ requestId: 'not-a-uuid', type: 'goalModeStop' });
-
-    expect(message).toBeNull();
-  });
-
-  it('refuses an unknown message type', () => {
-    expect(parseGoalModeInboundMessage({ requestId, type: 'somethingElse' })).toBeNull();
-  });
-
-  it('refuses a value that is not an object at all', () => {
+  it('refuses an unknown message and a value that is no object', () => {
+    expect(parseGoalModeInboundMessage({ type: 'goalModeEditChecks' })).toBeNull();
     expect(parseGoalModeInboundMessage('goalModeStart')).toBeNull();
   });
 });

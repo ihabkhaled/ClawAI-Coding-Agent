@@ -324,6 +324,33 @@ describe('VscodeWorkspaceEditAdapter workspace scope', () => {
     await expect(adapter.undoLast()).resolves.toBe(false);
   });
 
+  it('undoes an edit and its formatting in one step, back to the exact original', async () => {
+    const target = '/workspace/web/src/app.ts';
+    vscodeEnvironment.files.set(target, 'original\n');
+    const adapter = new VscodeWorkspaceEditAdapter({
+      selectedFolder: () => ({ uri: vscode.Uri.file('/workspace/web') }),
+    });
+    const plan = {
+      summary: 'Update value',
+      files: [{ path: 'src/app.ts', operation: 'update' as const, content: 'x=1\n' }],
+    };
+    const review = await adapter.preview(plan);
+    await adapter.applyAtomically(plan, review);
+    const formatted = {
+      ...review,
+      previews: review.previews.map((preview) => ({ ...preview, after: 'x = 1;\n' })),
+    };
+    adapter.amendLast({ ...review }, plan, { ...formatted, previews: [] });
+    adapter.amendLast(review, plan, formatted);
+    vscodeEnvironment.files.set(target, 'x = 1;\n');
+
+    await expect(adapter.undoLast()).resolves.toBe(true);
+
+    expect(vscodeEnvironment.appliedEdit?.replacements).toEqual([
+      { content: 'original\n', path: target },
+    ]);
+  });
+
   it('retains the backup when VS Code rejects the inverse undo edit', async () => {
     const target = '/workspace/web/src/app.ts';
     vscodeEnvironment.files.set(target, 'export const value = 1;\n');

@@ -48,6 +48,11 @@ function fallbackDetail(from: string, to: string, reason: ModelFallbackReason | 
   if (reason === 'provider-retry') {
     return vscode.l10n.t('{0} is temporarily unavailable; trying again shortly', from);
   }
+  if (reason === 'provider-paused') {
+    return from === to
+      ? vscode.l10n.t('{0} keeps failing, so it will not be tried again for a few minutes', from)
+      : vscode.l10n.t('{0} keeps failing and is paused for now; continuing on {1}', from, to);
+  }
   if (reason === 'credit') {
     return vscode.l10n.t('Credit used up on {0}, continuing on {1}', from, to);
   }
@@ -55,6 +60,12 @@ function fallbackDetail(from: string, to: string, reason: ModelFallbackReason | 
     return vscode.l10n.t('Plan limit reached on {0}, continuing on {1}', from, to);
   }
   return vscode.l10n.t('{0} is rate limited; continuing on {1}', from, to);
+}
+
+function fallbackLabel(reason: ModelFallbackReason | undefined): string {
+  if (reason === 'provider-retry') return vscode.l10n.t('Trying again');
+  if (reason === 'provider-paused') return vscode.l10n.t('Provider paused');
+  return vscode.l10n.t('Switched model');
 }
 
 function describe(reason: TerminalReason | undefined): string {
@@ -175,9 +186,7 @@ export class RuntimeUiProjector {
 
   /** A rate-limited, credit-spent or plan-limited model was replaced; the card says so rather than going quiet. */
   modelFallback(from: string, to: string, reason?: ModelFallbackReason): void {
-    const label =
-      reason === 'provider-retry' ? vscode.l10n.t('Trying again') : vscode.l10n.t('Switched model');
-    this.activity(label, fallbackDetail(from, to, reason));
+    this.activity(fallbackLabel(reason), fallbackDetail(from, to, reason));
   }
 
   project(event: RuntimeEvent): void {

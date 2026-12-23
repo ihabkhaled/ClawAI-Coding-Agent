@@ -68,8 +68,16 @@ export interface SupervisedProcessSnapshot extends ProcessIdentityReceipt {
   readonly terminalAttached: boolean;
 }
 
+/** One owned process as a list shows it: no log, so listing never copies output. */
+export interface SupervisedProcessSummary {
+  readonly receipt: ProcessIdentityReceipt;
+  readonly title: string;
+  readonly lifecycle: SupervisedProcessSnapshot['lifecycle'];
+}
+
 interface SupervisedSession {
   readonly receipt: ProcessIdentityReceipt;
+  readonly title: string;
   readonly process: Pty.IPty;
   readonly exit: Promise<void>;
   readonly output: vscode.EventEmitter<string>;
@@ -87,6 +95,7 @@ const MAX_RETAINED_LOG_BYTES = 1_048_576;
 
 export class ProcessSupervisorService implements vscode.Disposable {
   private readonly sessions = new Map<string, SupervisedSession>();
+  private readonly listeners = new Set<() => void>();
 
   async create(candidate: unknown): Promise<ProcessIdentityReceipt> {
     const input = processStartSchema.parse(candidate);
@@ -120,6 +129,7 @@ export class ProcessSupervisorService implements vscode.Disposable {
     });
     const session: SupervisedSession = {
       receipt,
+      title: input.title,
       process: child,
       exit,
       output,
@@ -148,10 +158,36 @@ export class ProcessSupervisorService implements vscode.Disposable {
       session.exitCode = exitCode;
       session.signal = signal ?? null;
       settleExit?.();
+      this.announce();
     });
     this.sessions.set(sessionId, session);
     this.attachTerminal(session, input.title);
+    this.announce();
     return receipt;
+  }
+
+  /** Every process this window still holds, oldest first. */
+  list(): readonly SupervisedProcessSummary[] {
+    return [...this.sessions.values()].map(({ receipt, title, lifecycle }) => ({
+      receipt,
+      title,
+      lifecycle,
+    }));
+  }
+
+  /** Called when a process starts, stops, pauses or resumes. The result stops listening. */
+  subscribe(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  /** Shows the process's own terminal; false when the user already closed it. */
+  reveal(receipt: ProcessIdentityReceipt): boolean {
+    const { terminal } = this.owned(receipt);
+    terminal?.show();
+    return terminal !== undefined;
   }
 
   write(receipt: ProcessIdentityReceipt, data: string): void {
@@ -202,14 +238,17 @@ export class ProcessSupervisorService implements vscode.Disposable {
   async terminate(receipt: ProcessIdentityReceipt, graceMs = 2_000): Promise<void> {
     const session = this.owned(receipt);
     if (session.lifecycle === 'exited' || session.lifecycle === 'disposed') return;
-    session.process.kill('SIGTERM');
+    // node-pty refuses every named signal on Windows; there a stop closes the console at once.
+    const windows = process.platform === 'win32';
+    if (windows) session.process.kill();
+    else session.process.kill('SIGTERM');
     const timer = new Promise<'timeout'>((resolve) =>
       setTimeout(() => {
         resolve('timeout');
       }, graceMs),
     );
-    if ((await Promise.race([session.exit.then(() => 'exit' as const), timer])) === 'timeout')
-      session.process.kill('SIGKILL');
+    const ended = await Promise.race([session.exit.then(() => 'exit' as const), timer]);
+    if (ended === 'timeout' && !windows) session.process.kill('SIGKILL');
   }
 
   pause(receipt: ProcessIdentityReceipt): void {
@@ -217,6 +256,7 @@ export class ProcessSupervisorService implements vscode.Disposable {
     const session = this.owned(receipt);
     session.process.kill('SIGSTOP');
     session.lifecycle = 'paused';
+    this.announce();
   }
 
   resume(receipt: ProcessIdentityReceipt): void {
@@ -224,6 +264,7 @@ export class ProcessSupervisorService implements vscode.Disposable {
     const session = this.owned(receipt);
     session.process.kill('SIGCONT');
     session.lifecycle = 'running';
+    this.announce();
   }
 
   async join(
@@ -247,6 +288,7 @@ export class ProcessSupervisorService implements vscode.Disposable {
     session.output.dispose();
     session.lifecycle = 'disposed';
     this.sessions.delete(receipt.sessionId);
+    this.announce();
   }
 
   dispose(): void {
@@ -256,6 +298,11 @@ export class ProcessSupervisorService implements vscode.Disposable {
       session.output.dispose();
     }
     this.sessions.clear();
+    this.announce();
+  }
+
+  private announce(): void {
+    for (const listener of this.listeners) listener();
   }
 
   private attachTerminal(session: SupervisedSession, title: string): void {

@@ -79,6 +79,9 @@ function shellProblem(
   allowShell: boolean,
   mode: string | undefined,
 ): string | undefined {
+  if (tools.includes('ssh') || tools.includes('contract')) {
+    return 'ssh and contract are not offered by orchestrate; use them in a single run.';
+  }
   const named = tools.includes('shell');
   if (named !== allowShell) {
     return named

@@ -1,9 +1,15 @@
-import type { CommandSandboxPlan, CommandSandboxReport } from '../core/command-sandbox.types';
+import type {
+  CommandEgressPort,
+  CommandSandboxPlan,
+  CommandSandboxReport,
+} from '../core/command-sandbox.types';
 
 /** A sandbox plan bound to the workspace root the command may write to. */
 export interface CommandSandboxBinding {
   readonly plan: CommandSandboxPlan;
   readonly workspaceRoot: string;
+  /** The proxy that applies domain rules; without it a command that needs one is refused. */
+  readonly egress?: CommandEgressPort;
 }
 
 export interface CommandLaunchInput {
@@ -21,6 +27,8 @@ export interface CommandLaunch {
   readonly executablePath: string;
   readonly spawnPath: string;
   readonly spawnArguments: readonly string[];
+  /** Added to the child's environment, over whatever it had. */
+  readonly environment?: Readonly<Record<string, string>>;
   readonly sandbox?: CommandSandboxReport;
 }
 

@@ -1,9 +1,11 @@
 import * as vscode from 'vscode';
 
+import { approvalValueText, visibleText } from '../core/approval-card';
 import { VscodeElevationVerificationAdapter } from '../infrastructure/elevation-tool-executor';
 import { PackagedNativeElevationAdapter } from '../infrastructure/native-elevation-adapter';
 
 import { ElevationBrokerService } from './elevation-broker-service';
+import { askWithFullText } from './runtime-approval-document';
 
 import type { ApprovalBroker } from '../core/approval-broker';
 
@@ -26,22 +28,25 @@ export function elevationBroker(
     ),
     {
       confirm: (recipe, signal) =>
-        approvals.request(
-          {
-            kind: 'runtimeEffect',
-            title: vscode.l10n.t('Approve administrator operation'),
-            message: recipe.explanation,
-            effect: {
-              purpose: recipe.recipeId,
-              target: `${recipe.command.executable} ${recipe.command.arguments.join(' ')}`,
-              risk: 'R4',
-              sideEffects: [
-                vscode.l10n.t('Your operating system will show native administrator consent.'),
-              ],
-              reversibility: 'irreversible',
+        askWithFullText(approvalValueText(recipe.command, true), (preview) =>
+          approvals.request(
+            {
+              kind: 'runtimeEffect',
+              title: vscode.l10n.t('Approve administrator operation'),
+              message: visibleText(recipe.explanation),
+              effect: {
+                purpose: recipe.recipeId,
+                target: visibleText(recipe.command.executable),
+                risk: 'R4',
+                sideEffects: [
+                  vscode.l10n.t('Your operating system will show native administrator consent.'),
+                ],
+                reversibility: 'irreversible',
+                sanitizedPreview: preview,
+              },
             },
-          },
-          signal,
+            signal,
+          ),
         ),
     },
     new VscodeElevationVerificationAdapter(),

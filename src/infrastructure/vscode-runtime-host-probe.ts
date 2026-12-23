@@ -2,7 +2,12 @@ import { homedir } from 'node:os';
 
 import * as vscode from 'vscode';
 
+import { BROWSER_DEFAULT_ENGINE } from '../core/browser-engine.constants';
+
+import { userBrowserEngine } from './browser-engine-setting';
 import { sshReadSwitchedOn } from './ssh-read-inventory-file';
+import { editorToolSwitchedOn } from './vscode-editor-tool-setting';
+import { fileCreationSwitchedOn } from './vscode-file-creation-workspace';
 import { currentOptInToolValues } from './vscode-opt-in-tool-settings';
 import { detectRuntimePrerequisites } from './vscode-runtime-target-adapter';
 
@@ -35,6 +40,7 @@ export function probeRuntimeHost(
   context: vscode.ExtensionContext,
   extensionVersion: string,
 ): RuntimeHostProbe {
+  const prerequisites = detectRuntimePrerequisites(context.extensionUri.fsPath);
   return {
     architecture: process.arch,
     extensionKind: context.extension.extensionKind === vscode.ExtensionKind.UI ? 'ui' : 'workspace',
@@ -52,6 +58,12 @@ export function probeRuntimeHost(
     workspaceTrusted: vscode.workspace.isTrusted,
     optInTools: currentOptInToolValues(),
     sshReadEnabled: sshReadSwitchedOn(homedir()),
-    prerequisites: detectRuntimePrerequisites(context.extensionUri.fsPath),
+    fileCreationEnabled: fileCreationSwitchedOn(),
+    editorToolEnabled: editorToolSwitchedOn(),
+    prerequisites: {
+      ...prerequisites,
+      // A chosen engine that is absent is answered at launch, with the command that installs it.
+      browser: prerequisites.browser || userBrowserEngine() !== BROWSER_DEFAULT_ENGINE,
+    },
   };
 }

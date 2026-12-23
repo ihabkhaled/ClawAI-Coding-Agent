@@ -68,7 +68,7 @@ export async function orchestrate(
   const engine = new OrchestrateEngine({
     validated: checked.value,
     runner: teamRunner({ plan, config, ceiling, factory: options.factory ?? createAgent }),
-    gate: checkGate(workspaceRoot),
+    gate: checkGate(workspaceRoot, options.config.permissions?.sandbox),
     emit: (event) => options.onEvent?.(event),
     runId,
     signal: options.signal,

@@ -1,0 +1,87 @@
+/* model-team */
+.model-team {
+  display: grid;
+  gap: var(--sp-2);
+  margin-block: var(--sp-2);
+  padding: var(--sp-3);
+  border: 1px solid var(--claw-line);
+  border-radius: var(--radius-md);
+  background: var(--claw-card);
+}
+
+.model-team-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.model-team-heading h2 {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: var(--fs-md);
+}
+
+.model-team-status {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.model-team-details > summary {
+  cursor: pointer;
+}
+
+.model-team-details > summary:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: 2px;
+}
+
+.model-team-findings,
+.model-team-notes {
+  display: grid;
+  gap: var(--sp-2);
+  max-block-size: 40vh;
+  margin: 0;
+  margin-block-start: var(--sp-2);
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.model-team-findings:empty,
+.model-team-notes:empty {
+  display: none;
+}
+
+.model-team-finding {
+  padding-inline-start: var(--sp-2);
+  border-inline-start: 3px solid var(--claw-line);
+  overflow-wrap: anywhere;
+}
+
+.model-team-finding[data-decision='accepted'] {
+  border-inline-start-color: var(--claw-success);
+}
+
+.model-team-finding[data-decision='deferred'] {
+  border-inline-start-color: var(--claw-warning);
+}
+
+.model-team-finding-heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-2);
+}
+
+.model-team-finding-place,
+.model-team-note {
+  color: var(--claw-muted);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+.model-team-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}

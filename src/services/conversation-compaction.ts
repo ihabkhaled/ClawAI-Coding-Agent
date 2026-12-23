@@ -1,9 +1,36 @@
 import { resolveModelSelection } from '../core/model-catalog';
 
+import { streamedAnswer } from './streamed-answer';
+
 import type { BackendClient } from '../backend/backend-client';
+import type { ChatThread } from '../backend/contracts';
 import type { ModelCatalogEntry } from '../core/model-catalog';
 import type { RunAgentInput } from './agent-coordinator.types';
 import type { RuntimeConfiguration } from './configuration-service';
+import type { LifecycleEventPort } from './lifecycle-hook.types';
+
+/** Who hears that a conversation is about to be compacted, and where its size is read. */
+export interface CompactionAnnouncement {
+  readonly hooks: LifecycleEventPort;
+  readonly history: readonly ChatThread[];
+}
+
+/**
+ * Runs the `before-compaction` hooks and waits for them, so one can save a copy
+ * first. They are advisory: nothing they do stops the summary.
+ */
+async function announceCompaction(
+  announcement: CompactionAnnouncement,
+  threadId: string,
+): Promise<void> {
+  const messageCount = announcement.history.find(({ id }) => id === threadId)?._count?.messages;
+  await announcement.hooks
+    .emit({
+      event: 'before-compaction',
+      ...(messageCount === undefined ? {} : { messageCount }),
+    })
+    .catch(() => undefined);
+}
 
 /**
  * Asks the conversation's own model to summarize it.
@@ -20,20 +47,21 @@ export async function summarizeThread(
   catalog: ModelCatalogEntry[],
   threadId: string,
   instruction: string,
+  announcement?: CompactionAnnouncement,
 ): Promise<string> {
+  if (announcement !== undefined) await announceCompaction(announcement, threadId);
   const selection = resolveModelSelection(
     configuration.routingMode,
     configuration.routingMode === 'MANUAL_MODEL' ? configuration.selectedModel : 'AUTO',
     catalog,
   );
-  const reply = await backend.sendMessage({
+  return streamedAnswer(backend, {
     threadId,
     content: instruction,
     routingMode: selection.routingMode,
     ...(selection.provider === undefined ? {} : { provider: selection.provider }),
     ...(selection.model === undefined ? {} : { model: selection.model }),
   });
-  return reply.content;
 }
 
 /**
@@ -44,12 +72,14 @@ export async function summarizeThread(
  * be a feature people are afraid to use.
  */
 export async function continueInNewConversation(
-  runAgent: (input: RunAgentInput) => Promise<void>,
-  openChat: () => Promise<string | undefined>,
+  coordinator: {
+    runAgent(input: RunAgentInput): Promise<void>;
+    openChat(): Promise<string | undefined>;
+  },
   seed: string,
 ): Promise<void> {
-  const sessionId = await openChat();
-  await runAgent({
+  const sessionId = await coordinator.openChat();
+  await coordinator.runAgent({
     content: seed,
     contextMode: 'none',
     ...(sessionId === undefined ? {} : { sessionId }),

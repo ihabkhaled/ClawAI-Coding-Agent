@@ -1,54 +1,106 @@
 import * as vscode from 'vscode';
 
-import { APPROVAL_PREVIEW_CHARACTERS } from '../core/process-tool.constants';
+import { approvalCardText, reviewText, visibleText } from '../core/approval-card';
+import { FILE_CREATION_TOOL_NAME } from '../core/file-creation.constants';
+import { MCP_TOOL_NAME } from '../core/mcp/mcp.constants';
+import { APPROVAL_PREVIEW_CHARACTERS, PROCESS_TOOL_NAME } from '../core/process-tool.constants';
 import { redactText } from '../core/redaction';
 
+import { fileCreationApprovalLines } from './file-creation-approval';
+
 import type { ApprovalEffectSummary } from '../core/approval-broker';
+import type { ApprovalCardLabels } from '../core/approval-card.types';
 import type { PolicyRequest } from '../core/policy-v2';
+import type { ToolInvocation } from '../core/runtime/runtime-tool-contracts';
 
-const BROWSER_TOOL = 'workspace.browser';
-const SHELL_TOOL = 'workspace.shell';
-const HTTP_TOOL = 'http.request';
-const SSH_TOOL = 'ssh.read';
-const CONTRACT_TOOL = 'workspace.contract';
+const SHOWN_PATHS = 3;
 
-/** What the person reads the effect as, one short line. */
+/** Names the plan on the headline: the arguments below it name the model, length and shape. */
+function mediaPurpose(operation: string): string {
+  if (operation === 'image') return vscode.l10n.t('Create an image. This uses your plan');
+  if (operation === 'audio') return vscode.l10n.t('Create an audio clip. This uses your plan');
+  if (operation === 'video') return vscode.l10n.t('Create a video. This uses your plan');
+  return vscode.l10n.t('List the models that can create media');
+}
+
+/** What the person reads the effect as, one short line, for the tools that have one. */
+const PURPOSES: Readonly<Record<string, (operation: string) => string>> = {
+  'http.request': (operation) =>
+    operation === 'send'
+      ? vscode.l10n.t('Send data to a web server')
+      : vscode.l10n.t('Read from a web server'),
+  'runtime.agents': () => vscode.l10n.t('Start sub-agents'),
+  'runtime.schedule': (operation) =>
+    operation === 'delete'
+      ? vscode.l10n.t('Delete a scheduled task')
+      : vscode.l10n.t('Schedule a task that runs later'),
+  'ssh.read': () => vscode.l10n.t('Read a server over SSH'),
+  'workspace.browser': (operation) =>
+    operation === 'navigate'
+      ? vscode.l10n.t('Open a page in the browser')
+      : vscode.l10n.t('Act on a web page: {0}', operation),
+  'workspace.command': () => vscode.l10n.t('Run a command'),
+  'workspace.container': (operation) => vscode.l10n.t('Use containers: {0}', operation),
+  'workspace.contract': () => vscode.l10n.t('Check an API against its contract file'),
+  [FILE_CREATION_TOOL_NAME]: () => vscode.l10n.t('Create a file with ClawAI'),
+  'workspace.create-media': mediaPurpose,
+  'workspace.database': (operation) => vscode.l10n.t('Use a database: {0}', operation),
+  'workspace.editor': (operation) =>
+    operation === 'debugger'
+      ? vscode.l10n.t('Read the paused debugger: call stack and variables')
+      : vscode.l10n.t('Read the last terminal commands and their output'),
+  'workspace.git': (operation) => vscode.l10n.t('Use Git: {0}', operation),
+  'workspace.pull-request': (operation) => vscode.l10n.t('Work on a pull request: {0}', operation),
+  'workspace.shell': () => vscode.l10n.t('Run a shell script'),
+};
+
 function purposeOf(tool: string, operation: string): string {
-  if (tool === SSH_TOOL) return vscode.l10n.t('Read a server over SSH');
-  if (tool === CONTRACT_TOOL) return vscode.l10n.t('Check an API against its contract file');
-  if (tool === SHELL_TOOL) return vscode.l10n.t('Run a shell script');
-  if (tool === HTTP_TOOL && operation === 'send') {
-    return vscode.l10n.t('Send data to a web server');
-  }
-  if (tool === HTTP_TOOL) return vscode.l10n.t('Read from a web server');
-  if (tool === BROWSER_TOOL && operation === 'navigate') {
-    return vscode.l10n.t('Open a page in the browser');
-  }
-  return vscode.l10n.t('Run {0}', `${tool} ${operation}`);
+  return PURPOSES[tool]?.(operation) ?? vscode.l10n.t('Run {0}', `${tool} ${operation}`);
 }
 
 /** What it touches: the hosts it reaches, else the paths it names, else the tool itself. */
 function targetOf(request: PolicyRequest): string {
   const subject = request.subject;
   if (subject === undefined) return request.scope.targetId;
-  if (subject.domains.length > 0) return subject.domains.join(', ');
-  if (subject.paths.length > 0) return subject.paths.slice(0, 3).join(', ');
+  if (subject.domains.length > 0) return visibleText(subject.domains.join(', '));
+  if (subject.paths.length > 0) {
+    const more = subject.paths.length - SHOWN_PATHS;
+    const shown = reviewText(subject.paths.slice(0, SHOWN_PATHS).join(', '));
+    return more > 0 ? `${shown} (+${String(more)})` : shown;
+  }
   return `${subject.tool} ${subject.operation}`;
 }
 
+function cardLabels(): ApprovalCardLabels {
+  return {
+    host: (value) => vscode.l10n.t('Host contacted: {0}', value),
+    page: (origin) => vscode.l10n.t('Page, as last seen: {0}', origin),
+    pageUnknown: () => vscode.l10n.t('Page: not known. Look at the browser before you approve.'),
+    remoteCommand: (value) => vscode.l10n.t('Command on the server: {0}', value),
+    fingerprint: (value) => vscode.l10n.t('Fingerprint of this exact call: {0}', value),
+  };
+}
+
+/** Every argument of a tool call, for its card. Throws when it cannot be shown honestly. */
+export function runtimeApprovalDetail(invocation: ToolInvocation, pageOrigin?: string): string {
+  return [
+    ...fileCreationApprovalLines(invocation),
+    approvalCardText(invocation, cardLabels(), pageOrigin),
+  ].join('\n');
+}
+
 /**
- * The exact text to review: the script or command, with anything secret-shaped
- * hidden. A detail arrives already masked by whoever built it; redacting it
- * again would hide whatever follows a marker on the same line.
+ * The whole text to review. A detail arrives already masked by whoever built it;
+ * redacting it again would hide whatever follows a marker on the same line. Only
+ * an MCP or process detail adds to the command: every other one contains it.
  */
-function previewOf(request: PolicyRequest, detail: string | undefined): string | undefined {
-  const command = request.subject?.command ?? '';
-  const redacted = redactText(command);
-  const text = detail === undefined ? redacted : `${redacted}\n${detail}`;
-  if (text.length === 0) return undefined;
-  return text.length > APPROVAL_PREVIEW_CHARACTERS
-    ? `${text.slice(0, APPROVAL_PREVIEW_CHARACTERS)}\n…`
-    : text;
+export function approvalPreviewText(request: PolicyRequest, detail?: string): string {
+  const command = redactText(request.subject?.command ?? '');
+  if (detail === undefined) return visibleText(command);
+  const tool = request.subject?.tool;
+  return tool === MCP_TOOL_NAME || tool === PROCESS_TOOL_NAME
+    ? `${visibleText(command)}\n${detail}`
+    : detail;
 }
 
 /**
@@ -56,23 +108,30 @@ function previewOf(request: PolicyRequest, detail: string | undefined): string |
  *
  * The card used to say only the effect class ("local-mutation") and the target
  * id ("target:workspace"), so a person approving a shell script or a request to
- * a server could not see which one it was, or what it would run. The subject
- * the policy already holds carries all of it: the tool, the operation, the
- * hosts and the command. Showing it costs nothing and is what makes an
- * approval an informed one.
+ * a server could not see which one it was, or what it would run. The preview
+ * here is bounded; `askWithFullText` is what shows a longer one in full.
  */
 export function describeRuntimeEffect(
   request: PolicyRequest,
   detail?: string,
 ): ApprovalEffectSummary {
   const subject = request.subject;
-  const preview = previewOf(request, detail);
+  const text = approvalPreviewText(request, detail);
+  const preview =
+    text.length > APPROVAL_PREVIEW_CHARACTERS
+      ? `${text.slice(0, APPROVAL_PREVIEW_CHARACTERS)}\n…`
+      : text;
   return {
     purpose: subject === undefined ? request.effect : purposeOf(subject.tool, subject.operation),
     target: targetOf(request),
     risk: request.risk,
-    sideEffects: [request.effect],
+    sideEffects: [
+      request.effect,
+      ...(subject?.protectedPaths === undefined
+        ? []
+        : [vscode.l10n.t('Writes a file that can run code later or change what ClawAI may do')]),
+    ],
     reversibility: request.reversible ? 'reversible' : 'irreversible',
-    ...(preview === undefined ? {} : { sanitizedPreview: preview }),
+    ...(preview === '' ? {} : { sanitizedPreview: preview }),
   };
 }

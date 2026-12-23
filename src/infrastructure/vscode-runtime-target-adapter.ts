@@ -17,15 +17,19 @@ import { containerToolDefinition } from './container-tool-executor';
 import { contractToolDefinition } from './contract-tool-executor';
 import { databaseToolDefinition } from './database-tool-executor';
 import { developmentServiceToolDefinition } from './development-service-tool-executor';
+import { diagramToolDefinition } from './diagram-tool-executor';
+import { editorToolDefinition } from './editor-tool-executor';
 import { elevationToolDefinition } from './elevation-tool-executor';
 import { endConversationToolDefinition } from './end-conversation-tool-executor';
 import { evidenceToolDefinition } from './evidence-tool-executor';
+import { fileCreationToolDefinition } from './file-creation-tool-executor';
 import { flagshipToolDefinition } from './flagship-tool-executor';
 import { gitToolDefinition } from './git-tool-executor';
 import { httpRequestToolDefinition } from './http-request-tool-executor';
 import { integrationToolDefinition } from './integration-tool-executor';
 import { intelligenceToolDefinition } from './intelligence-tool-executor';
 import { knowledgeToolDefinition } from './knowledge-tool-executor';
+import { mediaCreationToolDefinition } from './media-creation-tool-executor';
 import { notifyUserToolDefinition } from './notify-user-tool-executor';
 import { planningToolDefinition } from './planning-tool-executor';
 import { processSupervisorToolDefinition } from './process-supervisor-tool-executor';
@@ -319,9 +323,12 @@ function waveOptInDefinitions(probe: RuntimeHostProbe) {
     ...(probe.optInTools?.contractChecksEnabled === true && hosts > 0
       ? [contractToolDefinition]
       : []),
+    ...(probe.optInTools?.mediaCreationEnabled === true ? [mediaCreationToolDefinition] : []),
     ...(probe.sshReadEnabled === true && probe.prerequisites.process
       ? [sshReadToolDefinition]
       : []),
+    ...(probe.fileCreationEnabled === true ? [fileCreationToolDefinition] : []),
+    ...(probe.editorToolEnabled === true ? [editorToolDefinition] : []),
   ];
 }
 
@@ -347,6 +354,7 @@ function localToolDefinitions(probe: RuntimeHostProbe) {
     // Read-only search over the repo's own rules; needs no prerequisite.
     knowledgeToolDefinition,
     planningToolDefinition,
+    diagramToolDefinition,
     runJournalToolDefinition,
     evidenceToolDefinition,
   ];

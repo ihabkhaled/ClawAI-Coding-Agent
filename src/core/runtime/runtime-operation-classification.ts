@@ -6,6 +6,8 @@ export type OperationClassification = Pick<PolicyRequest, 'effect' | 'risk' | 'r
 
 const READ: OperationClassification = { effect: 'read', risk: 'R0', reversible: true };
 const FETCH: OperationClassification = { effect: 'read', risk: 'R2', reversible: true };
+/** A read of text that can hold secrets (terminal output, variable values): every mode asks, Plan included. */
+const SENSITIVE_READ: OperationClassification = { effect: 'read', risk: 'R3', reversible: true };
 const WRITE: OperationClassification = { effect: 'workspace-write', risk: 'R1', reversible: true };
 const RUN: OperationClassification = { effect: 'local-mutation', risk: 'R2', reversible: false };
 const MUTATE: OperationClassification = { effect: 'local-mutation', risk: 'R3', reversible: false };
@@ -207,6 +209,22 @@ const workspaceTools: Readonly<Record<string, ToolTable>> = {
     group(NETWORK, ['click', 'type', 'press']),
     group(READ, ['snapshot', 'wait', 'screenshot', 'resize', 'console', 'network', 'close']),
   ),
+  // Every operation asks in every mode and is refused in Plan, looking included: R3 is the
+  // only class no mode runs quietly (ADR 0010, section 7.2 of the design).
+  'desktop.screen': group(MUTATE, [
+    'click',
+    'drag',
+    'focus',
+    'key',
+    'move',
+    'screenshot',
+    'scroll',
+    'stop',
+    'tree',
+    'type',
+    'wait',
+    'windows',
+  ]),
   'knowledge.context': group(READ, ['index', 'read', 'search', 'task']),
   'task.plan': group(READ, ['set', 'update', 'list', 'next']),
   // Reads a workspace image and sends the bytes to a model: cost, and the pixels leave the machine.
@@ -227,6 +245,14 @@ const workspaceTools: Readonly<Record<string, ToolTable>> = {
   'http.request': merge(group(FETCH, ['request', 'get']), group(NETWORK, ['send'])),
   // A script can do anything the user can: an irreversible local mutation that every mode asks about.
   'workspace.shell': group(MUTATE, ['run']),
+  // `create` sends text to the ClawAI server, which keeps it, and writes the file that comes back.
+  // Listing models is free. Making one uses the person's plan on the server and cannot be undone, so
+  // every mode asks, every time.
+  'workspace.create-media': merge(
+    group(FETCH, ['models']),
+    group(NETWORK, ['image', 'audio', 'video']),
+  ),
+  'workspace.create-file': merge(group(READ, ['formats']), group(NETWORK, ['create'])),
   // `list` reads a workspace file; `check` only ever sends GET and HEAD to allowed hosts.
   'workspace.contract': merge(group(READ, ['list']), group(FETCH, ['check'])),
   // Everything that connects is classed as a network write: server logs and process lists
@@ -260,6 +286,12 @@ const workspaceTools: Readonly<Record<string, ToolTable>> = {
     group(RUN, ['discover', 'explain', 'introspect', 'migration-dry-run', 'profiles', 'query']),
   ),
   'workspace.dependency-audit': group(RUN, ['run']),
+  // Open files, the selection and the Problems panel are what the user sees. Terminal output and
+  // debugger variables can hold secrets: they ask in every mode, even Plan, and change nothing.
+  'workspace.editor': merge(
+    group(READ, ['open-editors', 'problems', 'selection']),
+    group(SENSITIVE_READ, ['debugger', 'terminal']),
+  ),
   'workspace.files': merge(
     group(DESTROY, ['delete']),
     group(WRITE, ['artifact', 'copy', 'create', 'mkdir', 'patch', 'rename', 'update']),
@@ -290,6 +322,7 @@ const workspaceTools: Readonly<Record<string, ToolTable>> = {
     group(RUN, ['run-all', 'run-cell']),
     group(READ, ['read']),
   ),
+  'workspace.diagram': merge(group(READ, ['formats', 'render']), group(WRITE, ['create'])),
   // Planning tools shape the agent's own plan; plan mode has to be able to use them.
   'workspace.planning': merge(
     group(WRITE, ['export']),
@@ -308,12 +341,22 @@ const workspaceTools: Readonly<Record<string, ToolTable>> = {
   'workspace.process': group(RUN, PROCESS_OPERATIONS),
   'workspace.pull-request': merge(
     group(READ, ['draft']),
-    group(FETCH, ['fetch-checks', 'fetch-failure-logs', 'view']),
+    group(FETCH, [
+      'deployments',
+      'fetch-checks',
+      'fetch-failure-logs',
+      'issues',
+      'jobs',
+      'logs',
+      'releases',
+      'runs',
+      'view',
+    ]),
     group(PUBLISH, ['merge', 'publish', 'review']),
   ),
   // The SDK's `gh` pull request tool: a read, and two changes to shared state on GitHub.
   'workspace.pr': merge(
-    group(FETCH, ['view', 'runs', 'jobs', 'logs']),
+    group(FETCH, ['view', 'runs', 'jobs', 'logs', 'deployments', 'issues', 'releases']),
     group(NETWORK, ['merge', 'review']),
   ),
   'workspace.quality': merge(

@@ -8,10 +8,13 @@ export interface BrowserEvidenceStep {
   readonly stepId: string;
   readonly operation: BrowserOperation['operation'];
   readonly timestamp: string;
-  readonly origin?: string;
-  readonly screenshotId?: string;
+  readonly origin?: string | undefined;
+  readonly screenshotId?: string | undefined;
+  /** New since the previous step, not the total so far. */
   readonly consoleFailureCount: number;
   readonly networkFailureCount: number;
+  /** Why the step failed, redacted and bounded; absent when it worked. */
+  readonly failureText?: string | undefined;
 }
 
 /** Where a step's screenshot lives, and the hash it was captured with. */
@@ -34,8 +37,8 @@ export interface BrowserEvidenceNetworkEntry {
   readonly timestamp: string;
   readonly method: string;
   readonly url: string;
-  readonly status?: number;
-  readonly failureText?: string;
+  readonly status?: number | undefined;
+  readonly failureText?: string | undefined;
 }
 
 /** What a user comment on this report is about. */
@@ -58,6 +61,8 @@ export interface BrowserEvidenceComment {
 export interface BrowserEvidenceReport {
   readonly reportId: string;
   readonly sessionId: string;
+  /** The conversation the check ran in; comments go back to it. */
+  readonly threadId?: string | undefined;
   readonly createdAt: string;
   readonly steps: readonly BrowserEvidenceStep[];
   readonly screenshots: readonly BrowserEvidenceScreenshotRef[];
@@ -70,6 +75,7 @@ export interface BrowserEvidenceReport {
 export interface BrowserEvidenceReportInput {
   readonly reportId: string;
   readonly sessionId: string;
+  readonly threadId?: string;
   readonly createdAt: string;
   readonly operations: readonly BrowserEvidenceStepInput[];
   readonly consoleEntries: readonly BrowserEvidenceConsoleEntry[];
@@ -86,4 +92,5 @@ export interface BrowserEvidenceStepInput {
   readonly artifactHash?: string;
   readonly consoleFailures: readonly string[];
   readonly networkFailures: readonly string[];
+  readonly failureText?: string;
 }

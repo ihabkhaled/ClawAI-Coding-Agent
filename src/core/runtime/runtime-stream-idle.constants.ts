@@ -13,6 +13,27 @@
  */
 export const RUNTIME_STREAM_IDLE_MS = 600_000;
 
+/**
+ * How long progress-only events may keep renewing the idle window, counted from
+ * the last substantive event. A model may think for a long time, but a run that
+ * reports "still thinking" for half an hour and does nothing else is hung.
+ * Past this, such events count like heartbeats: the idle budget runs out.
+ */
+export const RUNTIME_STREAM_PROGRESS_CEILING_MS = 1_800_000;
+
+/** Events that say the run is thinking, not that it did anything. */
+export const RUNTIME_PROGRESS_ONLY_EVENT_TYPES: readonly string[] = [
+  'run.phase',
+  'run.phase.changed',
+];
+
+/** The same, for event families whose every member only reports progress. */
+export const RUNTIME_PROGRESS_ONLY_EVENT_PREFIXES: readonly string[] = [
+  'reasoning.',
+  'status.',
+  'narration.',
+];
+
 /** Heartbeat frame type the backend sends to keep the connection warm. */
 export const RUNTIME_STREAM_HEARTBEAT_TYPE = 'HEARTBEAT';
 

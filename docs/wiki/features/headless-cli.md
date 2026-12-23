@@ -22,15 +22,16 @@
   - Guards: `--max-turns`, `--max-tool-calls`, `--max-duration`, `--auto-continue`, `--done-check`, `--write-scope`, loop and stuck detection.
 - Exit codes (since 1.82.0):
 
-| Code | Outcome         | Meaning                                        |
-| ---- | --------------- | ---------------------------------------------- |
-| 0    | completed       | The run reached its own end                    |
-| 1    | failed          | Started, did not finish                        |
-| 2    | unusable        | Usage error, nothing attempted                 |
-| 3    | unauthenticated | No credential or refused                       |
-| 4    | blocked         | A tool was refused and the run failed after it |
-| 5    | exhausted       | A budget ran out                               |
-| 130  | cancelled       | SIGINT or abort                                |
+| Code | Outcome                  | Meaning                                                   |
+| ---- | ------------------------ | --------------------------------------------------------- |
+| 0    | completed                | The run reached its own end                               |
+| 1    | failed                   | Started, did not finish                                   |
+| 2    | unusable                 | Usage error, nothing attempted                            |
+| 3    | unauthenticated          | No credential or refused                                  |
+| 4    | blocked                  | A tool was refused and the run failed after it            |
+| 5    | exhausted                | A budget ran out                                          |
+| 6    | password-change-required | The account must change its password in the web app first |
+| 130  | cancelled                | SIGINT or abort                                           |
 
 ## How it works
 
@@ -54,6 +55,7 @@
 
 ## History
 
+- 2026-12-23: piped text, `--output-schema`, `--answer-file`, `--quiet`, `--max-spend` and `clawai chat`. See [cli-scripts-and-chat](cli-scripts-and-chat.md).
 - 2026-11-30 (1.139.0): Node's environment proxy, found by a security review. Business why: DNS rebinding must not reach a CI runner's network because the runner uses a proxy. Product why: proxied runs keep working and `NO_PROXY` hosts stay direct. Technical why: a copy of `NO_PROXY` matching chose the platform's `fetch`, without the pin, for hosts that `fetch` then dialled directly; Node's two readings of the list differ and change between versions. Before: with `NODE_USE_ENV_PROXY=1`, several spellings (and `--no-use-env-proxy`) gave an unpinned direct connection, and `localhost` went to the proxy. After: the route is decided once; direct is always pinned; this machine is never proxied; doubt means direct. Rejected: using the runtime's own matcher (it has two, not exposed, both version dependent); writing the proxy protocol here (Node already has it); refusing every request under the environment proxy (breaks proxied use). Tests: `env-proxy-rebinding` and `node-env-proxy`, on Node 24.18.0 on Windows and 22.13.0, 22.21.0, 22.23.3, 24.4.0, 24.5.0, 24.18.0 and 26.13.0 on Linux. Not tried against a company proxy ([rules](../../SECURITY.md#nodes-environment-proxy)).
 - 2026-11-30 (1.135.0): `clawai --usage`; limit refusals with `limitCode`; `run.paused` ends a run; presence only for interactive runs; a replayed start on an older server reads as `START_REPLAY_CONFLICT`. Reference: [HEADLESS.md](../../HEADLESS.md#account-usage-limits-and-presence). Tests: `headless-presence`, `shared-meter-contract`, `account-usage`.
 - 2026-09-11: headless mode ships (1.44.0): `npm run headless`, exit codes 0 to 5, mode "with no host and a real exit contract". Same day a fix stops handing the runner's own secrets to spawned commands (1.45.0), with a symlink escape refused.
@@ -76,7 +78,7 @@
 ## Known gaps and risks
 
 - No dollar or token budget flag (backend gap).
-- No dynamic OAuth client registration for MCP.
+- A run cannot ask for more MCP scopes: a 403 for a missing scope is an error ([mcp](mcp.md)).
 - The system prompt can only be appended to, not replaced.
 - A static token without a refresh token ends a run longer than its life with exit 3.
 - The pull-request tool is opt-in (`--pull-requests`) and was tested with a fake `gh` only, never against a real pull request ([CHANGELOG](../../../CHANGELOG.md), 1.111.0).

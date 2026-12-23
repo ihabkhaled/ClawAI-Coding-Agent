@@ -1,4 +1,5 @@
 import type { ToolLimits } from '../headless/headless-main.types';
+import type { CommandConfinement } from './command-confinement.types';
 import type { ChildProcess } from 'node:child_process';
 
 /** The arguments of `workspace.command.run`, after validation and clamping. */
@@ -35,6 +36,8 @@ export interface CommandRuntime {
    * else (not the prompt, not an event). Absent for every ordinary agent.
    */
   readonly secrets?: Readonly<Record<string, string>> | undefined;
+  /** Wraps every program in the operator's sandbox. Absent when none was asked for. */
+  readonly confine?: CommandConfinement | undefined;
 }
 
 /** One stream's captured text: head and tail kept, the middle counted. */

@@ -134,4 +134,22 @@ describe('ScheduledTaskService', () => {
     expect(plan.planned).toBe(false);
     expect(written.length).toBe(before);
   });
+
+  it('announces every change to the schedule until the listener leaves', async () => {
+    const { clock, timers, service } = setup();
+    const seen: number[] = [];
+    const leave = service.subscribe(() => seen.push(service.list().length));
+    await service.start(() => Promise.resolve());
+    const plan = await service.create({ prompt: 'p', kind: 'once', inMinutes: 5 });
+    await service.remove(plan.planned ? plan.task.id : '');
+    await service.create({ prompt: 'q', kind: 'once', inMinutes: 5 });
+    clock.now += 5 * MS_PER_MINUTE;
+    timers.pending?.callback();
+    await flush();
+    expect(seen).toEqual([0, 1, 0, 1, 0]);
+
+    leave();
+    await service.create({ prompt: 'r', kind: 'once', inMinutes: 5 });
+    expect(seen).toHaveLength(5);
+  });
 });

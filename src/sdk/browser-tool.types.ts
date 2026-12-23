@@ -10,6 +10,11 @@ export interface AgentBrowserOptions {
   readonly allowHosts?: readonly string[] | undefined;
   /** Browser executable; falls back to `CLAW_BROWSER_PATH`, then to the one Playwright installed. */
   readonly executablePath?: string | undefined;
+  /**
+   * `chromium` (default), `firefox`, or the installed `chrome` or `msedge`; falls back to
+   * `CLAW_BROWSER_ENGINE`. `executablePath` applies to `chromium` only.
+   */
+  readonly engine?: string | undefined;
   /** Where screenshots are saved; defaults to a folder under the OS temp directory. */
   readonly scratchDirectory?: string | undefined;
   /** Pages open at once (1 to 5); a page the site opens past the limit is closed. Default 1. */

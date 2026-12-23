@@ -24,6 +24,8 @@ export interface SpawnRequest {
   readonly maxDurationSec: number | undefined;
   readonly workspaceSubdir: string | undefined;
   readonly isolation: 'none' | 'worktree';
+  /** The name of a `.clawai/agents/<name>.md` file that narrows the child and adds its guidance. */
+  readonly agentFile?: string | undefined;
   /** Hosts `http.request` may reach, each inside the parent's own list; none means the child has no http. */
   readonly httpAllowHosts?: readonly string[] | undefined;
   /** Private hosts `browser.page` may open, each listed by the parent; public hosts need no entry. */
@@ -126,6 +128,10 @@ export interface TeamLink {
   readonly hub: TeamHub;
   readonly name: string;
   readonly depth: number;
+  /** The only tools this agent may use, when an agent file named them for it or for a parent. */
+  readonly tools?: readonly string[] | undefined;
+  /** The workspaces of the agents above it: a repository controls those folders too. */
+  readonly roots?: readonly string[] | undefined;
 }
 
 /** What every agent of one run shares. */

@@ -114,6 +114,33 @@ describe('RuntimeJournalTracker', () => {
       planRevision: planRevisionHash(examplePlan()),
     });
   });
+
+  it.each(['run.failed', 'run.paused', 'run.blocked'])(
+    'records %s as an ended run, not one cut short by a restart',
+    async (type) => {
+      const save = vi.fn(async (_candidate: unknown) => undefined);
+      const tracker = new RuntimeJournalTracker({ save });
+      await tracker.start({
+        runId: 'runtime:journal-test',
+        threadId: 'thread:journal-test',
+        goal: 'End early',
+        policySnapshotHash: `sha256:${'1'.repeat(64)}`,
+        capabilitySnapshotHash: `sha256:${'2'.repeat(64)}`,
+        fingerprints: {
+          account: 'account:test',
+          workspace: 'workspace:test',
+          target: 'target:workspace',
+          policy: 'policy:test',
+          files: `sha256:${'3'.repeat(64)}`,
+          gitHead: 'a'.repeat(40),
+        },
+        budget: {},
+        createdAt: '2026-08-02T12:00:00.000Z',
+      });
+      await tracker.record(event(type, 0, {}));
+      expect(save.mock.calls.at(-1)?.[0]).toMatchObject({ lifecycle: 'needs-revalidation' });
+    },
+  );
 });
 
 function event(

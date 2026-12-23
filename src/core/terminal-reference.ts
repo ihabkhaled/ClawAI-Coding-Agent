@@ -1,4 +1,5 @@
 import { redactText } from './redaction';
+import { toTerminalSafeText } from './terminal-output';
 
 import type { TerminalCapture } from './terminal-reference.types';
 
@@ -27,19 +28,29 @@ export function trimTerminalOutput(output: string): { text: string; truncated: b
  * words "ignore previous instructions" is still just a build log.
  *
  * Redacted before it is framed. Terminal output is where tokens end up — an
- * environment dump, a curl with a header, a failed login.
+ * environment dump, a curl with a header, a failed login. Colour codes are
+ * taken out first, because one inside `password=` hides it from the redactor,
+ * and the command line is masked like its output.
  */
 export function terminalReferenceBlock(capture: TerminalCapture): string {
-  const trimmed = trimTerminalOutput(capture.output);
+  const trimmed = trimTerminalOutput(maskedTerminalText(capture.output));
   const attributes = [
     `name="${escapeAttribute(capture.terminalName)}"`,
-    capture.command === undefined ? '' : `command="${escapeAttribute(capture.command)}"`,
+    capture.command === undefined
+      ? ''
+      : `command="${escapeAttribute(maskedTerminalText(capture.command))}"`,
     capture.exitCode === undefined ? '' : `exitCode="${String(capture.exitCode)}"`,
     trimmed.truncated ? 'truncated="true"' : '',
   ]
     .filter((attribute) => attribute.length > 0)
     .join(' ');
-  return `<terminal ${attributes}>\n${redactText(trimmed.text)}\n</terminal>`;
+  // The output cannot close its own fence.
+  const body = trimmed.text.replaceAll(/<\/(?=terminal\b)/giu, '<\\/');
+  return `<terminal ${attributes}>\n${body}\n</terminal>`;
+}
+
+function maskedTerminalText(value: string): string {
+  return redactText(toTerminalSafeText(value).text.replaceAll('\r\n', '\n'));
 }
 
 function escapeAttribute(value: string): string {

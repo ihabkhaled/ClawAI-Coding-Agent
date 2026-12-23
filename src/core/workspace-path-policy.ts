@@ -62,18 +62,53 @@ export function normalizeWorkspacePath(path: string): string {
   return path.replaceAll('\\', '/').replace(/^\.\/+/u, '');
 }
 
+function isSensitiveSegment(normalized: string): boolean {
+  return (
+    sensitiveExactNames.has(normalized) ||
+    normalized === '.env' ||
+    normalized.startsWith('.env.') ||
+    sensitiveNamePattern.test(normalized) ||
+    isCredentialShapedSegment(normalized)
+  );
+}
+
 export function isSensitiveWorkspacePath(path: string): boolean {
+  return normalizeWorkspacePath(path)
+    .split('/')
+    .some((segment) => isSensitiveSegment(trimTrailing(segment, '. ').toLowerCase()));
+}
+
+/** The `.env` files that hold a template, not a value. */
+const envTemplateNames = new Set(['.env.example', '.env.sample', '.env.template']);
+const secretWordPattern = /secrets?|credentials?/gu;
+
+/**
+ * A source or document file that only has `secret` or `credential` in its name
+ * (`staged-secret-scan.ts`, `secrets-guide.md`) and an `.env` template. A data file
+ * (`secret.json`), a file with no extension, and any name another rule names stay sensitive.
+ */
+function isNameOnlySegment(normalized: string): boolean {
+  if (envTemplateNames.has(normalized)) return true;
+  if (!/secret|credential/u.test(normalized)) return false;
+  if (!codeExtensionPattern.test(normalized) && !documentExtensionPattern.test(normalized)) {
+    return false;
+  }
+  return !isSensitiveSegment(normalized.replace(secretWordPattern, ''));
+}
+
+/**
+ * `isSensitiveWorkspacePath` for a path a file tool is asked to open or change.
+ *
+ * Context the agent gathers on its own keeps the strict rule above. A tool call
+ * is the agent doing what it was asked: refusing every source file called
+ * `secret-scanner.ts` made the agent unable to work on a secret scanner.
+ */
+export function isSensitiveToolPath(path: string): boolean {
   return normalizeWorkspacePath(path)
     .split('/')
     .some((segment) => {
       const normalized = trimTrailing(segment, '. ').toLowerCase();
-      return (
-        sensitiveExactNames.has(normalized) ||
-        normalized === '.env' ||
-        normalized.startsWith('.env.') ||
-        sensitiveNamePattern.test(normalized) ||
-        isCredentialShapedSegment(normalized)
-      );
+      return isSensitiveSegment(normalized) && !isNameOnlySegment(normalized);
     });
 }
 
@@ -113,8 +148,7 @@ export function isSafeWorkspaceDirectoryPath(path: string): boolean {
   return normalized === WORKSPACE_ROOT_PATH || isSafeRelativeWorkspacePath(normalized);
 }
 
-export function isSafeRelativeWorkspacePath(path: string): boolean {
-  const normalized = normalizeWorkspacePath(path);
+function isSafeRelativeShape(path: string, normalized: string): boolean {
   const segments = normalized.split('/');
   return (
     normalized.length > 0 &&
@@ -126,7 +160,23 @@ export function isSafeRelativeWorkspacePath(path: string): boolean {
         !segment.includes(':') &&
         !/[. ]$/u.test(segment) &&
         !windowsDeviceNamePattern.test(segment),
-    ) &&
-    !isSensitiveWorkspacePath(normalized)
+    )
   );
+}
+
+export function isSafeRelativeWorkspacePath(path: string): boolean {
+  const normalized = normalizeWorkspacePath(path);
+  return isSafeRelativeShape(path, normalized) && !isSensitiveWorkspacePath(normalized);
+}
+
+/** `isSafeRelativeWorkspacePath` for a path a file tool is asked to open or change. */
+export function isSafeToolWorkspacePath(path: string): boolean {
+  const normalized = normalizeWorkspacePath(path);
+  return isSafeRelativeShape(path, normalized) && !isSensitiveToolPath(normalized);
+}
+
+/** `isSafeWorkspaceDirectoryPath` for a folder a file tool is asked to list or search. */
+export function isSafeToolDirectoryPath(path: string): boolean {
+  const normalized = normalizeWorkspaceDirectoryPath(path);
+  return normalized === WORKSPACE_ROOT_PATH || isSafeToolWorkspacePath(normalized);
 }

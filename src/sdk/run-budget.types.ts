@@ -1,7 +1,7 @@
-/** Which run guard tripped. */
-export type RunBudgetKind = 'tool-calls' | 'duration';
+/** Which run guard tripped. `spend` is the command line's own `--max-spend`; the SDK never sets it. */
+export type RunBudgetKind = 'tool-calls' | 'duration' | 'spend';
 
-/** A guard that stopped the run: `limit` is a call count, or milliseconds for `duration`. */
+/** A guard that stopped the run: `limit` is a call count, milliseconds for `duration`, or micro-dollars for `spend`. */
 export interface RunBudgetTrip {
   readonly budget: RunBudgetKind;
   readonly limit: number;

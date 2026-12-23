@@ -93,20 +93,63 @@ describe('planCommandLaunch', () => {
     expect(launch.spawnArguments.slice(-3)).toEqual(['node:22', 'npm', 'test']);
   });
 
-  it('reports allowedHosts as not network-enforced, and adds no docker flag for it', async () => {
-    const launch = await planCommandLaunch(
-      bound({
-        settings: {
-          mode: 'docker',
-          dockerImage: 'node:22',
-          allowNetwork: true,
-          allowedHosts: ['api.example.com'],
-        },
-        decision: { mechanism: 'docker' },
+  const ruled = (mechanism: 'bubblewrap' | 'docker'): CommandLaunchInput =>
+    bound({
+      settings: {
+        mode: 'auto',
+        dockerImage: 'node:22',
+        allowNetwork: true,
+        allowedHosts: ['api.example.com'],
+      },
+      decision: { mechanism },
+    });
+
+  it('leaves a container without a network when domain rules are set, and asks no proxy', async () => {
+    const launch = await planCommandLaunch(ruled('docker'), resolver());
+    expect(launch.spawnArguments).toContain('none');
+    expect(launch.environment).toBeUndefined();
+    expect(launch.sandbox?.detail).toContain('cannot be enforced for docker');
+  });
+
+  it('refuses a command whose domain rules nothing would apply', async () => {
+    await expect(planCommandLaunch(ruled('bubblewrap'), resolver())).rejects.toThrow(
+      'SANDBOX_EGRESS_UNAVAILABLE',
+    );
+  });
+
+  it('sends the command through the proxy, and never shares the host network', async () => {
+    const input = ruled('bubblewrap');
+    const route = vi.fn(() =>
+      Promise.resolve({
+        kind: 'socket' as const,
+        directory: '/t/egress',
+        socketPath: '/t/egress/proxy.sock',
+        relayExecutable: '/usr/bin/node',
       }),
+    );
+    const sandbox = input.sandbox;
+    if (sandbox === undefined) throw new Error('expected a binding');
+    const launch = await planCommandLaunch(
+      { ...input, sandbox: { ...sandbox, egress: { route, refusedSince: () => [] } } },
       resolver(),
     );
-    expect(launch.spawnArguments).not.toContain('--add-host');
-    expect(launch.sandbox?.detail).toContain('not enforced at the network layer');
+    expect(route).toHaveBeenCalledWith('bubblewrap');
+    expect(launch.spawnArguments).not.toContain('--share-net');
+    expect(launch.spawnArguments).toContain('/t/egress/proxy.sock');
+    expect(launch.environment?.HTTPS_PROXY).toBe('http://127.0.0.1:3128');
+    expect(launch.sandbox?.network).toBe('listed-hosts');
+  });
+
+  it('does not start the command when the proxy does not start', async () => {
+    const input = ruled('bubblewrap');
+    const sandbox = input.sandbox;
+    if (sandbox === undefined) throw new Error('expected a binding');
+    const egress = {
+      route: () => Promise.reject(new Error('SANDBOX_EGRESS_UNAVAILABLE: no socket')),
+      refusedSince: () => [],
+    };
+    await expect(
+      planCommandLaunch({ ...input, sandbox: { ...sandbox, egress } }, resolver()),
+    ).rejects.toThrow('no socket');
   });
 });

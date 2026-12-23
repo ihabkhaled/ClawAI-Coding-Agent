@@ -3,21 +3,23 @@ import { env } from 'node:process';
 
 import { effortBudget } from '../core/effort-mode';
 import { headlessExitCode } from '../core/headless-outcome';
-import { redactText } from '../core/redaction';
 import { headlessStateDirectory } from '../headless/headless-session-store';
 import { HeadlessTransport } from '../headless/headless-transport';
 
-import { contextProblem, promptWithContext } from './agent-context';
+import { contextProblem } from './agent-context';
 import { agentEventFrom } from './agent-events';
 import { assertAgentInputs, promptWithInstructions } from './agent-inputs';
 import { runAgent } from './agent-sdk';
 import { AGENT_SDK_DEFAULTS } from './agent-sdk.constants';
+import { withSpendLimit } from './agent-spend-limit';
 import { createTeam } from './agent-team';
 import { maxAgentsProblem } from './agent-team-args';
 import { teamBinding } from './agent-team-binding';
 import { agentToolkit } from './agent-toolkit';
 import { runWithContinuations } from './auto-continue';
 import { resolveRunBudget, resultByteLimit } from './budget-profiles';
+import { sandboxedCommandRuntime } from './command-tool';
+import { contextualized } from './create-agent-context';
 import { failedResult, redactedFailure, withDenials } from './create-agent-failure';
 import { doneCheckRunner, doneChecksProblem } from './done-checks';
 import { promptWithKnowledge } from './knowledge-preamble';
@@ -31,6 +33,7 @@ import { guardedOutcome, stuckEvent, stuckFields } from './repetition-guard-resu
 import { assertRunLimits, createRunGuard, describeBudgetTrip } from './run-budget';
 import { runPresenceFor } from './run-presence';
 import { failureFields, isFailureEnding, runtimeFailureReason } from './runtime-failure';
+import { ScopedRulesRun, promptWithScopedRules, withScopedRules } from './scoped-rules-run';
 import { isServerBudgetEvent, withResultBudgetNotes } from './server-budget';
 import { adoptRefreshableSession, liveTokenOf } from './session-credentials';
 import { openPlan } from './task-plan-agent';
@@ -41,6 +44,7 @@ import { spentToolAllowance } from './tool-allowance';
 import { toolsProfileProblem } from './tools-profile';
 
 import type { StuckInfo } from '../core/repetition-guard.types';
+import type { HeadlessStreamEvent } from '../headless/headless-session.types';
 import type { AgentBudgetField, AgentRunResult, RuntimeTransportPort } from './agent-sdk.types';
 import type { AgentTeam } from './agent-team-tool.types';
 import type { RunTally } from './create-agent-failure.types';
@@ -88,7 +92,9 @@ export function createAgent(config: AgentConfig): Agent {
   if (contextIssue !== undefined) throw new RangeError(contextIssue);
   const teamIssue = maxAgentsProblem(config.maxAgents);
   if (teamIssue !== undefined) throw new RangeError(teamIssue);
-  const checkDone = doneCheckRunner(config.doneChecks, path.resolve(config.workspaceRoot));
+  const root = path.resolve(config.workspaceRoot);
+  const sandboxed = sandboxedCommandRuntime(config.permissions?.sandbox, root);
+  const checkDone = doneCheckRunner(config.doneChecks, root, sandboxed);
   const session: AgentSession = {
     threadId: config.threadId,
     tools: '',
@@ -104,46 +110,50 @@ export function createAgent(config: AgentConfig): Agent {
   // task in this workspace once steered a fresh run into the wrong feature.
   if (config.threadId === undefined) notes.clear();
   const opened = openPlan(config, () => session.threadId);
+  const rules = config.loadKnowledge === true ? new ScopedRulesRun(root) : undefined;
   const { plan } = opened;
   let preloaded = opened.preloaded;
   // A resumed conversation starts with what its last run wrote down.
   let resumed = config.threadId !== undefined;
+  const runLimited = async (prompt: string, options: AgentRunCallOptions): Promise<AgentResult> => {
+    const built = await contextualized(config, prompt, options);
+    if (typeof built !== 'string') return built;
+    const ruled = promptWithScopedRules(rules, prompt, built);
+    const known =
+      config.loadKnowledge === true && session.threadId === undefined
+        ? promptWithKnowledge(config.workspaceRoot, ruled)
+        : ruled;
+    const noted = resumed ? promptWithNotes(known, notes) : known;
+    const first = resumed || preloaded ? promptWithPlan(noted, plan) : noted;
+    if (preloaded) options.onEvent?.({ type: 'run.plan', ...summarize(plan.list()) });
+    resumed = false;
+    preloaded = false;
+    // The team lives for this run: its children are cancelled when the run is over.
+    const team = createTeam(config, createAgent);
+    const presence = runPresenceFor(config);
+    try {
+      return await runWithContinuations({
+        prompt: first,
+        options,
+        hasThread: () => session.threadId !== undefined,
+        withNotes: (text) => promptWithPlan(promptWithNotes(text, notes), plan),
+        planGate: () => planGateReport(plan, config.requirePlan === true),
+        toolList: () => session.tools,
+        checkDone,
+        runOne: (text, callOptions) =>
+          runOnce({ config, session, notes, plan, rules, team, presence }, text, callOptions),
+      });
+    } finally {
+      presence?.close();
+      await team?.close();
+    }
+  };
   return {
     get threadId() {
       return session.threadId;
     },
-    run: async (prompt, options = {}) => {
-      const built = await contextualized(config, prompt, options);
-      if (typeof built !== 'string') return built;
-      const known =
-        config.loadKnowledge === true && session.threadId === undefined
-          ? promptWithKnowledge(config.workspaceRoot, built)
-          : built;
-      const noted = resumed ? promptWithNotes(known, notes) : known;
-      const first = resumed || preloaded ? promptWithPlan(noted, plan) : noted;
-      if (preloaded) options.onEvent?.({ type: 'run.plan', ...summarize(plan.list()) });
-      resumed = false;
-      preloaded = false;
-      // The team lives for this run: its children are cancelled when the run is over.
-      const team = createTeam(config, createAgent);
-      const presence = runPresenceFor(config);
-      try {
-        return await runWithContinuations({
-          prompt: first,
-          options,
-          hasThread: () => session.threadId !== undefined,
-          withNotes: (text) => promptWithPlan(promptWithNotes(text, notes), plan),
-          planGate: () => planGateReport(plan, config.requirePlan === true),
-          toolList: () => session.tools,
-          checkDone,
-          runOne: (text, callOptions) =>
-            runOnce({ config, session, notes, plan, team, presence }, text, callOptions),
-        });
-      } finally {
-        presence?.close();
-        await team?.close();
-      }
-    },
+    run: (prompt, options = {}) =>
+      withSpendLimit(config, options, (limited) => runLimited(prompt, limited)),
   };
 }
 
@@ -168,19 +178,44 @@ function assertSomeToolRemains(config: AgentConfig): void {
   }
 }
 
+/** The most bytes one tool result may carry back to the model. */
+function toolResultLimit(config: AgentConfig, options: AgentRunCallOptions): number {
+  return config.effort === undefined
+    ? resultByteLimit(options.budgetProfile)
+    : effortBudget(config.effort).maxToolResultBytes;
+}
+
+/** Counts what one stream event says toward the result, and passes it on. */
+function recordEvent(
+  raw: HeadlessStreamEvent,
+  run: { config: AgentConfig; tally: RunTally; emit: (event: AgentEvent) => void },
+): void {
+  const { config, tally, emit } = run;
+  if (isServerBudgetEvent(raw)) tally.serverBudget = true;
+  if (isFailureEnding(raw.type)) {
+    const limit = limitFailureOfEvent(raw, config.backendUrl);
+    tally.failure = redactedFailure(limit?.error ?? runtimeFailureReason(raw), config);
+    tally.limitCode = limit?.limitCode;
+  }
+  const event = agentEventFrom(raw);
+  if (event?.type === 'text') tally.text += event.text;
+  if (event !== undefined) emit(event);
+}
+
 async function runOnce(
   agent: {
     config: AgentConfig;
     session: AgentSession;
     notes: NotesStore;
     plan: PlanStore;
+    rules: ScopedRulesRun | undefined;
     team: AgentTeam | undefined;
     presence: RunPresence | undefined;
   },
   prompt: string,
   options: AgentRunCallOptions,
 ): Promise<AgentResult> {
-  const { config, session, notes, plan, team, presence } = agent;
+  const { config, session, notes, plan, rules, team, presence } = agent;
   assertRunLimits(options);
   const emit = (event: AgentEvent): void => options.onEvent?.(event);
   const guard = createRunGuard(options, options.signal, () => team?.callsHeld() ?? 0);
@@ -239,10 +274,8 @@ async function runOnce(
   );
   session.tools = describeTools(inner.definitions);
   const noted = withResultBudgetNotes(
-    inner,
-    config.effort === undefined
-      ? resultByteLimit(options.budgetProfile)
-      : effortBudget(config.effort).maxToolResultBytes,
+    withScopedRules(inner, rules),
+    toolResultLimit(config, options),
   );
   // A run that loops on one call is ended here: `stop` aborts the stream, and the
   // guard's own signal (when a limit is set) still ends it as `exhausted`.
@@ -273,6 +306,13 @@ async function runOnce(
       onModelFallback: (info) => {
         emit({ type: 'model.fallback', ...info });
       },
+      onProviderRetry: (notice) => {
+        emit({ type: 'run.retrying', ...notice });
+      },
+      onProviderPaused: (info) => {
+        emit({ type: 'provider.paused', ...info });
+      },
+      sleep: config.retry?.sleep,
       title: options.title,
       budgetProfile: options.budgetProfile,
       threadId: session.threadId,
@@ -297,15 +337,7 @@ async function runOnce(
         emit({ type: 'run.started', ...run });
       },
       onEvent: (raw) => {
-        if (isServerBudgetEvent(raw)) tally.serverBudget = true;
-        if (isFailureEnding(raw.type)) {
-          const limit = limitFailureOfEvent(raw, config.backendUrl);
-          tally.failure = redactedFailure(limit?.error ?? runtimeFailureReason(raw), config);
-          tally.limitCode = limit?.limitCode;
-        }
-        const event = agentEventFrom(raw);
-        if (event?.type === 'text') tally.text += event.text;
-        if (event !== undefined) emit(event);
+        recordEvent(raw, { config, tally, emit });
       },
     });
     return finishReport(emit, report, tally, {
@@ -445,42 +477,4 @@ function budgetFor(
       : { maxModelTurns: options.maxTurns, maxToolRounds: options.maxTurns };
   const budget = { ...base, ...turns };
   return Object.keys(budget).length === 0 ? {} : { budget };
-}
-
-/**
- * The prompt with the run's context, or a finished result when the context
- * cannot be built. A missing file or a bad range is a usage problem found
- * before any request, so it ends the run as `unusable` (exit 2) and nothing is sent.
- */
-async function contextualized(
-  config: AgentConfig,
-  prompt: string,
-  options: AgentRunCallOptions,
-): Promise<string | AgentResult> {
-  if (config.context === undefined) return prompt;
-  try {
-    const built = await promptWithContext(
-      { workspaceRoot: config.workspaceRoot, context: config.context, speed: config.speed },
-      prompt,
-    );
-    options.onEvent?.({
-      type: 'context.collected',
-      mode: built.resolved,
-      included: built.receipt?.included.length ?? 0,
-      excluded: built.receipt?.excluded.length ?? 0,
-      truncated: built.receipt?.truncated ?? false,
-    });
-    return built.prompt;
-  } catch (error: unknown) {
-    const result: AgentResult = {
-      outcome: 'unusable',
-      exitCode: headlessExitCode('unusable'),
-      toolCalls: 0,
-      deniedCalls: 0,
-      text: '',
-      error: redactText(error instanceof Error ? error.message : 'The context could not be built.'),
-    };
-    options.onEvent?.({ type: 'run.finished', result });
-    return result;
-  }
 }

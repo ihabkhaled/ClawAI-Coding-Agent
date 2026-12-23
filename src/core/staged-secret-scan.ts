@@ -49,6 +49,22 @@ export function findStagedSecret(diff: string): string | undefined {
 }
 
 /**
+ * Whether any line of plain text, added or not, would be refused as a staged secret.
+ *
+ * For text that is not a diff (a file, a hunk, an excerpt) bound for a model: the
+ * one place that turns it into added lines, so the prompt builders do not each
+ * carry their own copy. The space after the plus keeps a line that starts with
+ * two pluses from reading as a diff header.
+ */
+export function textHoldsSecret(text: string): boolean {
+  const asAddedLines = text
+    .split('\n')
+    .map((line) => `+ ${line}`)
+    .join('\n');
+  return findStagedSecret(asAddedLines) !== undefined;
+}
+
+/**
  * The same scan for a diff that came out of the command runner.
  *
  * The runner masks secret shapes in its own output, so a mask in an added line

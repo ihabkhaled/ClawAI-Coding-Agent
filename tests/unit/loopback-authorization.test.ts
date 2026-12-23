@@ -62,6 +62,23 @@ describe('LoopbackAuthorizationServer', () => {
     }
   });
 
+  it('keeps the iss of the accepted callback, not of a refused one', async () => {
+    const server = await LoopbackAuthorizationServer.open('expected-state', 2_000);
+    try {
+      await fetch(`${server.callbackUri}?code=c&state=wrong&iss=https%3A%2F%2Fevil.test`);
+      expect(server.responseIssuer).toBeUndefined();
+      const response = fetch(
+        `${server.callbackUri}?code=c&state=expected-state&iss=https%3A%2F%2Fauth.test`,
+      );
+      await server.waitForCallback();
+      expect(server.responseIssuer).toBe('https://auth.test');
+      server.confirmAuthorization();
+      await response;
+    } finally {
+      server.dispose();
+    }
+  });
+
   it('rejects wrong paths and resolves disposal as a cancelled authorization', async () => {
     const server = await LoopbackAuthorizationServer.open('expected-state', 2_000);
     const wrongPath = await fetch(

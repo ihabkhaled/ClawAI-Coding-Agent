@@ -1,3 +1,5 @@
+import { hasDomainRules, usesEgressProxy } from './command-sandbox-egress';
+
 import type {
   CommandSandboxDecision,
   CommandSandboxHost,
@@ -75,24 +77,29 @@ export function commandSandboxReport(plan: CommandSandboxPlan): CommandSandboxRe
   return {
     sandbox: decision.mechanism,
     filesystem: 'workspace',
-    network: settings.allowNetwork ? 'on' : 'off',
-    detail: MECHANISM_DETAIL[decision.mechanism] + hostAllowlistDetail(settings),
+    network: networkState(decision.mechanism, settings),
+    detail: MECHANISM_DETAIL[decision.mechanism] + networkDetail(decision.mechanism, settings),
   };
 }
 
-/**
- * What to add about `commandSandbox.allowedHosts`, or nothing.
- *
- * No mechanism here enforces a host allowlist at the network layer: bubblewrap
- * and seatbelt have no per-host primitive, and docker's `bridge` network lets
- * a container reach any address directly, through its own resolver, or
- * through a DNS answer it is handed, so steering only name resolution would
- * claim a restriction nothing enforces. Saying nothing would read as enforced
- * when it is not, so every mechanism gets the same honest note.
- */
-function hostAllowlistDetail(settings: CommandSandboxSettings): string {
-  if (!settings.allowNetwork || settings.allowedHosts.length === 0) return '';
-  return ' commandSandbox.allowedHosts is set but is not enforced at the network layer for any mechanism; network is fully open.';
+function networkState(
+  mechanism: CommandSandboxMechanism,
+  settings: CommandSandboxSettings,
+): CommandSandboxReport['network'] {
+  if (usesEgressProxy(mechanism, settings)) return 'listed-hosts';
+  return settings.allowNetwork && !hasDomainRules(settings) ? 'on' : 'off';
+}
+
+/** What a reader must know about the network beyond on or off, or nothing. */
+function networkDetail(
+  mechanism: CommandSandboxMechanism,
+  settings: CommandSandboxSettings,
+): string {
+  if (usesEgressProxy(mechanism, settings))
+    return ' The only way out is a local proxy that applies the allowed and denied hosts; private and metadata addresses are always refused, and programs that ignore HTTPS_PROXY have no network.';
+  if (hasDomainRules(settings))
+    return ' Domain rules cannot be enforced for docker, so the container has no network.';
+  return settings.allowNetwork ? ' No domain rules are set, so the network is fully open.' : '';
 }
 
 /** A named mechanism the host lacks must stop the command, not downgrade it. */

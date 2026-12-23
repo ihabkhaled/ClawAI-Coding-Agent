@@ -35,6 +35,7 @@ export function parseGoalLoopLimits(input: GoalLoopLimitsInput): GoalLoopLimitsR
   ) {
     return {
       valid: false,
+      problem: 'turns',
       refusal: `The turn limit must be a whole number between ${String(MIN_GOAL_LOOP_TURNS)} and ${String(MAX_GOAL_LOOP_TURNS)}.`,
     };
   }
@@ -45,6 +46,7 @@ export function parseGoalLoopLimits(input: GoalLoopLimitsInput): GoalLoopLimitsR
   ) {
     return {
       valid: false,
+      problem: 'minutes',
       refusal: `The time limit must be between ${String(MIN_GOAL_LOOP_MINUTES)} and ${String(MAX_GOAL_LOOP_MINUTES)} minutes.`,
     };
   }
@@ -56,6 +58,7 @@ export function parseGoalLoopLimits(input: GoalLoopLimitsInput): GoalLoopLimitsR
   ) {
     return {
       valid: false,
+      problem: 'spend',
       refusal: `The spend limit must be between $${String(MIN_GOAL_LOOP_SPEND_MICRO_USD / 1_000_000)} and $${String(MAX_GOAL_LOOP_SPEND_MICRO_USD / 1_000_000)}.`,
     };
   }

@@ -1,4 +1,10 @@
-import { AGENT_OVERVIEW_KIND_ORDER } from './agents-overview.constants';
+import {
+  AGENT_OVERVIEW_KIND_ORDER,
+  AGENT_OVERVIEW_TITLE_LENGTH,
+  AGENT_OVERVIEW_TITLE_READ,
+} from './agents-overview.constants';
+import { neutralizeHiddenCharacters } from './external-text';
+import { redactText } from './redaction';
 
 import type {
   AgentOverviewAction,
@@ -14,18 +20,26 @@ import type {
 /** States in which a sub-agent is still doing something, so stopping it means something. */
 const ACTIVE_SUB_AGENT_STATUSES = new Set(['queued', 'running', 'paused']);
 
+/** One bounded line: titles come from prompts, models and commands, so none is trusted. */
+function overviewTitle(text: string): string {
+  const line = redactText(text.slice(0, AGENT_OVERVIEW_TITLE_READ)).replaceAll(/\s+/gu, ' ').trim();
+  const visible = neutralizeHiddenCharacters(line).text;
+  if (visible.length <= AGENT_OVERVIEW_TITLE_LENGTH) return visible;
+  return `${visible.slice(0, AGENT_OVERVIEW_TITLE_LENGTH).trimEnd()}…`;
+}
+
 function chatRow(input: AgentOverviewChatInput): AgentOverviewRow {
-  const waitingOnUser = input.activity === 'awaiting-approval';
+  const approval = input.activity === 'awaiting-approval';
   const actions: AgentOverviewAction[] = ['open'];
-  if (waitingOnUser) actions.push('approve');
-  if (waitingOnUser || input.activity === 'running') actions.push('stop');
+  if (approval) actions.push('approve');
+  if (input.stoppable) actions.push('stop');
   return {
     id: `chat:${input.sessionId}`,
     kind: 'chat',
-    title: input.subject,
+    title: overviewTitle(input.subject),
     state: input.activity,
     costTokens: undefined,
-    waitingOnUser,
+    waitingOnUser: approval || input.activity === 'awaiting-answer',
     actions,
     updatedAt: input.updatedAt,
   };
@@ -37,15 +51,16 @@ function subAgentRow(input: AgentOverviewSubAgentInput): AgentOverviewRow {
   return {
     id: `sub-agent:${input.taskId}`,
     kind: 'sub-agent',
-    title: input.goal,
+    title: overviewTitle(input.goal),
     state: input.status,
     costTokens: input.tokens,
     // The coordinator has no per-task approval concept today; a blocked task
     // is stuck on a failed dependency, not on the user. See item 11's first
-    // open question (approve scope depends on item 2, out of scope here).
+    // open question. An approval a sub-agent asks for is its own chat row.
     waitingOnUser: false,
     actions,
-    updatedAt: input.updatedAt,
+    // Equal on purpose: the stable sort then keeps the graph's own order.
+    updatedAt: 0,
   };
 }
 
@@ -55,7 +70,7 @@ function backgroundProcessRow(input: AgentOverviewBackgroundProcessInput): Agent
   return {
     id: `background-process:${input.sessionId}`,
     kind: 'background-process',
-    title: input.targetId,
+    title: overviewTitle(input.title),
     state: input.lifecycle,
     costTokens: undefined,
     waitingOnUser: false,
@@ -75,7 +90,7 @@ function scheduledRunRow(input: AgentOverviewScheduledRunInput): AgentOverviewRo
   return {
     id: `scheduled-run:${input.id}`,
     kind: 'scheduled-run',
-    title: input.label,
+    title: overviewTitle(input.label),
     state,
     costTokens: undefined,
     waitingOnUser: false,
@@ -96,7 +111,8 @@ function assertUniqueIds(rows: readonly AgentOverviewRow[]): void {
 
 /**
  * Worst-first: a row the user must act on beats everything else, then rows
- * are grouped by kind in `AGENT_OVERVIEW_KIND_ORDER`, then most recent first.
+ * are grouped by kind in `AGENT_OVERVIEW_KIND_ORDER`, then most recent first
+ * (soonest first for schedules).
  * Acceptance criterion 1 only asks for one list with these four kinds in it
  * and does not say how to order them, so this is a documented default, not
  * an owner decision (item 11's fifth open question).
@@ -106,6 +122,8 @@ function byUrgency(left: AgentOverviewRow, right: AgentOverviewRow): number {
   const kindOrder =
     AGENT_OVERVIEW_KIND_ORDER.indexOf(left.kind) - AGENT_OVERVIEW_KIND_ORDER.indexOf(right.kind);
   if (kindOrder !== 0) return kindOrder;
+  // A schedule's time is its next run, so there the soonest comes first.
+  if (left.kind === 'scheduled-run') return left.updatedAt - right.updatedAt;
   return right.updatedAt - left.updatedAt;
 }
 

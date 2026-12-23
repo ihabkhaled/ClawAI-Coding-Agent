@@ -14,24 +14,39 @@ export class VscodeHookRunner implements HookRunnerPort {
   constructor(private readonly cwd: () => string | undefined) {}
 
   async run(
-    spec: { command: string; arguments: readonly string[]; timeoutMs: number },
+    spec: { command: string; arguments: readonly string[]; timeoutMs: number; input: string },
     signal?: AbortSignal,
   ): Promise<HookRunResult> {
     const cwd = this.cwd();
     if (cwd === undefined) return { exitCode: undefined, timedOut: false };
     const executable = await resolveExecutable(spec.command);
-    const timeout = new AbortController();
+    const controller = new AbortController();
+    const state = { timedOut: false };
+    const abort = (): void => {
+      controller.abort();
+    };
     const timer = setTimeout(() => {
-      timeout.abort();
+      state.timedOut = true;
+      abort();
     }, spec.timeoutMs);
-    signal?.addEventListener('abort', () => {
-      timeout.abort();
-    });
+    signal?.addEventListener('abort', abort, { once: true });
+    if (signal?.aborted === true) abort();
     try {
-      const result = await runBoundedCommand(executable, [...spec.arguments], cwd, timeout.signal);
-      return { exitCode: result.exitCode, timedOut: timeout.signal.aborted };
+      const result = await runBoundedCommand(
+        executable,
+        [...spec.arguments],
+        cwd,
+        controller.signal,
+        spec.input,
+      );
+      return { exitCode: result.exitCode, timedOut: false };
+    } catch (error: unknown) {
+      // The bounded runner rejects when it is stopped, so a timeout arrives here.
+      if (state.timedOut) return { exitCode: undefined, timedOut: true };
+      throw error;
     } finally {
       clearTimeout(timer);
+      signal?.removeEventListener('abort', abort);
     }
   }
 }

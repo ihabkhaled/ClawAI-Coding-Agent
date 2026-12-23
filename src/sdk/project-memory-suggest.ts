@@ -1,5 +1,6 @@
 import { redactText } from '../core/redaction';
 
+import { withoutHidden } from './knowledge-sanitize';
 import {
   MEMORY_SUGGESTION_ALLOWED_SOURCE,
   PROJECT_MEMORY_MAX_TEXT_CHARS,
@@ -8,11 +9,34 @@ import {
 import type { MemorySuggestionInput, MemorySuggestionResult } from './project-memory.types';
 
 /**
+ * The checks every note passes, suggested or written by hand.
+ *
+ * Hidden and bidirectional characters are removed first, so the text the user
+ * is shown is the whole text that would be saved. A secret-shaped note is
+ * refused, not masked and kept.
+ */
+export function checkMemoryNoteText(raw: string, zeroRetention: boolean): MemorySuggestionResult {
+  if (zeroRetention) {
+    return { accepted: false, reason: 'zero-retention' };
+  }
+  const text = withoutHidden(raw).trim();
+  if (text.length === 0) {
+    return { accepted: false, reason: 'empty' };
+  }
+  if (text.length > PROJECT_MEMORY_MAX_TEXT_CHARS) {
+    return { accepted: false, reason: 'too-long' };
+  }
+  if (redactText(text) !== text) {
+    return { accepted: false, reason: 'secret-shaped' };
+  }
+  return { accepted: true, text };
+}
+
+/**
  * Decides whether a candidate note may ever be shown to the user to accept.
  *
- * This is the only door into project memory: nothing downstream may save a
- * note that has not passed through here, and passing through here only earns
- * the right to be offered to the user, never to be saved outright.
+ * This is the only door for a suggestion: passing through here only earns the
+ * right to be offered to the user, never to be saved outright.
  *
  * - **Source.** Only the agent's own final answer may originate a
  *   suggestion. A tool result, a fetched web page or a pull request can
@@ -33,18 +57,5 @@ export function evaluateMemorySuggestion(input: MemorySuggestionInput): MemorySu
   if (input.source !== MEMORY_SUGGESTION_ALLOWED_SOURCE) {
     return { accepted: false, reason: 'not-final-answer' };
   }
-  if (input.zeroRetention) {
-    return { accepted: false, reason: 'zero-retention' };
-  }
-  const text = input.text.trim();
-  if (text.length === 0) {
-    return { accepted: false, reason: 'empty' };
-  }
-  if (text.length > PROJECT_MEMORY_MAX_TEXT_CHARS) {
-    return { accepted: false, reason: 'too-long' };
-  }
-  if (redactText(text) !== text) {
-    return { accepted: false, reason: 'secret-shaped' };
-  }
-  return { accepted: true, text };
+  return checkMemoryNoteText(input.text, input.zeroRetention);
 }

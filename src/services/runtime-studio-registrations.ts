@@ -25,6 +25,10 @@ import {
   developmentServiceToolDefinition,
 } from '../infrastructure/development-service-tool-executor';
 import {
+  DiagramToolExecutor,
+  diagramToolDefinition,
+} from '../infrastructure/diagram-tool-executor';
+import {
   ElevationToolExecutor,
   elevationToolDefinition,
 } from '../infrastructure/elevation-tool-executor';
@@ -36,6 +40,10 @@ import {
   EvidenceToolExecutor,
   evidenceToolDefinition,
 } from '../infrastructure/evidence-tool-executor';
+import {
+  FileCreationToolExecutor,
+  fileCreationToolDefinition,
+} from '../infrastructure/file-creation-tool-executor';
 import {
   FlagshipToolExecutor,
   flagshipToolDefinition,
@@ -99,6 +107,7 @@ import {
 } from '../infrastructure/tool-search-tool-executor';
 import { VscodeCommandSandbox } from '../infrastructure/vscode-command-sandbox';
 import { VscodeDependencyAuditPort } from '../infrastructure/vscode-dependency-audit-port';
+import { VscodeFileCreationWorkspace } from '../infrastructure/vscode-file-creation-workspace';
 import {
   VscodeFilesystemToolExecutor,
   workspaceFilesystemToolDefinition,
@@ -122,7 +131,9 @@ import {
   worktreeToolDefinition,
 } from '../infrastructure/worktree-tool-executor';
 
+import { userProtectedPaths } from './feature-settings';
 import { knowledgeToolRegistration } from './runtime-studio-knowledge';
+import { mediaToolRegistrations } from './runtime-studio-media';
 import { optInToolRegistrations } from './runtime-studio-opt-in-tools';
 
 import type {
@@ -202,6 +213,10 @@ export function analysisToolRegistrations(
     {
       definition: planningToolDefinition,
       executor: new PlanningToolExecutor(parts.transactions, parts.tasks),
+    },
+    {
+      definition: diagramToolDefinition,
+      executor: new DiagramToolExecutor(parts.transactions),
     },
     {
       definition: runJournalToolDefinition,
@@ -300,5 +315,22 @@ export function workspaceToolRegistrations(
     knowledgeToolRegistration(parts.workspaceRoot),
     // Off until the user's own settings switch them on; see the module.
     ...optInToolRegistrations(parts.files),
+    ...mediaToolRegistrations(parts),
+    ...(parts.fileCreation === undefined
+      ? []
+      : [
+          {
+            definition: fileCreationToolDefinition,
+            executor: new FileCreationToolExecutor({
+              server: parts.fileCreation,
+              workspace: new VscodeFileCreationWorkspace(
+                parts.files,
+                parts.transactions,
+                parts.artifacts,
+                userProtectedPaths,
+              ),
+            }),
+          },
+        ]),
   ];
 }

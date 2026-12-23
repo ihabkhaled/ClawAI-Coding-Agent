@@ -31,8 +31,27 @@
 - Guards: a run that repeats the same workspace call is refused on the 3rd identical call and stopped on the 8th as `RUNTIME_RUN_STUCK`; polling tools are not counted (1.102.0, `src/services/runtime-tool-repetition.ts`). An idle stream for `RUNTIME_STREAM_IDLE_MS` = 600000 re-attaches once, then fails as "The run stopped responding".
 - Retry rules (`../../RULES.md` rule 2): only tagged transport or temporary state-store conditions, from the latest event cursor; never terminal, permission, tool, validation, budget or unsafe outcomes.
 - Rewind: `POST /chat-threads/:id/rewind` (owner-checked, transactional delete after a message), refused while streaming (`src/core/conversation-rewind.ts`, F059). Checkpoints restore code, conversation or both.
-- Attachments ride on the run start as `fileIds`; a run with no attachment sends no `fileIds` at all (1.77.0).
+- Attachments ride on the run start as `fileIds`; a run with no attachment sends no `fileIds` at all (1.77.0). Corrected
+  2026-12-23: until then the ids were uploaded and handed to the run but left out of the request, so the model never saw
+  the file.
 - A failed tool tells the model what went wrong, and a malformed request names the valid keys so the model can correct itself (2026-08-07 to 2026-08-12 commits).
+
+## Plain chat on Runtime V2 (off by default)
+
+- What: with `clawAI.chat.useRuntimeV2` on, a plain chat is answered by a V2 run that may only read the workspace.
+- Why, business: two chat engines cost twice to keep. This is the first step to retiring the old one without a big switch.
+- Why, product: the answer can look into the open project by itself. Why, technical: one protocol, one stream, one policy.
+- Before: chat always used the old engine. After: with the setting on, a chat with no attached context, no research and a
+  short request uses V2. Everything else, including today's Ask, review, audit and plan commands, still uses the old engine.
+- How it fails: before the start, the turn falls back and the ClawAI output names the reason. After the start it never
+  falls back, because the server may already have billed it; the error is shown instead.
+- Old server: one message asks to update it. Nothing is blocked. An unreachable server does not trigger it.
+- Security: the setting is read from user settings only. The run is offered only local reads (files, git, code
+  intelligence, notebooks, knowledge), and any other call is refused before the normal policy, with no approval card.
+- Good to know: a V2 chat waits behind an agent run in the same window, runs your configured hooks, is kept in the
+  encrypted run journal, and does not yet show a token receipt.
+- Not verified: no live server, model or editor was used. Open cases:
+  [check list](../../plans/2026-11-29-legacy-chat-retirement-checklist.md).
 
 ## Decisions
 
