@@ -281,7 +281,7 @@
   "walkthrough.checkChanges.markdown": "media/walkthrough/check-changes.md",
   "config.reviewedAutoMode.maxQuestionsPerDay": "The most questions per day the reviewer model may be asked on this computer. Every review is one question and uses your plan allowance. After the limit, approvals come to you until tomorrow.",
   "config.pullRequestReview.maxAutomaticPerDay": "The most pull request reviews that may start by themselves per day on this computer. Each one uses your model allowance. After the limit they are offered instead.",
-  "config.suggestNextPrompt.maxPerDay": "The most next-message suggestions per day on this computer. Each one is one extra question to the model and uses your allowance.",
+  "config.suggestNextPromptMaxPerDay": "The most next-message suggestions per day on this computer. Each one is one extra question to the model and uses your allowance.",
   "command.openConnections.title": "Open My Connections",
   "command.useConnections.title": "Use My ClawAI Connections",
   "config.connections.useClawAiAccount": "Let the agent use the platforms you connected in your ClawAI account (GitHub, Slack, Jira and others). The ClawAI server runs the tool, so no platform token or client secret is stored on this computer. Every call still asks first. Read from your user settings only."

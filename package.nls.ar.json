@@ -281,7 +281,7 @@
   "walkthrough.checkChanges.markdown": "media/walkthrough/ar/check-changes.md",
   "config.reviewedAutoMode.maxQuestionsPerDay": "أقصى عدد من الأسئلة في اليوم يمكن توجيهها إلى نموذج المراجعة على هذا الحاسوب. كل مراجعة سؤال واحد ويستهلك حصة خطتك. بعد بلوغ الحد تصلك الموافقات إلى الغد.",
   "config.pullRequestReview.maxAutomaticPerDay": "أقصى عدد من مراجعات طلبات الدمج التي قد تبدأ من تلقاء نفسها في اليوم على هذا الحاسوب. كل واحدة تستهلك حصة نموذجك. بعد بلوغ الحد تُعرض عليك بدلًا من ذلك.",
-  "config.suggestNextPrompt.maxPerDay": "أقصى عدد من اقتراحات الرسالة التالية في اليوم على هذا الحاسوب. كل اقتراح سؤال إضافي واحد للنموذج ويستهلك حصتك.",
+  "config.suggestNextPromptMaxPerDay": "أقصى عدد من اقتراحات الرسالة التالية في اليوم على هذا الحاسوب. كل اقتراح سؤال إضافي واحد للنموذج ويستهلك حصتك.",
   "command.openConnections.title": "فتح اتصالاتي",
   "command.useConnections.title": "استخدام اتصالاتي في ClawAI",
   "config.connections.useClawAiAccount": "السماح للوكيل باستخدام المنصات التي ربطتها في حساب ClawAI (GitHub وSlack وJira وغيرها). يشغّل خادم ClawAI الأداة، لذلك لا يُخزَّن أي رمز منصة أو سرّ عميل على هذا الكمبيوتر. يظل كل استدعاء يطلب الموافقة أولًا. تُقرأ من إعدادات المستخدم فقط."

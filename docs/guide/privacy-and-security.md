@@ -125,6 +125,6 @@ See also [Running commands safely](running-commands-safely.md) and
 
 ## Verified against
 
-ClawAI Coding Agent 1.146.0 for what is sent, failure reports, file and media
+ClawAI Coding Agent 1.147.0 for what is sent, failure reports, file and media
 creation, and the command line and SDK (package.json, package.nls.json and the
 source). The other sections were last read against 1.84.0.

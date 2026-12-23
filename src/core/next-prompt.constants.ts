@@ -5,7 +5,7 @@ export const NEXT_PROMPT_SETTING = 'suggestNextPrompt';
 
 /** Suggestions one day may ask for (the setting's default); each one is a model question on the plan. */
 export const NEXT_PROMPT_DAILY_DEFAULT = 50;
-export const NEXT_PROMPT_DAILY_SETTING = 'suggestNextPrompt.maxPerDay';
+export const NEXT_PROMPT_DAILY_SETTING = 'suggestNextPromptMaxPerDay';
 export const NEXT_PROMPT_USAGE_KEY = 'clawAI.suggestNextPrompt.usage';
 
 export const NEXT_PROMPT_MAX_CHARACTERS = 200;

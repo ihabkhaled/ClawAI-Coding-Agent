@@ -10,7 +10,7 @@ let sequence = 0;
 
 const report = (line) => stdout.write(`${line}\n`);
 
-function invocation(toolName, operation, args, targetId) {
+function invocation(toolName, toolVersion, operation, args, targetId) {
   sequence += 1;
   const id = `tools_${String(Date.now())}_${String(sequence).padStart(4, '0')}`;
   return {
@@ -19,7 +19,7 @@ function invocation(toolName, operation, args, targetId) {
     runId: 'run_runtime_tools',
     turnId: 'turn_runtime_tools',
     toolName,
-    toolVersion: '2.0.0',
+    toolVersion,
     operation,
     arguments: args,
     targetId: targetId ?? 'target:workspace',
@@ -51,9 +51,11 @@ function workspaceRoot() {
  */
 async function runRuntimeTools(api) {
   const workspace = workspaceRoot();
+  // The version each tool is offered with, as a run takes it from the negotiated catalog.
+  const versions = new Map(api.toolDefinitions().map(({ name, version }) => [name, version]));
   const call = (toolName, operation, args, targetId) =>
     api.executeTool(
-      invocation(toolName, operation, args, targetId),
+      invocation(toolName, versions.get(toolName), operation, args, targetId),
       globalThis.AbortSignal.timeout(30_000),
     );
 

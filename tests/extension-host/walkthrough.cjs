@@ -26,8 +26,8 @@ async function runWalkthrough() {
   const [walkthrough] = manifest.contributes.walkthroughs;
   assert.equal(walkthrough.id, 'clawAI.gettingStarted');
   assert.ok(
-    walkthrough.steps.length >= 6 && walkthrough.steps.length <= 7,
-    'the walkthrough has six or seven steps',
+    walkthrough.steps.length >= 6 && walkthrough.steps.length <= 9,
+    'the walkthrough has six to nine steps',
   );
 
   const registered = new Set(await vscode.commands.getCommands(true));

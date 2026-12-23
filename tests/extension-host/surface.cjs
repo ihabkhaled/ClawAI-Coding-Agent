@@ -65,6 +65,17 @@ async function withinBudget(command) {
   }
 }
 
+// These two only open a ClawAI web page. The test host refuses that prompt, so reaching the refusal is the pass:
+// any other error, or no attempt to open the page, still fails.
+const OPENS_A_WEB_PAGE = new Set(['clawAI.changePassword', 'clawAI.connections.open']);
+const REFUSED_WEB_PAGE =
+  'DialogService: refused to show dialog in tests. Contents: Do you want Code to open the external website?';
+
+async function runCommand(command) {
+  if (!OPENS_A_WEB_PAGE.has(command)) return withinBudget(command);
+  return assert.rejects(withinBudget(command), { message: REFUSED_WEB_PAGE });
+}
+
 async function runEveryCommand() {
   const contributed = manifest.contributes.commands.map((entry) => entry.command);
   const stub = cancelPrompts();
@@ -79,7 +90,7 @@ async function runEveryCommand() {
         continue;
       }
       try {
-        await withinBudget(command);
+        await runCommand(command);
         executed += 1;
         report(`COMMAND ${command}: ok`);
       } catch (error) {

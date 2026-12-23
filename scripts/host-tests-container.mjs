@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Runs an editor lane on the committed tree inside Linux under xvfb: the extension-host
+// Runs an editor lane on the current tracked and staged files inside Linux under xvfb: the extension-host
 // lane, or with the argument `vscode` the click-through lane.
 // `CLAW_TEST_VSCODE_VERSION=1.106.0 npm run test:host:container` runs the engine floor.
 import { spawn, spawnSync } from 'node:child_process';
@@ -22,7 +22,22 @@ const built = spawnSync('docker', ['build', '-q', '-t', HOST_TEST_IMAGE, '-'], {
 });
 if (built.status !== 0) process.exit(built.status ?? 1);
 
-const archive = spawn('git', ['archive', 'HEAD'], {
+// A dirty tree is tested as it is. Archiving HEAD then would pass on the previous commit's code
+// (2026-12-23: a green run here, a red one on GitHub). `stash create` changes no file and no ref.
+const untracked = spawnSync('git', ['ls-files', '--others', '--exclude-standard'], {
+  encoding: 'utf8',
+  windowsHide: true,
+}).stdout.trim();
+if (untracked !== '') {
+  process.stderr.write(`git add these first, or they are not tested:\n${untracked}\n`);
+  process.exit(1);
+}
+const snapshot = spawnSync('git', ['stash', 'create'], { encoding: 'utf8', windowsHide: true });
+if (snapshot.status !== 0) process.exit(snapshot.status ?? 1);
+const tree = snapshot.stdout.trim() || 'HEAD';
+process.stdout.write(`editor lane on ${tree === 'HEAD' ? 'HEAD' : 'the working tree'}\n`);
+
+const archive = spawn('git', ['archive', tree], {
   stdio: ['ignore', 'pipe', 'inherit'],
   windowsHide: true,
 });

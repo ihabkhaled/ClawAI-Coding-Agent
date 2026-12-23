@@ -281,7 +281,7 @@
   "walkthrough.checkChanges.markdown": "media/walkthrough/zh/check-changes.md",
   "config.reviewedAutoMode.maxQuestionsPerDay": "此电脑上每天最多可向审核模型提出的问题数。每次审核是一个问题，会使用您的套餐额度。达到上限后，批准会交给您，直到明天。",
   "config.pullRequestReview.maxAutomaticPerDay": "此电脑上每天最多可自动开始的拉取请求审查数。每次审查都会使用您的模型额度。达到上限后，改为向您提议。",
-  "config.suggestNextPrompt.maxPerDay": "此电脑上每天最多可提供的下一条消息建议数。每条建议都是向模型多提一个问题，会使用您的额度。",
+  "config.suggestNextPromptMaxPerDay": "此电脑上每天最多可提供的下一条消息建议数。每条建议都是向模型多提一个问题，会使用您的额度。",
   "command.openConnections.title": "打开我的连接",
   "command.useConnections.title": "使用我的 ClawAI 连接",
   "config.connections.useClawAiAccount": "允许代理使用你在 ClawAI 账户中连接的平台（GitHub、Slack、Jira 等）。工具由 ClawAI 服务器运行，因此此电脑上不会保存任何平台令牌或客户端密钥。每次调用仍会先征求同意。仅从用户设置中读取。"

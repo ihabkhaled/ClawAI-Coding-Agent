@@ -281,7 +281,7 @@
   "walkthrough.checkChanges.markdown": "media/walkthrough/fr/check-changes.md",
   "config.reviewedAutoMode.maxQuestionsPerDay": "Le nombre maximal de questions par jour que l’on peut poser au modèle relecteur sur cet ordinateur. Chaque relecture est une question et utilise le quota de votre forfait. Une fois la limite atteinte, les validations reviennent à vous jusqu’à demain.",
   "config.pullRequestReview.maxAutomaticPerDay": "Le nombre maximal de relectures de pull requests qui peuvent démarrer d’elles-mêmes par jour sur cet ordinateur. Chacune utilise votre quota de modèle. Une fois la limite atteinte, elles vous sont proposées à la place.",
-  "config.suggestNextPrompt.maxPerDay": "Le nombre maximal de suggestions de message suivant par jour sur cet ordinateur. Chacune est une question de plus au modèle et utilise votre quota.",
+  "config.suggestNextPromptMaxPerDay": "Le nombre maximal de suggestions de message suivant par jour sur cet ordinateur. Chacune est une question de plus au modèle et utilise votre quota.",
   "command.openConnections.title": "Ouvrir mes connexions",
   "command.useConnections.title": "Utiliser mes connexions ClawAI",
   "config.connections.useClawAiAccount": "Laisse l’agent utiliser les plateformes connectées dans votre compte ClawAI (GitHub, Slack, Jira et d’autres). Le serveur ClawAI exécute l’outil : aucun jeton de plateforme ni secret client n’est stocké sur cet ordinateur. Chaque appel demande toujours d’abord. Lu uniquement dans vos paramètres utilisateur."

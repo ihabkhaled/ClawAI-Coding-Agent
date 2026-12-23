@@ -2,7 +2,7 @@
   "name": "clawai-coding-agent",
   "displayName": "%extension.displayName%",
   "description": "%extension.description%",
-  "version": "1.146.0",
+  "version": "1.147.0",
   "publisher": "clawai",
   "license": "SEE LICENSE IN LICENSE",
   "icon": "resources/icon.png",
@@ -98,7 +98,7 @@
         "clawAI.tools.editorEnabled",
         "clawAI.reviewedAutoMode.maxQuestionsPerDay",
         "clawAI.pullRequestReview.maxAutomaticPerDay",
-        "clawAI.suggestNextPrompt.maxPerDay",
+        "clawAI.suggestNextPromptMaxPerDay",
         "clawAI.connections.useClawAiAccount"
       ]
     },
@@ -1615,13 +1615,13 @@
           "scope": "application",
           "description": "%config.pullRequestReview.maxAutomaticPerDay%"
         },
-        "clawAI.suggestNextPrompt.maxPerDay": {
+        "clawAI.suggestNextPromptMaxPerDay": {
           "type": "integer",
           "default": 50,
           "minimum": 1,
           "maximum": 1000,
           "scope": "application",
-          "description": "%config.suggestNextPrompt.maxPerDay%"
+          "description": "%config.suggestNextPromptMaxPerDay%"
         },
         "clawAI.connections.useClawAiAccount": {
           "type": "boolean",

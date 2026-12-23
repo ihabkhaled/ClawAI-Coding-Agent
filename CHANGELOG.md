@@ -2,7 +2,7 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
-## 1.146.0
+## 1.147.0
 
 ### New and on
 
@@ -49,7 +49,7 @@ What changed in each release of ClawAI Coding Agent, newest first. The full engi
 - **A cloned repository cannot turn things on.** The settings that switch on spending, sending or watching features are read from your user settings only.
 - **Privacy.** Zero data retention works only in the editor and now also refuses file and media creation; the command line and the SDK do not have it. Product names in the platform list belong to their owners; ClawAI is not affiliated with or endorsed by them.
 - Not built yet or not announced: a desktop-control sandbox is built but switched off for everyone until its security tests have run.
-- Tested, 2026-12-23: type check, lint, 14,201 unit tests and 129 integration tests on Windows, the panel in a hidden browser (182 tests), the security scans, and a real VS Code on Linux (extension host and command lanes). Not run: a live sign-in from the extension to any platform, real paid models, macOS, and Firefox, Chrome or Edge page tests. The translations were not reviewed by native speakers.
+- Tested, 2026-12-23: type check, lint, 14,202 unit tests and 129 integration tests on Windows, the panel in a hidden browser (182 tests), the security scans, and a real VS Code on Linux (extension host lane, and 201 click tests: 198 in one run, the side bar ones after a fix to the test). Not run: a live sign-in from the extension to any platform, real paid models, macOS, and Firefox, Chrome or Edge page tests. The translations were not reviewed by native speakers.
 
 ## 1.145.0
 

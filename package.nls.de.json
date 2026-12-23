@@ -281,7 +281,7 @@
   "walkthrough.checkChanges.markdown": "media/walkthrough/de/check-changes.md",
   "config.reviewedAutoMode.maxQuestionsPerDay": "Die meisten Fragen pro Tag, die dem Prüfmodell auf diesem Computer gestellt werden dürfen. Jede Prüfung ist eine Frage und verbraucht das Kontingent Ihres Tarifs. Nach dem Limit kommen die Freigaben bis morgen zu Ihnen.",
   "config.pullRequestReview.maxAutomaticPerDay": "Die meisten Pull-Request-Prüfungen, die pro Tag auf diesem Computer von selbst starten dürfen. Jede verbraucht Ihr Modellkontingent. Nach dem Limit werden sie stattdessen angeboten.",
-  "config.suggestNextPrompt.maxPerDay": "Die meisten Vorschläge für die nächste Nachricht pro Tag auf diesem Computer. Jeder ist eine zusätzliche Frage an das Modell und verbraucht Ihr Kontingent.",
+  "config.suggestNextPromptMaxPerDay": "Die meisten Vorschläge für die nächste Nachricht pro Tag auf diesem Computer. Jeder ist eine zusätzliche Frage an das Modell und verbraucht Ihr Kontingent.",
   "command.openConnections.title": "Meine Verbindungen öffnen",
   "command.useConnections.title": "Meine ClawAI-Verbindungen verwenden",
   "config.connections.useClawAiAccount": "Der Agent darf die Plattformen nutzen, die Sie in Ihrem ClawAI-Konto verbunden haben (GitHub, Slack, Jira und andere). Der ClawAI-Server führt das Tool aus, daher werden auf diesem Computer weder Plattform-Token noch Client-Secret gespeichert. Jeder Aufruf fragt weiterhin zuerst nach. Wird nur aus den Benutzereinstellungen gelesen."

@@ -16,11 +16,16 @@ interface MenuEntry {
   readonly when?: string;
 }
 
+interface SettingGroup {
+  readonly properties?: Record<string, unknown>;
+}
+
 const manifest = JSON.parse(readFileSync('package.json', 'utf8')) as {
   contributes: {
     commands: ContributedCommand[];
     menus?: Record<string, MenuEntry[]>;
     keybindings?: { command: string }[];
+    configuration: SettingGroup | SettingGroup[];
   };
   activationEvents?: string[];
 };
@@ -102,6 +107,16 @@ describe('contributed commands', () => {
         expect(identifiers.has(entry.command), `${menu} points at ${entry.command}`).toBe(true);
       }
     }
+  });
+
+  it('names no setting inside another one, which the editor cannot store', () => {
+    // `a.b` under a plain value `a`: getConfiguration().get('a.b') is undefined and an update is lost.
+    const { configuration } = manifest.contributes;
+    const names = [configuration].flat().flatMap((group) => Object.keys(group.properties ?? {}));
+    const clashes = names.filter((name) => names.some((other) => name.startsWith(`${other}.`)));
+
+    expect(names.length).toBeGreaterThan(20);
+    expect(clashes).toEqual([]);
   });
 
   it('never activates on a URI, which would hand activation to any link', () => {

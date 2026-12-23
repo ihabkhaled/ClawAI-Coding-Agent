@@ -281,7 +281,7 @@
   "walkthrough.checkChanges.markdown": "media/walkthrough/ja/check-changes.md",
   "config.reviewedAutoMode.maxQuestionsPerDay": "このコンピューターで 1 日に審査モデルへ尋ねられる質問の最大数。審査は 1 回が 1 つの質問で、プランの利用枠を使います。上限に達すると、明日まで承認はあなたに回ります。",
   "config.pullRequestReview.maxAutomaticPerDay": "このコンピューターで 1 日に自動で始まってよいプルリクエストレビューの最大数。1 件ごとにモデルの利用枠を使います。上限に達すると、代わりに提案として表示されます。",
-  "config.suggestNextPrompt.maxPerDay": "このコンピューターで 1 日に出せる次のメッセージの提案の最大数。1 件ごとにモデルへの追加の質問が 1 つ発生し、利用枠を使います。",
+  "config.suggestNextPromptMaxPerDay": "このコンピューターで 1 日に出せる次のメッセージの提案の最大数。1 件ごとにモデルへの追加の質問が 1 つ発生し、利用枠を使います。",
   "command.openConnections.title": "マイ接続を開く",
   "command.useConnections.title": "自分の ClawAI 接続を使う",
   "config.connections.useClawAiAccount": "ClawAI アカウントで接続したプラットフォーム（GitHub、Slack、Jira など）をエージェントが使えるようにします。ツールは ClawAI サーバーが実行するため、プラットフォームのトークンやクライアントシークレットはこのコンピューターに保存されません。すべての呼び出しは先に確認します。ユーザー設定からのみ読み取られます。"

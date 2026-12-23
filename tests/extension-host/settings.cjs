@@ -32,8 +32,15 @@ const MACHINE_SCOPED = new Set([
   'hooks',
 ]);
 
+/**
+ * Choices that decide what a run costs or which model reads the code. A folder's
+ * settings may name them, but they apply only after the person says yes, so they
+ * are first written to the workspace (held back) and then as the person's own.
+ */
+const ASKED_FIRST = new Set(['effortMode', 'routingMode', 'selectedModel']);
+
 const targetFor = (key) =>
-  MACHINE_SCOPED.has(key)
+  MACHINE_SCOPED.has(key) || ASKED_FIRST.has(key)
     ? vscode.ConfigurationTarget.Global
     : vscode.ConfigurationTarget.Workspace;
 const CASES = [
@@ -88,6 +95,13 @@ async function runSettings(api) {
   try {
     for (const [key, value, read] of CASES) {
       restore.push(key);
+      if (ASKED_FIRST.has(key)) {
+        await configuration().update(key, value, vscode.ConfigurationTarget.Workspace);
+        const held = read(api.configuration());
+        await configuration().update(key, undefined, vscode.ConfigurationTarget.Workspace);
+        assert.notEqual(held, value, `a folder chose clawAI.${key} before anyone said yes`);
+        report(`SETTING ${key}: a folder's choice waits for a yes`);
+      }
       await configuration().update(key, value, targetFor(key));
       const resolved = read(api.configuration());
       assert.equal(

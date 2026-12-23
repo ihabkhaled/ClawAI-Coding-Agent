@@ -4,6 +4,11 @@ import path from 'node:path';
 
 import { expect, test } from '@playwright/test';
 
+import {
+  CONTRIBUTED_CONTAINER_PREFIX,
+  SIDE_BAR_CONTAINER_IDS,
+} from '../../src/core/panel-placement.constants';
+
 import { installExtension, launchVscode, seedWorkspace } from './vscode-harness';
 
 import type { VscodeSession } from './vscode-harness';
@@ -22,13 +27,16 @@ function chatInPrimary(): Locator {
 }
 
 /**
- * The ClawAI tab in the Secondary Side Bar.
+ * The ClawAI container shown in the Secondary Side Bar, found by its own id.
  *
- * Newer editors open their own "Chat" view there by default, so the word "Chat"
- * proves nothing. The product name does.
+ * Not by its tab: a narrow bar tucks the tab under "Additional Views" although the
+ * chat is on screen. Not by the word "Chat" either: newer editors open their own
+ * "Chat" view there by default.
  */
 function clawInSecondary(): Locator {
-  return window.locator('.part.auxiliarybar').getByRole('tab', { name: /ClawAI/u });
+  return window.locator(
+    `.part.auxiliarybar [id="${CONTRIBUTED_CONTAINER_PREFIX}${SIDE_BAR_CONTAINER_IDS.secondary}"]`,
+  );
 }
 
 /**

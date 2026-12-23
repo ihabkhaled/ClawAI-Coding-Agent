@@ -281,7 +281,7 @@
   "walkthrough.checkChanges.markdown": "media/walkthrough/es/check-changes.md",
   "config.reviewedAutoMode.maxQuestionsPerDay": "El máximo de preguntas por día que se pueden hacer al modelo revisor en este equipo. Cada revisión es una pregunta y usa la asignación de tu plan. Al llegar al límite, las aprobaciones te llegan a ti hasta mañana.",
   "config.pullRequestReview.maxAutomaticPerDay": "El máximo de revisiones de pull requests que pueden empezar solas por día en este equipo. Cada una usa tu asignación de modelo. Al llegar al límite se te ofrecen en su lugar.",
-  "config.suggestNextPrompt.maxPerDay": "El máximo de sugerencias del siguiente mensaje por día en este equipo. Cada una es una pregunta extra al modelo y usa tu asignación.",
+  "config.suggestNextPromptMaxPerDay": "El máximo de sugerencias del siguiente mensaje por día en este equipo. Cada una es una pregunta extra al modelo y usa tu asignación.",
   "command.openConnections.title": "Abrir mis conexiones",
   "command.useConnections.title": "Usar mis conexiones de ClawAI",
   "config.connections.useClawAiAccount": "Permite que el agente use las plataformas que conectaste en tu cuenta de ClawAI (GitHub, Slack, Jira y otras). El servidor de ClawAI ejecuta la herramienta, así que no se guarda ningún token de plataforma ni secreto de cliente en este equipo. Cada llamada sigue pidiendo permiso primero. Solo se lee de los ajustes de usuario."
