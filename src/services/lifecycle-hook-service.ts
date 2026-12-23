@@ -1,6 +1,7 @@
 import { HOOK_TIMEOUT_MS, hooksForEvent } from '../core/lifecycle-hook';
 import { decideFromHook } from '../core/lifecycle-hook-block';
 import { lifecycleHookInput } from '../core/lifecycle-hook-input';
+import { afterToolReport } from '../core/lifecycle-hook-report';
 
 import type {
   HookPayload,
@@ -33,14 +34,51 @@ const ALLOWED: HookDecision = { blocked: false, reason: 'passed' };
  * other hook is advisory, so a broken one slows a run rather than halting it.
  */
 export class LifecycleHookService implements LifecycleHookPort, LifecycleEventPort {
+  /** After-tool runs in progress, by tool name; see `runAfterTool`. */
+  private readonly afterTool = new Map<string, { again: boolean; finished: Promise<void> }>();
+
   constructor(private readonly dependencies: LifecycleHookDependencies) {}
 
   run(event: RunHookEvent, toolName?: string, signal?: AbortSignal): Promise<HookDecision> {
+    if (event === 'after-tool') return this.runAfterTool(toolName ?? '', signal);
     return this.runHooks(
       { event, ...(toolName === undefined ? {} : { toolName }) },
       toolName,
       signal,
     );
+  }
+
+  /**
+   * One run for a batch of edits. Several tool calls of the same tool often end
+   * together; the command that checks the project should not start once per call.
+   * A call that arrives while the command is running asks for one more run after
+   * it, so the last edit is always checked, and waits for it. Only the call that
+   * started the work is given the report, so the agent hears about a failure once.
+   */
+  private async runAfterTool(toolName: string, signal?: AbortSignal): Promise<HookDecision> {
+    const running = this.afterTool.get(toolName);
+    if (running !== undefined) {
+      running.again = true;
+      await running.finished;
+      return ALLOWED;
+    }
+    const state = { again: false, finished: Promise.resolve() };
+    let release: () => void = () => undefined;
+    state.finished = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    this.afterTool.set(toolName, state);
+    try {
+      let decision = await this.runHooks({ event: 'after-tool', toolName }, toolName, signal);
+      while (state.again && signal?.aborted !== true) {
+        state.again = false;
+        decision = await this.runHooks({ event: 'after-tool', toolName }, toolName, signal);
+      }
+      return decision;
+    } finally {
+      this.afterTool.delete(toolName);
+      release();
+    }
   }
 
   /** Runs the hooks of an event that carries its own details. */
@@ -67,7 +105,10 @@ export class LifecycleHookService implements LifecycleHookPort, LifecycleEventPo
       // The first refusal ends it: later hooks cannot un-refuse, and running
       // them would be doing work on behalf of a call that is not happening.
       if (decision.blocked) return decision;
-      if (decision.reason !== 'passed') notable = decision;
+      if (decision.reason !== 'passed') {
+        const detail = [notable.detail, decision.detail].filter((text) => text !== undefined);
+        notable = { ...decision, ...(detail.length === 0 ? {} : { detail: detail.join('\n\n') }) };
+      }
     }
     return notable;
   }
@@ -79,14 +120,32 @@ export class LifecycleHookService implements LifecycleHookPort, LifecycleEventPo
   ): Promise<HookDecision> {
     try {
       const result = await this.dependencies.runner.run(
-        { command: hook.command, arguments: hook.arguments, timeoutMs: HOOK_TIMEOUT_MS, input },
+        {
+          command: hook.command,
+          arguments: hook.arguments,
+          timeoutMs: this.dependencies.timeoutMs ?? HOOK_TIMEOUT_MS,
+          input,
+        },
         signal,
       );
       if (result.timedOut) this.dependencies.log(hook.command, new Error('The hook timed out.'));
-      return decideFromHook(hook, result.exitCode, result.timedOut);
+      return this.withReport(hook, decideFromHook(hook, result.exitCode, result.timedOut), result);
     } catch (error: unknown) {
       this.dependencies.log(hook.command, error);
-      return decideFromHook(hook, undefined, false);
+      return this.withReport(hook, decideFromHook(hook, undefined, false), {
+        exitCode: undefined,
+        timedOut: false,
+      });
     }
+  }
+
+  /** An after-tool command that did not pass is reported to the agent, which can fix what it broke. */
+  private withReport(
+    hook: LifecycleHook,
+    decision: HookDecision,
+    result: { exitCode: number | undefined; timedOut: boolean; output?: string },
+  ): HookDecision {
+    if (hook.event !== 'after-tool' || decision.reason === 'passed') return decision;
+    return { ...decision, detail: afterToolReport(hook, result) };
   }
 }

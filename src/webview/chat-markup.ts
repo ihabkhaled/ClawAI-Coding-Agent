@@ -429,6 +429,7 @@ export function renderChatMarkup(input: ChatMarkupInput): string {
     data-token-detail="${translated('Input {0} · Output {1}')}"
     data-token-cached="${translated('{0} cached ({1}%)')}"
     data-token-cache-write="${translated('{0} written to cache')}"
+    data-tokens-sent="${translated('{0} tokens sent in total, because every step sends the conversation again')}"
     data-cost-free="${translated('Free')}"
     data-cost-cheap="${translated('Low cost')}"
     data-cost-standard="${translated('Standard cost')}"

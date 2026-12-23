@@ -138,7 +138,7 @@ export const featureBacklogTranslations = {
     'Sub-agent': 'Unteragent',
     Succeeded: 'Erfolgreich',
     'That file cannot be opened in a fix run.':
-      'Diese Datei kann in einem Fix-Lauf nicht geöffnet werden.',
+      'Diese Datei kann in einem Korrekturlauf nicht geöffnet werden.',
     'The user commented on a screenshot from the browser check: {0}':
       'Der Nutzer hat einen Screenshot aus der Browserprüfung kommentiert: {0}',
     'The user commented on the "{0}" step of the browser check: {1}':
@@ -147,7 +147,7 @@ export const featureBacklogTranslations = {
       'Es gibt nichts zu beheben: Die Nachricht ist leer.',
     'This branch against its base': 'Dieser Branch gegen seinen Basisbranch',
     'This conversation is nearly full. Summarizing keeps it going without losing what matters.':
-      'Dieses Gespräch ist fast voll. Eine Zusammenfassung lässt es weiterlaufen, ohne Wichtiges zu verlieren.',
+      'Diese Unterhaltung ist fast voll. Eine Zusammenfassung lässt sie weiterlaufen, ohne Wichtiges zu verlieren.',
     'Time limit (minutes)': 'Zeitlimit (Minuten)',
     'Turn limit': 'Zuglimit',
     'Uncommitted changes': 'Nicht committete Änderungen',
@@ -630,13 +630,13 @@ export const featureBacklogTranslations = {
   pt: {
     '{0} — {1}': '{0}: {1}',
     '{0} file(s) need a manual resolution: {1}':
-      '{0} ficheiro(s) precisam de uma resolução manual: {1}',
-    '{0} need you': '{0} precisam de si',
+      '{0} arquivo(s) precisam de uma resolução manual: {1}',
+    '{0} need you': '{0} precisam de você',
     '{0} of {1} tokens used': '{0} de {1} tokens usados',
     '{0} reviewer(s) over {1} changed file(s), up to {2} tokens and {3} tool calls in total.':
-      '{0} revisor(es) em {1} ficheiro(s) alterados, até {2} tokens e {3} chamadas de ferramentas no total.',
+      '{0} revisor(es) em {1} arquivo(s) alterado(s), até {2} tokens e {3} chamadas de ferramentas no total.',
     '{0} steps, {1} console errors, {2} network errors':
-      '{0} etapas, {1} erros de consola, {2} erros de rede',
+      '{0} etapas, {1} erros de console, {2} erros de rede',
     '{0} tokens': '{0} tokens',
     'A base branch is required.': 'É necessário um branch base.',
     'Add a check': 'Adicionar uma verificação',
@@ -655,7 +655,7 @@ export const featureBacklogTranslations = {
     Finished: 'Concluído',
     'Fix with ClawAI': 'Corrigir com o ClawAI',
     'Fix with ClawAI needs a trusted workspace.':
-      'Corrigir com o ClawAI precisa de um espaço de trabalho fiável.',
+      'Corrigir com o ClawAI precisa de um espaço de trabalho confiável.',
     'Generate tests with ClawAI': 'Gerar testes com o ClawAI',
     Goal: 'Objetivo',
     'Goal mode': 'Modo de objetivo',
@@ -664,35 +664,35 @@ export const featureBacklogTranslations = {
       'A resolução do conflito de merge não foi aplicada.',
     'No merge conflicts found.': 'Não foram encontrados conflitos de merge.',
     'Nothing is running': 'Nada está em execução',
-    'Nothing to review.': 'Nada para rever.',
+    'Nothing to review.': 'Nada para revisar.',
     'Open a workspace folder before reviewing changes.':
-      'Abra uma pasta de espaço de trabalho antes de rever as alterações.',
+      'Abra uma pasta de espaço de trabalho antes de revisar as alterações.',
     'Open the ClawAI panel first, then start goal mode.':
       'Abra primeiro o painel do ClawAI e, depois, inicie o modo de objetivo.',
     'Required limits': 'Limites obrigatórios',
-    'Review against which base branch?': 'Rever em relação a qual branch base?',
+    'Review against which base branch?': 'Revisar em relação a qual branch base?',
     'Review found {0} finding(s) in the Problems panel.':
       'A revisão encontrou {0} resultado(s) no painel de problemas.',
-    'Review my changes': 'Rever as minhas alterações',
+    'Review my changes': 'Revisar minhas alterações',
     'Run this review?': 'Executar esta revisão?',
     Scheduled: 'Agendado',
     'Scheduled run': 'Execução agendada',
-    Screenshot: 'Captura de ecrã',
+    Screenshot: 'Captura de tela',
     'Spend limit (USD)': 'Limite de gastos (USD)',
     'Start goal mode': 'Iniciar modo de objetivo',
     'State a goal and the checks that must pass before this run ends. The model cannot edit these checks.':
-      'Indique um objetivo e as verificações que têm de passar antes de esta execução terminar. O modelo não pode editar estas verificações.',
+      'Informe um objetivo e as verificações que precisam passar antes que esta execução termine. O modelo não pode editar essas verificações.',
     Step: 'Etapa',
     'Step: {0}': 'Etapa: {0}',
     Stop: 'Parar',
     'Sub-agent': 'Subagente',
     Succeeded: 'Concluído com êxito',
     'That file cannot be opened in a fix run.':
-      'Esse ficheiro não pode ser aberto numa execução de correção.',
+      'Esse arquivo não pode ser aberto em uma execução de correção.',
     'The user commented on a screenshot from the browser check: {0}':
-      'O utilizador comentou uma captura de ecrã da verificação do navegador: {0}',
+      'O usuário comentou uma captura de tela da verificação do navegador: {0}',
     'The user commented on the "{0}" step of the browser check: {1}':
-      'O utilizador comentou a etapa "{0}" da verificação do navegador: {1}',
+      'O usuário comentou a etapa "{0}" da verificação do navegador: {1}',
     'There is nothing to fix: the message is empty.':
       'Não há nada para corrigir: a mensagem está vazia.',
     'This branch against its base': 'Este branch em relação ao seu base',
@@ -700,13 +700,13 @@ export const featureBacklogTranslations = {
       'Esta conversa está quase cheia. Resumi-la permite continuar sem perder o que é importante.',
     'Time limit (minutes)': 'Limite de tempo (minutos)',
     'Turn limit': 'Limite de turnos',
-    'Uncommitted changes': 'Alterações não submetidas',
+    'Uncommitted changes': 'Alterações não commitadas',
     'Unknown — select a model to see context usage':
-      'Desconhecido — selecione um modelo para ver a utilização do contexto',
-    'Waiting on you': 'A aguardar por si',
-    'What is using the context window': 'O que está a usar a janela de contexto',
+      'Desconhecido — selecione um modelo para ver o uso do contexto',
+    'Waiting on you': 'Aguardando você',
+    'What is using the context window': 'O que está usando a janela de contexto',
     'Shows "Explain", "Generate tests" and "Document" as CodeLens above the first line of every file. Off by default.':
-      'Mostra "Explicar", "Gerar testes" e "Documentar" como CodeLens acima da primeira linha de cada ficheiro. Desativado por predefinição.',
+      'Mostra "Explicar", "Gerar testes" e "Documentar" como CodeLens acima da primeira linha de cada arquivo. Desativado por padrão.',
   },
   ru: {
     '{0} — {1}': '{0}: {1}',
@@ -722,7 +722,7 @@ export const featureBacklogTranslations = {
     'Add a check': 'Добавить проверку',
     'Background process': 'Фоновый процесс',
     'Base branch': 'Базовая ветка',
-    Blocked: 'Блокировано',
+    Blocked: 'Заблокировано',
     'ClawAI plan review': 'Проверка плана ClawAI',
     'Cost unknown': 'Стоимость неизвестна',
     'Could not resolve merge conflicts: {0}': 'Не удалось устранить конфликты слияния: {0}',
@@ -763,7 +763,7 @@ export const featureBacklogTranslations = {
     Step: 'Шаг',
     'Step: {0}': 'Шаг: {0}',
     Stop: 'Остановить',
-    'Sub-agent': 'Подагент',
+    'Sub-agent': 'Субагент',
     Succeeded: 'Успешно',
     'That file cannot be opened in a fix run.': 'Этот файл нельзя открыть в запуске исправления.',
     'The user commented on a screenshot from the browser check: {0}':

@@ -69,3 +69,20 @@ export const WORKSPACE_SEARCH_MAX_CANDIDATE_FILES = 5_000;
  * the result reports truncation instead of implying the workspace was covered.
  */
 export const WORKSPACE_SEARCH_MAX_SCANNED_BYTES = 32 * 1024 * 1024;
+
+/**
+ * How long one glob or search may take before it answers with what it has.
+ *
+ * Well under the tool time limit: a partial answer that says so lets the model narrow the next call, while a search
+ * that runs into the limit answers nothing and looks like a stuck run.
+ */
+export const WORKSPACE_SCAN_TIME_LIMIT_MS = 20_000;
+
+/** Files a search reads at the same time. One at a time, a slow disk turned 5,000 files into ten minutes. */
+export const WORKSPACE_SEARCH_READ_CONCURRENCY = 24;
+
+export const WORKSPACE_SCAN_TOO_SLOW_MESSAGE =
+  'Listing the workspace files took more than 20 seconds and was stopped. Pass path with one folder, or a narrower pattern.';
+
+export const WORKSPACE_SEARCH_PARTIAL_NOTE =
+  'Stopped after 20 seconds, so only part of the files was searched. Pass path with one folder, or fileTypes, to cover the rest.';

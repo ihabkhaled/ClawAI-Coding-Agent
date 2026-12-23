@@ -32,7 +32,12 @@ async function ask(
   }
 }
 
-function consentDetail(request: DesktopConsentRequest): string {
+/** The stop key the manifest binds: Cmd on macOS, Ctrl elsewhere. */
+function stopKey(platform: NodeJS.Platform): string {
+  return platform === 'darwin' ? 'Cmd+Alt+Shift+Escape' : 'Ctrl+Alt+Shift+Escape';
+}
+
+function consentDetail(request: DesktopConsentRequest, platform: NodeJS.Platform): string {
   const { vision } = request;
   return [
     vscode.l10n.t(
@@ -55,7 +60,7 @@ function consentDetail(request: DesktopConsentRequest): string {
       String(DESKTOP_LIMITS.screenshots),
       String(DESKTOP_LIMITS.inputActions),
     ),
-    vscode.l10n.t('Stop at any time with Ctrl+Alt+Shift+Escape or the status bar.'),
+    vscode.l10n.t('Stop at any time with {0} or the status bar.', stopKey(platform)),
   ].join('\n');
 }
 
@@ -97,12 +102,14 @@ function actionDetail({ operation, targets, risks, usage }: DesktopActionRequest
  * the container or the chat panel can imitate or cover one, and closing one is "no".
  * There is no "always allow".
  */
-export function desktopApprovals(): DesktopApprovalPort {
+export function desktopApprovals(
+  platform: NodeJS.Platform = process.platform,
+): DesktopApprovalPort {
   return {
     consent: (request, signal) =>
       ask(
         vscode.l10n.t('Start desktop control?'),
-        consentDetail(request),
+        consentDetail(request, platform),
         vscode.l10n.t('Start desktop control'),
         signal,
       ),

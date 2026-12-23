@@ -1195,7 +1195,7 @@ const cockpitTranslations = {
     'Not collected yet': 'Noch nicht erfasst',
     'Planning only': 'Nur planen',
     Routing: 'Routing',
-    'Selected by you': 'Von dir ausgewählt',
+    'Selected by you': 'Von Ihnen ausgewählt',
   },
   es: {
     '{0} files · {1}': '{0} archivos · {1}',
@@ -1363,7 +1363,7 @@ const environmentTranslations = {
       'API, Authentifizierung, Modelle und Agentenläufe',
     'Browser authorization and app links': 'Browser-Autorisierung und App-Links',
     'Choose where the extension sends API requests and opens browser pages.':
-      'Wähle, wohin die Erweiterung API-Anfragen sendet und Browserseiten öffnet.',
+      'Wählen Sie, wohin die Erweiterung API-Anfragen sendet und Browserseiten öffnet.',
   },
   es: {
     Backend: 'Servidor',

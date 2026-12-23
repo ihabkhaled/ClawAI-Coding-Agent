@@ -25,18 +25,20 @@ import {
 } from '../core/workspace-path-policy';
 import {
   compileSearchMatcher,
-  findMultilineMatches,
   matchesFileTypes,
   resolveFileTypeExtensions,
 } from '../core/workspace-search-query';
 
 import { readDocumentOrMedia } from './vscode-filesystem-binary-read';
 import { editorPrivateGuard } from './vscode-private-files';
+import { findFilesWithin, readFilesWithin } from './workspace-file-scan';
 import {
-  WORKSPACE_SCAN_EXCLUDE_GLOB,
+  WORKSPACE_SCAN_TIME_LIMIT_MS,
   WORKSPACE_SEARCH_MAX_CANDIDATE_FILES,
   WORKSPACE_SEARCH_MAX_SCANNED_BYTES,
+  WORKSPACE_SEARCH_PARTIAL_NOTE,
 } from './workspace-scan.constants';
+import { fileMatches, patternForTypes } from './workspace-search-matches';
 
 import type { PdfTextPort } from '../backend/pdf-text-client';
 import type { DeliveredArtifact } from '../core/delivered-artifact';
@@ -110,6 +112,8 @@ const listSchema = z
 const globSchema = z
   .object({
     rootKey,
+    // The folder to look in. Models pass it on their own, and refusing it left them only whole-workspace searches.
+    path: directoryPath.default(''),
     pattern: z.string().min(1).max(1_000),
     maxResults: z
       .number()
@@ -152,76 +156,6 @@ const searchSchema = globSchema.extend({
   fileTypes: z.array(z.string().min(1).max(20)).max(20).default([]),
 });
 
-const MAX_SEARCH_LINE_CHARS = 2_000;
-
-/**
- * The lines either side of a match.
- *
- * Surrounding lines are what turn "this file mentions the symbol" into "this
- * is the definition", and reading them here saves the separate file read the
- * model otherwise makes for every hit worth judging.
- */
-function contextAround(
-  lines: readonly string[],
-  index: number,
-  radius: number,
-): { before: string[]; after: string[] } {
-  const bounded = (line: string): string => line.slice(0, 500);
-  return {
-    before: lines.slice(Math.max(0, index - radius), index).map(bounded),
-    after: lines.slice(index + 1, index + 1 + radius).map(bounded),
-  };
-}
-
-function lineMatches(
-  text: string,
-  matcher: RegExp,
-  path: string,
-  contextLines: number,
-): SearchHit[] {
-  const lines = text.split(/\r?\n/u);
-  const hits: SearchHit[] = [];
-  for (const [index, line] of lines.entries()) {
-    // A caller-supplied regex runs against a bounded prefix. An unbounded line
-    // is the input that turns a nested quantifier into a hang, and no useful
-    // match is lost: the preview never showed more than this either.
-    if (matcher.test(line.slice(0, MAX_SEARCH_LINE_CHARS))) {
-      hits.push({
-        path,
-        line: index + 1,
-        preview: line.slice(0, 500),
-        ...(contextLines === 0 ? {} : { context: contextAround(lines, index, contextLines) }),
-      });
-    }
-  }
-  return hits;
-}
-
-/**
- * Every place one file matched, in the shape the result list uses.
- *
- * A multiline pattern is a different question, not a different flag: it asks
- * where a span is, so it runs over the text and reports the line the span
- * starts on. Context lines are a per-line idea and are left out of it, because
- * the match already carries its own span.
- */
-function fileMatches(
-  text: string,
-  matcher: RegExp,
-  path: string,
-  multiline: boolean,
-  contextLines: number,
-): SearchHit[] {
-  if (!multiline) {
-    return lineMatches(text, matcher, path, contextLines);
-  }
-  return findMultilineMatches(text, matcher).map((match) => ({
-    path,
-    line: match.line,
-    preview: match.preview,
-  }));
-}
-
 export const workspaceFilesystemToolDefinition: ToolDefinition = {
   schemaVersion: '2.0',
   name: 'workspace.files',
@@ -240,8 +174,8 @@ export const workspaceFilesystemToolDefinition: ToolDefinition = {
     'truncated results. After one targeted search and read, act; do not rediscover unchanged files. ' +
     'SEARCH matches a literal query by default; pass regex:true for a JavaScript pattern and ' +
     'ignoreCase:true to fold case, and contextLines:N for N lines either side. ' +
-    'multiline:true spans lines; fileTypes:["ts"] scopes by language. It reports ' +
-    'scannedFiles and skips dependency and build output. ' +
+    'multiline:true spans lines; fileTypes:["ts"] scopes by language; path:"src" scopes both. ' +
+    'scannedFiles counts reads; build output is skipped. ' +
     'Only treat an empty result as absence when truncated is false. ' +
     // Writing was undiscoverable: every mutation goes through a nested
     // transaction whose shape the catalog reports as an empty object, so a
@@ -342,7 +276,7 @@ export class VscodeFilesystemToolExecutor implements RuntimeToolExecutorPort {
     if (invocation.operation === 'stat' || invocation.operation === 'binary-metadata')
       return this.stat(invocation.arguments);
     if (invocation.operation === 'list') return this.list(invocation.arguments);
-    if (invocation.operation === 'glob') return this.glob(invocation.arguments);
+    if (invocation.operation === 'glob') return this.glob(invocation.arguments, signal);
     if (invocation.operation === 'search') return this.search(invocation.arguments, signal);
     return undefined;
   }
@@ -539,7 +473,36 @@ export class VscodeFilesystemToolExecutor implements RuntimeToolExecutorPort {
     };
   }
 
-  private async glob(candidate: unknown): Promise<RuntimeToolExecutionOutput> {
+  /** The files a glob or search may look at, below `path` when one is given; a file path is itself. */
+  private async candidates(
+    input: { readonly path: string; readonly pattern: string; readonly rootKey: string },
+    maxResults: number,
+    deadlineAt: number,
+    signal: AbortSignal | undefined,
+  ): Promise<vscode.Uri[]> {
+    if (input.path === '') {
+      const root = this.adapter.rootUri(input.rootKey);
+      const pattern = new vscode.RelativePattern(root, input.pattern);
+      return findFilesWithin(pattern, maxResults, deadlineAt, signal);
+    }
+    editorPrivateGuard(this.adapter.rootUri(input.rootKey), 'tool').assertAllowed(input.path, true);
+    const base = await this.adapter.uriFor(input.rootKey, input.path);
+    let type: vscode.FileType;
+    try {
+      type = (await vscode.workspace.fs.stat(base)).type;
+    } catch (error: unknown) {
+      if (isMissingPathError(error)) throw new Error(`No such folder: ${input.path}`);
+      throw error;
+    }
+    if ((type & vscode.FileType.Directory) === 0) return [base];
+    const pattern = new vscode.RelativePattern(base, input.pattern);
+    return findFilesWithin(pattern, maxResults, deadlineAt, signal);
+  }
+
+  private async glob(
+    candidate: unknown,
+    signal?: AbortSignal,
+  ): Promise<RuntimeToolExecutionOutput> {
     const input = globSchema.parse(candidate);
     const root = this.adapter.rootUri(input.rootKey);
     // Build and dependency output used to fill the answer. `findFiles` does not
@@ -547,10 +510,11 @@ export class VscodeFilesystemToolExecutor implements RuntimeToolExecutorPort {
     // the walker happened to reach — on this repository, files under
     // `.worktrees/`, which holds a checkout per in-flight branch. The exclusion
     // that fixed the intelligence index never reached the tool the model calls.
-    const matches = await vscode.workspace.findFiles(
-      new vscode.RelativePattern(root, input.pattern),
-      WORKSPACE_SCAN_EXCLUDE_GLOB,
+    const matches = await this.candidates(
+      input,
       input.maxResults,
+      Date.now() + WORKSPACE_SCAN_TIME_LIMIT_MS,
+      signal,
     );
     const guard = editorPrivateGuard(root, 'tool');
     const boundedMatches = matches
@@ -570,7 +534,6 @@ export class VscodeFilesystemToolExecutor implements RuntimeToolExecutorPort {
     signal?: AbortSignal,
   ): Promise<RuntimeToolExecutionOutput> {
     const input = searchSchema.parse(candidate);
-    const root = this.adapter.rootUri(input.rootKey);
     const matcher = compileSearchMatcher(
       input.query,
       input.regex,
@@ -578,56 +541,60 @@ export class VscodeFilesystemToolExecutor implements RuntimeToolExecutorPort {
       input.multiline,
     );
     const extensions = resolveFileTypeExtensions(input.fileTypes);
-    const guard = editorPrivateGuard(root, 'tool');
-    const files = await vscode.workspace.findFiles(
-      new vscode.RelativePattern(root, input.pattern),
-      WORKSPACE_SCAN_EXCLUDE_GLOB,
+    const guard = editorPrivateGuard(this.adapter.rootUri(input.rootKey), 'tool');
+    const deadlineAt = Date.now() + WORKSPACE_SCAN_TIME_LIMIT_MS;
+    const files = await this.candidates(
+      { ...input, pattern: patternForTypes(input.pattern, extensions) },
       WORKSPACE_SEARCH_MAX_CANDIDATE_FILES,
+      deadlineAt,
+      signal,
     );
     const candidateSetTruncated = files.length >= WORKSPACE_SEARCH_MAX_CANDIDATE_FILES;
+    // The caller's own pattern is never rewritten, so its files are filtered here.
+    // A private file is never opened, so no line of it can reach an answer.
+    const readable = files.filter(
+      (uri) =>
+        matchesFileTypes(uri.path, extensions) &&
+        guard.exclusionOf(vscode.workspace.asRelativePath(uri, false)) === undefined,
+    );
     const results: SearchHit[] = [];
     let scannedFiles = 0;
     let scannedBytes = 0;
     let budgetExhausted = false;
-    for (const uri of files) {
-      signal?.throwIfAborted();
-      if (results.length >= input.maxResults) break;
-      // Filtered here rather than folded into the glob: the caller's pattern is
-      // arbitrary, and rewriting it to carry extensions is how a search quietly
-      // stops matching what the caller asked for.
-      if (!matchesFileTypes(uri.path, extensions)) continue;
-      // A private file is never opened, so no line of it can reach an answer.
-      if (guard.exclusionOf(vscode.workspace.asRelativePath(uri, false)) !== undefined) continue;
-      if (scannedBytes >= WORKSPACE_SEARCH_MAX_SCANNED_BYTES) {
-        budgetExhausted = true;
-        break;
-      }
-      let text: string;
+    const outOfTime = await readFilesWithin(readable, deadlineAt, signal, (uri, bytes) => {
+      scannedBytes += bytes.byteLength;
+      let text: string | undefined;
       try {
-        const bytes = await vscode.workspace.fs.readFile(uri);
-        scannedBytes += bytes.byteLength;
         text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
       } catch {
-        // Binary or unreadable. It was still opened, so it still counts as work
-        // done, but it is not a file the query could have matched.
-        continue;
+        // Binary: it was opened, so its bytes count, but the query could not have matched it.
       }
-      scannedFiles += 1;
-      const relative = vscode.workspace.asRelativePath(uri, false);
-      // The model wrote the pattern: without a limit it could freeze the whole editor.
-      const found = searchWith(input.regex, () =>
-        fileMatches(text, matcher, relative, input.multiline, input.contextLines),
-      );
-      results.push(...found.slice(0, input.maxResults - results.length));
-    }
+      if (text !== undefined) {
+        const body = text;
+        scannedFiles += 1;
+        const relative = vscode.workspace.asRelativePath(uri, false);
+        // The model wrote the pattern: without a limit it could freeze the whole editor.
+        const found = searchWith(input.regex, () =>
+          fileMatches(body, matcher, relative, input.multiline, input.contextLines),
+        );
+        results.push(...found.slice(0, input.maxResults - results.length));
+      }
+      budgetExhausted = scannedBytes >= WORKSPACE_SEARCH_MAX_SCANNED_BYTES;
+      return !budgetExhausted && results.length < input.maxResults;
+    });
     return {
       structured: {
         results,
         scannedFiles,
-        // Three different things end a search early, and the model has to be
-        // able to tell "no matches here" from "stopped looking". Absence is
-        // only evidence when this is false.
-        truncated: candidateSetTruncated || budgetExhausted || results.length >= input.maxResults,
+        // Several things end a search early, and the model has to be able to
+        // tell "no matches here" from "stopped looking". Absence is only
+        // evidence when this is false.
+        truncated:
+          candidateSetTruncated ||
+          budgetExhausted ||
+          outOfTime ||
+          results.length >= input.maxResults,
+        ...(outOfTime ? { note: WORKSPACE_SEARCH_PARTIAL_NOTE } : {}),
       },
     };
   }

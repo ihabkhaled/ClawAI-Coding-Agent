@@ -29,7 +29,7 @@ export class ReviewFindingCodeActionsProvider implements vscode.CodeActionProvid
       )
       .flatMap((diagnostic) => [
         findingAction(
-          vscode.l10n.t('Send this finding to a fix run'),
+          vscode.l10n.t('Fix This Finding with ClawAI'),
           'clawAI.fixReviewFinding',
           diagnostic,
         ),

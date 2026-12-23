@@ -17,9 +17,12 @@ const collection = vi.hoisted(() => ({
   dispose: vi.fn(),
 }));
 
+const executeCommand = vi.hoisted(() => vi.fn());
+
 vi.mock('vscode', () => ({
   l10n: { t: (message: string) => message },
   languages: { createDiagnosticCollection: () => collection },
+  commands: { executeCommand },
   DiagnosticSeverity: { Error: 0, Warning: 1, Information: 2, Hint: 3 },
   CodeActionKind: { QuickFix: 'quickfix' },
   Range: class {
@@ -104,6 +107,35 @@ describe('review findings in the Problems panel', () => {
     problems.clear();
     expect(collection.clear).toHaveBeenCalledOnce();
     expect(problems.find('src/a.ts:3:first')).toBeUndefined();
+  });
+
+  it('tells the palette whether any finding is left, so "Clear" shows only then', () => {
+    const problems = publisher();
+    problems.publish([first, second]);
+    expect(executeCommand).toHaveBeenLastCalledWith(
+      'setContext',
+      'clawAI.reviewFindingsExist',
+      true,
+    );
+    problems.dismiss('src/a.ts:3:first');
+    expect(executeCommand).toHaveBeenLastCalledWith(
+      'setContext',
+      'clawAI.reviewFindingsExist',
+      true,
+    );
+    problems.dismiss('src/a.ts:9:second');
+    expect(executeCommand).toHaveBeenLastCalledWith(
+      'setContext',
+      'clawAI.reviewFindingsExist',
+      false,
+    );
+    problems.publish([first]);
+    problems.clear();
+    expect(executeCommand).toHaveBeenLastCalledWith(
+      'setContext',
+      'clawAI.reviewFindingsExist',
+      false,
+    );
   });
 
   it('offers a fix run and a dismissal on a finding, and nothing on other problems', () => {

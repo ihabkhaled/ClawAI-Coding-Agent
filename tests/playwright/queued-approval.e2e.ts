@@ -82,6 +82,7 @@ function queueState(firstId: string, secondId: string | undefined) {
 
 for (const width of WIDTHS) {
   test(`explains a send that waits for approval and jumps to it at ${String(width)}px`, async ({
+    browserName,
     page,
   }) => {
     await page.setViewportSize({ width, height: 640 });
@@ -110,7 +111,11 @@ for (const width of WIDTHS) {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow).toBeLessThanOrEqual(0);
-    await page.screenshot({ path: `test-results/queued-approval-${String(width)}.png` });
+    // WebKit's screenshot injects a style element that the page's own policy refuses, which is
+    // logged as a page error; the page itself loads clean there. Keep the picture on Chromium.
+    if (browserName === 'chromium') {
+      await page.screenshot({ path: `test-results/queued-approval-${String(width)}.png` });
+    }
   });
 }
 

@@ -35,6 +35,7 @@ tsconfig.json
 tsconfig.*.json
 vitest.config.ts
 vitest.live.config.ts
+vitest.process.config.ts
 .gitleaks.toml
 .ai/**
 .claude/**

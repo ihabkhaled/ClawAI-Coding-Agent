@@ -50,3 +50,41 @@ test('says nothing it cannot know under automatic routing', async ({ page }) => 
 
   await expect(page.locator('#contextWarning')).toBeHidden();
 });
+
+/** A saved turn as the provider counted it: every request sent the turns before it again. */
+function savedStep(id: string, inputTokens: number) {
+  return {
+    id,
+    role: 'ASSISTANT',
+    content: `step ${id}`,
+    provider: 'OLLAMA',
+    model: 'narrow',
+    inputTokens,
+    outputTokens: 10,
+    createdAt: '2026-12-23T10:00:00.000Z',
+  };
+}
+
+test('counts what the window holds, not the sum of every step', async ({ page }) => {
+  await withNarrowModel(page);
+  await page.evaluate(
+    (messages) => {
+      window.__clawMock.send({
+        type: 'session',
+        session: {
+          createdAt: 1,
+          sessionId: 'session-steps',
+          subject: 'Steps',
+          threadId: 'thread-steps',
+          updatedAt: 2,
+        },
+      });
+      window.__clawMock.send({ type: 'historyLoaded', messages });
+    },
+    [savedStep('a', 900), savedStep('b', 1_000), savedStep('c', 1_100), savedStep('d', 1_200)],
+  );
+
+  await expect(page.locator('#tokenCount')).toContainText('1210 / 4096');
+  await expect(page.locator('#conversationTokenMeter')).toHaveAttribute('title', /4240 tokens/u);
+  await expect(page.locator('#contextWarning')).toBeHidden();
+});

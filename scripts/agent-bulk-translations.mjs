@@ -94,7 +94,7 @@ export const agentBulkTranslations = {
     'No common commit with {0} was found.': 'لم يُعثر على إيداع مشترك مع {0}.',
     'Select the folder that was reviewed, then send the finding again.':
       'حدّد المجلد الذي تمت مراجعته، ثم أرسل النتيجة مرة أخرى.',
-    'Send this finding to a fix run': 'إرسال هذه النتيجة إلى تشغيل إصلاح',
+    'Fix This Finding with ClawAI': 'إصلاح هذه النتيجة باستخدام ClawAI',
     'Dismiss this finding': 'تجاهل هذه النتيجة',
     'Resolving merge conflicts': 'جارٍ حل تعارضات الدمج',
     'Resolve merge conflicts': 'حل تعارضات الدمج',
@@ -166,8 +166,8 @@ export const agentBulkTranslations = {
       'يجب أن يكون حد الأدوار عددًا صحيحًا بين {0} و{1}.',
     'Goal mode needs a trusted workspace.': 'يتطلب وضع الهدف مساحة عمل موثوقة.',
     'Open a folder before you start goal mode.': 'افتح مجلدًا قبل بدء وضع الهدف.',
-    'Goal mode needs the agent runtime, which this connection does not offer.':
-      'يحتاج وضع الهدف إلى بيئة تشغيل الوكيل، وهي غير متاحة في هذا الاتصال.',
+    'Your ClawAI server does not support goal mode yet. It needs an update.':
+      'خادم ClawAI لديك لا يدعم وضع الهدف بعد. يحتاج إلى تحديث.',
     'Goal mode cannot work in Plan mode. Choose another mode first.':
       'لا يعمل وضع الهدف في وضع التخطيط. اختر وضعًا آخر أولاً.',
     'Kind of check': 'نوع الفحص',
@@ -531,8 +531,8 @@ export const agentBulkTranslations = {
     'Send screenshots': 'إرسال لقطات الشاشة',
     'Start desktop control': 'بدء التحكم في سطح المكتب',
     'Start desktop control?': 'هل تريد بدء التحكم في سطح المكتب؟',
-    'Stop at any time with Ctrl+Alt+Shift+Escape or the status bar.':
-      'يمكنك الإيقاف في أي وقت بالضغط على Ctrl+Alt+Shift+Escape أو من شريط الحالة.',
+    'Stop at any time with {0} or the status bar.':
+      'يمكنك الإيقاف في أي وقت بالضغط على {0} أو من شريط الحالة.',
     'Stop desktop control': 'إيقاف التحكم في سطح المكتب',
     'Terminal windows are allowed in this session.': 'نوافذ الطرفية مسموح بها في هذه الجلسة.',
     'Text inside screenshots may not be fully hidden. Do not show secrets in this app.':
@@ -1173,7 +1173,7 @@ export const agentBulkTranslations = {
     'Your commits': 'الإيداعات الخاصة بك',
     'You made no commits on this day.': 'لم تُجرِ أي إيداع في هذا اليوم.',
     'Your commits could not be read. The folder may not be a git repository, may have no commits yet, or git may have no email address set.':
-      'تعذّرت قراءة الإيداعات الخاصة بك. قد لا يكون المجلد مستودع git، أو لا تحتوي على إيداعات بعد، أو لم يُعيَّن عنوان بريد إلكتروني في git.',
+      'تعذّرت قراءة الإيداعات الخاصة بك. قد لا يكون المجلد مستودع git، أو لا يحتوي على إيداعات بعد، أو لم يُعيَّن عنوان بريد إلكتروني في git.',
     'Your conversations with the agent': 'محادثاتك مع الوكيل',
     'The agent did no work in this folder on this day.':
       'لم يُجرِ الوكيل أي عمل في هذا المجلد في هذا اليوم.',
@@ -1448,8 +1448,8 @@ export const agentBulkTranslations = {
     'Debug mode is already running.': 'وضع التصحيح قيد التشغيل بالفعل.',
     'Debug mode is not running.': 'وضع التصحيح غير قيد التشغيل.',
     'Debug mode needs a trusted workspace.': 'يتطلب وضع التصحيح مساحة عمل موثوقة.',
-    'Debug mode needs the agent runtime, which this connection does not offer.':
-      'يتطلب وضع التصحيح بيئة تشغيل الوكيل، وهذا الاتصال لا يوفرها.',
+    'Your ClawAI server does not support debug mode yet. It needs an update.':
+      'خادم ClawAI لديك لا يدعم وضع التصحيح بعد. يحتاج إلى تحديث.',
     'Debug mode: temporary lines left: {0}': 'وضع التصحيح: الأسطر المؤقتة المتبقية: {0}',
     'Debug mode: waiting for you': 'وضع التصحيح: في انتظارك',
     'Debug mode: working': 'وضع التصحيح: قيد العمل',
@@ -1747,13 +1747,13 @@ export const agentBulkTranslations = {
     'Unknown — this model does not report the size of its context window':
       'Unbekannt – dieses Modell gibt die Größe seines Kontextfensters nicht an',
     'Context full': 'Kontext voll',
-    'Your messages (estimated)': 'Deine Nachrichten (geschätzt)',
+    'Your messages (estimated)': 'Ihre Nachrichten (geschätzt)',
     'Answers (estimated)': 'Antworten (geschätzt)',
     'Files, tools, instructions and earlier messages sent again':
       'Dateien, Werkzeuge, Anweisungen und erneut gesendete frühere Nachrichten',
     'Kept free for the next answer': 'Für die nächste Antwort freigehalten',
     'Wait for the running answer to finish, then summarize the conversation.':
-      'Warte, bis die laufende Antwort fertig ist, und fasse dann die Unterhaltung zusammen.',
+      'Warten Sie, bis die laufende Antwort fertig ist, und fassen Sie dann die Unterhaltung zusammen.',
     'Comment on this step': 'Diesen Schritt kommentieren',
     'What should change here?': 'Was soll sich hier ändern?',
     'Edit line {0} of the plan': 'Zeile {0} des Plans bearbeiten',
@@ -1825,7 +1825,7 @@ export const agentBulkTranslations = {
     'No common commit with {0} was found.': 'Es wurde kein gemeinsamer Commit mit {0} gefunden.',
     'Select the folder that was reviewed, then send the finding again.':
       'Wählen Sie den geprüften Ordner aus und senden Sie den Befund erneut.',
-    'Send this finding to a fix run': 'Diesen Befund an einen Korrekturlauf senden',
+    'Fix This Finding with ClawAI': 'Diesen Befund mit ClawAI beheben',
     'Dismiss this finding': 'Diesen Befund verwerfen',
     'Resolving merge conflicts': 'Merge-Konflikte werden gelöst',
     'Resolve merge conflicts': 'Merge-Konflikte lösen',
@@ -1872,7 +1872,7 @@ export const agentBulkTranslations = {
     'Goal reached: every done check passed.':
       'Ziel erreicht: Alle Fertigstellungsprüfungen wurden bestanden.',
     'Goal mode ended because the window was reloaded. Start it again to continue.':
-      'Der Zielmodus wurde beendet, weil das Fenster neu geladen wurde. Starte ihn erneut, um fortzufahren.',
+      'Der Zielmodus wurde beendet, weil das Fenster neu geladen wurde. Starten Sie ihn erneut, um fortzufahren.',
     'Goal ended: the run stopped before the goal was reached.':
       'Ziel beendet: Der Lauf wurde angehalten, bevor das Ziel erreicht war.',
     'Goal ended: the spend limit was reached.': 'Ziel beendet: Das Ausgabenlimit wurde erreicht.',
@@ -1884,15 +1884,15 @@ export const agentBulkTranslations = {
     'Working on turn {0}…': 'Zug {0} läuft…',
     'Running the done checks…': 'Fertigstellungsprüfungen werden ausgeführt…',
     'Your answer is needed: are these checks done?':
-      'Deine Antwort wird benötigt: Sind diese Prüfungen erledigt?',
+      'Ihre Antwort wird benötigt: Sind diese Prüfungen erledigt?',
     'Turns {0} of {1} · Minutes {2} of {3} · Spend {4} of {5}':
       'Züge {0} von {1} · Minuten {2} von {3} · Ausgaben {4} von {5}',
     'A goal is already running in this window. Stop it first.':
-      'In diesem Fenster läuft bereits ein Ziel. Halte es zuerst an.',
+      'In diesem Fenster läuft bereits ein Ziel. Halten Sie es zuerst an.',
     'A command check must be one program with its arguments, without shell operators such as && or |.':
       'Eine Befehlsprüfung muss ein einzelnes Programm mit seinen Argumenten sein, ohne Shell-Operatoren wie && oder |.',
     'State a goal and between 1 and {0} different checks.':
-      'Gib ein Ziel und zwischen 1 und {0} verschiedene Prüfungen an.',
+      'Geben Sie ein Ziel und zwischen 1 und {0} verschiedene Prüfungen an.',
     'The time limit must be between {0} and {1} minutes.':
       'Das Zeitlimit muss zwischen {0} und {1} Minuten liegen.',
     'The spend limit must be between {0} and {1}.':
@@ -1902,17 +1902,17 @@ export const agentBulkTranslations = {
     'Goal mode needs a trusted workspace.':
       'Der Zielmodus benötigt einen vertrauenswürdigen Arbeitsbereich.',
     'Open a folder before you start goal mode.':
-      'Öffne einen Ordner, bevor du den Zielmodus startest.',
-    'Goal mode needs the agent runtime, which this connection does not offer.':
-      'Der Zielmodus benötigt die Agent-Laufzeit, die diese Verbindung nicht anbietet.',
+      'Öffnen Sie einen Ordner, bevor Sie den Zielmodus starten.',
+    'Your ClawAI server does not support goal mode yet. It needs an update.':
+      'Ihr ClawAI-Server unterstützt den Zielmodus noch nicht. Er benötigt ein Update.',
     'Goal mode cannot work in Plan mode. Choose another mode first.':
-      'Der Zielmodus funktioniert nicht im Planungsmodus. Wähle zuerst einen anderen Modus.',
+      'Der Zielmodus funktioniert nicht im Planmodus. Wählen Sie zuerst einen anderen Modus.',
     'Kind of check': 'Art der Prüfung',
     'Command must succeed': 'Befehl muss erfolgreich sein',
     'I confirm it myself': 'Ich bestätige es selbst',
     'Done check': 'Fertigstellungsprüfung',
     'A command check runs in the workspace folder after every turn, with your usual approvals. It passes when the command exits with 0.':
-      'Eine Befehlsprüfung läuft nach jedem Zug im Arbeitsbereichsordner, mit deinen üblichen Genehmigungen. Sie ist bestanden, wenn der Befehl mit 0 endet.',
+      'Eine Befehlsprüfung läuft nach jedem Zug im Arbeitsbereichsordner, mit Ihren üblichen Genehmigungen. Sie ist bestanden, wenn der Befehl mit 0 endet.',
     'Spend counts everything this account uses while the goal runs, and is read every 30 seconds, so the last step can go slightly over.':
       'Gezählt wird alles, was dieses Konto während des Ziels verbraucht. Der Wert wird alle 30 Sekunden gelesen, daher kann der letzte Schritt das Limit leicht überschreiten.',
     'Goal progress': 'Zielfortschritt',
@@ -2192,8 +2192,8 @@ export const agentBulkTranslations = {
       'Ihr Konto ist bereit. Senden Sie Ihre Anfrage erneut.',
     'Send code changes to {0}?': 'Codeänderungen an {0} senden?',
     'To review your work, {0} receives the start of your request and the changed lines of your files. Known secret formats are masked and secret files are left out, but no filter is perfect. Allow this only if your code may be shared with this provider.':
-      'Um deine Arbeit zu prüfen, erhält {0} den Anfang deiner Anfrage und die geänderten Zeilen deiner Dateien. Bekannte Formate von Geheimnissen werden maskiert und geheime Dateien ausgelassen, aber kein Filter ist perfekt. Erlaube dies nur, wenn dein Code mit diesem Anbieter geteilt werden darf.',
-    'Set up the model team first.': 'Richte zuerst das Modellteam ein.',
+      'Um Ihre Arbeit zu prüfen, erhält {0} den Anfang Ihrer Anfrage und die geänderten Zeilen Ihrer Dateien. Bekannte Formate von Geheimnissen werden maskiert und geheime Dateien ausgelassen, aber kein Filter ist perfekt. Erlauben Sie dies nur, wenn Ihr Code mit diesem Anbieter geteilt werden darf.',
+    'Set up the model team first.': 'Richten Sie zuerst das Modellteam ein.',
     'The model team could not review this change.':
       'Das Modellteam konnte diese Änderung nicht prüfen.',
     'A model team review is already running.': 'Eine Prüfung durch das Modellteam läuft bereits.',
@@ -2205,11 +2205,11 @@ export const agentBulkTranslations = {
       'Das Modellteam braucht den obersten Ordner eines Git-Repositorys.',
     'There are no changes to review.': 'Es gibt keine Änderungen zu prüfen.',
     'No other model is available to help.': 'Kein anderes Modell ist als Hilfe verfügbar.',
-    'Choose up to {0} helper models': 'Wähle bis zu {0} Hilfsmodelle',
+    'Choose up to {0} helper models': 'Wählen Sie bis zu {0} Hilfsmodelle',
     'Change limits': 'Limits ändern',
     'Turn on the model team?': 'Modellteam einschalten?',
     'After each agent run that changes files, these models review the change and your own model decides on what they report. All of this uses your own plan or credit, on top of the run.':
-      'Nach jedem Agentenlauf, der Dateien ändert, prüfen diese Modelle die Änderung, und dein eigenes Modell entscheidet über ihre Hinweise. All das verbraucht deinen Tarif oder dein Guthaben, zusätzlich zum Lauf.',
+      'Nach jedem Agentenlauf, der Dateien ändert, prüfen diese Modelle die Änderung, und Ihr eigenes Modell entscheidet über ihre Hinweise. All das verbraucht Ihren Tarif oder Ihr Guthaben, zusätzlich zum Lauf.',
     'Limits for one review: {0} helper calls, about {1} tokens, {2} rounds, {3} seconds.':
       'Limits für eine Prüfung: {0} Hilfsaufrufe, etwa {1} Token, {2} Runden, {3} Sekunden.',
     'More models do not guarantee a better result.':
@@ -2252,7 +2252,7 @@ export const agentBulkTranslations = {
     'Not asked: sending code to this provider is not allowed.':
       'Nicht gefragt: Das Senden von Code an diesen Anbieter ist nicht erlaubt.',
     'Helper models will ask again before any code is sent.':
-      'Vor dem Senden von Code an Hilfsmodelle wirst du erneut gefragt.',
+      'Vor dem Senden von Code an Hilfsmodelle werden Sie erneut gefragt.',
     'Model team': 'Modellteam',
     'Findings and usage': 'Hinweise und Verbrauch',
     'Put accepted fixes in the message box':
@@ -2284,8 +2284,8 @@ export const agentBulkTranslations = {
     'Send screenshots': 'Screenshots senden',
     'Start desktop control': 'Desktop-Steuerung starten',
     'Start desktop control?': 'Desktop-Steuerung starten?',
-    'Stop at any time with Ctrl+Alt+Shift+Escape or the status bar.':
-      'Jederzeit beenden mit Strg+Alt+Umschalt+Esc oder über die Statusleiste.',
+    'Stop at any time with {0} or the status bar.':
+      'Jederzeit beenden mit {0} oder über die Statusleiste.',
     'Stop desktop control': 'Desktop-Steuerung beenden',
     'Terminal windows are allowed in this session.':
       'Terminalfenster sind in dieser Sitzung erlaubt.',
@@ -2425,10 +2425,10 @@ export const agentBulkTranslations = {
     'Redirect address your provider must allow: {0}':
       'Weiterleitungsadresse, die Ihr Anbieter zulassen muss: {0}',
     'Sign in to the MCP server "{0}"?': 'Beim MCP-Server „{0}“ anmelden?',
-    'Client secret for "{0}"': 'Clientgeheimnis für „{0}“',
+    'Client secret for "{0}"': 'Client-Secret für „{0}“',
     'The secret of client {0}. It is sent only to {1} and kept in the secret storage of this editor.':
-      'Das Geheimnis des Clients {0}. Es wird nur an {1} gesendet und im geheimen Speicher dieses Editors aufbewahrt.',
-    'This is not a complete client secret.': 'Das ist kein vollständiges Clientgeheimnis.',
+      'Das Client-Secret von {0}. Es wird nur an {1} gesendet und im geheimen Speicher dieses Editors aufbewahrt.',
+    'This is not a complete client secret.': 'Das ist kein vollständiges Client-Secret.',
     'MCP server "{0}" needs a token, and none is saved for this exact server. Run the command "Save MCP Server Token", then try again.':
       'Der MCP-Server „{0}“ benötigt ein Token, und für genau diesen Server ist keines gespeichert. Führen Sie den Befehl „MCP-Server-Token speichern“ aus und versuchen Sie es erneut.',
     'Paste the token.': 'Fügen Sie das Token ein.',
@@ -2451,7 +2451,7 @@ export const agentBulkTranslations = {
       'Das Token für „{0}“ wurde aus diesem Editor entfernt.',
     'Create a file with ClawAI': 'Datei mit ClawAI erstellen',
     'Zero data retention is on, so no file is created: the server keeps the text of every file it creates.':
-      'Die Nullspeicherung von Daten ist aktiv, daher wird keine Datei erstellt: Der Server bewahrt den Text jeder erstellten Datei auf.',
+      'Keine Datenspeicherung ist aktiv, daher wird keine Datei erstellt: Der Server bewahrt den Text jeder erstellten Datei auf.',
     'Create a file': 'Datei erstellen',
     'Choose a format': 'Format auswählen',
     'File name, or a path inside the workspace': 'Dateiname oder ein Pfad im Arbeitsbereich',
@@ -2585,7 +2585,7 @@ export const agentBulkTranslations = {
     'What ClawAI sent back is not a usable file, so it was not saved.':
       'Was ClawAI zurückgeschickt hat, ist keine brauchbare Datei und wurde daher nicht gespeichert.',
     'Zero data retention is on. ClawAI has to store a file to create one, so this is not available.':
-      'Die Nullspeicherung von Daten ist aktiv. ClawAI muss dafür eine Datei speichern, daher ist dies nicht verfügbar.',
+      'Keine Datenspeicherung ist aktiv. ClawAI muss dafür eine Datei speichern, daher ist dies nicht verfügbar.',
     'ClawAI could not create this file. {0}': 'ClawAI konnte diese Datei nicht erstellen. {0}',
     'Create an image. This uses your plan': 'Bild erstellen. Dies verbraucht Ihren Tarif',
     'Create an audio clip. This uses your plan': 'Audioclip erstellen. Dies verbraucht Ihren Tarif',
@@ -2770,9 +2770,9 @@ export const agentBulkTranslations = {
     'ClawAI stopped repairing after 3 rounds. The editor still reports new errors in: {0}':
       'ClawAI hat die Reparatur nach 3 Runden beendet. Der Editor meldet weiterhin neue Fehler in: {0}',
     'Open and trust a workspace folder to see its rules.':
-      'Öffne einen Arbeitsordner und vertraue ihm, um seine Regeln zu sehen.',
+      'Öffnen Sie einen Arbeitsbereichsordner und vertrauen Sie ihm, um seine Regeln zu sehen.',
     'Rule files are turned off in your ClawAI settings.':
-      'Regeldateien sind in deinen ClawAI-Einstellungen ausgeschaltet.',
+      'Regeldateien sind in Ihren ClawAI-Einstellungen ausgeschaltet.',
     'Not used: the file is too large.': 'Nicht verwendet: Die Datei ist zu groß.',
     'Not used: it is a link that is not allowed.':
       'Nicht verwendet: Es ist ein Link, der nicht erlaubt ist.',
@@ -2795,18 +2795,18 @@ export const agentBulkTranslations = {
       'Nicht verwendet: Sie gibt nicht an, für welche Dateien sie gilt.',
     'Not used: the file itself switches the rule off.':
       'Nicht verwendet: Die Datei schaltet die Regel selbst aus.',
-    'Not used: you turned it off.': 'Nicht verwendet: Du hast sie ausgeschaltet.',
+    'Not used: you turned it off.': 'Nicht verwendet: Sie haben sie ausgeschaltet.',
     'Not in use': 'Nicht in Verwendung',
     'The rule file could not be opened.': 'Die Regeldatei konnte nicht geöffnet werden.',
     'Open the rule file': 'Regeldatei öffnen',
     'Turn this rule off': 'Diese Regel ausschalten',
     'Turn this rule on': 'Diese Regel einschalten',
     'No rule files were found. Add one in .clawai/rules to guide ClawAI.':
-      'Es wurden keine Regeldateien gefunden. Lege eine in .clawai/rules an, um ClawAI zu steuern.',
+      'Es wurden keine Regeldateien gefunden. Legen Sie eine in .clawai/rules an, um ClawAI zu steuern.',
     'Rules used when no file is open': 'Regeln, die gelten, wenn keine Datei geöffnet ist',
     'Rules for {0}': 'Regeln für {0}',
     'Later rules win. Pick a rule to open it or turn it off.':
-      'Spätere Regeln gewinnen. Wähle eine Regel, um sie zu öffnen oder auszuschalten.',
+      'Spätere Regeln gewinnen. Wählen Sie eine Regel, um sie zu öffnen oder auszuschalten.',
     'Code map': 'Code-Karte',
     'What should the map explain? ClawAI sends file names and parts of the matching files to your model, in two requests.':
       'Was soll die Karte erklären? ClawAI sendet Dateinamen und Teile der passenden Dateien in zwei Anfragen an Ihr Modell.',
@@ -2975,7 +2975,7 @@ export const agentBulkTranslations = {
       'Abgeschlossen: {0}. Gestoppt: {1}. Nicht abgeschlossen: {2}.',
     'Only the first {0} are shown.': 'Es werden nur die ersten {0} angezeigt.',
     'Zero data retention is on, so only work from this editor session is known.':
-      'Die Null-Datenspeicherung ist aktiv, daher ist nur die Arbeit dieser Editor-Sitzung bekannt.',
+      'Keine Datenspeicherung ist aktiv, daher ist nur die Arbeit dieser Editor-Sitzung bekannt.',
     'Write a summary with AI': 'Zusammenfassung mit KI schreiben',
     'This sends the titles on this page to the model you chose and uses your ClawAI allowance.':
       'Dabei werden die Titel auf dieser Seite an das gewählte Modell gesendet und Ihr ClawAI-Kontingent verbraucht.',
@@ -3024,9 +3024,9 @@ export const agentBulkTranslations = {
     'Ask without this conversation': 'Ohne diese Unterhaltung fragen',
     '{0} messages, {1} characters, known secrets masked. Nothing is added to the conversation.':
       '{0} Nachrichten, {1} Zeichen, bekannte Geheimnisse maskiert. Der Unterhaltung wird nichts hinzugefügt.',
-    'Choose what this question may use': 'Wähle, was diese Frage verwenden darf',
+    'Choose what this question may use': 'Wählen Sie, was diese Frage verwenden darf',
     'Answered outside the conversation. Next, choose whether to include it.':
-      'Wird außerhalb der Unterhaltung beantwortet. Wähle als Nächstes, ob sie einbezogen wird.',
+      'Wird außerhalb der Unterhaltung beantwortet. Wählen Sie als Nächstes, ob sie einbezogen wird.',
     'ClawAI could not read this conversation, so the question is asked without it.':
       'ClawAI konnte diese Unterhaltung nicht lesen, daher wird die Frage ohne sie gestellt.',
     'Not copied: tool permissions and tool allow-lists.':
@@ -3242,7 +3242,7 @@ export const agentBulkTranslations = {
     Settings: 'Einstellungen',
     'Pick what you want to do': 'Wählen Sie, was Sie tun möchten',
     'Zero data retention is on, so a conversation is not branched: a branch is a second copy stored on the server.':
-      'Die Nullspeicherung von Daten ist aktiv, daher wird die Unterhaltung nicht verzweigt: Ein Zweig ist eine zweite Kopie, die auf dem Server gespeichert wird.',
+      'Keine Datenspeicherung ist aktiv, daher wird die Unterhaltung nicht verzweigt: Ein Zweig ist eine zweite Kopie, die auf dem Server gespeichert wird.',
     'Failure reports are not available on your ClawAI server yet, so nothing was turned on.':
       'Fehlerberichte sind auf Ihrem ClawAI-Server noch nicht verfügbar, daher wurde nichts eingeschaltet.',
     'Attach from the editor': 'Aus dem Editor anhängen',
@@ -3261,8 +3261,8 @@ export const agentBulkTranslations = {
     'Debug mode is not running.': 'Der Debug-Modus läuft nicht.',
     'Debug mode needs a trusted workspace.':
       'Der Debug-Modus benötigt einen vertrauenswürdigen Arbeitsbereich.',
-    'Debug mode needs the agent runtime, which this connection does not offer.':
-      'Der Debug-Modus benötigt die Agent-Laufzeit, die diese Verbindung nicht bietet.',
+    'Your ClawAI server does not support debug mode yet. It needs an update.':
+      'Ihr ClawAI-Server unterstützt den Debug-Modus noch nicht. Er benötigt ein Update.',
     'Debug mode: temporary lines left: {0}': 'Debug-Modus: verbleibende temporäre Zeilen: {0}',
     'Debug mode: waiting for you': 'Debug-Modus: wartet auf Sie',
     'Debug mode: working': 'Debug-Modus: arbeitet',
@@ -3371,7 +3371,7 @@ export const agentBulkTranslations = {
     'Let the agent suggest one short project note after a run. A note is saved only when you accept its text, and never while zero data retention is on.':
       'Der Agent darf nach einem Lauf eine kurze Projektnotiz vorschlagen. Eine Notiz wird nur gespeichert, wenn Sie ihren Text annehmen, und nie, solange „Keine Datenspeicherung“ aktiv ist.',
     "How many days browser check reports, screenshots and other files saved by the agent's browser stay on this computer before they are deleted. This includes PDFs, traces and downloads. Files from before this version are kept until you answer a question asked once.":
-      'Wie viele Tage Berichte, Screenshots und andere vom Browser des Agenten gespeicherte Dateien auf diesem Computer bleiben, bevor sie gelöscht werden. Das gilt auch für PDFs, Traces und Downloads. Dateien aus der Zeit vor dieser Version bleiben, bis du eine einmalige Frage beantwortest.',
+      'Wie viele Tage Berichte, Screenshots und andere vom Browser des Agenten gespeicherte Dateien auf diesem Computer bleiben, bevor sie gelöscht werden. Das gilt auch für PDFs, Traces und Downloads. Dateien aus der Zeit vor dieser Version bleiben, bis Sie eine einmalige Frage beantworten.',
     'More files and folders the agent must always ask about before writing to them, in every mode. This adds to the built-in list (editor, hook, CI, git, package manager and agent settings) and can never shorten it. A name matches at any depth; a pattern with a slash, such as deploy/prod, matches from the workspace folder, with * as a wildcard. Only your own user settings count.':
       'Weitere Dateien und Ordner, bei denen der Agent vor dem Schreiben immer fragen muss, in jedem Modus. Sie ergänzen die eingebaute Liste (Einstellungen für Editor, Hooks, CI, Git, Paketmanager und Agent) und können sie nie verkürzen. Ein Name gilt in jeder Ebene; ein Muster mit Schrägstrich wie deploy/prod gilt ab dem Arbeitsbereichsordner, mit * als Platzhalter. Nur Ihre eigenen Benutzereinstellungen zählen.',
     'Sites a sandboxed command may reach when network access is allowed, such as registry.npmjs.org or *.example.com. Use * for any public site. A local proxy enforces the list, and addresses on your own computer or network are always refused. If this list and the denied list are both empty, the network is fully open. Docker cannot apply the lists, so a container then has no network. Only your own user settings count.':
@@ -3385,7 +3385,7 @@ export const agentBulkTranslations = {
     'Let a second model answer ordinary approvals, such as editing a file or running the tests. Off by default; it starts only after you confirm the reviewer. Each review uses your own plan and credit. Only your user settings count.':
       'Ein zweites Modell beantwortet gewöhnliche Freigaben, etwa das Bearbeiten einer Datei oder das Ausführen der Tests. Standardmäßig aus; es startet erst, wenn Sie den Prüfer bestätigt haben. Jede Prüfung nutzt Ihren eigenen Tarif und Ihr Guthaben. Nur Ihre Benutzereinstellungen zählen.',
     'The model that reviews actions. Choose it with the command "Let Another Model Approve Routine Actions"; a value typed here does nothing until you confirm it.':
-      'Das Modell, das Aktionen prüft. Wähle es mit dem Befehl "Ein anderes Modell Routineaktionen genehmigen lassen"; ein hier eingetippter Wert bewirkt nichts, bis du ihn bestätigst.',
+      'Das Modell, das Aktionen prüft. Wählen Sie es mit dem Befehl „Ein anderes Modell Routineaktionen genehmigen lassen“; ein hier eingetippter Wert bewirkt nichts, bis Sie ihn bestätigen.',
     'Choose the Inline Completion Model': 'Modell für die Inline-Vervollständigung auswählen',
     'Pause or Resume Inline Completion': 'Inline-Vervollständigung pausieren oder fortsetzen',
     'Experimental: suggests code at the cursor as you type; press Tab to accept. Off by default. The code around the cursor is sent to the model you choose. There is no dedicated fast completion service: every suggestion is a normal model request that uses your plan allowance or credit, and it may be slow. Secret-looking, excluded and git-ignored files are never sent, and it stays off in untrusted workspaces and under zero data retention.':
@@ -3397,9 +3397,9 @@ export const agentBulkTranslations = {
     'Watch CI and Fix Failures': 'CI beobachten und Fehler beheben',
     'Stop Watching CI': 'CI-Beobachtung beenden',
     'Allow watching the CI checks of a pull request or branch and starting fix runs when they fail. You start each watch yourself, and every push still asks for your approval. Each fix run is a full agent run and uses your plan allowance.':
-      'Erlaubt, die CI-Prüfungen eines Pull Requests oder Branches zu beobachten und bei Fehlern Korrekturläufe zu starten. Du startest jede Beobachtung selbst, und jeder Push braucht weiterhin deine Genehmigung. Jeder Korrekturlauf ist ein vollständiger Agentenlauf und verbraucht dein Kontingent.',
+      'Erlaubt, die CI-Prüfungen eines Pull Requests oder Branches zu beobachten und bei Fehlern Korrekturläufe zu starten. Sie starten jede Beobachtung selbst, und jeder Push braucht weiterhin Ihre Genehmigung. Jeder Korrekturlauf ist ein vollständiger Agentenlauf und verbraucht Ihr Kontingent.',
     'The most fix runs one CI watch may start. Each one is a full agent run and uses your plan allowance.':
-      'Die meisten Korrekturläufe, die eine CI-Beobachtung starten darf. Jeder ist ein vollständiger Agentenlauf und verbraucht dein Kontingent.',
+      'Die meisten Korrekturläufe, die eine CI-Beobachtung starten darf. Jeder ist ein vollständiger Agentenlauf und verbraucht Ihr Kontingent.',
     'The most minutes one CI watch may last, waiting and fixing together.':
       'Höchstdauer einer CI-Beobachtung in Minuten, Warten und Beheben zusammen.',
     'Check Pull Requests Waiting for Me': 'Auf mich wartende Pull Requests prüfen',
@@ -3420,7 +3420,7 @@ export const agentBulkTranslations = {
     'Stop Sending Code to Second-Opinion Models':
       'Code nicht mehr an Modelle für eine zweite Meinung senden',
     'After each agent run that changes files, let the helper models review the change. Uses your own plan or credit. Use the command "Set Up Second-Opinion Models" to turn it on.':
-      'Nach jedem Agentenlauf, der Dateien ändert, prüfen die Hilfsmodelle die Änderung. Verbraucht deinen eigenen Tarif oder dein Guthaben. Schalte es mit dem Befehl "Modelle für eine zweite Meinung einrichten" ein.',
+      'Nach jedem Agentenlauf, der Dateien ändert, prüfen die Hilfsmodelle die Änderung. Verbraucht Ihren eigenen Tarif oder Ihr Guthaben. Schalten Sie es mit dem Befehl „Modelle für eine zweite Meinung einrichten“ ein.',
     'The helper models, at most two. Chosen with the command "Set Up Model Team".':
       'Die Hilfsmodelle, höchstens zwei. Auswahl über den Befehl "Modellteam einrichten".',
     'The most helper questions one review may ask.': 'Höchstzahl der Hilfsanfragen pro Prüfung.',
@@ -3472,7 +3472,7 @@ export const agentBulkTranslations = {
       'Formatiert jede vom Agenten geänderte Datei mit Ihrem eigenen Formatierer in VS Code, im selben Rückgängig-Schritt. Nur in einem vertrauenswürdigen Arbeitsbereich. Ein Formatierer, der fehlschlägt oder langsam ist, wird übersprungen. Standardmäßig aus.',
     'Show the Rules in Use for the Current File': 'Regeln für die aktuelle Datei anzeigen',
     "Which rule files ClawAI loads when a file they are for comes into play. 'all' reads .clawai/rules plus the rule files other agents keep (.cursor/rules, .clinerules, .github/instructions, .windsurf/rules) and AGENTS.md or CLAUDE.md in subfolders; 'clawai' reads only .clawai/rules; 'off' reads none. Rules are text for the model only: they can never grant tools, commands, hooks, models or permissions. Only your own user settings count; a project cannot change this.":
-      "Welche Regeldateien ClawAI lädt, sobald eine Datei ins Spiel kommt, für die sie gelten. 'all' liest .clawai/rules sowie die Regeldateien anderer Agenten (.cursor/rules, .clinerules, .github/instructions, .windsurf/rules) und AGENTS.md oder CLAUDE.md in Unterordnern; 'clawai' liest nur .clawai/rules; 'off' liest keine. Regeln sind nur Text für das Modell: Sie können nie Werkzeuge, Befehle, Hooks, Modelle oder Berechtigungen gewähren. Nur deine eigenen Benutzereinstellungen zählen; ein Projekt kann das nicht ändern.",
+      "Welche Regeldateien ClawAI lädt, sobald eine Datei ins Spiel kommt, für die sie gelten. 'all' liest .clawai/rules sowie die Regeldateien anderer Agenten (.cursor/rules, .clinerules, .github/instructions, .windsurf/rules) und AGENTS.md oder CLAUDE.md in Unterordnern; 'clawai' liest nur .clawai/rules; 'off' liest keine. Regeln sind nur Text für das Modell: Sie können nie Werkzeuge, Befehle, Hooks, Modelle oder Berechtigungen gewähren. Nur Ihre eigenen Benutzereinstellungen zählen; ein Projekt kann das nicht ändern.",
     'Explain This Symbol': 'Dieses Symbol erklären',
     'Draw a Code Map': 'Code-Karte zeichnen',
     'Manage Agent Worktrees': 'Agent-Worktrees verwalten',
@@ -3492,7 +3492,7 @@ export const agentBulkTranslations = {
     'Attach from the Editor': 'Aus dem Editor anhängen',
     'Attach Paused Debugger State': 'Zustand des angehaltenen Debuggers anhängen',
     'Let the agent look at what you have in the editor: open files, the selection, the Problems panel, the last terminal commands with their output, and a debugged program that is paused at a breakpoint. It never types in a terminal, never evaluates an expression and never continues or changes a program. Terminal and debugger reads ask you every time. Excluded files and credential files are left out and known secrets are masked. Off by default. Only your own user settings count; a project cannot turn this on.':
-      'Erlaubt dem Agenten, sich anzusehen, was du im Editor hast: geöffnete Dateien, die Auswahl, den Problems-Bereich, die letzten Terminalbefehle mit ihrer Ausgabe und ein Programm, das im Debugger an einem Haltepunkt angehalten ist. Er tippt nie in ein Terminal, wertet nie einen Ausdruck aus und setzt ein Programm nie fort und ändert es nicht. Beim Lesen von Terminal und Debugger wirst du jedes Mal gefragt. Ausgeschlossene Dateien und Dateien mit Zugangsdaten bleiben außen vor, bekannte Geheimnisse werden maskiert. Standardmäßig aus. Nur deine eigenen Benutzereinstellungen zählen; ein Projekt kann dies nicht einschalten.',
+      'Erlaubt dem Agenten, sich anzusehen, was Sie im Editor haben: geöffnete Dateien, die Auswahl, den Problems-Bereich, die letzten Terminalbefehle mit ihrer Ausgabe und ein Programm, das im Debugger an einem Haltepunkt angehalten ist. Er tippt nie in ein Terminal, wertet nie einen Ausdruck aus und setzt ein Programm weder fort noch ändert er es. Beim Lesen von Terminal und Debugger werden Sie jedes Mal gefragt. Ausgeschlossene Dateien und Dateien mit Zugangsdaten bleiben außen vor, bekannte Geheimnisse werden maskiert. Standardmäßig aus. Nur Ihre eigenen Benutzereinstellungen zählen; ein Projekt kann dies nicht einschalten.',
     'Start Debug Mode': 'Debug-Modus starten',
     'Debug Mode Actions': 'Aktionen des Debug-Modus',
     'Branch Conversation': 'Unterhaltung verzweigen',
@@ -3523,7 +3523,7 @@ export const agentBulkTranslations = {
     'Set Up Project Rules (.clawai)': 'Projektregeln einrichten (.clawai)',
     'What Can I Do Here?': 'Was kann ich hier tun?',
     'Chat with AI and let a coding agent plan, edit and test your code in VS Code. You choose how much it may do without asking.':
-      'Chatte mit KI und lass einen Coding-Agenten deinen Code in VS Code planen, ändern und testen. Du bestimmst, wie viel er ohne Rückfrage tun darf.',
+      'Chatten Sie mit KI und lassen Sie einen Coding-Agenten Ihren Code in VS Code planen, ändern und testen. Sie bestimmen, wie viel er ohne Rückfrage tun darf.',
     'How much a run may spend: model turns, tool calls, wall clock and output size. Ultra is the default and the largest: up to 100 model turns and 250 tool calls for one run.':
       'Wie viel ein Lauf verbrauchen darf: Modellrunden, Tool-Aufrufe, Echtzeit und Ausgabegröße. Ultra ist die Voreinstellung und die größte Stufe: bis zu 100 Modellrunden und 250 Tool-Aufrufe pro Lauf.',
     'Describe a change and the agent plans, edits and tests it. By default you approve every file change before it is written.\n[Generate code](command:clawAI.generateCode)':
@@ -3642,7 +3642,7 @@ export const agentBulkTranslations = {
     'No common commit with {0} was found.': 'No se encontró ningún commit en común con {0}.',
     'Select the folder that was reviewed, then send the finding again.':
       'Selecciona la carpeta que se revisó y vuelve a enviar el hallazgo.',
-    'Send this finding to a fix run': 'Enviar este hallazgo a una ejecución de corrección',
+    'Fix This Finding with ClawAI': 'Corregir este hallazgo con ClawAI',
     'Dismiss this finding': 'Descartar este hallazgo',
     'Resolving merge conflicts': 'Resolviendo conflictos de fusión',
     'Resolve merge conflicts': 'Resolver conflictos de fusión',
@@ -3723,8 +3723,8 @@ export const agentBulkTranslations = {
       'El modo objetivo necesita un espacio de trabajo de confianza.',
     'Open a folder before you start goal mode.':
       'Abre una carpeta antes de iniciar el modo objetivo.',
-    'Goal mode needs the agent runtime, which this connection does not offer.':
-      'El modo objetivo necesita el entorno de ejecución del agente, que esta conexión no ofrece.',
+    'Your ClawAI server does not support goal mode yet. It needs an update.':
+      'Tu servidor de ClawAI aún no admite el modo objetivo. Necesita una actualización.',
     'Goal mode cannot work in Plan mode. Choose another mode first.':
       'El modo objetivo no funciona en el modo de planificación. Elige otro modo primero.',
     'Kind of check': 'Tipo de comprobación',
@@ -3814,7 +3814,7 @@ export const agentBulkTranslations = {
     'Use containers: {0}': 'Usar contenedores: {0}',
     'Use a database: {0}': 'Usar una base de datos: {0}',
     'Use Git: {0}': 'Usar Git: {0}',
-    'Work on a pull request: {0}': 'Trabajar en una solicitud de incorporación: {0}',
+    'Work on a pull request: {0}': 'Trabajar en una pull request: {0}',
     'Host contacted: {0}': 'Host contactado: {0}',
     'Page, as last seen: {0}': 'Página, según se vio por última vez: {0}',
     'Page: not known. Look at the browser before you approve.':
@@ -3919,7 +3919,7 @@ export const agentBulkTranslations = {
     '{0} keeps failing, so it will not be tried again for a few minutes':
       '{0} sigue fallando, así que no se volverá a intentar durante unos minutos',
     '{0} has failed several times in a row and is paused for now. Try again in about {1} seconds, or choose another model.':
-      '{0} ha fallado varias veces seguidas y está en pausa por ahora. Inténtelo de nuevo en unos {1} segundos o elija otro modelo.',
+      '{0} ha fallado varias veces seguidas y está en pausa por ahora. Inténtalo de nuevo en unos {1} segundos o elige otro modelo.',
     'CI {0}: waiting for checks': 'CI {0}: esperando las comprobaciones',
     'CI {0}: fix run {1} of {2}': 'CI {0}: corrección {1} de {2}',
     'Connect to ClawAI and open a trusted folder before watching CI.':
@@ -3939,17 +3939,17 @@ export const agentBulkTranslations = {
     'The checks failed. To fix them, commit or stash your changes and start again.':
       'Las comprobaciones fallaron. Para corregirlas, confirme o guarde sus cambios en un stash y empiece de nuevo.',
     'The fix changed CI files, or removed or switched off a test or check. Review that commit yourself.':
-      'La corrección cambió archivos de CI, o eliminó o desactivó una prueba o comprobación. Revise usted mismo ese commit.',
+      'La corrección cambió archivos de CI, o eliminó o desactivó una prueba o comprobación. Revisa tú mismo ese commit.',
     'This pull request is closed or comes from a fork.':
-      'Esta solicitud de incorporación está cerrada o procede de un fork.',
+      'Esta pull request está cerrada o procede de un fork.',
     'GitHub or git could not be read. Check that the GitHub CLI (gh) is installed and signed in.':
-      'No se pudo leer GitHub o git. Compruebe que GitHub CLI (gh) esté instalado y con la sesión iniciada.',
+      'No se pudo leer GitHub o git. Comprueba que GitHub CLI (gh) esté instalado y con la sesión iniciada.',
     'CI passed on {0} at commit {1}.': 'CI superado en {0}, commit {1}.',
     'Stopped watching CI on {0}. {1}': 'Se dejó de vigilar CI en {0}. {1}',
     'Pull request number or branch name to watch':
-      'Número de la solicitud de incorporación o nombre de la rama que vigilar',
+      'Número de la pull request o nombre de la rama que vigilar',
     'Enter a pull request number or a branch name.':
-      'Introduzca un número de solicitud de incorporación o un nombre de rama.',
+      'Introduce un número de pull request o un nombre de rama.',
     'CI is already being watched. Stop that watch first.':
       'CI ya se está vigilando. Detenga primero esa vigilancia.',
     'Open Settings': 'Abrir configuración',
@@ -3959,8 +3959,8 @@ export const agentBulkTranslations = {
     'Watch the checks on {0} and fix failures?':
       '¿Vigilar las comprobaciones de {0} y corregir los fallos?',
     'ClawAI starts up to {0} fix runs within {1} minutes. They use your ClawAI allowance. Every push still asks for your approval, and nothing is merged.':
-      'ClawAI inicia hasta {0} correcciones en {1} minutos. Consumen su cupo de ClawAI. Cada push sigue pidiendo su aprobación y no se fusiona nada.',
-    'Click to stop watching CI': 'Haga clic para dejar de vigilar CI',
+      'ClawAI inicia hasta {0} correcciones en {1} minutos. Consumen tu cupo de ClawAI. Cada push sigue pidiendo tu aprobación y no se fusiona nada.',
+    'Click to stop watching CI': 'Haz clic para dejar de vigilar CI',
     'this commit was already reviewed.': 'este commit ya se revisó.',
     'another review is still running.': 'todavía hay otra revisión en curso.',
     'it was closed or changed while it was read. Try again.':
@@ -4106,8 +4106,8 @@ export const agentBulkTranslations = {
     'Send screenshots': 'Enviar capturas',
     'Start desktop control': 'Iniciar el control del escritorio',
     'Start desktop control?': '¿Iniciar el control del escritorio?',
-    'Stop at any time with Ctrl+Alt+Shift+Escape or the status bar.':
-      'Detén el control en cualquier momento con Ctrl+Alt+Mayús+Esc o desde la barra de estado.',
+    'Stop at any time with {0} or the status bar.':
+      'Detén el control en cualquier momento con {0} o desde la barra de estado.',
     'Stop desktop control': 'Detener el control del escritorio',
     'Terminal windows are allowed in this session.':
       'Las ventanas de terminal están permitidas en esta sesión.',
@@ -4453,7 +4453,7 @@ export const agentBulkTranslations = {
     'What happened, which service, and from when to when':
       'Qué ocurrió, en qué servicio y desde cuándo hasta cuándo',
     'Pipeline run link or branch name': 'Enlace a la ejecución del pipeline o nombre de la rama',
-    'Pull or merge request link or number': 'Enlace o número de la solicitud de incorporación',
+    'Pull or merge request link or number': 'Enlace o número de la pull request o merge request',
     'Spreadsheet link and tab name': 'Enlace a la hoja de cálculo y nombre de la pestaña',
     'Database, schema or tables to look at': 'Base de datos, esquema o tablas que se van a revisar',
     'Period, for example: last 7 days': 'Periodo, por ejemplo: últimos 7 días',
@@ -5068,8 +5068,8 @@ export const agentBulkTranslations = {
     'Debug mode is not running.': 'El modo de depuración no está en marcha.',
     'Debug mode needs a trusted workspace.':
       'El modo de depuración necesita un espacio de trabajo de confianza.',
-    'Debug mode needs the agent runtime, which this connection does not offer.':
-      'El modo de depuración necesita el entorno de ejecución del agente, que esta conexión no ofrece.',
+    'Your ClawAI server does not support debug mode yet. It needs an update.':
+      'Tu servidor de ClawAI aún no admite el modo de depuración. Necesita una actualización.',
     'Debug mode: temporary lines left: {0}': 'Modo de depuración: líneas temporales restantes: {0}',
     'Debug mode: waiting for you': 'Modo de depuración: esperándote',
     'Debug mode: working': 'Modo de depuración: trabajando',
@@ -5451,7 +5451,7 @@ export const agentBulkTranslations = {
     'No common commit with {0} was found.': 'هیچ کامیت مشترکی با {0} پیدا نشد.',
     'Select the folder that was reviewed, then send the finding again.':
       'پوشه‌ای را که بازبینی شده انتخاب کنید، سپس یافته را دوباره بفرستید.',
-    'Send this finding to a fix run': 'فرستادن این یافته به یک اجرای رفع مشکل',
+    'Fix This Finding with ClawAI': 'رفع این یافته با ClawAI',
     'Dismiss this finding': 'نادیده گرفتن این یافته',
     'Resolving merge conflicts': 'در حال حل تعارض‌های ادغام',
     'Resolve merge conflicts': 'حل تعارض‌های ادغام',
@@ -5524,8 +5524,8 @@ export const agentBulkTranslations = {
       'سقف نوبت باید عددی صحیح بین {0} و {1} باشد.',
     'Goal mode needs a trusted workspace.': 'حالت هدف به یک فضای کاری مورد اعتماد نیاز دارد.',
     'Open a folder before you start goal mode.': 'پیش از شروع حالت هدف یک پوشه باز کنید.',
-    'Goal mode needs the agent runtime, which this connection does not offer.':
-      'حالت هدف به محیط اجرای عامل نیاز دارد که این اتصال ارائه نمی‌کند.',
+    'Your ClawAI server does not support goal mode yet. It needs an update.':
+      'سرور ClawAI شما هنوز از حالت هدف پشتیبانی نمی‌کند. به به‌روزرسانی نیاز دارد.',
     'Goal mode cannot work in Plan mode. Choose another mode first.':
       'حالت هدف در حالت برنامه‌ریزی کار نمی‌کند. ابتدا حالت دیگری را انتخاب کنید.',
     'Kind of check': 'نوع بررسی',
@@ -5683,7 +5683,7 @@ export const agentBulkTranslations = {
       'هیچ مدلی برای تکمیل درون‌خطی در دسترس نیست. ابتدا وارد ClawAI شوید.',
     'Model for inline completion': 'مدل تکمیل درون‌خطی',
     'Each suggestion is one request on your plan allowance. A small, fast model works best.':
-      'هر پیشنهاد یک درخواست از سهمیه طرح شماست. مدل کوچک و سریع بهترین نتیجه را می‌دهد.',
+      'هر پیشنهاد یک درخواست از سهمیهٔ طرح شماست. مدل کوچک و سریع بهترین نتیجه را می‌دهد.',
     'Inline completion works only in a trusted workspace.':
       'تکمیل درون‌خطی فقط در فضای کاری مورد اعتماد کار می‌کند.',
     'Inline completion is off while zero data retention is on.':
@@ -5703,7 +5703,7 @@ export const agentBulkTranslations = {
     'Inline completion (experimental): {0} of {1} requests used today.':
       'تکمیل درون‌خطی (آزمایشی): امروز {0} از {1} درخواست مصرف شده است.',
     'Every request uses your plan allowance and can be slow. Select to pause or resume.':
-      'هر درخواست از سهمیه طرح شما مصرف می‌کند و ممکن است کند باشد. برای توقف یا ادامه انتخاب کنید.',
+      'هر درخواست از سهمیهٔ طرح شما مصرف می‌کند و ممکن است کند باشد. برای توقف یا ادامه انتخاب کنید.',
     'ClawAI inline completion': 'تکمیل درون‌خطی ClawAI',
     'Tab: off, zero retention': 'Tab: خاموش، بدون نگهداری داده',
     'Tab: choose a model': 'Tab: مدل را انتخاب کنید',
@@ -5893,8 +5893,8 @@ export const agentBulkTranslations = {
     'Send screenshots': 'ارسال تصاویر صفحه',
     'Start desktop control': 'شروع کنترل دسکتاپ',
     'Start desktop control?': 'کنترل دسکتاپ شروع شود؟',
-    'Stop at any time with Ctrl+Alt+Shift+Escape or the status bar.':
-      'در هر زمان با Ctrl+Alt+Shift+Escape یا از نوار وضعیت می‌توانید آن را متوقف کنید.',
+    'Stop at any time with {0} or the status bar.':
+      'در هر زمان با {0} یا از نوار وضعیت می‌توانید آن را متوقف کنید.',
     'Stop desktop control': 'توقف کنترل دسکتاپ',
     'Terminal windows are allowed in this session.': 'پنجره‌های ترمینال در این نشست مجاز هستند.',
     'Text inside screenshots may not be fully hidden. Do not show secrets in this app.':
@@ -6754,7 +6754,7 @@ export const agentBulkTranslations = {
     'Another request is still running. Try the spec again when it has finished.':
       'درخواست دیگری هنوز در حال اجراست. پس از پایان آن، دوباره مشخصات را امتحان کنید.',
     'This conversation has used {0}% of the model’s room. Summarize it and continue in a new one? This starts a new run and uses your plan allowance. The original stays in your history.':
-      'این گفتگو {0}٪ از فضای مدل را استفاده کرده است. خلاصه شود و در گفتگوی تازه ادامه یابد؟ این کار اجرای تازه‌ای شروع می‌کند و از سهمیه طرح شما مصرف می‌کند. نسخه اصلی در تاریخچه شما می‌ماند.',
+      'این گفتگو {0}٪ از فضای مدل را استفاده کرده است. خلاصه شود و در گفتگوی تازه ادامه یابد؟ این کار اجرای تازه‌ای شروع می‌کند و از سهمیهٔ طرح شما مصرف می‌کند. نسخه اصلی در تاریخچه شما می‌ماند.',
     'Save again': 'ذخیره دوباره',
     'It was made and is in your ClawAI account, but it could not be saved here. Do not create it again: that would use your plan again.':
       'ساخته شد و در حساب ClawAI شما قرار دارد، اما نتوانست اینجا ذخیره شود. دوباره آن را نسازید: این کار دوباره از طرح شما مصرف می‌کند.',
@@ -6765,7 +6765,7 @@ export const agentBulkTranslations = {
     'Ask the model {0} question(s) to resolve these conflicts?':
       'برای حل این تعارض‌ها {0} پرسش از مدل پرسیده شود؟',
     'One question for each conflict. Each one is a full model answer and uses your plan allowance.':
-      'یک پرسش برای هر تعارض. هر کدام یک پاسخ کامل مدل است و از سهمیه طرح شما مصرف می‌کند.',
+      'یک پرسش برای هر تعارض. هر کدام یک پاسخ کامل مدل است و از سهمیهٔ طرح شما مصرف می‌کند.',
     Continue: 'ادامه',
     'Nothing was asked. No file was changed.': 'هیچ پرسشی پرسیده نشد. هیچ پرونده‌ای تغییر نکرد.',
     '{0}: {1} conflict(s) got no answer and keep their markers for you to resolve':
@@ -6801,10 +6801,10 @@ export const agentBulkTranslations = {
     'Watching CI and fixing failures is off. Turn it on?':
       'پایش CI و رفع خطاها خاموش است. روشن شود؟',
     'ClawAI watches the checks of the pull request or branch you pick and starts a fix run when one fails. Each fix run is a full agent run and uses your plan allowance. It asks before every push and never merges.':
-      'ClawAI بررسی‌های پول ریکوئست یا شاخه‌ای را که انتخاب می‌کنید زیر نظر می‌گیرد و وقتی یکی شکست بخورد اجرای اصلاح را آغاز می‌کند. هر اجرای اصلاح یک اجرای کامل عامل است و از سهمیه طرح شما مصرف می‌کند. پیش از هر push می‌پرسد و هرگز ادغام نمی‌کند.',
-    'Pull request review is off. Turn it on?': 'بررسی پول ریکوئست خاموش است. روشن شود؟',
+      'ClawAI بررسی‌های درخواست ادغام یا شاخه‌ای را که انتخاب می‌کنید زیر نظر می‌گیرد و وقتی یکی شکست بخورد اجرای اصلاح را آغاز می‌کند. هر اجرای اصلاح یک اجرای کامل عامل است و از سهمیهٔ طرح شما مصرف می‌کند. پیش از هر push می‌پرسد و هرگز ادغام نمی‌کند.',
+    'Pull request review is off. Turn it on?': 'بررسی درخواست ادغام خاموش است. روشن شود؟',
     'ClawAI checks pull requests that wait for your review. Each one is one question to your model, so it uses your plan allowance, and the changed lines of the pull request are sent to the model. It never posts a comment without asking.':
-      'ClawAI پول ریکوئست‌هایی را که منتظر بررسی شما هستند بررسی می‌کند. هر کدام یک پرسش به مدل شماست، پس از سهمیه طرح شما مصرف می‌کند و خطوط تغییرکرده پول ریکوئست به مدل فرستاده می‌شود. هرگز بدون پرسیدن نظری ارسال نمی‌کند.',
+      'ClawAI درخواست‌های ادغامی را که منتظر بررسی شما هستند بررسی می‌کند. هر کدام یک پرسش به مدل شماست، پس از سهمیهٔ طرح شما مصرف می‌کند و خطوط تغییرکرده درخواست ادغام به مدل فرستاده می‌شود. هرگز بدون پرسیدن نظری ارسال نمی‌کند.',
     Ask: 'پرسیدن',
     Change: 'تغییر دادن',
     Automate: 'خودکارسازی',
@@ -6830,8 +6830,8 @@ export const agentBulkTranslations = {
     'Debug mode is not running.': 'حالت اشکال‌زدایی در حال اجرا نیست.',
     'Debug mode needs a trusted workspace.':
       'حالت اشکال‌زدایی به یک فضای کاری مورد اعتماد نیاز دارد.',
-    'Debug mode needs the agent runtime, which this connection does not offer.':
-      'حالت اشکال‌زدایی به محیط اجرای عامل نیاز دارد که این اتصال ارائه نمی‌دهد.',
+    'Your ClawAI server does not support debug mode yet. It needs an update.':
+      'سرور ClawAI شما هنوز از حالت اشکال‌زدایی پشتیبانی نمی‌کند. به به‌روزرسانی نیاز دارد.',
     'Debug mode: temporary lines left: {0}': 'حالت اشکال‌زدایی: خطوط موقت باقی‌مانده: {0}',
     'Debug mode: waiting for you': 'حالت اشکال‌زدایی: منتظر شماست',
     'Debug mode: working': 'حالت اشکال‌زدایی: در حال کار',
@@ -6955,20 +6955,20 @@ export const agentBulkTranslations = {
     'Choose the Inline Completion Model': 'انتخاب مدل تکمیل درون‌خطی',
     'Pause or Resume Inline Completion': 'توقف یا ادامه تکمیل درون‌خطی',
     'Experimental: suggests code at the cursor as you type; press Tab to accept. Off by default. The code around the cursor is sent to the model you choose. There is no dedicated fast completion service: every suggestion is a normal model request that uses your plan allowance or credit, and it may be slow. Secret-looking, excluded and git-ignored files are never sent, and it stays off in untrusted workspaces and under zero data retention.':
-      'آزمایشی: هنگام تایپ، کد را در محل مکان‌نما پیشنهاد می‌دهد؛ برای پذیرش Tab را بزنید. به‌طور پیش‌فرض خاموش است. کد اطراف مکان‌نما به مدلی که انتخاب می‌کنید فرستاده می‌شود. سرویس تکمیل سریع اختصاصی وجود ندارد: هر پیشنهاد یک درخواست عادی مدل است که از سهمیه طرح یا اعتبار شما مصرف می‌کند و ممکن است کند باشد. فایل‌هایی که به نظر حاوی اطلاعات محرمانه‌اند، مستثنا شده‌اند یا git نادیده می‌گیرد هرگز فرستاده نمی‌شوند و این قابلیت در فضاهای کاری نامطمئن و هنگام عدم نگهداری داده خاموش می‌ماند.',
+      'آزمایشی: هنگام تایپ، کد را در محل مکان‌نما پیشنهاد می‌دهد؛ برای پذیرش Tab را بزنید. به‌طور پیش‌فرض خاموش است. کد اطراف مکان‌نما به مدلی که انتخاب می‌کنید فرستاده می‌شود. سرویس تکمیل سریع اختصاصی وجود ندارد: هر پیشنهاد یک درخواست عادی مدل است که از سهمیهٔ طرح یا اعتبار شما مصرف می‌کند و ممکن است کند باشد. فایل‌هایی که به نظر حاوی اطلاعات محرمانه‌اند، مستثنا شده‌اند یا git نادیده می‌گیرد هرگز فرستاده نمی‌شوند و این قابلیت در فضاهای کاری نامطمئن و هنگام عدم نگهداری داده خاموش می‌ماند.',
     'The most inline completion requests per day on this computer. Every request uses your plan allowance, including one stopped because you kept typing. At the limit, suggestions stop with a notice until the next day.':
-      'بیشترین تعداد درخواست تکمیل درون‌خطی در روز روی این رایانه. هر درخواست از سهمیه طرح شما مصرف می‌کند، حتی درخواستی که با ادامه تایپ متوقف شده است. با رسیدن به سقف، پیشنهادها با یک اعلان تا روز بعد متوقف می‌شوند.',
+      'بیشترین تعداد درخواست تکمیل درون‌خطی در روز روی این رایانه. هر درخواست از سهمیهٔ طرح شما مصرف می‌کند، حتی درخواستی که با ادامه تایپ متوقف شده است. با رسیدن به سقف، پیشنهادها با یک اعلان تا روز بعد متوقف می‌شوند.',
     "Let the repository's own git hooks run when the agent commits, merges or pushes in a trusted workspace. A hook is a program from the repository. When this is off, the agent's git operations skip hooks and their results say so.":
       'اجازه می‌دهد هوک‌های git خود مخزن هنگام کامیت، ادغام یا پوش عامل در یک فضای کاری مورد اعتماد اجرا شوند. هوک برنامه‌ای از داخل مخزن است. وقتی این گزینه خاموش باشد، عملیات git عامل از هوک‌ها عبور می‌کند و نتیجه‌ها این را اعلام می‌کنند.',
     'Watch CI and Fix Failures': 'پایش CI و رفع خطاها',
     'Stop Watching CI': 'توقف پایش CI',
     'Allow watching the CI checks of a pull request or branch and starting fix runs when they fail. You start each watch yourself, and every push still asks for your approval. Each fix run is a full agent run and uses your plan allowance.':
-      'اجازه می‌دهد بررسی‌های CI یک پول ریکوئست یا شاخه را زیر نظر بگیرید و هنگام شکست، اجرای اصلاح آغاز کنید. هر پایش را خودتان شروع می‌کنید و هر push همچنان تأیید شما را می‌خواهد. هر اجرای اصلاح یک اجرای کامل عامل است و از سهمیه طرح شما مصرف می‌کند.',
+      'اجازه می‌دهد بررسی‌های CI یک درخواست ادغام یا شاخه را زیر نظر بگیرید و هنگام شکست، اجرای اصلاح آغاز کنید. هر پایش را خودتان شروع می‌کنید و هر push همچنان تأیید شما را می‌خواهد. هر اجرای اصلاح یک اجرای کامل عامل است و از سهمیهٔ طرح شما مصرف می‌کند.',
     'The most fix runs one CI watch may start. Each one is a full agent run and uses your plan allowance.':
-      'بیشترین تعداد اجرای اصلاح که یک پایش CI می‌تواند آغاز کند. هر کدام یک اجرای کامل عامل است و از سهمیه طرح شما مصرف می‌کند.',
+      'بیشترین تعداد اجرای اصلاح که یک پایش CI می‌تواند آغاز کند. هر کدام یک اجرای کامل عامل است و از سهمیهٔ طرح شما مصرف می‌کند.',
     'The most minutes one CI watch may last, waiting and fixing together.':
       'بیشترین مدت یک پایش CI به دقیقه، شامل انتظار و اصلاح.',
-    'Check Pull Requests Waiting for Me': 'بررسی پول ریکوئست‌های منتظر من',
+    'Check Pull Requests Waiting for Me': 'بررسی درخواست‌های ادغام منتظر من',
     'Look for GitHub pull requests that wait for your review, with your own gh sign-in, and offer to review them. A review sends the changed lines to the selected model. Nothing is posted without your approval.':
       'درخواست‌های ادغام GitHub را که در انتظار بازبینی شما هستند با ورود gh خودتان پیدا می‌کند و بازبینی آن‌ها را پیشنهاد می‌دهد. بازبینی، خط‌های تغییریافته را به مدل انتخاب‌شده می‌فرستد. هیچ چیز بدون تأیید شما منتشر نمی‌شود.',
     'Start the read-only review by itself when a pull request waits for you, up to the daily limit below. Each review uses your model allowance. Works only while pull request review is on.':
@@ -7072,9 +7072,9 @@ export const agentBulkTranslations = {
     'Specs: Refresh': 'مشخصات: تازه‌سازی',
     Specs: 'مشخصات',
     'What to do when a conversation is nearly too long to continue: nothing, offer to summarize it, or summarize it automatically. A summary starts a new run and uses your plan allowance. Only your own user setting can choose the automatic mode, and it stops and asks after 3 in a row until you write a message.':
-      'کاری که باید انجام شود وقتی گفتگو تقریباً برای ادامه خیلی طولانی شده است: هیچ، پیشنهاد خلاصه‌سازی یا خلاصه‌سازی خودکار. خلاصه‌سازی اجرای تازه‌ای شروع می‌کند و از سهمیه طرح شما مصرف می‌کند. فقط تنظیم کاربر خودتان می‌تواند حالت خودکار را انتخاب کند و پس از ۳ بار پشت‌سرهم متوقف می‌شود و می‌پرسد تا زمانی که پیامی بنویسید.',
+      'کاری که باید انجام شود وقتی گفتگو تقریباً برای ادامه خیلی طولانی شده است: هیچ، پیشنهاد خلاصه‌سازی یا خلاصه‌سازی خودکار. خلاصه‌سازی اجرای تازه‌ای شروع می‌کند و از سهمیهٔ طرح شما مصرف می‌کند. فقط تنظیم کاربر خودتان می‌تواند حالت خودکار را انتخاب کند و پس از ۳ بار پشت‌سرهم متوقف می‌شود و می‌پرسد تا زمانی که پیامی بنویسید.',
     'The most questions per day the reviewer model may be asked on this computer. Every review is one question and uses your plan allowance. After the limit, approvals come to you until tomorrow.':
-      'بیشترین تعداد پرسش در روز که می‌توان در این رایانه از مدل بازبین پرسید. هر بازبینی یک پرسش است و از سهمیه طرح شما مصرف می‌کند. پس از رسیدن به حد، تأییدها تا فردا به خود شما می‌رسند.',
+      'بیشترین تعداد پرسش در روز که می‌توان در این رایانه از مدل بازبین پرسید. هر بازبینی یک پرسش است و از سهمیهٔ طرح شما مصرف می‌کند. پس از رسیدن به حد، تأییدها تا فردا به خود شما می‌رسند.',
     'The most pull request reviews that may start by themselves per day on this computer. Each one uses your model allowance. After the limit they are offered instead.':
       'بیشترین تعداد بازبینی درخواست ادغام که در روز می‌تواند در این رایانه خودبه‌خود شروع شود. هر کدام از سهمیه مدل شما مصرف می‌کند. پس از رسیدن به حد، به‌جای آن به شما پیشنهاد می‌شوند.',
     'The most next-message suggestions per day on this computer. Each one is one extra question to the model and uses your allowance.':
@@ -7205,7 +7205,7 @@ export const agentBulkTranslations = {
     'No common commit with {0} was found.': 'Aucun commit commun avec {0} n’a été trouvé.',
     'Select the folder that was reviewed, then send the finding again.':
       'Sélectionnez le dossier révisé, puis renvoyez le constat.',
-    'Send this finding to a fix run': 'Envoyer ce constat à une exécution de correction',
+    'Fix This Finding with ClawAI': 'Corriger ce constat avec ClawAI',
     'Dismiss this finding': 'Ignorer ce constat',
     'Resolving merge conflicts': 'Résolution des conflits de fusion',
     'Resolve merge conflicts': 'Résoudre les conflits de fusion',
@@ -7286,8 +7286,8 @@ export const agentBulkTranslations = {
       'Le mode objectif nécessite un espace de travail approuvé.',
     'Open a folder before you start goal mode.':
       'Ouvrez un dossier avant de démarrer le mode objectif.',
-    'Goal mode needs the agent runtime, which this connection does not offer.':
-      'Le mode objectif nécessite l’environnement d’exécution de l’agent, que cette connexion ne propose pas.',
+    'Your ClawAI server does not support goal mode yet. It needs an update.':
+      'Votre serveur ClawAI ne prend pas encore en charge le mode objectif. Il doit être mis à jour.',
     'Goal mode cannot work in Plan mode. Choose another mode first.':
       'Le mode objectif ne fonctionne pas en mode Plan. Choisissez d’abord un autre mode.',
     'Kind of check': 'Type de vérification',
@@ -7310,7 +7310,7 @@ export const agentBulkTranslations = {
     'ClawAI ignored {0} hooks in your settings because they are not valid. They are not running.':
       "ClawAI a ignoré {0} hooks de vos paramètres, car ils ne sont pas valides. Ils ne s'exécutent pas.",
     'Project notes cannot be saved while zero data retention is on.':
-      'Impossible d’enregistrer des notes de projet lorsque la conservation zéro des données est activée.',
+      'Impossible d’enregistrer des notes de projet tant que l’option « Aucune conservation des données » est activée.',
     'Write a note first.': 'Écrivez d’abord une note.',
     'A project note can have at most {0} characters.':
       'Une note de projet peut contenir au maximum {0} caractères.',
@@ -7423,7 +7423,7 @@ export const agentBulkTranslations = {
     'Reviewing…': 'Contrôle en cours…',
     'Reviewed: {0}': 'Contrôlées : {0}',
     'Reviewer: {0}. Reviewed: {1}. Approved: {2}. Blocked: {3}. Left to you: {4}.':
-      'Réviseur : {0}. Contrôlées : {1}. Approuvées : {2}. Bloquées : {3}. Laissées à vous : {4}.',
+      'Réviseur : {0}. Examinées : {1}. Approuvées : {2}. Bloquées : {3}. Laissées à votre décision : {4}.',
     'Sign in to ClawAI to choose a reviewer model.':
       'Connectez-vous à ClawAI pour choisir un modèle réviseur.',
     'Choose the model that reviews actions': 'Choisissez le modèle qui contrôle les actions',
@@ -7452,7 +7452,7 @@ export const agentBulkTranslations = {
     'Inline completion works only in a trusted workspace.':
       'La complétion en ligne ne fonctionne que dans un espace de travail approuvé.',
     'Inline completion is off while zero data retention is on.':
-      "La complétion en ligne est désactivée tant que l'absence de conservation des données est active.",
+      'La complétion en ligne est désactivée tant que l’option « Aucune conservation des données » est activée.',
     'The model chosen for inline completion is not available now.':
       "Le modèle choisi pour la complétion en ligne n'est pas disponible actuellement.",
     'Inline completion needs a model before it can start.':
@@ -7671,15 +7671,15 @@ export const agentBulkTranslations = {
     'Send screenshots': 'Envoyer les captures',
     'Start desktop control': 'Démarrer le contrôle du bureau',
     'Start desktop control?': 'Démarrer le contrôle du bureau ?',
-    'Stop at any time with Ctrl+Alt+Shift+Escape or the status bar.':
-      "Arrêtez à tout moment avec Ctrl+Alt+Maj+Échap ou depuis la barre d'état.",
+    'Stop at any time with {0} or the status bar.':
+      "Arrêtez à tout moment avec {0} ou depuis la barre d'état.",
     'Stop desktop control': 'Arrêter le contrôle du bureau',
     'Terminal windows are allowed in this session.':
       'Les fenêtres de terminal sont autorisées dans cette session.',
     'Text inside screenshots may not be fully hidden. Do not show secrets in this app.':
       "Le texte des captures d'écran peut ne pas être entièrement masqué. N'affichez aucun secret dans cette application.",
     'The agent was refused and did not answer the prompt.':
-      "L'agent a été refusé et n'a pas répondu à l'invite.",
+      'La demande de l’agent a été refusée et il n’a pas répondu à l’invite.',
     'The last picture of the screen is old or missing.':
       "La dernière image de l'écran est ancienne ou absente.",
     'The screen shows text that looks like instructions to the agent.':
@@ -7697,11 +7697,11 @@ export const agentBulkTranslations = {
     'Never sent: your code, prompts, answers, file names or paths, file contents, error text, sign-in tokens or keys.':
       'Jamais envoyé : votre code, vos prompts, les réponses, les noms ou chemins de fichiers, le contenu des fichiers, le texte des erreurs, les jetons de connexion ou les clés.',
     'Reports go to your ClawAI account, signed with a key made on this computer. You can preview, view and delete them at any time. Nothing is sent while zero data retention is on.':
-      "Les rapports vont à votre compte ClawAI, signés avec une clé créée sur cet ordinateur. Vous pouvez les prévisualiser, les voir et les supprimer à tout moment. Rien n'est envoyé quand la conservation zéro des données est active.",
+      "Les rapports vont à votre compte ClawAI, signés avec une clé créée sur cet ordinateur. Vous pouvez les prévisualiser, les voir et les supprimer à tout moment. Rien n'est envoyé tant que l’option « Aucune conservation des données » est activée.",
     'Show an example': 'Afficher un exemple',
     'Failure reports are on.': "Les rapports d'échec sont activés.",
     'Failure reports are on, but nothing is sent while zero data retention is on, VS Code telemetry is off, or this folder is not trusted.':
-      "Les rapports d'échec sont activés, mais rien n'est envoyé tant que la conservation zéro des données est active, que la télémétrie de VS Code est désactivée ou que ce dossier n'est pas approuvé.",
+      "Les rapports d'échec sont activés, mais rien n'est envoyé tant que l’option « Aucune conservation des données » est activée, que la télémétrie de VS Code est désactivée ou que ce dossier n'est pas approuvé.",
     'Turn off': 'Désactiver',
     'Failure reports are on. Turn them off?': "Les rapports d'échec sont activés. Les désactiver ?",
     'Failure reports are off, and the reports waiting on this computer were deleted.':
@@ -7841,7 +7841,7 @@ export const agentBulkTranslations = {
       'Le jeton pour « {0} » a été supprimé de cet éditeur.',
     'Create a file with ClawAI': 'Créer un fichier avec ClawAI',
     'Zero data retention is on, so no file is created: the server keeps the text of every file it creates.':
-      "La conservation zéro des données est activée, aucun fichier n'est donc créé : le serveur conserve le texte de chaque fichier qu'il crée.",
+      "L’option « Aucune conservation des données » est activée, aucun fichier n'est donc créé : le serveur conserve le texte de chaque fichier qu'il crée.",
     'Create a file': 'Créer un fichier',
     'Choose a format': 'Choisissez un format',
     'File name, or a path inside the workspace':
@@ -7976,7 +7976,7 @@ export const agentBulkTranslations = {
     'What ClawAI sent back is not a usable file, so it was not saved.':
       "Ce que ClawAI a renvoyé n'est pas un fichier utilisable ; il n'a donc pas été enregistré.",
     'Zero data retention is on. ClawAI has to store a file to create one, so this is not available.':
-      "La conservation zéro des données est activée. ClawAI doit stocker un fichier pour en créer un, ce n'est donc pas disponible.",
+      "L’option « Aucune conservation des données » est activée. ClawAI doit stocker un fichier pour en créer un, ce n'est donc pas disponible.",
     'ClawAI could not create this file. {0}': "ClawAI n'a pas pu créer ce fichier. {0}",
     'Create an image. This uses your plan': 'Créer une image. Cela utilise votre forfait',
     'Create an audio clip. This uses your plan': 'Créer un clip audio. Cela utilise votre forfait',
@@ -8364,7 +8364,7 @@ export const agentBulkTranslations = {
       'Terminées : {0}. Arrêtées : {1}. Non terminées : {2}.',
     'Only the first {0} are shown.': 'Seuls les {0} premiers sont affichés.',
     'Zero data retention is on, so only work from this editor session is known.':
-      "La rétention zéro des données est activée : seul le travail de cette session de l'éditeur est connu.",
+      "L’option « Aucune conservation des données » est activée : seul le travail de cette session de l'éditeur est connu.",
     'Write a summary with AI': "Rédiger un résumé avec l'IA",
     'This sends the titles on this page to the model you chose and uses your ClawAI allowance.':
       'Cela envoie les titres de cette page au modèle choisi et utilise votre quota ClawAI.',
@@ -8630,7 +8630,7 @@ export const agentBulkTranslations = {
     Settings: 'Paramètres',
     'Pick what you want to do': 'Choisissez ce que vous voulez faire',
     'Zero data retention is on, so a conversation is not branched: a branch is a second copy stored on the server.':
-      "La conservation zéro des données est activée, la conversation n'est donc pas ramifiée : une branche est une seconde copie stockée sur le serveur.",
+      "L’option « Aucune conservation des données » est activée, la conversation n'est donc pas ramifiée : une branche est une seconde copie stockée sur le serveur.",
     'Failure reports are not available on your ClawAI server yet, so nothing was turned on.':
       "Les rapports d'échec ne sont pas encore disponibles sur votre serveur ClawAI, rien n'a donc été activé.",
     'Attach from the editor': "Joindre depuis l'éditeur",
@@ -8650,8 +8650,8 @@ export const agentBulkTranslations = {
     'Debug mode is not running.': "Le mode débogage n'est pas en cours.",
     'Debug mode needs a trusted workspace.':
       'Le mode débogage nécessite un espace de travail approuvé.',
-    'Debug mode needs the agent runtime, which this connection does not offer.':
-      "Le mode débogage nécessite l'environnement d'exécution de l'agent, que cette connexion ne fournit pas.",
+    'Your ClawAI server does not support debug mode yet. It needs an update.':
+      'Votre serveur ClawAI ne prend pas encore en charge le mode débogage. Il doit être mis à jour.',
     'Debug mode: temporary lines left: {0}': 'Mode débogage : lignes temporaires restantes : {0}',
     'Debug mode: waiting for you': 'Mode débogage : en attente de votre action',
     'Debug mode: working': 'Mode débogage : en cours',
@@ -9035,7 +9035,7 @@ export const agentBulkTranslations = {
     'No common commit with {0} was found.': '{0} के साथ कोई साझा कमिट नहीं मिला।',
     'Select the folder that was reviewed, then send the finding again.':
       'जिस फ़ोल्डर की समीक्षा हुई थी उसे चुनें, फिर निष्कर्ष दोबारा भेजें।',
-    'Send this finding to a fix run': 'इस निष्कर्ष को सुधार रन में भेजें',
+    'Fix This Finding with ClawAI': 'इस निष्कर्ष को ClawAI से ठीक करें',
     'Dismiss this finding': 'इस निष्कर्ष को खारिज करें',
     'Resolving merge conflicts': 'मर्ज विरोध हल किए जा रहे हैं',
     'Resolve merge conflicts': 'मर्ज विरोध हल करें',
@@ -9108,8 +9108,8 @@ export const agentBulkTranslations = {
       'टर्न सीमा {0} और {1} के बीच एक पूर्ण संख्या होनी चाहिए।',
     'Goal mode needs a trusted workspace.': 'लक्ष्य मोड के लिए विश्वसनीय वर्कस्पेस चाहिए।',
     'Open a folder before you start goal mode.': 'लक्ष्य मोड शुरू करने से पहले कोई फ़ोल्डर खोलें।',
-    'Goal mode needs the agent runtime, which this connection does not offer.':
-      'लक्ष्य मोड को एजेंट रनटाइम चाहिए, जो इस कनेक्शन में उपलब्ध नहीं है।',
+    'Your ClawAI server does not support goal mode yet. It needs an update.':
+      'आपका ClawAI सर्वर अभी लक्ष्य मोड का समर्थन नहीं करता। उसे अपडेट की ज़रूरत है।',
     'Goal mode cannot work in Plan mode. Choose another mode first.':
       'लक्ष्य मोड योजना मोड में काम नहीं करता। पहले कोई दूसरा मोड चुनें।',
     'Kind of check': 'जाँच का प्रकार',
@@ -9479,8 +9479,7 @@ export const agentBulkTranslations = {
     'Send screenshots': 'स्क्रीनशॉट भेजें',
     'Start desktop control': 'डेस्कटॉप नियंत्रण शुरू करें',
     'Start desktop control?': 'क्या डेस्कटॉप नियंत्रण शुरू करें?',
-    'Stop at any time with Ctrl+Alt+Shift+Escape or the status bar.':
-      'Ctrl+Alt+Shift+Escape या स्टेटस बार से किसी भी समय रोकें।',
+    'Stop at any time with {0} or the status bar.': '{0} या स्टेटस बार से किसी भी समय रोकें।',
     'Stop desktop control': 'डेस्कटॉप नियंत्रण रोकें',
     'Terminal windows are allowed in this session.': 'इस सत्र में टर्मिनल विंडो की अनुमति है।',
     'Text inside screenshots may not be fully hidden. Do not show secrets in this app.':
@@ -10132,7 +10131,7 @@ export const agentBulkTranslations = {
     'Type a day as YYYY-MM-DD, not later than today.':
       'दिन को YYYY-MM-DD प्रारूप में लिखें, आज से बाद का नहीं।',
     Today: 'आज',
-    Yesterday: 'कल',
+    Yesterday: 'बीता कल',
     'Another day…': 'कोई और दिन…',
     'Which day do you want to see?': 'आप कौन सा दिन देखना चाहते हैं?',
     'What you did on {0}': '{0} को आपने क्या किया',
@@ -10419,8 +10418,8 @@ export const agentBulkTranslations = {
     'Debug mode is already running.': 'डीबग मोड पहले से चल रहा है।',
     'Debug mode is not running.': 'डीबग मोड चल नहीं रहा है।',
     'Debug mode needs a trusted workspace.': 'डीबग मोड के लिए विश्वसनीय वर्कस्पेस चाहिए।',
-    'Debug mode needs the agent runtime, which this connection does not offer.':
-      'डीबग मोड को एजेंट रनटाइम चाहिए, जो यह कनेक्शन उपलब्ध नहीं कराता।',
+    'Your ClawAI server does not support debug mode yet. It needs an update.':
+      'आपका ClawAI सर्वर अभी डीबग मोड का समर्थन नहीं करता। उसे अपडेट की ज़रूरत है।',
     'Debug mode: temporary lines left: {0}': 'डीबग मोड: बची अस्थायी लाइनें: {0}',
     'Debug mode: waiting for you': 'डीबग मोड: आपका इंतज़ार है',
     'Debug mode: working': 'डीबग मोड: काम जारी है',
@@ -10528,7 +10527,7 @@ export const agentBulkTranslations = {
     "How many days browser check reports, screenshots and other files saved by the agent's browser stay on this computer before they are deleted. This includes PDFs, traces and downloads. Files from before this version are kept until you answer a question asked once.":
       'एजेंट के ब्राउज़र द्वारा सहेजी गई ब्राउज़र जाँच रिपोर्टें, स्क्रीनशॉट और अन्य फ़ाइलें हटाए जाने से पहले इस कंप्यूटर पर कितने दिन रहती हैं। इसमें PDF, ट्रेस और डाउनलोड भी शामिल हैं। इस संस्करण से पहले की फ़ाइलें तब तक रखी जाती हैं जब तक आप एक बार पूछे जाने वाले प्रश्न का उत्तर नहीं देते।',
     'More files and folders the agent must always ask about before writing to them, in every mode. This adds to the built-in list (editor, hook, CI, git, package manager and agent settings) and can never shorten it. A name matches at any depth; a pattern with a slash, such as deploy/prod, matches from the workspace folder, with * as a wildcard. Only your own user settings count.':
-      'और फ़ाइलें और फ़ोल्डर जिनमें लिखने से पहले एजेंट को हर मोड में हमेशा पूछना होगा। ये बिल्ट-इन सूची (एडिटर, हुक, CI, git, पैकेज मैनेजर और एजेंट की सेटिंग) में जुड़ते हैं और उसे कभी छोटा नहीं कर सकते। नाम किसी भी गहराई पर मेल खाता है; स्लैश वाला पैटर्न, जैसे deploy/prod, वर्कस्पेस फ़ोल्डर से मेल खाता है, और * वाइल्डकार्ड है। केवल आपकी अपनी उपयोगकर्ता सेटिंग मान्य है।',
+      'अतिरिक्त फ़ाइलें और फ़ोल्डर जिनमें लिखने से पहले एजेंट को हर मोड में हमेशा पूछना होगा। ये बिल्ट-इन सूची (एडिटर, हुक, CI, git, पैकेज मैनेजर और एजेंट की सेटिंग) में जुड़ते हैं और उसे कभी छोटा नहीं कर सकते। नाम किसी भी गहराई पर मेल खाता है; स्लैश वाला पैटर्न, जैसे deploy/prod, वर्कस्पेस फ़ोल्डर से मेल खाता है, और * वाइल्डकार्ड है। केवल आपकी अपनी उपयोगकर्ता सेटिंग मान्य है।',
     'Sites a sandboxed command may reach when network access is allowed, such as registry.npmjs.org or *.example.com. Use * for any public site. A local proxy enforces the list, and addresses on your own computer or network are always refused. If this list and the denied list are both empty, the network is fully open. Docker cannot apply the lists, so a container then has no network. Only your own user settings count.':
       'वे साइटें जिन तक सैंडबॉक्स में चल रहा कमांड नेटवर्क की अनुमति होने पर पहुँच सकता है, जैसे registry.npmjs.org या *.example.com। किसी भी सार्वजनिक साइट के लिए * लिखें। एक स्थानीय प्रॉक्सी यह सूची लागू करता है, और आपके अपने कंप्यूटर या नेटवर्क के पते हमेशा अस्वीकार होते हैं। यदि यह सूची और निषिद्ध सूची दोनों खाली हों, तो नेटवर्क पूरी तरह खुला रहता है। Docker ये सूचियाँ लागू नहीं कर सकता, इसलिए तब कंटेनर में नेटवर्क नहीं होता। केवल आपकी अपनी उपयोगकर्ता सेटिंग्स मान्य हैं।',
     'Sites a sandboxed command may never reach, even when they are also allowed. A name covers its subdomains, and * denies every site. An entry that cannot be read blocks all connections. Works with bubblewrap and sandbox-exec; with Docker, any entry leaves the container without a network. Only your own user settings count.':
@@ -10744,7 +10743,7 @@ export const agentBulkTranslations = {
       'Questa conversazione non ha ancora una risposta da rivedere.',
     'Open a plan for comments first.': 'Apri prima un piano da commentare.',
     'ClawAI could not switch to Plan mode, so nothing was sent. Choose the Plan approval mode and try again.':
-      'ClawAI non è riuscito a passare alla modalità Plan, quindi non è stato inviato nulla. Scegli la modalità di approvazione Plan e riprova.',
+      'ClawAI non è riuscito a passare alla modalità Piano, quindi non è stato inviato nulla. Scegli la modalità di approvazione Piano e riprova.',
     'Add a comment or edit a line before you send the plan back.':
       'Aggiungi un commento o modifica una riga prima di rimandare il piano.',
     'ClawAI is read-only until you approve this plan. Comment on lines or edit them, then send your comments or approve.':
@@ -10795,7 +10794,7 @@ export const agentBulkTranslations = {
     'No common commit with {0} was found.': 'Nessun commit in comune con {0} trovato.',
     'Select the folder that was reviewed, then send the finding again.':
       'Seleziona la cartella che è stata rivista, poi invia di nuovo il rilievo.',
-    'Send this finding to a fix run': "Invia questo rilievo a un'esecuzione di correzione",
+    'Fix This Finding with ClawAI': 'Correggi questo rilievo con ClawAI',
     'Dismiss this finding': 'Ignora questo rilievo',
     'Resolving merge conflicts': 'Risoluzione dei conflitti di merge',
     'Resolve merge conflicts': 'Risolvi i conflitti di merge',
@@ -10875,8 +10874,8 @@ export const agentBulkTranslations = {
       'La modalità obiettivo richiede un’area di lavoro attendibile.',
     'Open a folder before you start goal mode.':
       'Apri una cartella prima di avviare la modalità obiettivo.',
-    'Goal mode needs the agent runtime, which this connection does not offer.':
-      'La modalità obiettivo richiede il runtime dell’agente, che questa connessione non offre.',
+    'Your ClawAI server does not support goal mode yet. It needs an update.':
+      'Il tuo server ClawAI non supporta ancora la modalità obiettivo. Ha bisogno di un aggiornamento.',
     'Goal mode cannot work in Plan mode. Choose another mode first.':
       'La modalità obiettivo non funziona in modalità Piano. Scegli prima un’altra modalità.',
     'Kind of check': 'Tipo di controllo',
@@ -11124,7 +11123,7 @@ export const agentBulkTranslations = {
     'the answer of the model could not be read.':
       'non è stato possibile leggere la risposta del modello.',
     'GitHub or the model could not be reached.':
-      'non è stato possibile raggiungere GitHub o il modello.',
+      'Non è stato possibile raggiungere GitHub o il modello.',
     'ClawAI reviewed commit {0} automatically. Check each point before acting on it.':
       'ClawAI ha revisionato automaticamente il commit {0}. Verifica ogni punto prima di agire.',
     'Suggested fix: {0}': 'Correzione suggerita: {0}',
@@ -11259,8 +11258,8 @@ export const agentBulkTranslations = {
     'Send screenshots': 'Invia schermate',
     'Start desktop control': 'Avvia il controllo del desktop',
     'Start desktop control?': 'Avviare il controllo del desktop?',
-    'Stop at any time with Ctrl+Alt+Shift+Escape or the status bar.':
-      'Interrompi in qualsiasi momento con Ctrl+Alt+Maiusc+Esc o dalla barra di stato.',
+    'Stop at any time with {0} or the status bar.':
+      'Interrompi in qualsiasi momento con {0} o dalla barra di stato.',
     'Stop desktop control': 'Interrompi il controllo del desktop',
     'Terminal windows are allowed in this session.':
       'Le finestre del terminale sono consentite in questa sessione.',
@@ -11703,14 +11702,14 @@ export const agentBulkTranslations = {
       'Il modello non ha restituito una riscrittura utilizzabile, quindi il messaggio è rimasto com’era.',
     'Improving a prompt needs a trusted workspace.':
       'Per migliorare un prompt serve un’area di lavoro attendibile.',
-    'Following paused': 'Inseguimento in pausa',
+    'Following paused': "Seguire l'agente: in pausa",
     'You are working in the editor. Click to follow again.':
       "Stai lavorando nell'editor. Fai clic per seguire di nuovo.",
     'Following the agent': 'Agente seguito',
     'Click to stop following the agent.': "Fai clic per non seguire più l'agente.",
     'Following is on. Files the agent reads or changes open in the editor until you click into one.':
-      "L'inseguimento è attivo. I file che l'agente legge o modifica si aprono nell'editor finché non fai clic in uno di essi.",
-    'Following is off.': "L'inseguimento è disattivato.",
+      "Seguire l'agente è attivo. I file che l'agente legge o modifica si aprono nell'editor finché non fai clic in uno di essi.",
+    'Following is off.': "Seguire l'agente è disattivato.",
     'ClawAI cannot keep your computer awake from a remote or browser window.':
       'ClawAI non può tenere attivo il tuo computer da una finestra remota o del browser.',
     'ClawAI changes, key files first': 'Modifiche di ClawAI, prima i file principali',
@@ -12170,7 +12169,7 @@ export const agentBulkTranslations = {
     'This folder’s settings choose {0}. Use them here?':
       'Le impostazioni di questa cartella scelgono {0}. Usarle qui?',
     'A model or effort chosen by a folder can use more of your plan than your own choice. Your own settings are not changed, and you can pick again at any time.':
-      'Un modello o un impegno scelto da una cartella può usare più del tuo piano rispetto alla tua scelta. Le tue impostazioni non cambiano e puoi scegliere di nuovo in qualsiasi momento.',
+      'Un modello o un livello di impegno scelto da una cartella può consumare più risorse del tuo piano rispetto a una tua scelta. Le tue impostazioni non cambiano e puoi scegliere di nuovo in qualsiasi momento.',
     'Keep them': 'Conservali',
     'Delete them': 'Eliminali',
     'ClawAI now deletes browser downloads and reports after {0} days. Older files are in {1}.':
@@ -12222,8 +12221,8 @@ export const agentBulkTranslations = {
     'Debug mode is not running.': 'La modalità debug non è in esecuzione.',
     'Debug mode needs a trusted workspace.':
       "La modalità debug richiede un'area di lavoro attendibile.",
-    'Debug mode needs the agent runtime, which this connection does not offer.':
-      "La modalità debug richiede il runtime dell'agente, che questa connessione non offre.",
+    'Your ClawAI server does not support debug mode yet. It needs an update.':
+      'Il tuo server ClawAI non supporta ancora la modalità debug. Ha bisogno di un aggiornamento.',
     'Debug mode: temporary lines left: {0}': 'Modalità debug: righe temporanee rimaste: {0}',
     'Debug mode: waiting for you': 'Modalità debug: in attesa di te',
     'Debug mode: working': 'Modalità debug: al lavoro',
@@ -12607,7 +12606,7 @@ export const agentBulkTranslations = {
     'No common commit with {0} was found.': '{0} との共通のコミットが見つかりませんでした。',
     'Select the folder that was reviewed, then send the finding again.':
       'レビューしたフォルダーを選択してから、指摘をもう一度送信してください。',
-    'Send this finding to a fix run': 'この指摘を修正の実行に送る',
+    'Fix This Finding with ClawAI': 'この指摘を ClawAI で修正',
     'Dismiss this finding': 'この指摘を無視する',
     'Resolving merge conflicts': 'マージの競合を解決しています',
     'Resolve merge conflicts': 'マージの競合を解決',
@@ -12683,8 +12682,8 @@ export const agentBulkTranslations = {
     'Goal mode needs a trusted workspace.': 'ゴールモードには信頼済みのワークスペースが必要です。',
     'Open a folder before you start goal mode.':
       'ゴールモードを開始する前にフォルダーを開いてください。',
-    'Goal mode needs the agent runtime, which this connection does not offer.':
-      'ゴールモードにはエージェント ランタイムが必要ですが、この接続では利用できません。',
+    'Your ClawAI server does not support goal mode yet. It needs an update.':
+      'お使いの ClawAI サーバーはまだゴールモードに対応していません。更新が必要です。',
     'Goal mode cannot work in Plan mode. Choose another mode first.':
       'ゴールモードはプラン モードでは使用できません。先に別のモードを選んでください。',
     'Kind of check': 'チェックの種類',
@@ -13061,8 +13060,8 @@ export const agentBulkTranslations = {
     'Send screenshots': 'スクリーンショットを送信',
     'Start desktop control': 'デスクトップ操作を開始',
     'Start desktop control?': 'デスクトップ操作を開始しますか?',
-    'Stop at any time with Ctrl+Alt+Shift+Escape or the status bar.':
-      'Ctrl+Alt+Shift+Escape またはステータスバーからいつでも停止できます。',
+    'Stop at any time with {0} or the status bar.':
+      '{0} またはステータスバーからいつでも停止できます。',
     'Stop desktop control': 'デスクトップ操作を停止',
     'Terminal windows are allowed in this session.':
       'このセッションではターミナルウィンドウが許可されています。',
@@ -14016,8 +14015,8 @@ export const agentBulkTranslations = {
     'Debug mode is not running.': 'デバッグモードは実行されていません。',
     'Debug mode needs a trusted workspace.':
       'デバッグモードには信頼されたワークスペースが必要です。',
-    'Debug mode needs the agent runtime, which this connection does not offer.':
-      'デバッグモードにはエージェントランタイムが必要ですが、この接続では提供されていません。',
+    'Your ClawAI server does not support debug mode yet. It needs an update.':
+      'お使いの ClawAI サーバーはまだデバッグモードに対応していません。更新が必要です。',
     'Debug mode: temporary lines left: {0}': 'デバッグモード: 残っている一時的な行: {0}',
     'Debug mode: waiting for you': 'デバッグモード: 操作待ち',
     'Debug mode: working': 'デバッグモード: 作業中',
@@ -14342,7 +14341,7 @@ export const agentBulkTranslations = {
       'Esta conversa ainda não tem uma resposta para revisar.',
     'Open a plan for comments first.': 'Abra primeiro um plano para comentar.',
     'ClawAI could not switch to Plan mode, so nothing was sent. Choose the Plan approval mode and try again.':
-      'O ClawAI não conseguiu mudar para o modo Plan, então nada foi enviado. Escolha o modo de aprovação Plan e tente novamente.',
+      'O ClawAI não conseguiu mudar para o modo Plano, então nada foi enviado. Escolha o modo de aprovação Plano e tente novamente.',
     'Add a comment or edit a line before you send the plan back.':
       'Adicione um comentário ou edite uma linha antes de devolver o plano.',
     'ClawAI is read-only until you approve this plan. Comment on lines or edit them, then send your comments or approve.':
@@ -14393,7 +14392,7 @@ export const agentBulkTranslations = {
     'No common commit with {0} was found.': 'Nenhum commit em comum com {0} foi encontrado.',
     'Select the folder that was reviewed, then send the finding again.':
       'Selecione a pasta que foi revisada e envie o achado novamente.',
-    'Send this finding to a fix run': 'Enviar este achado para uma execução de correção',
+    'Fix This Finding with ClawAI': 'Corrigir este achado com o ClawAI',
     'Dismiss this finding': 'Dispensar este achado',
     'Resolving merge conflicts': 'Resolvendo conflitos de merge',
     'Resolve merge conflicts': 'Resolver conflitos de merge',
@@ -14474,10 +14473,10 @@ export const agentBulkTranslations = {
       'O modo de objetivo precisa de um espaço de trabalho confiável.',
     'Open a folder before you start goal mode.':
       'Abra uma pasta antes de iniciar o modo de objetivo.',
-    'Goal mode needs the agent runtime, which this connection does not offer.':
-      'O modo de objetivo precisa do ambiente de execução do agente, que esta conexão não oferece.',
+    'Your ClawAI server does not support goal mode yet. It needs an update.':
+      'O seu servidor ClawAI ainda não oferece suporte ao modo de objetivo. Ele precisa de uma atualização.',
     'Goal mode cannot work in Plan mode. Choose another mode first.':
-      'O modo de objetivo não funciona no modo de planejamento. Escolha outro modo primeiro.',
+      'O modo de objetivo não funciona no modo Plano. Escolha outro modo primeiro.',
     'Kind of check': 'Tipo de verificação',
     'Command must succeed': 'O comando deve ter êxito',
     'I confirm it myself': 'Eu mesmo confirmo',
@@ -14527,25 +14526,25 @@ export const agentBulkTranslations = {
       'Abra uma pasta de trabalho e confie nela para usar as notas do projeto.',
     'Browser check': 'Verificação do navegador',
     'Browser steps': 'Etapas do navegador',
-    'Console errors': 'Erros de consola',
+    'Console errors': 'Erros de console',
     'Network errors': 'Erros de rede',
-    'Your comments': 'Os seus comentários',
-    'Your comment': 'O seu comentário',
-    'Comment on this screenshot': 'Comentar esta captura de ecrã',
+    'Your comments': 'Seus comentários',
+    'Your comment': 'Seu comentário',
+    'Comment on this screenshot': 'Comentar esta captura de tela',
     'Send to the conversation': 'Enviar para a conversa',
-    'Your comment was sent to the conversation.': 'O seu comentário foi enviado para a conversa.',
-    'Show screenshot': 'Mostrar captura de ecrã',
-    'Hide screenshot': 'Ocultar captura de ecrã',
-    'This screenshot is no longer available.': 'Esta captura de ecrã já não está disponível.',
-    'Screenshot of the page at step {0}': 'Captura de ecrã da página na etapa {0}',
+    'Your comment was sent to the conversation.': 'Seu comentário foi enviado para a conversa.',
+    'Show screenshot': 'Mostrar captura de tela',
+    'Hide screenshot': 'Ocultar captura de tela',
+    'This screenshot is no longer available.': 'Esta captura de tela não está mais disponível.',
+    'Screenshot of the page at step {0}': 'Captura de tela da página na etapa {0}',
     'New console errors: {0}. New network errors: {1}.':
-      'Novos erros de consola: {0}. Novos erros de rede: {1}.',
+      'Novos erros de console: {0}. Novos erros de rede: {1}.',
     'This step failed: {0}': 'Esta etapa falhou: {0}',
     'This browser check is no longer stored on this computer.':
-      'Esta verificação do navegador já não está guardada neste computador.',
+      'Esta verificação do navegador não está mais armazenada neste computador.',
     '{0} leads to {1}': '{0} leva a {1}',
     '{0} leads to {1}: {2}': '{0} leva a {1}: {2}',
-    'Flowchart. Steps: {0}. Links: {1}.': 'Fluxograma. Etapas: {0}. Ligações: {1}.',
+    'Flowchart. Steps: {0}. Links: {1}.': 'Fluxograma. Etapas: {0}. Links: {1}.',
     'Sequence diagram. Participants: {0}. Messages: {1}.':
       'Diagrama de sequência. Participantes: {0}. Mensagens: {1}.',
     Formula: 'Fórmula',
@@ -14635,9 +14634,9 @@ export const agentBulkTranslations = {
       'Nenhum modelo está disponível para a conclusão em linha. Entre primeiro no ClawAI.',
     'Model for inline completion': 'Modelo para a conclusão em linha',
     'Each suggestion is one request on your plan allowance. A small, fast model works best.':
-      'Cada sugestão é um pedido da quota do seu plano. Um modelo pequeno e rápido funciona melhor.',
+      'Cada sugestão é um pedido da franquia do seu plano. Um modelo pequeno e rápido funciona melhor.',
     'Inline completion works only in a trusted workspace.':
-      'A conclusão em linha só funciona num espaço de trabalho fidedigno.',
+      'A conclusão em linha só funciona em um espaço de trabalho confiável.',
     'Inline completion is off while zero data retention is on.':
       'A conclusão em linha fica desativada enquanto a retenção zero de dados estiver ativa.',
     'The model chosen for inline completion is not available now.':
@@ -14645,17 +14644,17 @@ export const agentBulkTranslations = {
     'Inline completion needs a model before it can start.':
       'A conclusão em linha precisa de um modelo antes de começar.',
     'Inline completion stopped for today: your limit of {0} requests is reached.':
-      'A conclusão em linha parou por hoje: atingiu o seu limite de {0} pedidos.',
+      'A conclusão em linha parou por hoje: você atingiu o limite de {0} solicitações.',
     'Inline completion is paused: your plan or credit limit was reached.':
-      'A conclusão em linha está em pausa: atingiu o limite do seu plano ou do seu crédito.',
+      'A conclusão em linha está em pausa: você atingiu o limite do plano ou do crédito.',
     'Inline completion is off. Turn it on in your user settings.':
-      'A conclusão em linha está desativada. Ative-a nas suas definições de utilizador.',
+      'A conclusão em linha está desativada. Ative-a nas suas configurações de usuário.',
     'Open settings': 'Abrir configurações',
     'Choose a model': 'Escolher um modelo',
     'Inline completion (experimental): {0} of {1} requests used today.':
-      'Conclusão em linha (experimental): {0} de {1} pedidos usados hoje.',
+      'Conclusão em linha (experimental): {0} de {1} solicitações usadas hoje.',
     'Every request uses your plan allowance and can be slow. Select to pause or resume.':
-      'Cada pedido consome a quota do seu plano e pode ser lento. Selecione para pausar ou retomar.',
+      'Cada pedido consome a franquia do seu plano e pode ser lento. Selecione para pausar ou retomar.',
     'ClawAI inline completion': 'Conclusão em linha do ClawAI',
     'Tab: off, zero retention': 'Tab: desativado, retenção zero',
     'Tab: choose a model': 'Tab: escolha um modelo',
@@ -14710,7 +14709,7 @@ export const agentBulkTranslations = {
     'Watch the checks on {0} and fix failures?':
       'Monitorar as verificações de {0} e corrigir falhas?',
     'ClawAI starts up to {0} fix runs within {1} minutes. They use your ClawAI allowance. Every push still asks for your approval, and nothing is merged.':
-      'O ClawAI inicia até {0} correções em {1} minutos. Elas usam sua cota do ClawAI. Todo push continua pedindo sua aprovação, e nada é mesclado.',
+      'O ClawAI inicia até {0} correções em {1} minutos. Elas usam sua franquia do ClawAI. Todo push continua pedindo sua aprovação, e nada é mesclado.',
     'Click to stop watching CI': 'Clique para parar de monitorar a CI',
     'this commit was already reviewed.': 'este commit já foi revisado.',
     'another review is still running.': 'outra revisão ainda está em andamento.',
@@ -14720,11 +14719,11 @@ export const agentBulkTranslations = {
       'não há linhas alteradas que possam ser revisadas ou é grande demais.',
     'the review was stopped.': 'a revisão foi interrompida.',
     'the answer of the model could not be read.': 'não foi possível ler a resposta do modelo.',
-    'GitHub or the model could not be reached.': 'não foi possível acessar o GitHub ou o modelo.',
+    'GitHub or the model could not be reached.': 'Não foi possível acessar o GitHub ou o modelo.',
     'ClawAI reviewed commit {0} automatically. Check each point before acting on it.':
       'O ClawAI revisou o commit {0} automaticamente. Verifique cada ponto antes de agir.',
     'Suggested fix: {0}': 'Correção sugerida: {0}',
-    'Findings not listed here: {0}.': 'Problemas não listados aqui: {0}.',
+    'Findings not listed here: {0}.': 'Achados não listados aqui: {0}.',
     'Post this comment on pull request #{0} as you?':
       'Publicar este comentário em seu nome no pull request #{0}?',
     'The comment was posted on pull request #{0}.':
@@ -14761,10 +14760,10 @@ export const agentBulkTranslations = {
       'Sua conta está pronta. Envie sua solicitação novamente.',
     'Send code changes to {0}?': 'Enviar as alterações de código para {0}?',
     'To review your work, {0} receives the start of your request and the changed lines of your files. Known secret formats are masked and secret files are left out, but no filter is perfect. Allow this only if your code may be shared with this provider.':
-      'Para rever o seu trabalho, {0} recebe o início do seu pedido e as linhas alteradas dos seus arquivos. Formatos de segredos conhecidos são ocultados e arquivos secretos ficam de fora, mas nenhum filtro é perfeito. Permita apenas se o seu código puder ser compartilhado com este provedor.',
+      'Para revisar seu trabalho, {0} recebe o início da sua solicitação e as linhas alteradas dos seus arquivos. Formatos de segredos conhecidos são ocultados e arquivos secretos ficam de fora, mas nenhum filtro é perfeito. Permita apenas se o seu código puder ser compartilhado com este provedor.',
     'Set up the model team first.': 'Configure primeiro a equipe de modelos.',
     'The model team could not review this change.':
-      'A equipe de modelos não conseguiu rever esta alteração.',
+      'A equipe de modelos não conseguiu revisar esta alteração.',
     'A model team review is already running.':
       'Já há uma revisão da equipe de modelos em andamento.',
     'The model team needs a signed-in account and a trusted workspace.':
@@ -14773,13 +14772,13 @@ export const agentBulkTranslations = {
       'Os modelos auxiliares escolhidos não estão disponíveis.',
     'The model team needs the top folder of a git repository.':
       'A equipe de modelos precisa da pasta raiz de um repositório git.',
-    'There are no changes to review.': 'Não há alterações para rever.',
+    'There are no changes to review.': 'Não há alterações para revisar.',
     'No other model is available to help.': 'Nenhum outro modelo está disponível para ajudar.',
     'Choose up to {0} helper models': 'Escolha até {0} modelos auxiliares',
     'Change limits': 'Alterar limites',
     'Turn on the model team?': 'Ativar a equipe de modelos?',
     'After each agent run that changes files, these models review the change and your own model decides on what they report. All of this uses your own plan or credit, on top of the run.':
-      'Após cada execução do agente que altere arquivos, estes modelos reveem a alteração e o seu próprio modelo decide sobre o que eles relatam. Tudo isso usa o seu plano ou crédito, além da execução.',
+      'Após cada execução do agente que altere arquivos, estes modelos revisam a alteração e o seu próprio modelo decide sobre o que eles relatam. Tudo isso usa o seu plano ou crédito, além da execução.',
     'Limits for one review: {0} helper calls, about {1} tokens, {2} rounds, {3} seconds.':
       'Limites de uma revisão: {0} chamadas auxiliares, cerca de {1} tokens, {2} rodadas, {3} segundos.',
     'More models do not guarantee a better result.':
@@ -14813,7 +14812,7 @@ export const agentBulkTranslations = {
     'Evidence: {0}': 'Evidência: {0}',
     'Impact: {0}': 'Impacto: {0}',
     'Test idea: {0}': 'Ideia de teste: {0}',
-    'Request: {0}': 'Pedido: {0}',
+    'Request: {0}': 'Solicitação: {0}',
     'Primary model: {0}': 'Modelo principal: {0}',
     'Total: {0} of {1} helper calls, about {2} of {3} tokens':
       'Total: {0} de {1} chamadas auxiliares, cerca de {2} de {3} tokens',
@@ -14855,8 +14854,8 @@ export const agentBulkTranslations = {
     'Send screenshots': 'Enviar capturas de tela',
     'Start desktop control': 'Iniciar o controle da área de trabalho',
     'Start desktop control?': 'Iniciar o controle da área de trabalho?',
-    'Stop at any time with Ctrl+Alt+Shift+Escape or the status bar.':
-      'Pare a qualquer momento com Ctrl+Alt+Shift+Esc ou pela barra de status.',
+    'Stop at any time with {0} or the status bar.':
+      'Pare a qualquer momento com {0} ou pela barra de status.',
     'Stop desktop control': 'Parar o controle da área de trabalho',
     'Terminal windows are allowed in this session.':
       'Janelas de terminal são permitidas nesta sessão.',
@@ -15103,7 +15102,7 @@ export const agentBulkTranslations = {
     'Drawing a diagram': 'Desenhando um diagrama',
     'Open a file, or right-click a file or folder in the Explorer.':
       'Abra um arquivo ou clique com o botão direito em um arquivo ou pasta no Explorer.',
-    'Diagrams need a trusted workspace.': 'Os diagramas exigem um workspace confiável.',
+    'Diagrams need a trusted workspace.': 'Os diagramas exigem um espaço de trabalho confiável.',
     'Open and trust a workspace folder before you create media.':
       'Abra uma pasta do espaço de trabalho e confie nela antes de criar mídia.',
     'Sign in to ClawAI first.': 'Entre primeiro no ClawAI.',
@@ -15201,7 +15200,7 @@ export const agentBulkTranslations = {
     'Error or alert link': 'Link do erro ou alerta',
     'What happened, which service, and from when to when':
       'O que aconteceu, em qual serviço e de quando até quando',
-    'Pipeline run link or branch name': 'Link da execução do pipeline ou nome da branch',
+    'Pipeline run link or branch name': 'Link da execução do pipeline ou nome do branch',
     'Pull or merge request link or number': 'Link ou número do pull ou merge request',
     'Spreadsheet link and tab name': 'Link da planilha e nome da aba',
     'Database, schema or tables to look at': 'Banco de dados, esquema ou tabelas a examinar',
@@ -15279,7 +15278,7 @@ export const agentBulkTranslations = {
       'Esta é a primeira solicitação a partir de um comentário nesta pasta. Depois disso, os comentários que você digitar começarão sem perguntar. Suas aprovações habituais continuam valendo.',
     'Improve my prompt': 'Melhorar meu prompt',
     'Improve my prompt: rewrites your draft more clearly. It uses your ClawAI allowance and never sends the message for you.':
-      'Melhorar meu prompt: reescreve seu rascunho com mais clareza. Usa sua cota do ClawAI e nunca envia a mensagem por você.',
+      'Melhorar meu prompt: reescreve seu rascunho com mais clareza. Usa sua franquia do ClawAI e nunca envia a mensagem por você.',
     'Rewriting your message…': 'Reescrevendo sua mensagem…',
     'Rewritten. Check it before you send it.': 'Reescrito. Confira antes de enviar.',
     'Your original message is back.': 'Sua mensagem original voltou.',
@@ -15538,7 +15537,7 @@ export const agentBulkTranslations = {
       'A retenção zero de dados está ativada, então só o trabalho desta sessão do editor é conhecido.',
     'Write a summary with AI': 'Escrever um resumo com IA',
     'This sends the titles on this page to the model you chose and uses your ClawAI allowance.':
-      'Isso envia os títulos desta página ao modelo escolhido e usa sua cota do ClawAI.',
+      'Isso envia os títulos desta página ao modelo escolhido e usa sua franquia do ClawAI.',
     'Writing the summary…': 'Escrevendo o resumo…',
     'Start a new conversation; this one stays in your history':
       'Inicie uma nova conversa; esta continua no histórico',
@@ -15637,7 +15636,7 @@ export const agentBulkTranslations = {
     Branches: 'Ramificações',
     'The original conversation was deleted.': 'A conversa original foi excluída.',
     'Start a new conversation with everything up to this answer. The original stays as it is. It counts as one new chat in your plan.':
-      'Inicia uma nova conversa com tudo até esta resposta. A original permanece como está. Conta como um novo chat no seu plano.',
+      'Inicie uma nova conversa com tudo até esta resposta. A original permanece como está. Conta como um novo chat no seu plano.',
     'New spec': 'Nova especificação',
     'What do you want? A few words are enough. ClawAI marks what it assumes.':
       'O que você quer? Poucas palavras bastam. O ClawAI marca o que presume.',
@@ -15813,8 +15812,8 @@ export const agentBulkTranslations = {
     'Debug mode is not running.': 'O modo de depuração não está em execução.',
     'Debug mode needs a trusted workspace.':
       'O modo de depuração precisa de um espaço de trabalho confiável.',
-    'Debug mode needs the agent runtime, which this connection does not offer.':
-      'O modo de depuração precisa do runtime do agente, que esta conexão não oferece.',
+    'Your ClawAI server does not support debug mode yet. It needs an update.':
+      'O seu servidor ClawAI ainda não oferece suporte ao modo de depuração. Ele precisa de uma atualização.',
     'Debug mode: temporary lines left: {0}': 'Modo de depuração: linhas temporárias restantes: {0}',
     'Debug mode: waiting for you': 'Modo de depuração: aguardando você',
     'Debug mode: working': 'Modo de depuração: trabalhando',
@@ -15918,7 +15917,7 @@ export const agentBulkTranslations = {
     'Work Until My Checks Pass (Goal Mode)':
       'Trabalhar até minhas verificações passarem (modo objetivo)',
     "Commands to run at points in a run. Configured here rather than in `.clawai` on purpose: a hook runs a command, and reading one from workspace content would make cloning a repository enough to execute code. Only `before-tool`, `approval-requested` and `sub-agent-start` hooks marked `blocking` can stop something, and they also stop it when they time out or crash; everything else is advisory. A hook can refuse, never approve. Only your user settings are read; hooks in a project's settings are ignored.":
-      'Comandos executados em pontos de uma execução. Configurados aqui, e não em `.clawai`, de propósito: um hook executa um comando, e lê-lo do conteúdo do espaço de trabalho faria com que clonar um repositório bastasse para executar código. Apenas os hooks `before-tool`, `approval-requested` e `sub-agent-start` marcados como `blocking` podem interromper algo, e também o interrompem quando excedem o tempo ou falham; todo o resto é consultivo. Um hook pode recusar, nunca aprovar. Apenas as suas configurações de usuário são lidas; hooks nas configurações de um projeto são ignorados.',
+      'Comandos executados em pontos de uma execução. Configurados aqui, e não em `.clawai`, de propósito: um hook executa um comando, e ler isso do conteúdo do espaço de trabalho faria com que clonar um repositório bastasse para executar código. Apenas os hooks `before-tool`, `approval-requested` e `sub-agent-start` marcados como `blocking` podem interromper algo, e também o interrompem quando excedem o tempo ou falham; todo o resto é consultivo. Um hook pode recusar, nunca aprovar. Apenas as suas configurações de usuário são lidas; hooks nas configurações de um projeto são ignorados.',
     'Show Project Notes': 'Mostrar notas do projeto',
     'Add Project Note': 'Adicionar nota do projeto',
     'Let the agent suggest one short project note after a run. A note is saved only when you accept its text, and never while zero data retention is on.':
@@ -15941,9 +15940,9 @@ export const agentBulkTranslations = {
     'Choose the Inline Completion Model': 'Escolher o modelo de conclusão em linha',
     'Pause or Resume Inline Completion': 'Pausar ou retomar a conclusão em linha',
     'Experimental: suggests code at the cursor as you type; press Tab to accept. Off by default. The code around the cursor is sent to the model you choose. There is no dedicated fast completion service: every suggestion is a normal model request that uses your plan allowance or credit, and it may be slow. Secret-looking, excluded and git-ignored files are never sent, and it stays off in untrusted workspaces and under zero data retention.':
-      'Experimental: sugere código no cursor enquanto escreve; prima Tab para aceitar. Desativado por predefinição. O código à volta do cursor é enviado para o modelo que escolher. Não existe um serviço rápido dedicado: cada sugestão é um pedido normal que consome a quota ou o crédito do seu plano e pode ser lenta. Os ficheiros excluídos, ignorados pelo git ou que pareçam conter segredos nunca são enviados, e a função fica desativada em espaços de trabalho não fidedignos e com retenção zero de dados.',
+      'Experimental: sugere código no cursor enquanto você digita; pressione Tab para aceitar. Desativado por padrão. O código ao redor do cursor é enviado ao modelo que você escolher. Não existe um serviço de conclusão rápido dedicado: cada sugestão é uma solicitação normal ao modelo, que consome a franquia ou o crédito do seu plano e pode ser lenta. Arquivos excluídos, ignorados pelo git ou que pareçam conter segredos nunca são enviados, e a função fica desativada em espaços de trabalho não confiáveis e com retenção zero de dados.',
     'The most inline completion requests per day on this computer. Every request uses your plan allowance, including one stopped because you kept typing. At the limit, suggestions stop with a notice until the next day.':
-      'O máximo de pedidos de conclusão em linha por dia neste computador. Cada pedido consome a quota do seu plano, mesmo o que é interrompido por continuar a escrever. Ao atingir o limite, as sugestões param com um aviso até ao dia seguinte.',
+      'O máximo de solicitações de conclusão em linha por dia neste computador. Cada solicitação consome a franquia do seu plano, mesmo a que é interrompida porque você continuou digitando. Ao atingir o limite, as sugestões param com um aviso até o dia seguinte.',
     "Let the repository's own git hooks run when the agent commits, merges or pushes in a trusted workspace. A hook is a program from the repository. When this is off, the agent's git operations skip hooks and their results say so.":
       'Permite que os hooks git do próprio repositório sejam executados quando o agente faz commit, merge ou push em um espaço de trabalho confiável. Um hook é um programa do repositório. Quando desativado, as operações git do agente ignoram os hooks e os resultados informam isso.',
     'Watch CI and Fix Failures': 'Monitorar a CI e corrigir falhas',
@@ -16142,7 +16141,7 @@ export const agentBulkTranslations = {
     'This conversation has no answer to review yet.': 'В этой беседе пока нет ответа для проверки.',
     'Open a plan for comments first.': 'Сначала откройте план для комментариев.',
     'ClawAI could not switch to Plan mode, so nothing was sent. Choose the Plan approval mode and try again.':
-      'ClawAI не удалось перейти в режим Plan, поэтому ничего не отправлено. Выберите режим подтверждения Plan и повторите попытку.',
+      'ClawAI не удалось перейти в режим плана, поэтому ничего не отправлено. Выберите режим подтверждения «План» и повторите попытку.',
     'Add a comment or edit a line before you send the plan back.':
       'Добавьте комментарий или измените строку, прежде чем вернуть план.',
     'ClawAI is read-only until you approve this plan. Comment on lines or edit them, then send your comments or approve.':
@@ -16193,7 +16192,7 @@ export const agentBulkTranslations = {
     'No common commit with {0} was found.': 'Общий коммит с {0} не найден.',
     'Select the folder that was reviewed, then send the finding again.':
       'Выберите проверенную папку и отправьте замечание ещё раз.',
-    'Send this finding to a fix run': 'Отправить замечание на исправление',
+    'Fix This Finding with ClawAI': 'Исправить это замечание с помощью ClawAI',
     'Dismiss this finding': 'Отклонить это замечание',
     'Resolving merge conflicts': 'Разрешение конфликтов слияния',
     'Resolve merge conflicts': 'Разрешить конфликты слияния',
@@ -16265,10 +16264,10 @@ export const agentBulkTranslations = {
       'Лимит ходов должен быть целым числом от {0} до {1}.',
     'Goal mode needs a trusted workspace.': 'Для режима цели нужна доверенная рабочая область.',
     'Open a folder before you start goal mode.': 'Откройте папку, прежде чем запускать режим цели.',
-    'Goal mode needs the agent runtime, which this connection does not offer.':
-      'Режиму цели нужна среда выполнения агента, а это подключение её не предоставляет.',
+    'Your ClawAI server does not support goal mode yet. It needs an update.':
+      'Ваш сервер ClawAI пока не поддерживает режим цели. Его нужно обновить.',
     'Goal mode cannot work in Plan mode. Choose another mode first.':
-      'Режим цели не работает в режиме планирования. Сначала выберите другой режим.',
+      'Режим цели не работает в режиме плана. Сначала выберите другой режим.',
     'Kind of check': 'Вид проверки',
     'Command must succeed': 'Команда должна выполниться успешно',
     'I confirm it myself': 'Подтверждаю сам(а)',
@@ -16510,7 +16509,7 @@ export const agentBulkTranslations = {
       'в нём нет изменённых строк для проверки или он слишком большой.',
     'the review was stopped.': 'проверка была остановлена.',
     'the answer of the model could not be read.': 'не удалось прочитать ответ модели.',
-    'GitHub or the model could not be reached.': 'не удалось связаться с GitHub или моделью.',
+    'GitHub or the model could not be reached.': 'Не удалось связаться с GitHub или моделью.',
     'ClawAI reviewed commit {0} automatically. Check each point before acting on it.':
       'ClawAI автоматически проверил коммит {0}. Проверьте каждый пункт, прежде чем действовать.',
     'Suggested fix: {0}': 'Предлагаемое исправление: {0}',
@@ -16570,7 +16569,7 @@ export const agentBulkTranslations = {
     'Limits for one review: {0} helper calls, about {1} tokens, {2} rounds, {3} seconds.':
       'Лимиты одной проверки: вызовов помощников {0}, токенов около {1}, раундов {2}, секунд {3}.',
     'More models do not guarantee a better result.':
-      'Больше моделей не гарантирует лучшего результата.',
+      'Больше моделей не гарантируют лучшего результата.',
     'The model team is off.': 'Команда моделей выключена.',
     'The model team is on.': 'Команда моделей включена.',
     Accepted: 'Принято',
@@ -16640,8 +16639,8 @@ export const agentBulkTranslations = {
     'Send screenshots': 'Отправлять снимки экрана',
     'Start desktop control': 'Начать управление рабочим столом',
     'Start desktop control?': 'Начать управление рабочим столом?',
-    'Stop at any time with Ctrl+Alt+Shift+Escape or the status bar.':
-      'Остановить можно в любой момент: Ctrl+Alt+Shift+Esc или строка состояния.',
+    'Stop at any time with {0} or the status bar.':
+      'Остановить можно в любой момент: {0} или строка состояния.',
     'Stop desktop control': 'Остановить управление рабочим столом',
     'Terminal windows are allowed in this session.': 'В этом сеансе разрешены окна терминала.',
     'Text inside screenshots may not be fully hidden. Do not show secrets in this app.':
@@ -16805,7 +16804,7 @@ export const agentBulkTranslations = {
       'Токен для «{0}» удалён из этого редактора.',
     'Create a file with ClawAI': 'Создать файл с помощью ClawAI',
     'Zero data retention is on, so no file is created: the server keeps the text of every file it creates.':
-      'Включён режим без хранения данных, поэтому файл не создаётся: сервер хранит текст каждого созданного файла.',
+      'Включено нулевое хранение данных, поэтому файл не создаётся: сервер хранит текст каждого созданного файла.',
     'Create a file': 'Создание файла',
     'Choose a format': 'Выберите формат',
     'File name, or a path inside the workspace': 'Имя файла или путь внутри рабочей области',
@@ -16934,7 +16933,7 @@ export const agentBulkTranslations = {
     'What ClawAI sent back is not a usable file, so it was not saved.':
       'То, что прислал ClawAI, не является пригодным файлом, поэтому он не сохранён.',
     'Zero data retention is on. ClawAI has to store a file to create one, so this is not available.':
-      'Включён режим без хранения данных. ClawAI должен сохранить файл, чтобы создать его, поэтому это недоступно.',
+      'Включено нулевое хранение данных. ClawAI должен сохранить файл, чтобы создать его, поэтому это недоступно.',
     'ClawAI could not create this file. {0}': 'ClawAI не удалось создать этот файл. {0}',
     'Create an image. This uses your plan': 'Создать изображение. Это расходует ваш тариф',
     'Create an audio clip. This uses your plan': 'Создать аудиоклип. Это расходует ваш тариф',
@@ -16951,8 +16950,8 @@ export const agentBulkTranslations = {
     'Build a component from a design': 'Создать компонент по макету',
     'Write design notes for a component': 'Написать заметки о дизайне компонента',
     'Compare a component with its design': 'Сравнить компонент с макетом',
-    'Fix a reported error': 'Исправить зарегистрированную ошибку',
-    'Turn a reported error into a ticket': 'Создать тикет по зарегистрированной ошибке',
+    'Fix a reported error': 'Исправить сообщённую ошибку',
+    'Turn a reported error into a ticket': 'Создать тикет по сообщённой ошибке',
     'Build an incident timeline': 'Составить хронологию инцидента',
     'Fix a failing pipeline': 'Исправить падающий конвейер',
     'Work through review comments': 'Разобрать комментарии ревью',
@@ -17065,7 +17064,7 @@ export const agentBulkTranslations = {
       'Вы успели изменить сообщение, поэтому оно осталось таким, как вы его написали.',
     'Stopped. Your message is unchanged.': 'Остановлено. Сообщение не изменено.',
     'Your message is too long to rewrite.': 'Сообщение слишком длинное, чтобы его переписать.',
-    'Undo the rewrite': 'Отменить изменения',
+    'Undo the rewrite': 'Вернуть прежний вариант',
     'Use the rewrite': 'Использовать новый вариант',
     'Your message is already clear, so it was left as it is.':
       'Сообщение и так понятно, поэтому оно не изменено.',
@@ -17113,7 +17112,7 @@ export const agentBulkTranslations = {
     'ClawAI stopped repairing after 3 rounds. The editor still reports new errors in: {0}':
       'ClawAI прекратил исправления после 3 раундов. Редактор по-прежнему сообщает о новых ошибках в: {0}',
     'Open and trust a workspace folder to see its rules.':
-      'Откройте папку рабочей области и доверьтесь ей, чтобы увидеть её правила.',
+      'Откройте папку рабочей области и отметьте её доверенной, чтобы увидеть её правила.',
     'Rule files are turned off in your ClawAI settings.':
       'Файлы правил отключены в ваших настройках ClawAI.',
     'Not used: the file is too large.': 'Не используется: файл слишком большой.',
@@ -17390,7 +17389,7 @@ export const agentBulkTranslations = {
       'Импортировано элементов: {0}. Команда "Отменить импорт из других агентов" вернёт всё назад.',
     'Nothing to undo.': 'Нечего отменять.',
     'Undone: {0} removed, {1} kept because they changed since.':
-      'Отменено: удалено {0}, оставлено {1}, так как они изменились после импорта.',
+      'Отменено: удалено {0}, оставлено {1}, так как они изменились с тех пор.',
     'Read the paused debugger: call stack and variables':
       'Прочитать отладчик на паузе: стек вызовов и переменные',
     'Read the last terminal commands and their output':
@@ -17414,7 +17413,7 @@ export const agentBulkTranslations = {
     Branches: 'Ветки',
     'The original conversation was deleted.': 'Исходная беседа была удалена.',
     'Start a new conversation with everything up to this answer. The original stays as it is. It counts as one new chat in your plan.':
-      'Начинает новую беседу со всем, что было до этого ответа. Исходная остаётся без изменений. Считается одним новым чатом в вашем тарифе.',
+      'Начать новую беседу со всем, что было до этого ответа. Исходная остаётся без изменений. Считается одним новым чатом в вашем тарифе.',
     'New spec': 'Новая спецификация',
     'What do you want? A few words are enough. ClawAI marks what it assumes.':
       'Что вам нужно? Достаточно нескольких слов. ClawAI отметит свои допущения.',
@@ -17538,7 +17537,7 @@ export const agentBulkTranslations = {
     'This folder’s settings choose {0}. Use them here?':
       'Настройки этой папки выбирают: {0}. Использовать их здесь?',
     'A model or effort chosen by a folder can use more of your plan than your own choice. Your own settings are not changed, and you can pick again at any time.':
-      'Модель или усилие, выбранные папкой, могут расходовать ваш тариф сильнее, чем ваш собственный выбор. Ваши настройки не меняются, и вы можете выбрать заново в любой момент.',
+      'Модель или уровень усилия, выбранные папкой, могут расходовать ваш тариф сильнее, чем ваш собственный выбор. Ваши настройки не меняются, и вы можете выбрать заново в любой момент.',
     'Keep them': 'Оставить',
     'Delete them': 'Удалить',
     'ClawAI now deletes browser downloads and reports after {0} days. Older files are in {1}.':
@@ -17570,7 +17569,7 @@ export const agentBulkTranslations = {
     Settings: 'Настройки',
     'Pick what you want to do': 'Выберите, что хотите сделать',
     'Zero data retention is on, so a conversation is not branched: a branch is a second copy stored on the server.':
-      'Включён режим без хранения данных, поэтому беседа не ветвится: ветка — это вторая копия, которая хранится на сервере.',
+      'Включено нулевое хранение данных, поэтому беседа не ветвится: ветка — это вторая копия, которая хранится на сервере.',
     'Failure reports are not available on your ClawAI server yet, so nothing was turned on.':
       'Отчёты о сбоях пока недоступны на вашем сервере ClawAI, поэтому ничего не включено.',
     'Attach from the editor': 'Прикрепить из редактора',
@@ -17588,8 +17587,8 @@ export const agentBulkTranslations = {
     'Debug mode is already running.': 'Режим отладки уже запущен.',
     'Debug mode is not running.': 'Режим отладки не запущен.',
     'Debug mode needs a trusted workspace.': 'Для режима отладки нужна доверенная рабочая область.',
-    'Debug mode needs the agent runtime, which this connection does not offer.':
-      'Режиму отладки нужна среда выполнения агента, которую это подключение не предоставляет.',
+    'Your ClawAI server does not support debug mode yet. It needs an update.':
+      'Ваш сервер ClawAI пока не поддерживает режим отладки. Его нужно обновить.',
     'Debug mode: temporary lines left: {0}': 'Режим отладки: осталось временных строк: {0}',
     'Debug mode: waiting for you': 'Режим отладки: ждёт вас',
     'Debug mode: working': 'Режим отладки: работает',
@@ -17661,7 +17660,7 @@ export const agentBulkTranslations = {
     'Allow once': 'Разрешить один раз',
     'Allow in this chat': 'Разрешить в этом чате',
     'Always allow': 'Всегда разрешать',
-    Deny: 'Отклонить',
+    Deny: 'Запретить',
     'Run only this call.': 'Выполнить только этот вызов.',
     'Run this tool without asking again in this chat.':
       'Запускать этот инструмент в этом чате без повторных вопросов.',
@@ -17966,7 +17965,7 @@ export const agentBulkTranslations = {
     'No common commit with {0} was found.': 'ไม่พบคอมมิตที่มีร่วมกับ {0}',
     'Select the folder that was reviewed, then send the finding again.':
       'เลือกโฟลเดอร์ที่รีวิวไว้ แล้วส่งข้อค้นพบอีกครั้ง',
-    'Send this finding to a fix run': 'ส่งข้อค้นพบนี้ไปยังการรันเพื่อแก้ไข',
+    'Fix This Finding with ClawAI': 'แก้ไขข้อค้นพบนี้ด้วย ClawAI',
     'Dismiss this finding': 'ปิดข้อค้นพบนี้',
     'Resolving merge conflicts': 'กำลังแก้ไขข้อขัดแย้งในการผสาน',
     'Resolve merge conflicts': 'แก้ไขข้อขัดแย้งในการผสาน',
@@ -18038,8 +18037,8 @@ export const agentBulkTranslations = {
       'ขีดจำกัดจำนวนรอบต้องเป็นจำนวนเต็มระหว่าง {0} ถึง {1}',
     'Goal mode needs a trusted workspace.': 'โหมดเป้าหมายต้องใช้เวิร์กสเปซที่เชื่อถือได้',
     'Open a folder before you start goal mode.': 'เปิดโฟลเดอร์ก่อนเริ่มโหมดเป้าหมาย',
-    'Goal mode needs the agent runtime, which this connection does not offer.':
-      'โหมดเป้าหมายต้องใช้รันไทม์ของเอเจนต์ ซึ่งการเชื่อมต่อนี้ไม่มีให้',
+    'Your ClawAI server does not support goal mode yet. It needs an update.':
+      'เซิร์ฟเวอร์ ClawAI ของคุณยังไม่รองรับโหมดเป้าหมาย ต้องอัปเดตก่อน',
     'Goal mode cannot work in Plan mode. Choose another mode first.':
       'โหมดเป้าหมายใช้ในโหมดวางแผนไม่ได้ เลือกโหมดอื่นก่อน',
     'Kind of check': 'ประเภทการตรวจสอบ',
@@ -18385,7 +18384,7 @@ export const agentBulkTranslations = {
     'Action: {0}': 'การดำเนินการ: {0}',
     'Allow this desktop action?': 'อนุญาตการดำเนินการบนเดสก์ท็อปนี้หรือไม่',
     'Allow this high-risk desktop action?': 'อนุญาตการดำเนินการเสี่ยงสูงบนเดสก์ท็อปนี้หรือไม่',
-    'Allow this once': 'อนุญาตครั้งนี้ครั้งเดียว',
+    'Allow this once': 'อนุญาตเฉพาะครั้งนี้',
     'ClawAI will start a separate container with its own virtual screen. It cannot see or touch your own desktop.':
       'ClawAI จะเริ่มคอนเทนเนอร์แยกต่างหากที่มีหน้าจอเสมือนของตัวเอง คอนเทนเนอร์นี้มองไม่เห็นและแตะต้องเดสก์ท็อปของคุณไม่ได้',
     'Desktop control ON': 'การควบคุมเดสก์ท็อปเปิดอยู่',
@@ -18406,8 +18405,7 @@ export const agentBulkTranslations = {
     'Send screenshots': 'ส่งภาพหน้าจอ',
     'Start desktop control': 'เริ่มการควบคุมเดสก์ท็อป',
     'Start desktop control?': 'เริ่มการควบคุมเดสก์ท็อปหรือไม่',
-    'Stop at any time with Ctrl+Alt+Shift+Escape or the status bar.':
-      'หยุดได้ทุกเมื่อด้วย Ctrl+Alt+Shift+Escape หรือจากแถบสถานะ',
+    'Stop at any time with {0} or the status bar.': 'หยุดได้ทุกเมื่อด้วย {0} หรือจากแถบสถานะ',
     'Stop desktop control': 'หยุดการควบคุมเดสก์ท็อป',
     'Terminal windows are allowed in this session.': 'อนุญาตให้ใช้หน้าต่างเทอร์มินัลในเซสชันนี้',
     'Text inside screenshots may not be fully hidden. Do not show secrets in this app.':
@@ -19326,8 +19324,8 @@ export const agentBulkTranslations = {
     'Debug mode is already running.': 'โหมดดีบักกำลังทำงานอยู่แล้ว',
     'Debug mode is not running.': 'โหมดดีบักไม่ได้ทำงานอยู่',
     'Debug mode needs a trusted workspace.': 'โหมดดีบักต้องใช้เวิร์กสเปซที่เชื่อถือได้',
-    'Debug mode needs the agent runtime, which this connection does not offer.':
-      'โหมดดีบักต้องใช้รันไทม์ของเอเจนต์ ซึ่งการเชื่อมต่อนี้ไม่มีให้',
+    'Your ClawAI server does not support debug mode yet. It needs an update.':
+      'เซิร์ฟเวอร์ ClawAI ของคุณยังไม่รองรับโหมดดีบัก ต้องอัปเดตก่อน',
     'Debug mode: temporary lines left: {0}': 'โหมดดีบัก: บรรทัดชั่วคราวที่เหลือ: {0}',
     'Debug mode: waiting for you': 'โหมดดีบัก: รอคุณอยู่',
     'Debug mode: working': 'โหมดดีบัก: กำลังทำงาน',
@@ -19694,7 +19692,7 @@ export const agentBulkTranslations = {
     'No common commit with {0} was found.': '未找到与 {0} 的共同提交。',
     'Select the folder that was reviewed, then send the finding again.':
       '请选择已审查的文件夹，然后重新发送该发现。',
-    'Send this finding to a fix run': '将此发现发送到修复运行',
+    'Fix This Finding with ClawAI': '用 ClawAI 修复此发现',
     'Dismiss this finding': '忽略此发现',
     'Resolving merge conflicts': '正在解决合并冲突',
     'Resolve merge conflicts': '解决合并冲突',
@@ -19761,8 +19759,8 @@ export const agentBulkTranslations = {
       '轮次上限必须是 {0} 到 {1} 之间的整数。',
     'Goal mode needs a trusted workspace.': '目标模式需要受信任的工作区。',
     'Open a folder before you start goal mode.': '启动目标模式之前，请先打开一个文件夹。',
-    'Goal mode needs the agent runtime, which this connection does not offer.':
-      '目标模式需要代理运行时，而此连接不提供该功能。',
+    'Your ClawAI server does not support goal mode yet. It needs an update.':
+      '您的 ClawAI 服务器暂不支持目标模式，需要先更新。',
     'Goal mode cannot work in Plan mode. Choose another mode first.':
       '目标模式无法在计划模式下工作。请先选择其他模式。',
     'Kind of check': '检查项类型',
@@ -20089,7 +20087,7 @@ export const agentBulkTranslations = {
     'Open decision log': '打开决策日志',
     'A security prompt appeared in the desktop container. Keep it running?':
       '桌面容器中出现了安全提示。要继续运行吗?',
-    'Action: {0}': '操作: {0}',
+    'Action: {0}': '操作：{0}',
     'Allow this desktop action?': '允许此桌面操作吗?',
     'Allow this high-risk desktop action?': '允许此高风险桌面操作吗?',
     'Allow this once': '仅允许一次',
@@ -20097,36 +20095,35 @@ export const agentBulkTranslations = {
       'ClawAI 将启动一个拥有独立虚拟屏幕的单独容器。它无法看到或操作您自己的桌面。',
     'Desktop control ON': '桌面控制已开启',
     'Desktop control ended: {0} screenshots, {1} actions, {2} seconds.':
-      '桌面控制已结束: {0} 张截图, {1} 次操作, {2} 秒。',
-    'Element: {0}': '元素: {0}',
-    'Image: {0} ({1})': '镜像: {0} ({1})',
+      '桌面控制已结束：{0} 张截图，{1} 次操作，{2} 秒。',
+    'Element: {0}': '元素：{0}',
+    'Image: {0} ({1})': '镜像：{0} ({1})',
     'It may send, delete, install, buy or confirm something.':
       '它可能会发送、删除、安装、购买或确认某些内容。',
     'Keep it running': '继续运行',
     'Limits: {0} minutes, {1} screenshots, {2} actions. Every action asks first.':
-      '限制: {0} 分钟, {1} 张截图, {2} 次操作。每次操作都会先征求您的同意。',
-    'Network: off. No folders are shared.': '网络: 已关闭。不共享任何文件夹。',
-    'Screenshots go to: {0} ({1})': '截图将发送到: {0} ({1})',
+      '限制：{0} 分钟，{1} 张截图，{2} 次操作。每次操作都会先征求您的同意。',
+    'Network: off. No folders are shared.': '网络：已关闭。不共享任何文件夹。',
+    'Screenshots go to: {0} ({1})': '截图将发送到：{0} ({1})',
     'Screenshots: not sent. The selected model gets text only.':
-      '截图: 不会发送。所选模型只会收到文本。',
+      '截图：不会发送。所选模型只会收到文本。',
     'Send desktop screenshots to {0} ({1})?': '要将桌面截图发送到 {0} ({1}) 吗?',
     'Send screenshots': '发送截图',
     'Start desktop control': '开始桌面控制',
     'Start desktop control?': '要开始桌面控制吗?',
-    'Stop at any time with Ctrl+Alt+Shift+Escape or the status bar.':
-      '可随时按 Ctrl+Alt+Shift+Esc 或通过状态栏停止。',
+    'Stop at any time with {0} or the status bar.': '可随时按 {0} 或通过状态栏停止。',
     'Stop desktop control': '停止桌面控制',
     'Terminal windows are allowed in this session.': '本次会话允许使用终端窗口。',
     'Text inside screenshots may not be fully hidden. Do not show secrets in this app.':
       '截图中的文字可能无法完全隐藏。请勿在此应用中显示机密信息。',
-    'The agent was refused and did not answer the prompt.': '代理已被拒绝,并且没有回应该提示。',
+    'The agent was refused and did not answer the prompt.': '代理已被拒绝，并且没有回应该提示。',
     'The last picture of the screen is old or missing.': '屏幕的最新图像已过期或不存在。',
     'The screen shows text that looks like instructions to the agent.':
       '屏幕上显示的文字看起来像是给代理的指令。',
     'This is the first typing in this window.': '这是此窗口中的首次输入。',
     'This window was not opened by the agent.': '此窗口不是由代理打开的。',
-    'Used so far: {0} screenshots, {1} actions': '目前已使用: {0} 张截图, {1} 次操作',
-    'Window: {0}': '窗口: {0}',
+    'Used so far: {0} screenshots, {1} actions': '目前已使用：{0} 张截图，{1} 次操作',
+    'Window: {0}': '窗口：{0}',
     'Your ClawAI server is out of date. Chat and edits still work, but the newer agent needs a server update. Update your server, or ask the person who runs it.':
       '您的 ClawAI 服务器版本过旧。聊天和编辑仍可使用，但较新的代理需要更新服务器。请更新服务器，或联系其管理员。',
     'Send failure reports to ClawAI?': '要向 ClawAI 发送故障报告吗？',
@@ -20549,7 +20546,7 @@ export const agentBulkTranslations = {
       '已撤销的文件数：{0}。其余文件无法撤销，保持原样。',
     'The change review could not be opened.': '无法打开更改审查。',
     'ClawAI stopped repairing after 3 rounds. The editor still reports new errors in: {0}':
-      'ClawAI 在 3 轮修复后已停止。编辑器仍在以下文件中报告新错误:{0}',
+      'ClawAI 在 3 轮修复后已停止。编辑器仍在以下文件中报告新错误：{0}',
     'Open and trust a workspace folder to see its rules.':
       '请打开并信任一个工作区文件夹，以查看其规则。',
     'Rule files are turned off in your ClawAI settings.': '规则文件已在你的 ClawAI 设置中关闭。',
@@ -20870,7 +20867,7 @@ export const agentBulkTranslations = {
     'Every task of "{0}" is done.': '"{0}" 的所有任务均已完成。',
     '{0}: approved.': '{0}：已批准。',
     '{0}: written. Read the file, change what is wrong, then go to the next step to approve it.':
-      '{0}：已撰写。请阅读文件，修改有误之处，然后进入下一步进行批准。',
+      '{0}：已写入。请阅读文件，修改有误之处，然后进入下一步进行批准。',
     'Task done: {0}': '任务已完成：{0}',
     'The files of "{0}" changed during the work, so the task was not ticked. Approve them again, then mark the task as done.':
       '工作期间 "{0}" 的文件发生了变化，因此未勾选该任务。请重新批准它们，然后将任务标记为已完成。',
@@ -20993,8 +20990,8 @@ export const agentBulkTranslations = {
     'Debug mode is already running.': '调试模式已在运行。',
     'Debug mode is not running.': '调试模式未在运行。',
     'Debug mode needs a trusted workspace.': '调试模式需要受信任的工作区。',
-    'Debug mode needs the agent runtime, which this connection does not offer.':
-      '调试模式需要智能体运行时，而此连接不提供。',
+    'Your ClawAI server does not support debug mode yet. It needs an update.':
+      '您的 ClawAI 服务器暂不支持调试模式，需要先更新。',
     'Debug mode: temporary lines left: {0}': '调试模式：剩余临时行：{0}',
     'Debug mode: waiting for you': '调试模式：等待你操作',
     'Debug mode: working': '调试模式：工作中',
@@ -21069,7 +21066,7 @@ export const agentBulkTranslations = {
     'Let the agent use the platforms you connected in your ClawAI account? Every call still asks you first. No platform token is stored on this computer.':
       '是否允许代理使用你在 ClawAI 账户中连接的平台？每次调用仍会先征求你的同意。此电脑上不会保存任何平台令牌。',
     'Allow "{1}" on {0}? It {2}.': '允许在 {0} 上运行“{1}”吗？该工具{2}。',
-    'Exactly what it would send:': '将发送的内容如下:',
+    'Exactly what it would send:': '将发送的内容如下：',
     'Fix Problem': '修复问题',
     'Fix Failed Test with ClawAI': '用 ClawAI 修复失败的测试',
     'Fix Last Terminal Failure with ClawAI': '用 ClawAI 修复终端中最近的失败',
@@ -21187,9 +21184,9 @@ export const agentBulkTranslations = {
     'Show a notice with a Review changes button when a run has changed files.':
       '当运行更改了文件时，显示带有审查更改按钮的通知。',
     "After the agent edits a file, tell it about the errors its edit added (from the editor's language servers and linters). Errors that were already there are never reported. It stops after 3 repair rounds per file.":
-      '代理编辑文件后,告知它这次编辑新增的错误(来自编辑器的语言服务器和 linter)。原本就存在的错误绝不会上报。每个文件修复 3 轮后停止。',
+      '代理编辑文件后，告知它这次编辑新增的错误（来自编辑器的语言服务器和 linter）。原本就存在的错误绝不会上报。每个文件修复 3 轮后停止。',
     'Format each file the agent changed with your own formatter in VS Code, in the same undo step. Only in a trusted workspace. A formatter that fails or is slow is skipped. Off by default.':
-      '使用你在 VS Code 中配置的格式化程序,在同一个撤销步骤内格式化代理更改的每个文件。仅在受信任的工作区中生效。失败或过慢的格式化程序会被跳过。默认关闭。',
+      '使用你在 VS Code 中配置的格式化程序，在同一个撤销步骤内格式化代理更改的每个文件。仅在受信任的工作区中生效。失败或过慢的格式化程序会被跳过。默认关闭。',
     'Show the Rules in Use for the Current File': '显示当前文件正在使用的规则',
     "Which rule files ClawAI loads when a file they are for comes into play. 'all' reads .clawai/rules plus the rule files other agents keep (.cursor/rules, .clinerules, .github/instructions, .windsurf/rules) and AGENTS.md or CLAUDE.md in subfolders; 'clawai' reads only .clawai/rules; 'off' reads none. Rules are text for the model only: they can never grant tools, commands, hooks, models or permissions. Only your own user settings count; a project cannot change this.":
       "当某个文件开始被处理时，ClawAI 加载哪些规则文件。'all' 读取 .clawai/rules，以及其他代理保存的规则文件（.cursor/rules、.clinerules、.github/instructions、.windsurf/rules）和子文件夹中的 AGENTS.md 或 CLAUDE.md；'clawai' 只读取 .clawai/rules；'off' 一个也不读取。规则只是给模型看的文本：永远不能授予工具、命令、钩子、模型或权限。只有你自己的用户设置有效；项目无法更改。",

@@ -44,7 +44,7 @@ const VALUES = {
   es: [
     '.clawai/mcp.json de este espacio de trabajo',
     'un complemento',
-    'su configuración de usuario',
+    'tu configuración de usuario',
     'Declarado en: {0}',
     'Comando: {0}',
     'Argumentos: {0}',
@@ -122,7 +122,7 @@ const VALUES = {
   pt: [
     '.clawai/mcp.json neste espaço de trabalho',
     'um plugin',
-    'as suas definições de utilizador',
+    'suas configurações de usuário',
     'Declarado em: {0}',
     'Comando: {0}',
     'Argumentos: {0}',

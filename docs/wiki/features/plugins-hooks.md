@@ -52,6 +52,7 @@ Hooks:
 
 - Events: `before-tool`, `after-tool`, `approval-requested`, `interrupt`, `before-compaction`, `sub-agent-start`, `sub-agent-end`, `model-switch`. `run-start` and `run-end` are accepted by the setting but nothing fires them. Optional `toolGlob`.
 - `blocking` counts for `before-tool`, `approval-requested` and `sub-agent-start`. Timeout 10 s; a blocking hook that fails, hangs or cannot start refuses. Up to 50 hooks in settings.
+- `after-tool` runs once per batch of calls to the same tool, plus at most one trailing run, and only after a call that succeeded. Stop ends it. A command that fails or times out is reported to the agent in the tool result, with its exit code and the last 2,000 characters of output.
 - Configured in VS Code settings (`clawAI.hooks`), not in `.clawai`, so that cloning a repository cannot run code.
 
 ## Decisions

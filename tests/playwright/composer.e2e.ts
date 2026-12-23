@@ -34,6 +34,10 @@ test.afterEach(async ({ page }) => {
   expect(browserIssues.get(page)).toEqual([]);
 });
 
+// Firefox gives a scripted ClipboardEvent its own empty clipboard, so a pasted file cannot be
+// simulated there (proved: clipboardData.files.length is 0 while the DataTransfer holds 1 file).
+const FIREFOX_SCRIPTED_PASTE = 'Firefox drops the files of a scripted paste event';
+
 test('recalls submitted prompts with ArrowUp and walks forward with ArrowDown', async ({
   page,
 }) => {
@@ -82,8 +86,10 @@ test('snapshots the selected model into a prompt sent immediately after changing
 });
 
 test('pastes screenshots and files into the composer and sends immutable attachment bytes', async ({
+  browserName,
   page,
 }) => {
+  test.skip(browserName === 'firefox', FIREFOX_SCRIPTED_PASTE);
   await page.locator('#prompt').evaluate((prompt) => {
     const transfer = new DataTransfer();
     transfer.items.add(
@@ -129,7 +135,11 @@ test('pastes screenshots and files into the composer and sends immutable attachm
     .not.toContain('Y2xhdw==');
 });
 
-test('keeps clipboard text paste available while attaching clipboard files', async ({ page }) => {
+test('keeps clipboard text paste available while attaching clipboard files', async ({
+  browserName,
+  page,
+}) => {
+  test.skip(browserName === 'firefox', FIREFOX_SCRIPTED_PASTE);
   const defaultPrevented = await page.locator('#prompt').evaluate((prompt) => {
     const transfer = new DataTransfer();
     transfer.setData('text/plain', 'Please inspect this screenshot');
@@ -148,8 +158,10 @@ test('keeps clipboard text paste available while attaching clipboard files', asy
 });
 
 test('queues rapid paste batches instead of silently dropping the second file', async ({
+  browserName,
   page,
 }) => {
+  test.skip(browserName === 'firefox', FIREFOX_SCRIPTED_PASTE);
   await page.locator('#prompt').evaluate((prompt) => {
     const batches: [string, string][] = [
       ['first.txt', 'first'],
@@ -247,7 +259,11 @@ test('rejects oversized attachments before reading their bytes', async ({ page }
   await expect(page.locator('#attachmentList')).toBeEmpty();
 });
 
-test('keeps Send disabled when state refreshes during an attachment read', async ({ page }) => {
+test('keeps Send disabled when state refreshes during an attachment read', async ({
+  browserName,
+  page,
+}) => {
+  test.skip(browserName === 'firefox', FIREFOX_SCRIPTED_PASTE);
   // A draft is needed first: Send stays disabled while the prompt is empty, so
   // without it the final assertion could not tell the two reasons apart.
   await page.locator('#prompt').fill('Inspect the pasted file');

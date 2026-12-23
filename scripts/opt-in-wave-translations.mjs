@@ -104,9 +104,9 @@ export const optInWaveTranslations = {
     "This workspace's .vscode/settings.json sets a stricter approval mode (clawAI.permissionMode). Remove it there to use the mode you chose.":
       'O arquivo .vscode/settings.json deste espaço de trabalho define um modo de aprovação mais rígido (clawAI.permissionMode). Remova-o de lá para usar o modo escolhido.',
     'Read a server over SSH': 'Ler um servidor por SSH',
-    'Check an API against its contract file': 'Verificar uma API com o ficheiro de contrato',
+    'Check an API against its contract file': 'Verificar uma API com o arquivo de contrato',
     'Let the agent check an API against an OpenAPI or Postman file in the workspace. Off by default. Only GET and HEAD requests are sent, only to the hosts in the HTTP allow list. Only your own user settings count; a project cannot turn this on.':
-      'Permite ao agente verificar uma API com um ficheiro OpenAPI ou Postman do espaço de trabalho. Desativado por predefinição. Só são enviados pedidos GET e HEAD, e apenas para os anfitriões da lista permitida de HTTP. Só contam as suas definições de utilizador; um projeto não o pode ativar.',
+      'Permite que o agente verifique uma API com um arquivo OpenAPI ou Postman do espaço de trabalho. Desativado por padrão. Só são enviadas solicitações GET e HEAD, e apenas para os hosts da lista permitida de HTTP. Só contam as suas configurações de usuário; um projeto não pode ativar isso.',
   },
   ru: {
     "Commands to run at points in a run. Configured here rather than in `.clawai` on purpose: a hook runs a command, and reading one from workspace content would make cloning a repository enough to execute code. Only a `before-tool` hook marked `blocking` can stop a call; everything else is advisory. Only your user settings are read; hooks in a project's settings are ignored.":

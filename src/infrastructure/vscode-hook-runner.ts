@@ -39,7 +39,11 @@ export class VscodeHookRunner implements HookRunnerPort {
         controller.signal,
         spec.input,
       );
-      return { exitCode: result.exitCode, timedOut: false };
+      return {
+        exitCode: result.exitCode,
+        timedOut: false,
+        output: [result.stdout, result.stderr].filter((part) => part !== '').join('\n'),
+      };
     } catch (error: unknown) {
       // The bounded runner rejects when it is stopped, so a timeout arrives here.
       if (state.timedOut) return { exitCode: undefined, timedOut: true };

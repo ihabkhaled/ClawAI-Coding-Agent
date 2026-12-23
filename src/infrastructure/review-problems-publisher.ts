@@ -60,6 +60,7 @@ export class ReviewProblemsPublisher implements ReviewProblemsPort, vscode.Dispo
       this.uriByPath.set(finding.path, this.uris.resolve(finding.path));
     }
     for (const path of new Set(findings.map((finding) => finding.path))) this.republish(path);
+    this.announce();
   }
 
   /** The published finding with this identity, unless it was dismissed or replaced. */
@@ -75,6 +76,7 @@ export class ReviewProblemsPublisher implements ReviewProblemsPort, vscode.Dispo
     for (const [path, byIdentity] of this.byPath) {
       if (!byIdentity.delete(findingKey)) continue;
       this.republish(path);
+      this.announce();
       return;
     }
   }
@@ -83,10 +85,17 @@ export class ReviewProblemsPublisher implements ReviewProblemsPort, vscode.Dispo
     this.byPath.clear();
     this.uriByPath.clear();
     this.collection.clear();
+    this.announce();
   }
 
   dispose(): void {
     this.collection.dispose();
+  }
+
+  /** Lets the palette show "Clear" only while a finding is left. */
+  private announce(): void {
+    const left = [...this.byPath.values()].some((byIdentity) => byIdentity.size > 0);
+    void vscode.commands.executeCommand('setContext', 'clawAI.reviewFindingsExist', left);
   }
 
   private republish(path: string): void {

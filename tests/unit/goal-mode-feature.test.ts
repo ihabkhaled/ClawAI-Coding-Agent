@@ -220,6 +220,18 @@ describe('registerGoalMode', () => {
     expect(test.runAgent).not.toHaveBeenCalled();
   });
 
+  it('tells the person the server needs an update, not that it lacks a runtime', async () => {
+    const test = harness({ mode: 'legacy-v1' });
+    await test.send(start);
+
+    expect(test.replies).toEqual([
+      {
+        type: 'goalModeRefused',
+        refusal: 'Your ClawAI server does not support goal mode yet. It needs an update.',
+      },
+    ]);
+  });
+
   it.each([{ mode: 'legacy-v1' }, { permissionMode: 'PLAN' }])(
     'refuses to start with %j',
     async (options) => {

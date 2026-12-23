@@ -2,6 +2,18 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.148.0
+
+1.147.0 was not published, so this release also brings everything listed under it.
+
+- **Fixed: a follow-up could hang on "searching the workspace".** On a slow disk or a large project, a search read files one by one with no limit, and the run died before it ended. Searches and file listings now read many files at once and answer within 20 seconds with what they found, and a file tool that does not answer is stopped after one minute so the agent goes on another way.
+- **Fixed: narrower searches were refused.** The agent can now search or list one folder, or search one file.
+- **Fixed: "Context full" appeared far too early.** The panel added up what every step sent, and each step sends the conversation again, so a short run could look like 700,000 tokens. It now shows what the model's window really holds; hover it for the total sent.
+- **A command you set to run after the agent's tool calls** runs once per batch of edits, stops when you press Stop, and if it fails the agent is told and can fix it.
+- **Database reads are read-only on the server too.** On PostgreSQL, MySQL, CockroachDB, Oracle and SQLite, a read that hides a write inside a function is now refused by the database itself.
+- **Safer sandbox and desktop control.** Under bubblewrap, a command with the network off can no longer reach Docker or other local sockets under `/run`. Stop also discards a desktop picture that finished uploading after it.
+- **Clearer words** in several languages, and in the messages for goal and debug mode.
+
 ## 1.147.0
 
 ### New and on

@@ -1,4 +1,4 @@
-# 2026-12-23: the bulk feature release (1.147.0)
+# 2026-12-23: the bulk feature release (1.148.0)
 
 **What:** about 60 features in one release: a feature list, 200+ ready-made platform entries, approval cards with the full effect, undo and hunk
 review, plan comments, goal mode, debug mode, specs, imports from other agents, file and media creation, reviewed auto mode, second-opinion
@@ -13,7 +13,7 @@ for more privacy (`LOCAL_ONLY`, `PRIVACY_FIRST`), while its other routing, model
 **Found while testing, and guarded since:** the manifest can advertise a command that nothing registers. `tests/unit/activation-idle.test.ts`
 now activates the extension and compares the registered commands with the manifest, and fails when a feature throws while it registers.
 
-**Verified:** see the last line of the 1.147.0 entry in [CHANGELOG.md](../../CHANGELOG.md).
+**Verified:** see the 1.148.0 and 1.147.0 entries in [CHANGELOG.md](../../CHANGELOG.md).
 
 **Not covered:** live platform sign-ins from the extension, real paid models, macOS, other browsers, the desktop-control sandbox (built, switched off).
 

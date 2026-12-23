@@ -5,6 +5,8 @@ import type { HookDecision, LifecycleHook } from '../core/lifecycle-hook.types';
 export interface HookRunResult {
   exitCode: number | undefined;
   timedOut: boolean;
+  /** Redacted output (both streams), when the runner kept it. */
+  output?: string;
 }
 
 /** How a hook command is actually executed. */
@@ -32,6 +34,8 @@ export interface LifecycleHookDependencies {
   /** Whether VS Code considers this workspace trusted. */
   readonly trusted: () => boolean;
   readonly log: (command: string, error: unknown) => void;
+  /** How long one hook may run; defaults to `HOOK_TIMEOUT_MS`. */
+  readonly timeoutMs?: number;
 }
 
 /** The dispatcher's view of hooks: run them, learn whether the call may proceed. */
@@ -40,7 +44,7 @@ export interface LifecycleHookPort {
     event: RunHookEvent,
     toolName?: string,
     signal?: AbortSignal,
-  ): Promise<{ blocked: boolean; reason: string }>;
+  ): Promise<{ blocked: boolean; reason: string; detail?: string }>;
 }
 
 /** Tells the hooks about an approval, interrupt, compaction, sub-agent or model switch. */

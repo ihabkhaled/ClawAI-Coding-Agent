@@ -95,7 +95,8 @@ export function baseState() {
 }
 
 export async function expectWindowsScreenshot(page: Page, name: string): Promise<void> {
-  if (platform === 'win32') {
+  // The stored pictures are Windows Chromium pictures; other engines draw text differently.
+  if (platform === 'win32' && page.context().browser()?.browserType().name() === 'chromium') {
     await expect(page).toHaveScreenshot(name);
   }
 }

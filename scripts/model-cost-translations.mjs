@@ -40,11 +40,12 @@ const text = {
     standard: 'Standardkosten',
     premium: 'Hohe Kosten',
     ultra: 'Höchste Kosten',
-    dimmed: 'Nicht im Kontingent deines Tarifs enthalten',
+    dimmed: 'Nicht im Kontingent Ihres Tarifs enthalten',
     plan: 'Tariflimit bei {0} erreicht, weiter mit {1}',
-    credit: 'Dein ClawAI-Guthaben ist aufgebraucht ({0}). Lade das Guthaben auf, um fortzufahren.',
+    credit:
+      'Ihr ClawAI-Guthaben ist aufgebraucht ({0}). Laden Sie das Guthaben auf, um fortzufahren.',
     limit:
-      'Das Limit deines ClawAI-Tarifs ist erreicht ({0}). Warte auf das Zurücksetzen oder wechsle den Tarif, um fortzufahren. Ein anderes Modell hilft nicht.',
+      'Das Limit Ihres ClawAI-Tarifs ist erreicht ({0}). Warten Sie auf das Zurücksetzen oder wechseln Sie den Tarif, um fortzufahren. Ein anderes Modell hilft nicht.',
     stuck:
       'Der Lauf wurde gestoppt: Er hat denselben Aufruf {0} {1} {2}-mal wiederholt, ohne dass sich etwas geändert hat.',
   },
@@ -72,7 +73,7 @@ const text = {
     standard: 'هزینه متوسط',
     premium: 'هزینه بالا',
     ultra: 'بالاترین هزینه',
-    dimmed: 'در سهمیه طرح شما پوشش داده نمی‌شود',
+    dimmed: 'در سهمیهٔ طرح شما پوشش داده نمی‌شود',
     plan: 'سقف طرح در {0} پر شد، ادامه با {1}',
     credit: 'اعتبار ClawAI شما تمام شد ({0}). برای ادامه اعتبار را شارژ کنید.',
     limit:

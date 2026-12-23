@@ -118,6 +118,23 @@ describe('FixWithClawAiCodeActionsProvider', () => {
     expect(action.command.arguments[0].code).toBe('2339');
   });
 
+  it('leaves a review finding to its own "Fix This Finding" action, so there is one fix entry', () => {
+    const actions = provider().provideCodeActions(
+      document as never,
+      requestedRange as never,
+      {
+        diagnostics: [
+          diagnostic({ source: 'ClawAI review', code: 'finding-1' }),
+          diagnostic({ message: 'other' }),
+        ],
+      } as never,
+    );
+
+    expect(actions).toHaveLength(1);
+    const action = actions[0] as unknown as { command: { arguments: [Record<string, unknown>] } };
+    expect(action.command.arguments[0].message).toBe('other');
+  });
+
   it('offers nothing on a credential file', () => {
     const actions = provider(true, '.env').provideCodeActions(
       document as never,

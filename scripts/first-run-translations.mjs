@@ -327,7 +327,7 @@ const locales = {
       'Aucun modèle disponible. Actualisez la liste une fois un modèle configuré sur votre backend.',
       'Cet espace de travail n’est pas approuvé : les modifications de fichiers sont désactivées. Le chat et la relecture en lecture seule restent disponibles.',
       'Faire confiance à cet espace de travail',
-      'La rétention zéro des données est activée. Rien n’est stocké sur le serveur : envois, partage et comparaison sont désactivés.',
+      'L’option « Aucune conservation des données » est activée. Rien n’est stocké sur le serveur : envois, partage et comparaison sont désactivés.',
       'Ouvrir le réglage de rétention',
     ],
   },

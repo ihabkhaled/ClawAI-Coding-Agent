@@ -29,6 +29,11 @@ vi.mock('vscode', () => {
     }
   }
   return {
+    CancellationTokenSource: class CancellationTokenSource {
+      readonly token = {};
+      cancel = (): void => undefined;
+      dispose = (): void => undefined;
+    },
     FileType: { File: 1, Directory: 2 },
     FileSystemError,
     RelativePattern: class RelativePattern {

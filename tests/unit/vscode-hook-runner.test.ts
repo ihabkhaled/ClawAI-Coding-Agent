@@ -34,13 +34,18 @@ describe('VscodeHookRunner', () => {
       "let text='';process.stdin.on('data',(part)=>{text+=part;});" +
       "process.stdin.on('end',()=>{process.exit(JSON.parse(text).event==='interrupt'?0:3);});";
 
-    await expect(runner.run(spec(script))).resolves.toEqual({ exitCode: 0, timedOut: false });
+    await expect(runner.run(spec(script))).resolves.toEqual({
+      exitCode: 0,
+      timedOut: false,
+      output: '',
+    });
   }, 30_000);
 
   it('survives a hook that exits without reading its input', async () => {
     await expect(runner.run(spec('process.exit(4)'))).resolves.toEqual({
       exitCode: 4,
       timedOut: false,
+      output: '',
     });
   }, 30_000);
 

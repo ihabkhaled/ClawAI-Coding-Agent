@@ -10,6 +10,7 @@ import { redactText } from '../core/redaction';
 import { runCommandSpec } from '../infrastructure/bounded-command-runner';
 
 import { classifyForEngine } from './database-engine-classifier';
+import { readOnlySession, type ReadOnlySession } from './database-read-only-session';
 
 import type { DatabaseProfileMetadata, DatabaseProfileVault } from './database-profile-vault';
 
@@ -156,6 +157,13 @@ export class DatabaseWorkbenchService {
   }
 }
 
+interface SqlCommand {
+  executable: string;
+  arguments: string[];
+  environment: Record<string, string>;
+  stdin: string;
+}
+
 export class SqlCliDatabaseAdapter implements DatabaseAdapter {
   readonly engines = [
     'postgresql',
@@ -209,15 +217,32 @@ export class SqlCliDatabaseAdapter implements DatabaseAdapter {
     environment: Record<string, string>;
     stdin: string;
   } {
+    const isRead = classifyDatabaseStatement(statement).classification === 'read';
+    const session = isRead ? readOnlySession(engine) : undefined;
     const bounded = this.boundedRead(engine, statement, request.rowLimit);
     if (engine === 'sqlite')
       return {
         executable: 'sqlite3',
-        arguments: [connection, '-json'],
+        arguments: [connection, ...(session?.arguments ?? []), '-json'],
         environment: {},
         stdin: `${bounded}\n`,
       };
-    return this.networkCommand(engine, connection, bounded);
+    const command = this.networkCommand(engine, connection, bounded);
+    return session === undefined ? command : this.inReadOnlySession(command, session, bounded);
+  }
+
+  /** The same command, but the server is told to refuse every change while it runs. */
+  private inReadOnlySession(
+    command: SqlCommand,
+    session: ReadOnlySession,
+    bounded: string,
+  ): SqlCommand {
+    return {
+      ...command,
+      arguments: [...command.arguments, ...session.arguments],
+      environment: { ...command.environment, ...session.environment },
+      stdin: command.stdin.replace(bounded, () => session.wrap(bounded)),
+    };
   }
 
   private networkCommand(

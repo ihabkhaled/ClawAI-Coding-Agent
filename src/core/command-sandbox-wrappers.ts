@@ -32,6 +32,10 @@ import type {
  * read-only root comes first, the masks next, and the workspace bind last so a
  * mask can never hide the tree the command was asked to work on.
  *
+ * Host sockets (Docker, the SSH agent, D-Bus) live under `/run` and a read-only mount does not stop a
+ * connection to one, so `/run` is replaced by an empty directory whenever the network is not fully open.
+ * An open network keeps it, because name lookups may be answered from there.
+ *
  * With an egress route the network stays unshared, so the command has a
  * loopback of its own and nothing else; the relay on it leads to the proxy.
  */
@@ -60,7 +64,7 @@ export function bubblewrapArguments(
     '/proc',
     '--tmpfs',
     '/tmp',
-    ...(relay === undefined ? [] : runtimeDirectoryMask()),
+    ...(relay === undefined && allowNetwork ? [] : runtimeDirectoryMask()),
     ...temporary,
     ...masks,
     '--bind',

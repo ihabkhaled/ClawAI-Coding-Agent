@@ -22,6 +22,11 @@ vi.mock('vscode', () => {
     toString: () => `file:///${fsPath.replaceAll('\\', '/')}`,
   });
   return {
+    CancellationTokenSource: class CancellationTokenSource {
+      readonly token = {};
+      cancel = (): void => undefined;
+      dispose = (): void => undefined;
+    },
     FileType: { File: 1, Directory: 2 },
     RelativePattern: class RelativePattern {
       constructor(

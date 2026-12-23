@@ -147,3 +147,34 @@ describe('commandSandboxReport', () => {
     expect(report.detail).toContain('fully open');
   });
 });
+
+// E14: each sentence below was shown true or false in a Linux container (see the E14 report).
+describe('commandSandboxReport states what the sandbox does not stop', () => {
+  const report = (mechanism: 'bubblewrap' | 'seatbelt' | 'docker', allowNetwork = false) =>
+    commandSandboxReport({
+      settings: settings({ allowNetwork, dockerImage: 'node:22' }),
+      host: host(),
+      decision: { mechanism },
+    }).detail;
+
+  it('says other readable files stay readable, and that .git and .vscode are writable', () => {
+    for (const mechanism of ['bubblewrap', 'seatbelt'] as const) {
+      expect(report(mechanism)).toContain('every other file you can read it can read too');
+      expect(report(mechanism)).toContain('.git and .vscode');
+    }
+  });
+
+  it('says docker shares only the workspace and drops other writes', () => {
+    expect(report('docker')).toContain('home folder and its keys are not there');
+    expect(report('docker')).toContain('thrown away');
+  });
+
+  it('says an open network under bubblewrap reaches programs on this computer', () => {
+    expect(report('bubblewrap', true)).toContain('listening on this computer');
+  });
+
+  it('says which sockets are hidden when the network is off, and that others are not', () => {
+    expect(report('bubblewrap')).toContain('sockets under /run');
+    expect(report('bubblewrap')).toContain('sockets in other folders can still be reached');
+  });
+});

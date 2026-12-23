@@ -85,7 +85,8 @@ function combineTokens(
   if (second === undefined) {
     return first;
   }
-  return addTokenReceipts(first, second);
+  // The second call sent the conversation again, so it alone fills the window.
+  return { ...addTokenReceipts(first, second), context: second.context ?? second.total };
 }
 
 function transportedContext(

@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 
+import { REVIEW_PROBLEM_SOURCE } from '../core/review-problems.constants';
 import { isSafeRelativeWorkspacePath } from '../core/workspace-path-policy';
 
 import type { FixWithClawAiDiagnosticInput } from '../core/fix-with-clawai.types';
@@ -61,7 +62,12 @@ export class FixWithClawAiCodeActionsProvider implements vscode.CodeActionProvid
     if (path === undefined || !isSafeRelativeWorkspacePath(path)) return [];
 
     return context.diagnostics
-      .filter((diagnostic) => diagnostic.range.intersection(range) !== undefined)
+      .filter(
+        (diagnostic) =>
+          // A review finding has its own "Fix This Finding" action; two fix entries confuse.
+          diagnostic.source !== REVIEW_PROBLEM_SOURCE &&
+          diagnostic.range.intersection(range) !== undefined,
+      )
       .map((diagnostic) => {
         const title = vscode.l10n.t('Fix with ClawAI');
         const action = new vscode.CodeAction(title, vscode.CodeActionKind.QuickFix);

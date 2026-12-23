@@ -8,9 +8,9 @@ export interface ClassifiedDatabaseStatement {
 }
 
 const shellFilePattern =
-  /\b(?:copy\s+.*\s+(?:to|from)\s+program|into\s+outfile|load_file|pg_read_file|pg_write_file|xp_cmdshell|sys_exec|system\s*\(|load\s+data\s+infile|attach\s+database|install\s+extension)\b/iu;
+  /\b(?:copy\s+.*\s+(?:to|from)\s+program|into\s+outfile|load_file|pg_read_file|pg_write_file|xp_cmdshell|sys_exec|system\s*\(|load\s+data\s+infile|attach\s+database|install\s+extension|lo_import|lo_export|dblink\w*|pg_ls_dir|pg_read_binary_file|pg_stat_file|writefile|readfile|load_extension)\b/iu;
 const adminPattern =
-  /\b(?:alter\s+(?:system|user|role)|create\s+(?:user|role|extension)|drop\s+(?:user|role|database)|grant|revoke|shutdown|vacuum\s+full|flush\s+privileges)\b/iu;
+  /\b(?:alter\s+(?:system|user|role)|create\s+(?:user|role|extension)|drop\s+(?:user|role|database)|grant|revoke|shutdown|vacuum\s+full|flush\s+privileges|set_config|pg_terminate_backend|pg_cancel_backend|pg_reload_conf|pg_rotate_logfile|pg_switch_wal|pg_promote)\b/iu;
 const readVerbs = new Set(['SELECT', 'SHOW', 'DESCRIBE', 'DESC', 'EXPLAIN', 'PRAGMA']);
 const writeVerbs = new Set(['INSERT', 'UPDATE', 'DELETE', 'REPLACE', 'UPSERT', 'MERGE']);
 const ddlVerbs = new Set(['CREATE', 'ALTER', 'DROP', 'TRUNCATE', 'RENAME']);

@@ -160,3 +160,23 @@ describe('wrapForSandbox', () => {
     expect(wrapForSandbox('docker', launch, linux, settings).executable).toBe('docker');
   });
 });
+
+describe('bubblewrapArguments and host sockets (E14)', () => {
+  const hidesRun = (argv: string[]): boolean => {
+    const at = argv.indexOf('/run');
+    return at > 0 && argv[at - 1] === '--tmpfs';
+  };
+
+  it('hides /run when the network is off, so a docker or agent socket there cannot be reached', () => {
+    expect(hidesRun(bubblewrapArguments(launch, linux, false))).toBe(true);
+  });
+
+  it('keeps /run when the network is open, because name lookups may live there', () => {
+    expect(hidesRun(bubblewrapArguments(launch, linux, true))).toBe(false);
+  });
+
+  it('still binds the workspace after the /run mask', () => {
+    const argv = bubblewrapArguments(launch, linux, false);
+    expect(argv.lastIndexOf('--bind')).toBeGreaterThan(argv.indexOf('/run'));
+  });
+});

@@ -11,4 +11,6 @@ export type LifecycleHook = z.infer<typeof lifecycleHookSchema>;
 export interface HookDecision {
   blocked: boolean;
   reason: 'advisory-failure' | 'crashed' | 'passed' | 'refused' | 'timed-out';
+  /** For the agent: why an after-tool command did not pass, with the end of its output. */
+  detail?: string;
 }

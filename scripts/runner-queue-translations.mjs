@@ -44,7 +44,7 @@ export const runnerQueueTranslations = {
     [PLATFORM_MISSING]: 'es wurde keine Plattform gemeldet',
     [RUNNER_OFFLINE]: 'Runner {0} ist gerade nicht verbunden.',
     [GO_TO_APPROVAL]: 'Zur Freigabe',
-    [WAITING_APPROVAL]: 'Warte auf Ihre Freigabe der vorherigen Anfrage, bevor diese starten kann',
+    [WAITING_APPROVAL]: 'Wartet auf Ihre Freigabe der vorherigen Anfrage, bevor diese starten kann',
   },
   es: {
     [POLICY_OK]: 'Política: cumple',

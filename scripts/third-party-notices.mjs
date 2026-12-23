@@ -72,11 +72,18 @@ function licenceOf(manifest) {
 }
 
 function textsOf(directory) {
-  return readdirSync(directory)
-    .filter((file) => NOTICE_FILE.test(file))
-    .sort()
-    .map((file) => ({ file, text: readFileSync(join(directory, file), 'utf8').trim() }))
-    .filter((entry) => entry.text !== '');
+  return (
+    readdirSync(directory)
+      .filter((file) => NOTICE_FILE.test(file))
+      .sort()
+      // Some packages ship CRLF licence texts. Git stores this file with LF, so keeping them
+      // made every rebuild on GitHub look like an uncommitted change and blocked the release.
+      .map((file) => ({
+        file,
+        text: readFileSync(join(directory, file), 'utf8').replaceAll('\r\n', '\n').trim(),
+      }))
+      .filter((entry) => entry.text !== '')
+  );
 }
 
 function entryFor({ name, directory, manifest }) {

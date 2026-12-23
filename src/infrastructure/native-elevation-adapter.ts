@@ -9,6 +9,7 @@ import * as vscode from 'vscode';
 import { elevationReceiptSchema, signaturesEqual } from '../core/elevation-contract';
 
 import { resolveExecutable } from './bounded-command-runner';
+import { buildWindowsElevationScript, encodePowershellCommand } from './windows-elevation-script';
 
 import type { ElevationEnvelope, ElevationReceipt } from '../core/elevation-contract';
 import type { NativeElevationPort } from '../services/elevation-broker-service';
@@ -92,10 +93,16 @@ export class PackagedNativeElevationAdapter implements NativeElevationPort {
   ): Promise<void> {
     if (process.platform === 'win32') {
       const powershell = await this.firstExecutable(['pwsh.exe', 'powershell.exe']);
-      const script = `$quoted=@($args[1..4]|ForEach-Object {'"' + ($_ -replace '"','\\"') + '"'}); $p=Start-Process -Verb RunAs -Wait -PassThru -FilePath $args[0] -ArgumentList $quoted; exit $p.ExitCode`;
+      const script = buildWindowsElevationScript(executable, arguments_);
       await this.spawnAndWait(
         powershell,
-        ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', script, executable, ...arguments_],
+        [
+          '-NoLogo',
+          '-NoProfile',
+          '-NonInteractive',
+          '-EncodedCommand',
+          encodePowershellCommand(script),
+        ],
         signal,
       );
       return;

@@ -22,6 +22,8 @@ export interface TokenReceipt {
   cacheWrite?: number;
   source: TokenSource;
   total: number;
+  /** What the last of several calls put in the window, when `total` adds them all up. */
+  context?: number;
 }
 
 export interface ReportedTokenUsage {

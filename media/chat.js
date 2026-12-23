@@ -304,6 +304,8 @@ const promptHistory = Array.isArray(persistedViewState.promptHistory)
 let promptHistoryIndex = promptHistory.length;
 let promptHistoryDraft = '';
 let historyTokenTotal = 0;
+// What the newest reported message says the window holds.
+let historyContextTokens = 0;
 let bulkRendering = false;
 let historyTokensReported = false;
 // "Don't show again" survives a reload; the X only silences the current panel.
@@ -494,8 +496,7 @@ function renderTruncationWarning() {
     elements.contextWarning.hidden = true;
     return;
   }
-  const receipts = [...requestTokens.values()];
-  const spent = historyTokenTotal + receipts.reduce((total, receipt) => total + receipt.total, 0);
+  const spent = contextTokensInUse();
   const drafted = Math.ceil(elements.prompt.value.length / 4);
   const projected = spent + drafted;
   if (projected > budget.availableForPrompt) {
@@ -515,10 +516,25 @@ function renderTruncationWarning() {
   elements.contextWarning.hidden = true;
 }
 
+/**
+ * How much of the window the conversation fills now.
+ *
+ * A reported count already holds every earlier message, because each request
+ * sends the conversation again. So the newest one replaces what came before it;
+ * adding them up made a short run of twelve steps read as a full window.
+ */
+function contextTokensInUse() {
+  let used = historyContextTokens;
+  for (const receipt of requestTokens.values()) {
+    used = receipt.source === 'reported' ? receipt.context : used + receipt.total;
+  }
+  return used;
+}
+
 function renderConversationTokenCount() {
   const receipts = [...requestTokens.values()];
-  const activeTotal = receipts.reduce((total, receipt) => total + receipt.total, 0);
-  const total = historyTokenTotal + activeTotal;
+  const total = contextTokensInUse();
+  const sent = receipts.reduce((sum, receipt) => sum + receipt.total, historyTokenTotal);
   const allReported =
     total > 0 &&
     (historyTokenTotal === 0 || historyTokensReported) &&
@@ -538,7 +554,10 @@ function renderConversationTokenCount() {
       Math.min(100, Math.round((total / capacity) * 100)),
     );
   }
-  describeText(elements.conversationTokenMeter, summary);
+  describeText(
+    elements.conversationTokenMeter,
+    sent > total ? `${summary} · ${translatedTemplate(labels.tokensSent, sent)}` : summary,
+  );
   renderTruncationWarning();
   reportConversationTokens(total);
 }
@@ -585,8 +604,12 @@ function setRequestTokens(requestId, receipt) {
   requestTokens.set(requestId, {
     input: Math.max(0, receipt.input),
     output: Math.max(0, receipt.output),
+    cached: receipt.cached,
+    cacheWrite: receipt.cacheWrite,
     source: receipt.source === 'reported' ? 'reported' : 'estimated',
     total: Math.max(0, receipt.total),
+    // Several calls in one receipt: only one of them fills the window.
+    context: Math.max(0, receipt.context ?? receipt.total),
   });
   updateRequestMeta(requestId);
   renderConversationTokenCount();
@@ -936,6 +959,7 @@ function renderHistoryMessages(messages) {
   requestTokens.clear();
   requestInputs.clear();
   historyTokenTotal = 0;
+  historyContextTokens = 0;
   historyTokensReported = false;
   bulkRendering = true;
   try {
@@ -955,6 +979,7 @@ function appendHistoryTurns(messages) {
     const role = message.role === 'USER' ? 'user' : 'assistant';
     const messageTokens = (message.inputTokens ?? 0) + (message.outputTokens ?? 0);
     historyTokenTotal += messageTokens;
+    if (messageTokens > 0) historyContextTokens = messageTokens;
     historyTokensReported ||= messageTokens > 0;
     const body = appendMessage(
       role,
@@ -2092,8 +2117,10 @@ function renderStructuredCompare(responseBody, compare, requestId) {
       source:
         total.source === 'reported' && receipt.source === 'reported' ? 'reported' : 'estimated',
       total: total.total + receipt.total,
+      // Each lane has a window of its own; the fullest one is the one to watch.
+      context: Math.max(total.context, receipt.total),
     }),
-    { input: 0, output: 0, source: 'reported', total: 0 },
+    { input: 0, output: 0, source: 'reported', total: 0, context: 0 },
   );
   setRequestTokens(requestId, aggregate);
   answerSources.set(responseBody, responseBody.textContent);

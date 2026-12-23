@@ -138,7 +138,7 @@ describe('debug mode feature', () => {
   it.each([
     ['an untrusted workspace', { trusted: false }, 'needs a trusted workspace'],
     ['no folder', { folder: undefined }, 'Open a folder'],
-    ['the legacy protocol', { mode: 'legacy' }, 'needs the agent runtime'],
+    ['the legacy protocol', { mode: 'legacy' }, 'does not support debug mode yet'],
     ['Plan mode', { agentMode: 'PLAN' }, 'cannot work in Plan mode'],
   ])('refuses to start with %s and asks nothing', async (_name, options, text) => {
     const { trusted, ...rest } = options as { trusted?: boolean } & Record<string, unknown>;

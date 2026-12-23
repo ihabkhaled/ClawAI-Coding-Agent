@@ -33,6 +33,7 @@ import {
 import { normalizeToolInvocationForAdmission } from '../core/runtime/runtime-tool-normalization';
 import { buildRuntimeToolResult } from '../core/runtime/runtime-tool-result';
 
+import { withAfterToolReport } from './runtime-after-tool';
 import { RuntimeToolRepetition } from './runtime-tool-repetition';
 import { TOOL_TIME_LIMIT_OUTCOME, runWithinToolTimeLimit } from './runtime-tool-time-limit-run';
 
@@ -219,8 +220,7 @@ export class RuntimeToolDispatcher {
     this.assertCurrentEpochs();
     if (ran.expired) return TOOL_TIME_LIMIT_OUTCOME;
     const validated = this.validatedExecutionOutcome(ran.output);
-    await this.input.hooks?.run('after-tool', admission.invocation.toolName);
-    return validated;
+    return withAfterToolReport(this.input.hooks, admission.invocation, validated, deadline.signal);
   }
 
   async dispatch(

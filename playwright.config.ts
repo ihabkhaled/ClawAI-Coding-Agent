@@ -1,5 +1,16 @@
 import { defineConfig } from '@playwright/test';
 
+// Chromium stays the default. CLAW_PLAYWRIGHT_BROWSER=firefox or webkit runs the same page tests
+// in that engine.
+const engines = ['chromium', 'firefox', 'webkit'] as const;
+const requested = process.env.CLAW_PLAYWRIGHT_BROWSER ?? 'chromium';
+const engine = engines.find((candidate) => candidate === requested);
+if (engine === undefined) {
+  throw new Error(
+    `CLAW_PLAYWRIGHT_BROWSER must be one of ${engines.join(', ')}, got "${requested}".`,
+  );
+}
+
 export default defineConfig({
   expect: {
     timeout: 5_000,
@@ -15,7 +26,7 @@ export default defineConfig({
   timeout: 30_000,
   use: {
     baseURL: 'http://127.0.0.1:4178',
-    browserName: 'chromium',
+    browserName: engine,
     colorScheme: 'dark',
     contextOptions: {
       reducedMotion: 'reduce',

@@ -62,7 +62,7 @@
 
 - The tests were written on 2026-12-23 without being run, and the meter has not been looked at in a real editor,
   with a screen reader or in a right-to-left language.
-- The used total is the panel's existing one. It adds each turn's reported input and output, so a server that
-  counts the whole history as input on every turn makes it larger than the real window use. The compaction trigger
-  uses the same number.
+- The used total is the newest reported count (`contextTokensInUse` in `media/chat.js`), because each request already
+  sends the earlier messages again. Until 1.148.0 the panel added every step up, so a short run read as a full window.
+  The total sent is in the chip's tooltip; `tests/playwright/context-warning.e2e.ts` covers both numbers.
 - The Playwright page (`scripts/serve-webview-fixture.mjs`) does not load the extras, so no browser test covers it.

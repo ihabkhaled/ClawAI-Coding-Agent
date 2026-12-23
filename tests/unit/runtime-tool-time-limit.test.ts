@@ -6,7 +6,7 @@ import { RuntimeToolDispatcher } from '../../src/services/runtime-tool-dispatche
 import type { ToolInvocation } from '../../src/core/runtime/runtime-tool-contracts';
 import type { RuntimeToolExecutorPort } from '../../src/services/runtime-tool-dispatcher';
 
-const FIVE_MINUTES = 300_000;
+const ONE_MINUTE = 60_000;
 const epochs = { account: 1, workspace: 2, target: 3, policy: 4 };
 const definition = {
   schemaVersion: '2.0' as const,
@@ -82,8 +82,8 @@ describe('which calls have their own time limit', () => {
     ['workspace.intelligence', 'references'],
     ['knowledge.context', 'search'],
     ['workspace.scan', 'import'],
-  ])('%s %s is limited to five minutes', (toolName, operation) => {
-    expect(runtimeToolTimeLimitMs({ toolName, operation })).toBe(FIVE_MINUTES);
+  ])('%s %s is limited to one minute', (toolName, operation) => {
+    expect(runtimeToolTimeLimitMs({ toolName, operation })).toBe(ONE_MINUTE);
   });
 
   it.each([
@@ -121,7 +121,7 @@ describe('a read that never answers', () => {
     });
 
     const pending = subject.dispatch(call('read'), keepGoing);
-    await vi.advanceTimersByTimeAsync(FIVE_MINUTES);
+    await vi.advanceTimersByTimeAsync(ONE_MINUTE);
 
     await expect(pending).resolves.toMatchObject({
       status: 'failed',
@@ -134,26 +134,26 @@ describe('a read that never answers', () => {
   it('does not count the time a person takes to approve', async () => {
     const subject = dispatcher(
       async () => {
-        await sleep(FIVE_MINUTES - 1_000);
+        await sleep(ONE_MINUTE - 1_000);
         return { modelText: 'read' };
       },
-      { approval: () => sleep(FIVE_MINUTES * 2) },
+      { approval: () => sleep(ONE_MINUTE * 2) },
     );
 
     const pending = subject.dispatch(call('read'), keepGoing);
-    await vi.advanceTimersByTimeAsync(FIVE_MINUTES * 3);
+    await vi.advanceTimersByTimeAsync(ONE_MINUTE * 3);
 
     await expect(pending).resolves.toMatchObject({ status: 'succeeded' });
   });
 
   it('still ends the run when the run deadline comes first', async () => {
-    const subject = dispatcher(hang, { maxRuntimeMs: 60_000 });
+    const subject = dispatcher(hang, { maxRuntimeMs: 30_000 });
 
     // Unchanged from before the limit: the spent run budget ends the run.
     const ended = expect(subject.dispatch(call('read'), keepGoing)).rejects.toMatchObject({
       code: 'RUNTIME_BUDGET_EXHAUSTED',
     });
-    await vi.advanceTimersByTimeAsync(61_000);
+    await vi.advanceTimersByTimeAsync(31_000);
 
     await ended;
   });
@@ -172,12 +172,12 @@ describe('a read that never answers', () => {
 
   it('does not limit a change', async () => {
     const subject = dispatcher(async () => {
-      await sleep(FIVE_MINUTES * 2);
+      await sleep(ONE_MINUTE * 2);
       return { modelText: 'written' };
     });
 
     const pending = subject.dispatch(call('create'), keepGoing);
-    await vi.advanceTimersByTimeAsync(FIVE_MINUTES * 2);
+    await vi.advanceTimersByTimeAsync(ONE_MINUTE * 2);
 
     await expect(pending).resolves.toMatchObject({ status: 'succeeded' });
   });

@@ -1,0 +1,60 @@
+{
+  "openapi": "3.0.3",
+  "info": { "title": "Users API", "version": "1" },
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": { "status": { "type": "string" } }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "integer", "example": 7 }
+        }
+      ],
+      "get": {
+        "operationId": "getUser",
+        "responses": {
+          "200": {
+            "description": "a user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["id", "name"],
+                  "properties": { "id": { "type": "integer" }, "name": { "type": "string" } }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": { "operationId": "deleteUser", "responses": { "204": { "description": "gone" } } }
+    },
+    "/users": {
+      "post": {
+        "operationId": "createUser",
+        "requestBody": { "content": { "application/json": { "example": { "name": "Grace" } } } },
+        "responses": { "201": { "description": "made" } }
+      }
+    }
+  }
+}

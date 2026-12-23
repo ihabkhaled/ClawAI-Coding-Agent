@@ -18,6 +18,11 @@ vi.mock('vscode', () => {
     toString: () => `file:///${fsPath.replaceAll('\\', '/')}`,
   });
   return {
+    CancellationTokenSource: class CancellationTokenSource {
+      readonly token = {};
+      cancel = (): void => undefined;
+      dispose = (): void => undefined;
+    },
     FileType: { File: 1 },
     RelativePattern: class RelativePattern {
       constructor(
@@ -118,6 +123,7 @@ describe('VS Code filesystem tool result bounds', () => {
       expect.anything(),
       WORKSPACE_SCAN_EXCLUDE_GLOB,
       operation === 'glob' ? 100 : WORKSPACE_SEARCH_MAX_CANDIDATE_FILES,
+      expect.anything(),
     );
     expect(Array.isArray(results)).toBe(true);
     expect(results).toHaveLength(100);
@@ -144,6 +150,7 @@ describe('VS Code filesystem tool result bounds', () => {
       expect.objectContaining({ pattern: '**/*' }),
       WORKSPACE_SCAN_EXCLUDE_GLOB,
       WORKSPACE_SEARCH_MAX_CANDIDATE_FILES,
+      expect.anything(),
     );
     expect(output.structured?.results).toEqual([
       { path: 'a.ts', line: 1, preview: 'const needle = 1;' },
@@ -161,6 +168,7 @@ describe('VS Code filesystem tool result bounds', () => {
       expect.objectContaining({ pattern: 'src/**/*.ts' }),
       WORKSPACE_SCAN_EXCLUDE_GLOB,
       WORKSPACE_SEARCH_MAX_CANDIDATE_FILES,
+      expect.anything(),
     );
   });
 
@@ -228,6 +236,7 @@ describe('VS Code filesystem tool result bounds', () => {
       expect.anything(),
       WORKSPACE_SCAN_EXCLUDE_GLOB,
       100,
+      expect.anything(),
     );
   });
 

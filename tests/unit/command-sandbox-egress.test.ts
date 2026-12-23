@@ -100,9 +100,9 @@ describe('bubblewrap with an egress route', () => {
     ]);
   });
 
-  it('changes nothing for a command with no route', () => {
+  it('adds no relay for a command with no route', () => {
     const plain = bubblewrapArguments(launch, host, false);
-    expect(plain).not.toContain('/run');
+    expect(plain).not.toContain('--setenv');
     expect(plain.slice(-4)).toEqual(['--', '/usr/bin/npm', 'install', '--flag']);
   });
 });

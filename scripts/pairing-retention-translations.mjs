@@ -81,8 +81,8 @@ export const pairingRetentionTranslations = {
   }),
   fr: entries({
     compare:
-      'La rétention zéro des données est activée, les modèles ne sont donc pas comparés : chaque réponse d’une comparaison est stockée sur le serveur.',
-    heading: 'Rétention zéro des données',
+      'L’option « Aucune conservation des données » est activée, les modèles ne sont donc pas comparés : chaque réponse d’une comparaison est stockée sur le serveur.',
+    heading: 'Aucune conservation des données',
     off: 'Désactivée. Les conversations sont stockées comme d’habitude.',
     org: 'Activée, exigée par votre organisation.',
     setting: 'Activée par votre réglage.',

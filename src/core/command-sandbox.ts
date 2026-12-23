@@ -57,11 +57,11 @@ const NONE_DETAIL = {
 
 const MECHANISM_DETAIL: Readonly<Record<CommandSandboxMechanism, string>> = {
   bubblewrap:
-    'bubblewrap: writes confined to the workspace and temp, credential stores masked, own PID namespace.',
+    'bubblewrap: the command can change files only in the workspace (which includes .git and .vscode) and a private temp folder. Saved logins in known folders (ssh, aws, gpg, kube, docker, gcloud, gh, npm, git) are hidden, but every other file you can read it can read too, such as .env files and shell history. Own process space.',
   seatbelt:
-    'sandbox-exec: writes confined to the workspace and temp, credential stores unreadable.',
+    'sandbox-exec: the command can change files only in the workspace (which includes .git and .vscode) and temp folders. Saved logins in known folders are unreadable, but every other file you can read it can read too.',
   docker:
-    'docker: only the workspace is mounted, all capabilities dropped, no new privileges, PID limit.',
+    'docker: only the workspace folder is shared, so your home folder and its keys are not there. Files written anywhere else are thrown away with the container. All capabilities dropped, no new privileges, process limit.',
 };
 
 export function commandSandboxReport(plan: CommandSandboxPlan): CommandSandboxReport {
@@ -99,7 +99,13 @@ function networkDetail(
     return ' The only way out is a local proxy that applies the allowed and denied hosts; private and metadata addresses are always refused, and programs that ignore HTTPS_PROXY have no network.';
   if (hasDomainRules(settings))
     return ' Domain rules cannot be enforced for docker, so the container has no network.';
-  return settings.allowNetwork ? ' No domain rules are set, so the network is fully open.' : '';
+  if (settings.allowNetwork)
+    return mechanism === 'bubblewrap'
+      ? ' No domain rules are set, so the network is fully open, including programs listening on this computer.'
+      : ' No domain rules are set, so the network is fully open.';
+  return mechanism === 'bubblewrap'
+    ? ' No network, and sockets under /run (Docker, SSH agent) are hidden; sockets in other folders can still be reached.'
+    : '';
 }
 
 /** A named mechanism the host lacks must stop the command, not downgrade it. */

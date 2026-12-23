@@ -25,6 +25,8 @@ const HOST_FREE_ROOTS = [
   'src/infrastructure/spawn-from-path',
   'src/infrastructure/hardened-git',
   'src/services/mcp-server-registry',
+  // Only a type import: the report of a command set to run after a tool call.
+  'src/services/runtime-after-tool',
   // Only zod: the account routes the run spend guard reads.
   'src/backend/contracts',
   'src/backend/credit-wallet-client.',

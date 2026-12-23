@@ -243,6 +243,8 @@ export class DesktopScreenService {
       throw new DesktopRefusal('SCREENSHOT_NOT_SENDABLE');
     const name = `desktop-${session.id}-${session.frame?.id ?? 'frame'}`;
     const fileId = await this.dependencies.upload(png, name, session.signal);
+    // Stop is the kill switch: a picture that finished uploading after it is not handed on.
+    if (!session.live()) throw new DesktopRefusal('SESSION_ENDED');
     if (fileId === undefined) throw new DesktopRefusal('SCREENSHOT_NOT_SENDABLE');
     return { structured, fileIds: [fileId] };
   }

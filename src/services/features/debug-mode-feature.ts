@@ -36,9 +36,7 @@ function blockedText(host: FeatureHost): string | undefined {
     return vscode.l10n.t('Open a folder before you start debug mode.');
   }
   if (host.state.snapshot.runtime.protocolSelection.mode !== 'runtime-v2') {
-    return vscode.l10n.t(
-      'Debug mode needs the agent runtime, which this connection does not offer.',
-    );
+    return vscode.l10n.t('Your ClawAI server does not support debug mode yet. It needs an update.');
   }
   const { agentMode, permissionMode } = host.configuration.read();
   if (agentMode === 'PLAN' || permissionMode === 'PLAN') {

@@ -80,7 +80,11 @@ function harness(
     definition?: ToolDefinition;
     invocation?: ToolInvocation;
     hooks?: {
-      run: (event: string, toolName?: string) => Promise<{ blocked: boolean; reason: string }>;
+      run: (
+        event: string,
+        toolName?: string,
+        signal?: AbortSignal,
+      ) => Promise<{ blocked: boolean; reason: string; detail?: string }>;
     };
   } = {},
 ) {
@@ -541,6 +545,24 @@ describe('RuntimeToolDispatcher lifecycle hooks', () => {
     await dispatcher.dispatch(invocation, continuation);
 
     expect(events).toEqual(['before-tool', 'after-tool']);
+  });
+
+  it('hands the after-tool command the stop signal and shows its failure to the agent', async () => {
+    const run = vi.fn((event: string, _toolName?: string, _signal?: AbortSignal) =>
+      Promise.resolve({
+        blocked: false,
+        reason: 'x',
+        ...(event === 'after-tool' ? { detail: 'CHECK FAILED' } : {}),
+      }),
+    );
+    const { dispatcher } = harness({ hooks: { run } });
+
+    const result = await dispatcher.dispatch(invocation, continuation);
+
+    expect(run.mock.calls.find(([event]) => event === 'after-tool')?.[2]).toBeInstanceOf(
+      AbortSignal,
+    );
+    expect(JSON.stringify(result)).toContain('CHECK FAILED');
   });
 
   it('never runs a hook for a call the policy already denied', async () => {
