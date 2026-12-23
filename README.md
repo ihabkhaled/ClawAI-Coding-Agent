@@ -17,7 +17,7 @@ helpers (a second model that approves routine actions, CI watch, pull request
 review) that are off until you turn them on. The details are in
 [CHANGELOG.md](CHANGELOG.md).
 
-Version 1.148.0 delivers a more capable agent that can plan, edit files, run
+Version 1.149.0 delivers a more capable agent that can plan, edit files, run
 commands, use git, and drive a browser, all with your approval, and it keeps
 working with the classic chat-and-review flow if a newer feature is not
 available on your ClawAI server. The approval choices now mean what they say
@@ -295,11 +295,17 @@ in [docs/FAQ-AGENT-TOOLS.md](docs/FAQ-AGENT-TOOLS.md); all options are in [docs/
 
 ## Documentation and wiki
 
+- **User guide:** [`docs/guide/`](docs/guide/README.md): getting started, chat and agent, files, commands, git, settings and
+  troubleshooting, one page each.
 - **Wiki:** [`docs/wiki/index.md`](docs/wiki/index.md), mirrored to the repository's GitHub wiki. One page per feature
   area in [`docs/wiki/features/`](docs/wiki/features/README.md): business and product why, how it works, decisions,
-  dated history, tests and evidence.
-- **Engineering:** `docs/ARCHITECTURE.md`, `docs/TOOLS.md`, `docs/HEADLESS.md`, `docs/SECURITY.md`, `docs/adr/`.
-- **For agents:** `AGENTS.md` (router), `CLAUDE.md`, `docs/RULES.md`, `skills/` (Akinator always on), `context/`, `memory/`.
+  dated history, tests and evidence. What was promised and what state it is in:
+  [requirements](docs/wiki/requirements/README.md); the story so far: [timeline](docs/wiki/history/timeline.md).
+- **Product and plans:** [`docs/PRODUCT.md`](docs/PRODUCT.md), [`docs/ROADMAP.md`](docs/ROADMAP.md),
+  [decisions (ADRs)](docs/adr/README.md).
+- **Engineering:** `docs/ARCHITECTURE.md`, `docs/TOOLS.md`, `docs/HEADLESS.md`, `docs/SECURITY.md`, `docs/RULES.md`.
+  To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md) first.
+- **For agents:** `AGENTS.md` (router), `CLAUDE.md`, `skills/` (Akinator always on), `context/`, `memory/`.
 
 ## System requirements
 
@@ -321,6 +327,9 @@ in [docs/FAQ-AGENT-TOOLS.md](docs/FAQ-AGENT-TOOLS.md); all options are in [docs/
    Code. You never type a password into the extension.
 5. **Ask something.** Try "explain this file", or select some code and press
    `Ctrl+Shift+Enter`. Keep **Automatic routing** on, or pick a model.
+
+New here? The [getting started guide](docs/guide/getting-started.md) walks through the first chat, the first change and
+the approval choices.
 
 ## Commands and shortcuts
 
@@ -422,7 +431,7 @@ in the same folder.
 - Report a problem or ask a question: use **ClawAI: Send Feedback**, or open an
   issue on [GitHub](https://github.com/ihabkhaled/ClawAI-Coding-Agent/issues).
 - What changed: [CHANGELOG](CHANGELOG.md).
-- Security and privacy: [SECURITY.md](docs/SECURITY.md).
+- Security and privacy: [docs/SECURITY.md](docs/SECURITY.md). To report a vulnerability, follow [SECURITY.md](SECURITY.md).
 - Project rules and skills: [the `.clawai` folder guide](docs/CLAWAI_FOLDER_SPEC.md).
 - Technical details for developers: [ARCHITECTURE](docs/ARCHITECTURE.md).
 

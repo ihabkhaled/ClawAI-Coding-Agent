@@ -12,7 +12,8 @@
 - User problem, scripts: `git diff | clawai -p "Review"` had no way to hand over the diff, and a script could not know whether the answer had the shape it needs.
 - User problem, chat: one prompt per run loses the conversation and cannot ask for approval in the middle.
 - Key behaviour:
-  - Piped text goes behind the task as data, marked with a random id; the newest 24 KB are kept.
+  - Flags (full list in [HEADLESS](../../HEADLESS.md)): `--stdin` / `--no-stdin`, `--output-schema <file>`, `--answer-file <file>`, `-q` / `--quiet`, `--max-spend <dollars>` and, for the chat, `--resume <threadId>`.
+  - Piped text goes behind the task as data, marked with a random id; the newest 24,000 bytes are kept (`PIPED_INPUT_MAX_BYTES` in `src/headless/piped-input.constants.ts`).
   - `--output-schema` prints only checked JSON; a wrong answer is corrected on the same thread up to twice, then exit 1 `OUTPUT_SCHEMA_MISMATCH`.
   - `--answer-file` writes a new file, never replaces one, and writes nothing for a run that did not complete.
   - `--quiet` prints the answer, and only the reason when the run did not complete.
@@ -26,9 +27,9 @@
 
 ## How it works
 
-- `src/headless/headless-script-input.ts` reads the schema file, checks the answer file and reads the piped text, all before any request. `piped-input.ts` reads the stream (tail kept, silent pipe given up after 3 s unless `--stdin`).
+- All files below are in `src/headless/`. `headless-script-input.ts` reads the schema file, checks the answer file and reads the piped text, all before any request. `piped-input.ts` reads the stream (tail kept, silent pipe given up after 3 s unless `--stdin`).
 - `output-schema.ts` compiles and checks the schema (a keyword it cannot check refuses the file); `structured-output.ts` finds the JSON in the answer and asks again.
-- `headless-script-run.ts` runs the corrections inside the whole command's call and time limits and turns a spend stop into exit 5; `spend-guard.ts` reads the account's figures every 10 s.
+- `headless-script-run.ts` runs the corrections inside the whole command's call and time limits and turns a spend stop into exit 5; `spend-guard.ts` reads the account's figures every 10 s (`spend-guard.constants.ts`: a read times out after 20 s, 3 failed reads in a row stop the run).
 - `headless-script-output.ts` prints the final output and writes the answer file (flag `wx`, mode 0600).
 - `chat-cli.ts` is the loop; `chat-terminal.ts` is readline; `chat-input.ts` joins lines; `chat-interrupt.ts` is the Ctrl+C rule; `chat-history.ts` keeps the history. `headless-approval.ts` shows the card.
 
@@ -47,13 +48,24 @@
 - No secret is printed: output goes through the redaction used everywhere in the runner; the history never stores a message that redaction would change.
 - Nothing here widens a grant. The chat's default mode `ask` shows each sensitive call; a repository file cannot change it.
 
+## Tests
+
+- Unit tests in `tests/unit/`: `headless-scripts.test.ts`, `piped-input.test.ts`, `output-schema.test.ts`, `spend-guard.test.ts`, `chat-cli.test.ts`.
+
 ## What was NOT verified
 
 - No live run against a real backend, and no real Windows or macOS terminal: the chat was tested with a scripted keyboard and with Node streams.
 - Ctrl+C during a real running tool was tested through the state rule, not by keyboard.
 - `--max-spend` stopping a real run mid-way was tested with fake timers and the result mapping, not against a live account.
-- The JSON result has no version field yet; the contract is versioned in `docs/HEADLESS.md` and changes only by adding fields.
+- The JSON result has no version field yet; the contract is versioned in [HEADLESS](../../HEADLESS.md) and changes only by adding fields.
 
 ## History
 
 - 2026-12-23: piped text, schema, answer file, quiet and spend limit for `clawai -p`; `clawai chat`.
+
+## Review when
+
+- A flag of `clawai -p` or `clawai chat` is added, renamed or changes its default, or a limit in `src/headless/piped-input.constants.ts` or `src/headless/spend-guard.constants.ts` changes.
+- The JSON result gets a version field.
+
+Last verified: 2026-12-24 against version 1.148.0.

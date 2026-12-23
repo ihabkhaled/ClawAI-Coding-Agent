@@ -24,7 +24,7 @@
 
 The exact list is `src/core/protected-paths.constants.ts`. Makefiles are not on it: they are ordinary source and run only when someone runs them. Add them yourself if you want the question.
 
-`clawAI.protectedPaths` in your user settings adds more. `infra` matches that name at any depth; `deploy/prod` matches from the workspace folder.
+`clawAI.protectedPaths` in your user settings (an array, default empty) adds more. `infra` matches that name at any depth; `deploy/prod` matches from the workspace folder.
 
 ## How it works
 
@@ -65,5 +65,12 @@ The command sandbox is the protection for these.
 
 ## Not verified
 
-- Written on 2026-12-23 and not yet run: tests, type check and lint are left to the batch's final test phase.
+- The unit tests `protected-paths.test.ts` and `protected-paths-call.test.ts` passed on 2026-12-24. No type check or lint was run for this page.
 - No live round in a real editor, and no check on macOS or Linux.
+
+## Review when
+
+- `src/core/protected-paths.constants.ts` changes.
+- A new place where the agent can write is added.
+
+Last verified: 2026-12-24 against version 1.148.0.

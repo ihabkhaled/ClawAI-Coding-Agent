@@ -16,16 +16,19 @@
 
 ## Why this library
 
-_Unknown - ask the owner and record the answer._
+The v8 coverage provider for vitest.
 
 ## How we use it
 
-_Unknown - ask the owner and record the answer._
+`npm test` is `vitest run --coverage`; reporters `text` and `json-summary`.
 
 ## Pitfalls and incidents
 
-_Unknown - ask the owner and record the answer._
+Nothing recorded.
 
 ## Upgrade and security notes
 
-_Unknown - ask the owner and record the answer._
+Dev dependency pinned at `5.1.2`; must match `vitest`.
+
+Review when: the dependency is bumped, removed or its imports move.
+Last verified: 2026-12-24 against version 1.148.0.

@@ -26,16 +26,17 @@ mandatory; `npm run security:check` runs the automatic part.
 
 ## Procedure
 
-1. **Scan.** `npm run security:check` - npm audit over every dependency (moderate and
-   above), gitleaks on the working tree, and the open GitHub code-scanning,
-   Dependabot and secret-scanning alerts. Every FAIL is fixed in this change; a
-   SKIPPED line is reported as skipped, never as passed.
+1. **Scan.** `npm run security:check` (`scripts/security-check.mjs`) - npm audit over every
+   dependency (moderate and above), gitleaks over a copy of every file git could commit, and
+   the open GitHub code-scanning, Dependabot and secret-scanning alerts (through `gh api`).
+   Every FAIL is fixed in this change and the command exits 1; a SKIPPED line (gitleaks not
+   installed, or `gh` not signed in) is reported as skipped, never as passed.
 2. **Research the change's attack surface.** List what the change touches (input,
    workspace content, model output, network, shell, files, secrets, webview, IPC,
    backend contract, release). For each, look up current advisories for the
    libraries involved (GitHub Advisory Database, OSV, the library's changelog) and
-   the OWASP LLM / agentic / API risks that apply. Write the threats in the PR or
-   the change record. For every allow list or switch the change reads, name who can
+   the OWASP LLM / agentic / API risks that apply. Write the threats in the commit
+   message, the pull request if there is one, or the change record. For every allow list or switch the change reads, name who can
    write each of its inputs: the user, the server, a workspace file, a model, a web
    page. Anything a repository, model or page can write must not widen access
    (`docs/RULES.md` rule 20). Also ask whether an entry can be read two ways (IPv6
@@ -77,22 +78,26 @@ mandatory; `npm run security:check` runs the automatic part.
 
 ## Tools in this repository
 
-| Tool                                             | Where                                                                                     | What it catches                                          |
-| ------------------------------------------------ | ----------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| `npm run security:check`                         | local, any time                                                                           | dependency advisories, local secrets, open GitHub alerts |
-| gitleaks 8.24.3                                  | pre-commit (staged), pre-push (outgoing), Security scan workflow (pushes, weekly history) | secrets                                                  |
-| npm audit, all dependencies                      | pre-push, Security scan workflow                                                          | vulnerable packages, development tools included          |
-| OSV-Scanner 2.7.1                                | Security scan workflow                                                                    | vulnerabilities from the OSV database                    |
-| CodeQL (default setup)                           | GitHub, every push                                                                        | code vulnerabilities (injection, ReDoS, workflows)       |
-| Dependabot alerts and security updates           | GitHub                                                                                    | vulnerable dependencies, update PRs                      |
-| eslint-plugin-security, typescript-eslint strict | `npm run lint`                                                                            | unsafe code patterns                                     |
+| Tool                                             | Where                                                                                                                    | What it catches                                          |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
+| `npm run security:check`                         | local, any time                                                                                                          | dependency advisories, local secrets, open GitHub alerts |
+| gitleaks 8.24.3                                  | pre-commit (staged), pre-push (outgoing), Security scan workflow (pushes, pull requests, weekly full history, on demand) | secrets                                                  |
+| npm audit, all dependencies                      | pre-push, Security scan workflow                                                                                         | vulnerable packages, development tools included          |
+| secret-shaped literal scan of the outgoing diff  | `npm run ship` / `npm run preflight` (`SECRET_SHAPES` in `scripts/ship-lib.mjs`)                                         | what GitHub push protection would refuse (GH013)         |
+| OSV-Scanner 2.7.1                                | Security scan workflow                                                                                                   | vulnerabilities from the OSV database                    |
+| CodeQL (default setup)                           | GitHub, every push                                                                                                       | code vulnerabilities (injection, ReDoS, workflows)       |
+| Dependabot alerts and security updates           | GitHub                                                                                                                   | vulnerable dependencies, update PRs                      |
+| eslint-plugin-security, typescript-eslint strict | `npm run lint`                                                                                                           | unsafe code patterns                                     |
 
 Security lint rules that stay off, and why: `detect-object-injection` and
 `detect-non-literal-fs-filename` report nearly every index and file read;
 `detect-unsafe-regex` and `detect-non-literal-regexp` judge a pattern by its
 shape (44 and 21 reports on 2026-11-29, while timing found other, real ones, now
-fixed); `detect-possible-timing-attacks` reported seven ordinary comparisons.
-| Secret scanning and push protection | GitHub | secrets at push time |
+fixed); `detect-possible-timing-attacks` reported seven ordinary comparisons
+(`eslint.config.mjs` lists every security rule that is on, and says why the rest are not).
+
+GitHub also runs secret scanning and push protection at push time. This repository has no
+Dependabot configuration file: Dependabot is alerts and security-update pull requests only.
 
 ## Failure modes
 
@@ -113,3 +118,10 @@ fixed); `detect-possible-timing-attacks` reported seven ordinary comparisons.
 
 Related: `skills/handle-a-secret-alert/SKILL.md`, `docs/SECURITY.md`,
 `docs/THREAT_MODEL_RUNTIME_V2.md`, `memory/README.md`.
+
+## Review when
+
+- `scripts/security-check.mjs`, `.github/workflows/security-scan.yml`, `.gitleaks.toml`, the security rules in
+  `eslint.config.mjs`, or the hooks in `.githooks/` change, or a new scanner is added.
+
+Last verified: 2026-12-24 against version 1.148.0.

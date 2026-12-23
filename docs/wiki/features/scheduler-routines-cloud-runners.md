@@ -13,24 +13,30 @@
 
 - User problem: run a task every weekday morning, hand a long job to a build machine, or send a command to this editor from the web, without sitting in the chat.
 - Who: developers, and teams with a spare machine as a runner.
-- How it shows up (commands in `package.json`): `clawAI.manageScheduledTasks`, `manageRoutines`, `runner.register`, `remoteControl.start` and `remoteControl.stop`, `runRemoteJob`, `startCloudSession`, `attachRemoteSession`, `stopCloudSession`, `runSavedWorkflow`.
+- How it shows up (commands, titles from `package.nls.json`):
+  - **Manage Scheduled Tasks** (`clawAI.manageScheduledTasks`), **Manage Cloud Routines** (`clawAI.manageRoutines`).
+  - **Register This Machine as a Runner** (`clawAI.runner.register`).
+  - **Start Remote Control** (`clawAI.remoteControl.start`), **Stop Remote Control** (`clawAI.remoteControl.stop`), **Run Remote Job Now** (`clawAI.runRemoteJob`).
+  - **Start Cloud Coding Session** (`clawAI.startCloudSession`), **Attach to Runner Session** (`clawAI.attachRemoteSession`), **Stop Cloud Coding Session** (`clawAI.stopCloudSession`).
+  - **Run Saved Workflow** (`clawAI.runSavedWorkflow`).
+  - No setting of its own: every limit below is a constant in the named file.
 - What each does ([guide](../../guide/remote-and-automation.md)):
   - Scheduled tasks run inside VS Code only while it is open, in a trusted workspace. The agent can create them with `runtime.schedule`.
   - Cloud routines run every 5 minutes to 7 days. An agent-prompt routine runs on a runner with matching labels; a shell routine needs a paired device.
   - Runner: register this machine, choose whether every tool call needs approval or read-only calls run alone. Writes and commands always ask.
-  - Remote control: a short read-only command list runs without asking; everything else asks locally, and no answer in 2 minutes is a refusal.
+  - Remote control: a short read-only command list runs without asking; everything else asks locally, and no answer in 2 minutes (`REMOTE_APPROVAL_TIMEOUT_MS`, `src/services/remote-control-commands.constants.ts`) is a refusal.
   - Cloud session: pick an online runner, repository and branch, send one command, follow it; attach to follow or continue in a chat; stop one that is running.
 
 ## How it works
 
 Key files:
 
-- Scheduler: `src/core/scheduled-task.ts`, `scheduled-task.constants.ts`, `scheduled-task-cron.ts`, `cron-expression.ts`, `src/services/scheduled-task-service.ts`, `src/infrastructure/schedule-store.ts`, `schedule-tool-executor.ts`.
-- Routines and runners: `src/core/routine.ts`, `src/backend/routine-client.ts`, `agent-remote-client.ts`, `src/services/routine-commands.ts`, `runner-prompt-executor.ts`, `src/core/runner-prompt-policy.ts`, `src/infrastructure/runner-command-executor.ts`, `src/core/job-secrets.ts`.
-- Remote: `src/services/remote-command-loop.ts`, `remote-control-commands.ts`, `src/core/remote-command-policy*.ts`, `src/backend/remote-job-client.ts`, `src/infrastructure/remote-trigger-tool-executor.ts`.
-- Sessions: `src/backend/remote-session-client.ts`, `src/core/runner-workspace-fit.ts`, `session-handoff.ts`, `cloud-session-command.ts`, `src/services/remote-session-commands.ts`.
+- Scheduler: `src/core/scheduled-task.ts`, `src/core/scheduled-task.constants.ts`, `src/core/scheduled-task-cron.ts`, `src/core/cron-expression.ts`, `src/services/scheduled-task-service.ts`, `src/infrastructure/schedule-store.ts`, `src/infrastructure/schedule-tool-executor.ts`.
+- Routines and runners: `src/core/routine.ts`, `src/backend/routine-client.ts`, `src/backend/agent-remote-client.ts`, `src/services/routine-commands.ts`, `src/services/runner-prompt-executor.ts`, `src/core/runner-prompt-policy.ts`, `src/infrastructure/runner-command-executor.ts`, `src/core/job-secrets.ts`.
+- Remote: `src/services/remote-command-loop.ts`, `src/services/remote-control-commands.ts`, `src/core/remote-command-policy.ts`, `src/core/remote-command-policy.constants.ts`, `src/backend/remote-job-client.ts`, `src/infrastructure/remote-trigger-tool-executor.ts`.
+- Sessions: `src/backend/remote-session-client.ts`, `src/core/runner-workspace-fit.ts`, `src/core/session-handoff.ts`, `src/core/cloud-session-command.ts`, `src/services/remote-session-commands.ts`.
 
-Scheduler limits (`scheduled-task.constants.ts`): 20 tasks per workspace; repeat from 5 minutes to 7 days; a one-off up to 30 days ahead; at most 100 runs per repeating task (default 10); prompt up to 2,000 characters; one timer sleeping at most 24 hours at a time. State is in workspaceState. A one-off missed while the editor was closed is dropped.
+Scheduler limits (`src/core/scheduled-task.constants.ts`): 20 tasks per workspace; repeat from 5 minutes to 7 days; a one-off up to 30 days ahead; at most 100 runs per repeating task (default 10); prompt up to 2,000 characters; one timer sleeping at most 24 hours at a time. State is in workspaceState. A one-off missed while the editor was closed is dropped.
 
 Cron (1.87.0): `kind: "cron"` on `runtime.schedule`; five fields, local time, expression up to 100 characters, no fire more often than every 5 minutes (12 upcoming gaps are checked), only while VS Code is open.
 
@@ -81,3 +87,10 @@ Security boundaries ([THREAT_MODEL_RUNTIME_V2](../../THREAT_MODEL_RUNTIME_V2.md)
 - _Unknown - ask the owner and record the answer._ Will ClawAI offer hosted runners, and as a paid tier?
 - _Unknown - ask the owner and record the answer._ Who owns the agent-service scheduler work for cron and event triggers?
 - _Unknown - ask the owner and record the answer._ Should scheduled tasks survive an editor restart (a backend scheduler)?
+
+## Review when
+
+- A command, a limit in `src/core/scheduled-task.constants.ts` or `src/core/remote-command-policy.constants.ts`, or a backend route of this feature changes.
+- The backend gains hosted runners or cron triggers for routines (the F098 and F099 gaps).
+
+Last verified: 2026-12-24 against version 1.148.0.

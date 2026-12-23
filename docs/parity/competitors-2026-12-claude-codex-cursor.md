@@ -2,7 +2,31 @@
 
 Research only. Nothing here is approved or scheduled. It adds to, and does not repeat, the
 [2026-12-05 backlog](../plans/2026-12-05-feature-backlog.md), the [roadmap](../ROADMAP.md) and the November inventory in
-the ClawAI repository (`docs/implementation/coding-agent-parity-research-2026-11.md`).
+the ClawAI repository (`<clawai>/docs/implementation/coding-agent-parity-research-2026-11.md`).
+
+## Status on 2026-12-24 (1.148.0)
+
+The twelve first-to-build items were released in 1.147.0 and 1.148.0 under the names below (files and settings are in each feature page). Every other "we do not have" row in this report is still missing and was never approved. Names of files the briefs proposed were changed to the real ones.
+
+| Item                                           | Status                                      | Feature page                                                                       |
+| ---------------------------------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------- |
+| 1 Suggested next prompt                        | Done                                        | [next-prompt-and-side-question](../wiki/features/next-prompt-and-side-question.md) |
+| 2 Built-in slash commands                      | Done                                        | [slash-commands](../wiki/features/slash-commands.md)                               |
+| 3 Find in conversation                         | Done                                        | [chat-navigation](../wiki/features/chat-navigation.md)                             |
+| 4 Import from other agents                     | Done                                        | [import-from-other-agents](../wiki/features/import-from-other-agents.md)           |
+| 5 Review the session changes                   | Done                                        | [review-all-changes](../wiki/features/review-all-changes.md)                       |
+| 6 Read my terminal and open files              | Done                                        | [editor-readers](../wiki/features/editor-readers.md)                               |
+| 7 Debug mode                                   | Done                                        | [debug-mode](../wiki/features/debug-mode.md)                                       |
+| 8 Branch a conversation                        | Done                                        | [conversation-branch](../wiki/features/conversation-branch.md)                     |
+| 9 Rules for certain files                      | Done                                        | [scoped-rules](../wiki/features/scoped-rules.md)                                   |
+| 10 Code block actions and bookmarks            | Done                                        | [chat-navigation](../wiki/features/chat-navigation.md)                             |
+| 11 CLI for scripts                             | Done                                        | [cli-scripts-and-chat](../wiki/features/cli-scripts-and-chat.md)                   |
+| 12 Pin and unpin chats                         | Done                                        | [chat-navigation](../wiki/features/chat-navigation.md)                             |
+| Next in line: worktree files and setup         | Done                                        | [worktrees-ready-to-run](../wiki/features/worktrees-ready-to-run.md)               |
+| Next in line: chats that return after a reload | Not checked                                 | none                                                                               |
+| Next in line: queue editing, doctor            | Missing (no such command in `package.json`) | none                                                                               |
+
+Where the code is: `src/services/features/` (one `*-feature.ts` per feature, registered in `src/services/register-features.ts`). Status checked by search on 2026-12-24, not by running the editor.
 
 ## How to read it
 
@@ -153,3 +177,7 @@ All read on 2026-12-23.
 - [U5] Debug mode: <https://docs.grok.com/build/agents-window/agent/debug-mode>
 - [U6] Rules: <https://docs.grok.com/build/agents-window/rules>
 - [U7] Design mode: <https://docs.grok.com/build/agents-window/agent/design-mode>
+
+Review when: a listed proposal is approved or built, or a new competitor report is added.
+
+Last verified 2026-12-24 (status table only; the vendor claims were not re-read).

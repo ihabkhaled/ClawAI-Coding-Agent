@@ -21,8 +21,13 @@ Review this map whenever a home below is renamed or a new knowledge folder appea
 | 12. VERIFY     | Do the gates and the knowledge checks pass?          | The response: real commands and exit codes (`npm run check`, `akinator_coverage.py . --strict`, `akinator_trace.py check`, `akinator_sensitive.py scan`, `akinator_wiki.py check`)                                                    |
 | every. WIKI    | Where does this land for a human reader?             | `docs/wiki/<category>/`, mirrored to the GitHub wiki by `.github/workflows/publish-wiki.yml`                                                                                                                                          |
 
-Decisions: `docs/adr/NNNN-<slug>.md` (index `docs/adr/README.md`). Failures, answered
+Product knowledge homes: `docs/PRODUCT.md` (what it is), `docs/ROADMAP.md` (status and next), `docs/wiki/requirements/README.md`
+(every promise with its status in the code), `docs/changes/` (one record per big change), `docs/parity/` (audits, remainders,
+competitor reports), `docs/plans/` (plans and proposals, never promises), `docs/wiki/history/timeline.md` (release story).
+The wiki categories are listed in `docs/wiki/index.md`.
+
+Decisions: `docs/adr/NNNN-<slug>.md` (index `docs/adr/README.md`; an ADR is written only when a source states the reason, otherwise the question goes in `docs/wiki/decisions/README.md` as unknown). Failures, answered
 questions and surprises: the ledger (`python -I skills/akinator/scripts/akinator_ledger.py add ...`,
 stored in `.ai/ledger/`). Release notes: `CHANGELOG.md` (the release flow cuts versions).
 
-Review when: a station home is renamed, a knowledge folder is added or removed, or `docs/RULES.md` rules 17-18 change. Last verified: 2026-11-28.
+Review when: a station home is renamed, a knowledge folder is added or removed, or `docs/RULES.md` rules 17-18 change. Last verified: 2026-12-24.

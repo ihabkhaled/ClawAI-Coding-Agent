@@ -9,7 +9,7 @@
 
 ## Product why
 
-- Command "Create a file from this answer or selection" (`clawAI.createFileFromAnswer`): the selection, or the newest
+- Command **ClawAI: Save Answer or Selection as PDF, Word, Excel…** (`clawAI.createFileFromAnswer`): the selection, or the newest
   answer of the open chat. You pick the format and the name, and confirm once.
 - Agent tool `workspace.create-file`: `formats` lists the formats, `create {path, format?, title?, text | sourcePath}` makes one.
 - Switch: `clawAI.tools.createFilesEnabled` (user setting, machine scope, off by default). Command line: `--create-files`.
@@ -36,7 +36,7 @@
 - Old server (404, 405, 501), too many jobs (429), refused text (400), failed job, time out, expired file: one plain
   sentence each, and nothing is written. A plan or credit limit keeps its own message and button.
 - Cancel stops the waiting. The server has no route to stop a job, so the file may still appear in your ClawAI files.
-- Longer than 200,000 characters: refused before sending. Finished file over 32 MB: refused.
+- Longer than 200,000 characters (`FILE_CREATION_MAX_SOURCE_CHARS`), a title over 120 or a path over 1,024: refused before sending. Finished file over 32 MB: refused.
 
 ## Security
 
@@ -49,6 +49,8 @@
 - The file's declared type, first bytes and size must match the format; Office files with macros are refused. Ids are checked
   and the server's own download address is never used. A redirect of the download is an error.
 
+Images, audio, short video and diagram files are other tools: see [media creation](media-creation.md) and [diagram files](diagram-files.md).
+
 ## Decisions
 
 - An existing file is never replaced, not even with a question: choose another name. The command suggests a free one.
@@ -58,8 +60,7 @@
 
 - `tests/unit/file-creation.test.ts`, `file-creation-client.test.ts`, `file-creation-tool-executor.test.ts`,
   `file-creation-feature.test.ts`, `sdk-file-creation.test.ts`.
-- **Not verified, 2026-12-23:** the author ran no test, type check or lint, no live server, no real editor window, and did
-  not open a real file of any format. The byte checks were written from the server's source, not from its output.
+- **Verified 2026-12-24:** the four editor-side unit test files passed. **Not verified:** no live server, no real editor window, and no real file of any format was opened. The byte checks were written from the server's source, not from its output.
 
 ## Known gaps and risks
 
@@ -70,3 +71,11 @@
 ## Open questions
 
 - GAP: should the server offer an export that keeps nothing, so zero data retention can allow it?
+
+## Review when
+
+- The server's export list changes.
+- A limit in `src/core/file-creation.constants.ts` changes.
+- Zero data retention gets an export that keeps nothing.
+
+Last verified: 2026-12-24 against version 1.148.0.

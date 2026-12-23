@@ -3,9 +3,15 @@
 > One side bar list of everything the agent has open: chat requests, sub-agents, background processes and
 > scheduled runs, with its state, its token usage when known, and what is waiting on you.
 
+## How to use
+
+- Open the "Agents and Runs" view (id `clawAI.agentsOverview`, collapsed by default) in the ClawAI side bar.
+- Row actions: "Open Agent or Run" (`clawAI.openAgentsOverviewRow`), "Stop Agent or Run" (`clawAI.stopAgentsOverviewRow`) and "Show Approval Request" (`clawAI.approveAgentsOverviewRow`). They are row buttons, not palette commands; the full list is in [commands-reference](commands-reference.md).
+- No setting belongs to this view.
+
 ## Why
 
-- Business: backlog item 11 (`docs/plans/2026-12-05-feature-backlog.md`). Work nobody can see or stop wastes a
+- Business: backlog item 11 (Agents overview, [feature backlog](../../plans/2026-12-05-feature-backlog.md)). Work nobody can see or stop wastes a
   user's credit and trust.
 - Product: a dev server, a sub-agent or a schedule could run with no single place that said so.
 - Technical: the list and its rows existed since 2026-12-05 with no live source and no caller.
@@ -46,8 +52,20 @@
 - Approvals queued behind the one on screen are not counted; the broker publishes only the current one.
 - Open on a chat row focuses the side bar chat, not the editor tab that started the request.
 - The activity bar icon adds the badges of Needs You and this view, so one approval can show as 2 there.
-- Interrupting a process (SIGINT, the agent's own `interrupt` operation) still sends a named signal on Windows.
+- Interrupting a process (SIGINT, the agent's own `interrupt` operation, `ProcessSupervisorService.interrupt`) still sends a named signal on Windows.
+
+## Tests and code
+
+- Code: `src/core/agents-overview.ts`, `src/views/agents-overview-view.ts`, `src/views/agents-overview-items.ts`, plus the three services above.
+- Unit tests: `tests/unit/agents-overview.test.ts`, `agents-overview-source.test.ts`, `agents-overview-feature.test.ts`, `process-supervisor-service.test.ts`.
 
 ## Not verified
 
-- Written on 2026-12-23 without running anything: no unit test, type check, lint or real editor run yet.
+- The page was first written on 2026-12-23 without running anything. The unit tests above now exist; a real editor run of the view is not recorded.
+
+## Review when
+
+- A row kind (chat, sub-agent, process, schedule) is added, or a row action is renamed.
+- `src/services/agents-overview-source.ts` changes which owners it reads.
+
+Last verified: 2026-12-24 against version 1.148.0.

@@ -49,9 +49,9 @@ kept apart and labelled.
 ## How to read this page
 
 This page is the curated "why" for the libraries declared in `package.json` (7 runtime, 15 dev). Each
-library still has its own page in this folder with generated facts. Their four curated sections
-(why, how we use it, pitfalls, upgrade notes) still hold the gap marker; this page holds what could
-be found in the code and docs, and the per-library pages link here. `package.json`, the lockfile and
+library has its own page in this folder with generated facts and four curated sections (why, how we
+use it, pitfalls, upgrade notes). Where the reason for a choice is not written anywhere, the section
+holds the gap marker; this page is the overview and keeps the open questions at the end. `package.json`, the lockfile and
 `context/stack.md` are authoritative for versions.
 
 ## Runtime libraries
@@ -64,7 +64,7 @@ production dependency fails the audit until that list is edited on purpose.
 - Why: everything that crosses a boundary is parsed, not trusted: backend responses, webview messages,
   config files, saved state, tool arguments.
 - Here: `src/backend/contracts.ts` (`.loose()`, so a field the backend adds is not a failure), local
-  records and process starts (`.strict()`), the webview message union, plugin and MCP manifests. 167 files.
+  records and process starts (`.strict()`), the webview message union, plugin and MCP manifests. about 180 files.
 - Bit us: 1.116.0 found the deprecated `message` option; it is `error` now. JSON Schemas under
   `schemas/` can drift from the Zod sources, so `tests/unit/clawai-json-schemas.test.ts` compares the
   property sets both ways.
@@ -89,7 +89,7 @@ production dependency fails the audit until that list is edited on purpose.
 - Bit us:
   1. `npm ci` fails on Windows with Node 24: the homebridge postinstall spawns with `EINVAL` and leaves
      `node_modules` deleted. Use `npm ci --ignore-scripts` (CI does).
-  2. If a native `build/Release/pty.node` exists, `npm run build` stops with "No loader is configured for
+  2. If a native `build/Release` `.node` file exists, `npm run build` stops with "No loader is configured for
      .node files". Delete that `build/` folder; never supply a native build
      ([setup-a-fresh-worktree](../../../skills/setup-a-fresh-worktree/SKILL.md)).
   3. Windows Smart App Control can block `.node` binaries and stop local test runs. CI is then the gate
@@ -105,7 +105,7 @@ production dependency fails the audit until that list is edited on purpose.
 - Bit us: nothing recorded. There is no direct `yazl` or `yauzl`. They arrive only through
   `@vscode/vsce` as dev dependencies (`yazl` 2.5.1, `yauzl` 3.4.0 in the lockfile).
 
-**[cross-spawn](cross-spawn.md)** `^7.0.6` (types: [@types/cross-spawn](types-cross-spawn.md))
+**[cross-spawn](cross-spawn.md)** `^7.1.1` (types: [@types/cross-spawn](types-cross-spawn.md))
 
 - Why: Windows `.cmd` and `.bat` tools do not spawn through plain `child_process` (fix of 2026-08-15, with
   inherited host config folders so `gh`, `npm` and `docker` work).
@@ -143,9 +143,9 @@ zod `error` for `message`, DNS `order: 'verbatim'`, real `vscode.Disposable` obj
 **[eslint-plugin-import-x](eslint-plugin-import-x.md)** `^4.18.1`: used under the alias `import`;
 `import/order` (alphabetical, blank lines between groups) and `import/no-cycle`. Import order follows 4.18.
 
-**[eslint-plugin-security](eslint-plugin-security.md)** `^4.0.1`: registered in `eslint.config.mjs`, but
-only two of its rules are set, both to `off`. No `security/*` rule is enabled, so the plugin enforces
-nothing today. Whether that is intended: _Unknown - ask the owner and record the answer._
+**[eslint-plugin-security](eslint-plugin-security.md)** `^4.0.1`: registered in `eslint.config.mjs`. Nine
+`security/*` rules are `error` and two (`detect-object-injection`, `detect-non-literal-fs-filename`) are `off`, with the reason in
+[secure-every-change](../../../skills/secure-every-change/SKILL.md).
 
 **[prettier](prettier.md)** `^3.9.6`: `format:check` is part of `npm run check`. Config: single quotes,
 trailing commas, width 100, LF.
@@ -153,8 +153,8 @@ trailing commas, width 100, LF.
 ## Test and package
 
 **[vitest](vitest.md)** `5.1.2` and **[@vitest/coverage-v8](vitest-coverage-v8.md)** `5.1.2` (both exact):
-unit and integration tests (622 test files under `tests/unit`, 15 under `tests/integration`), v8 coverage with an 85 percent floor on listed
-critical files. `coverage:scope` reads tracked files, so a new file must be staged first.
+unit and integration tests (1009 test files under `tests/unit`, 17 under `tests/integration`, counted 2026-12-24), v8 coverage with an 85 percent floor on listed
+the files listed in `vitest.config.ts` (150 on 2026-12-24). `coverage:scope` reads tracked files, so a new file must be staged first.
 
 **[@playwright/test](playwright-test.md)** `^1.62.0`: the webview lane and the real VS Code lane;
 needs `npx playwright install chromium`. **[@vscode/test-electron](vscode-test-electron.md)** `^3.1.0`:
@@ -163,7 +163,7 @@ needs `npx playwright install chromium`. **[@vscode/test-electron](vscode-test-e
 **[@vscode/vsce](vscode-vsce.md)** `^4.1.1`: builds the VSIX (`scripts/package-extension.mjs`) and backs
 `vsce ls` in `package:audit`. 1.116.0 pinned patched `glob` and `minimatch` through `overrides`; 1.145.0
 keeps only the `minimatch` one, because vsce 4 no longer uses `glob`. The
-release job runs `npx --yes @vscode/vsce publish` and `npx --yes ovsx publish`; neither is version-pinned there.
+release job runs `npx --yes @vscode/vsce publish --skip-duplicate` (not version-pinned) and, when `OVSX_PAT` is set, `npx --yes ovsx@1.4.0 publish --skip-duplicate` (pinned).
 
 ## Upgrade policy
 
@@ -182,7 +182,7 @@ No written policy was found. What the repository enforces:
 
 ## Open questions
 
-`.github` has no `dependabot.yml` and no `CODEOWNERS`.
+`.github` has no Dependabot configuration file and no `CODEOWNERS`.
 
 Who triages dependency alerts, and how often is an upgrade batch planned?
 _Unknown - ask the owner and record the answer._
@@ -193,5 +193,8 @@ _Unknown - ask the owner and record the answer._
 Why is `chromium-bidi` a runtime dependency, and why homebridge for Linux pty?
 _Unknown - ask the owner and record the answer._
 
-Is it intended that `eslint-plugin-security` enables no rule?
+Should the two disabled `eslint-plugin-security` rules come back?
 _Unknown - ask the owner and record the answer._
+
+Review when: `package.json` dependencies or `overrides` change, or a build, lint or release step that uses one changes.
+Last verified: 2026-12-24 against version 1.148.0.

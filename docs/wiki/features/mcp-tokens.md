@@ -6,7 +6,7 @@
 
 - Business: many platforms offer only a personal access token, not OAuth. Without this they cannot be connected.
 - Product: before, a user had to put the token in a file or could not connect at all.
-- Technical: a token in `.clawai/mcp.json` is a token in a repository, so the configuration still refuses one.
+- Technical: a token in `<workspace>/.clawai/mcp.json` is a token in a repository, so the configuration still refuses one.
 
 ## Before and after
 
@@ -33,11 +33,10 @@
 (HTTP), or `env` with a name (local servers). `Authorization` is allowed as the named header. The user name and the
 prefix are part of what a saved token is tied to.
 
-- Editor: "ClawAI: Save MCP Server Token" shows the address or the whole command, then asks for the token. "ClawAI: Remove
-  MCP Server Token" deletes it.
+- Editor: **Save MCP Server Token (Advanced Setup)** (`clawAI.saveMcpToken`) shows the address or the whole command, then asks for the token. **Remove MCP Server Token (Advanced Setup)** (`clawAI.removeMcpToken`) deletes it.
 - CLI: the token is read from an environment variable. `clawai --mcp-login <server> --mcp-config <file>` prints its name,
   `CLAWAI_MCP_TOKEN_<SERVER>_<DIGEST>`. There is no flag that takes the value.
-- SDK: pass `mcp.credentials`. Without it such a server is refused.
+- SDK: pass `mcp.credentials`, a function that returns the token for a server (`src/sdk/mcp-toolkit.types.ts`). Without it such a server is refused.
 
 ## Security
 
@@ -71,7 +70,17 @@ prefix are part of what a saved token is tied to.
 
 ## Not verified
 
-Written 2026-12-23. No test, type check or build was run by the author, and no real platform was contacted.
+Unit tests exist but were not re-run for this page. No real platform was contacted.
 
-Tests: `mcp-credential`, `mcp-credential-connection`, `mcp-credential-service`, `mcp-credential-commands`,
-`mcp-credential-variable`.
+## Where the code and tests are
+
+- Code: `src/core/mcp/mcp-credential.ts` (+ `-schema`, `.constants`, `.types`), `src/infrastructure/mcp/mcp-credential-connection.ts`, `src/services/mcp-credential-service.ts`, `src/services/mcp-credential-commands.ts`, `src/headless/mcp/mcp-credential-variable.ts`.
+- Tests (in `tests/unit/`): `mcp-credential.test.ts`, `mcp-credential-connection.test.ts`, `mcp-credential-service.test.ts`, `mcp-credential-commands.test.ts`, `mcp-credential-variable.test.ts`.
+- Related: [MCP servers](mcp.md), and the lists of [commands](commands-reference.md) and [settings](settings-reference.md). There is no setting for tokens.
+
+## Review when
+
+- A `placement` kind is added or a refused header or variable name changes, or `clawAI.saveMcpToken` or `clawAI.removeMcpToken` is renamed.
+- The way the token digest is built (`src/headless/mcp/mcp-credential-variable.ts`) changes.
+
+Last verified: 2026-12-24 against version 1.148.0.

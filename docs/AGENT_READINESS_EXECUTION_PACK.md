@@ -1,6 +1,10 @@
 # Coding agent readiness: execution pack and evidence
 
-Date: 2026-09-12. Target release: **1.47.0**. Status: **IN PROGRESS**.
+Date: 2026-09-12. Target release: **1.47.0**. Status: **historical record, closed**. Release 1.47.0 shipped; the numbers below
+are what was measured then, not what is true now (this tree is at version 1.148.0). The live procedure is
+[verify-coding-agent-readiness](../skills/verify-coding-agent-readiness/SKILL.md), the test lanes are in [TESTING](TESTING.md),
+and the later readiness scorecards are under [labs](labs/PRODUCTION_READINESS_SCORECARD.md). Local machine paths and the
+platform repository's files are written as `<clawai>/...`.
 
 ## Objective and completion contract
 
@@ -13,18 +17,18 @@ or a fixture browser test with a completed coding task.
 
 ## Intake evidence
 
-- Parent repository: `D:/Freelance/Claw`, branch `main`, package version 1.75.0.
-- Extension: independent nested repository `apps/claw-coding-agent`, branch
-  `feat/claude-parity-program`, initial commit `af135dd`, version 1.46.0.
+- Parent repository: the ClawAI platform repository (`<clawai>`), branch `main`, package version 1.75.0.
+- Extension: an independent repository nested in the platform repository at the time, branch
+  `feat/claude-parity-program`, version 1.46.0.
 - Installed extension reported by VS Code CLI: **1.30.0**. Source and installed
   product are different artifacts; upgrading requires packaged-artifact proof.
 - User screenshots show Kimi k3, Agent, Ultra, Auto, 2X, Autonomous Scoped,
   Workspace context, research Off, and Follow VS Code theme. The run performs
   file/command/Git operations, then reports `RUNTIME_STATE_UNAVAILABLE`.
   Screenshots establish the symptom, not its backend root cause.
-- Current main reproduces knowledge freshness/integrity failures: stale
-  `<historical>/.ai/manifests/api-endpoints.json`, `<historical>/.ai/manifests/tests.json`,
-  `<historical>/.ai/BOOTSTRAP.md`, and `<historical>/.ai/manifests/hashes.json`. Inventory check also fails.
+- Current main reproduced knowledge freshness/integrity failures in the platform repository's generated
+  knowledge files (`<clawai>/.ai/manifests/api-endpoints.json`, `<clawai>/.ai/manifests/tests.json`,
+  `<clawai>/.ai/BOOTSTRAP.md` and `<clawai>/.ai/manifests/hashes.json`). The inventory check also failed.
 - Existing source already includes stream resumption and backend polling/TTL
   fixes. Verify these before adding more retries or changing storage semantics.
 - Auth callback currently relies on `window.close()` and promises automatic
@@ -82,7 +86,7 @@ or a fixture browser test with a completed coding task.
 | Code fixes and tests         | PENDING                | Report actual results below              |
 | Build/install/release        | PENDING                | No completion claim yet                  |
 
-## Callback release evidence â€” 1.47.0
+## Callback release evidence for 1.47.0
 
 Implemented and verified in the source checkout:
 
@@ -147,4 +151,4 @@ Implemented and verified in the source checkout:
 
 Use this prompt in the next implementation session:
 
-> Work in `apps/claw-coding-agent`. Read `AGENTS.md`, `CLAUDE.md`, `docs/RULES.md`, `skills/version-every-change/SKILL.md`, `skills/verify-coding-agent-readiness/SKILL.md`, and this pack before coding. Treat the current tree as release 1.47.0 and preserve its callback, CSP, Workspace Trust, secret exclusion, atomic edit, approval, validation and provider-boundary protections. Audit every contributed command, setting, dropdown option, webview action, runtime tool and API route against a live call path; classify each PASS, FAIL, BLOCKED or NOT RUN with test evidence. Complete live Kimi/provider, research, and crawl parity using a disposable workspace and independent output execution. For every user-visible change add all 13 locales. For each delivery bump the second SemVer component without a two-digit ceiling; use the third component only for explicit compatible patch releases. Package and install the exact VSIX in a disposable profile, run installed-host tests, regenerate parent knowledge and inventory after formatting, and report every passing and failing gate without claiming unrun live scenarios are complete.
+> Work in the extension repository. Read `AGENTS.md`, `CLAUDE.md`, `docs/RULES.md`, `skills/version-every-change/SKILL.md`, `skills/verify-coding-agent-readiness/SKILL.md`, and this pack before coding. Treat the current tree as release 1.47.0 and preserve its callback, CSP, Workspace Trust, secret exclusion, atomic edit, approval, validation and provider-boundary protections. Audit every contributed command, setting, dropdown option, webview action, runtime tool and API route against a live call path; classify each PASS, FAIL, BLOCKED or NOT RUN with test evidence. Complete live Kimi/provider, research, and crawl parity using a disposable workspace and independent output execution. For every user-visible change add all 13 locales. For each delivery bump the second SemVer component without a two-digit ceiling; use the third component only for explicit compatible patch releases. Package and install the exact VSIX in a disposable profile, run installed-host tests, regenerate parent knowledge and inventory after formatting, and report every passing and failing gate without claiming unrun live scenarios are complete.

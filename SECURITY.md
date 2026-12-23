@@ -55,3 +55,18 @@ See [docs/SECURITY.md](docs/SECURITY.md) for the threat model.
 - Telemetry is opt-in; custom OTLP headers are stored in `SecretStorage`.
 
 Details and known gaps: [docs/THREAT_MODEL_RUNTIME_V2.md](docs/THREAT_MODEL_RUNTIME_V2.md).
+
+## Controls added in 1.140.0 to 1.148.0
+
+- A repository can only narrow what the agent may do; it cannot loosen the approval mode, switch on a spending helper or
+  add a hook ([ADR 0016](docs/adr/0016-a-repository-can-only-narrow-what-the-agent-may-do.md)).
+- Anything that spends allowance, sends data out or watches your work is off until you turn it on
+  ([ADR 0017](docs/adr/0017-whatever-spends-sends-or-watches-is-off-until-the-user-turns-it-on.md)).
+- Approval cards show the real effect, and writes to protected files always ask, in every mode
+  ([ADR 0019](docs/adr/0019-approvals-show-the-real-effect-and-protected-files-always-ask.md)).
+- Database reads run in a read-only session on the server on PostgreSQL, CockroachDB, MySQL and MariaDB, Oracle and SQLite
+  ([ADR 0021](docs/adr/0021-database-reads-run-in-a-read-only-session-on-the-server.md)).
+- Private files stay away from the agent's own file tools
+  ([ADR 0024](docs/adr/0024-private-files-keep-the-agents-own-file-tools-away.md)).
+- Desktop control is built but switched off for everyone until its security tests have run
+  ([ADR 0010](docs/adr/0010-desktop-computer-use.md)).

@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-09-30
-- Relates to: `docs/CI_FAILURES.md`, `docs/RULES.md` rule 22,
+- Relates to: `docs/CI_FAILURES.md`, `docs/RULES.md` rule 30 (once numbered 22),
   `skills/ship-to-main-safely/SKILL.md`
 - Code: `scripts/ship.mjs`, `scripts/ship-lib.mjs`, `tests/unit/ship-lib.test.ts`
 
@@ -40,6 +40,8 @@ unprivileged, tracked files only).
   need a browser or a VS Code download and display). Those are watched after
   the push and run locally first when relevant surfaces changed.
 - A version bump is not required for every push; only intentional releases
-  publish.
+  publish. **Superseded 2026-10-01 (1.91.0):** every main-bound change is a
+  release again and CI refuses one that did not advance the delivery minor
+  (`docs/RULES.md` rules 5 and 6, `scripts/verify-version-bump.mjs`).
 - Parity comes from one command list, not hand-copying: when CI gains a step,
   `CONTAINER_SCRIPT` in `ship-lib.mjs` must gain it.

@@ -20,13 +20,16 @@ The typings of the VS Code extension API. They are kept equal to the engine floo
 
 ## How we use it
 
-_Unknown - ask the owner and record the answer._
+Types only; nothing imports it at run time.
 
 ## Pitfalls and incidents
 
-_Unknown - ask the owner and record the answer._
+`npm run package:audit` fails when `@types/vscode` and `engines.vscode` differ.
 
 ## Upgrade and security notes
 
 - 2026-11-28 (1.122.0, owner decision): raised from `^1.98.0` to `^1.106.0` together with `engines.vscode`, and locked at 1.106.0. Before, the lock held 1.125.0, which is above the floor, so the compiler accepted APIs a 1.98 user did not have.
 - Raise both together. `npm run package:audit` fails when the two differ.
+
+Review when: the dependency is bumped, removed or its imports move.
+Last verified: 2026-12-24 against version 1.148.0.

@@ -24,16 +24,19 @@
 
 ## Why this library
 
-_Unknown - ask the owner and record the answer._
+Fast bundling of the three outputs and the Playwright runtime file.
 
 ## How we use it
 
-_Unknown - ask the owner and record the answer._
+`esbuild.mjs` builds `dist/extension.js`, `dist/headless.mjs`, `dist/sdk.mjs` and `dist/playwright-runtime.js` (target `node20`, no minify, source maps kept out of the VSIX). Some scripts in `scripts/` also use it.
 
 ## Pitfalls and incidents
 
-_Unknown - ask the owner and record the answer._
+It has no `.node` loader, so a native `build/Release/*.node` file in the tree stops the build (see the node-pty page).
 
 ## Upgrade and security notes
 
-_Unknown - ask the owner and record the answer._
+Dev dependency `^0.28.1`. After a bump run `npm run build` and `npm run package:audit`, and compare the bundle sizes.
+
+Review when: the dependency is bumped, removed or its imports move.
+Last verified: 2026-12-24 against version 1.148.0.

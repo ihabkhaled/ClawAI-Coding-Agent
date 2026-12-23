@@ -59,7 +59,7 @@ only).
 The owner chose to remove every fake secret-shaped value from the whole history even though
 none was real. Done with `git filter-repo --replace-text` on a fresh mirror, verified with
 gitleaks (zero findings) and a pattern search of every commit, then force-pushed with all tags.
-Every commit id changed; the ClawAI monorepo's submodule pointer was updated. GitHub may keep
+Every commit id changed; the ClawAI platform repository's pointer to this repository was updated. GitHub may keep
 cached views of old commits until GitHub Support purges them.
 
 ## If it had been a real key
@@ -67,3 +67,12 @@ cached views of old commits until GitHub Support purges them.
 Follow `skills/handle-a-secret-alert/SKILL.md`: revoke and rotate at the provider first (a
 rewrite does not un-leak a key that was public), check the provider's usage logs, then clean the
 code and, if the owner asks, the history.
+
+## Where this is enforced today
+
+- Rule 14a in `docs/RULES.md`, the "Secret scanning" section of `docs/SECURITY.md` and `.gitleaks.toml` (one allow-list entry, idempotency keys only).
+- Tests: `tests/helpers/fake-secrets.ts` builds fake values at run time; the `.gitignore` refuses `.env*`, `*.pem`, `*.key`, `*.keystore` and `.npmrc`.
+- `.github/workflows/security-scan.yml` runs on push, pull request, weekly (Monday 04:23 UTC) and on demand.
+
+Review when: the secret scan, `.gitleaks.toml` or the fake-value helper changes.
+Last verified: 2026-12-24 against version 1.148.0.

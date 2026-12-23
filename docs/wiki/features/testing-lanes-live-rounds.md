@@ -25,6 +25,9 @@
 | Live agent check     | `npm run check:live`                                   | Real backend, real model: the agent can code                                                                               |
 | Live rounds          | `node scripts/live-rounds.mjs`                         | A scenario by model matrix, assertions read the workspace                                                                  |
 | Live API             | `npm run test:live-api`                                | Backend routes the client calls                                                                                            |
+| Live process         | `npm run test:live-process`                            | Checks in `tests/live-process` (API contract, read-only database check) against a running stack                            |
+| Other browsers       | `npm run test:playwright:firefox`, `:webkit`           | The webview Playwright lane in Firefox or WebKit                                                                           |
+| Security check       | `npm run security:check`                               | The repository's security script (`scripts/security-check.mjs`)                                                            |
 | Labs                 | `npm run test:labs`, `lab:score`, `lab:release-parity` | Release evidence scripts and the readiness score                                                                           |
 | Surface ledger       | `npm run inventory:surface`                            | One row per command, setting, view, keybinding and tool                                                                    |
 
@@ -33,9 +36,9 @@
 - Unit: `tests/unit` (the bulk), `tests/integration` (backend client, headless CLI, resilience), `tests/types` (SDK types), `tests/labs` (release scripts).
 - Host: `tests/extension-host/*.cjs` (`activation`, `surface`, `settings`, `real-tools`, `runtime-tools`, `walkthrough`, `perf`).
 - Playwright: `tests/playwright/*.e2e.ts` with `playwright.config.ts`; real editor `tests/vscode-e2e/*` with `playwright.vscode.config.ts`.
-- Hidden runs: `scripts/host-tests-container.mjs [vscode]` sends the committed tree (`git archive HEAD`) to Docker and runs the lane under `xvfb-run`. Uncommitted work is not included.
-- Live: `tests/live/*.live.test.ts` through `vitest.live.config.ts`; `scripts/live-agent-check.mjs`, `live-agent-session.mjs`, `live-rounds.mjs`, `live-rounds.scenarios.mjs`, `live-goal-stages.mjs`. Credentials come from `CLAW_LIVE_EMAIL` and `CLAW_LIVE_PASSWORD`; the default provider for live and headless lanes is the Ollama connector so they cost no paid credit (1.56.0).
-- Rounds: by default the "core eight" scenarios, not all sixteen; each round runs in a fresh workspace and thread; the harness waits up to 180 s for a restarting backend and does not record a restart as a model failure; per-command timeout 30 s ([skill run-live-rounds](../../../skills/run-live-rounds/SKILL.md)).
+- Hidden runs: `scripts/host-tests-container.mjs [vscode]` sends the current tracked and staged files (a `git stash create` snapshot, or `HEAD` when the tree is clean) to Docker and runs the lane under `xvfb-run`. It refuses to start while untracked files exist: `git add` them first. `CLAW_TEST_VSCODE_VERSION` picks the editor version.
+- Live: `tests/live/*.live.test.ts` through `vitest.live.config.ts`; `scripts/live-agent-check.mjs`, `live-agent-session.mjs`, `live-rounds.mjs`, `live-rounds.scenarios.mjs`, `live-goal-stages.mjs`. Credentials come from `CLAW_LIVE_EMAIL` and `CLAW_LIVE_PASSWORD`; live rounds read `CLAW_LIVE_PROVIDER` and default to `OLLAMA`, the connector provider that costs no paid credit (1.56.0).
+- Rounds: by default the "core eight" scenarios (`core: true` in `scripts/live-rounds.scenarios.mjs`), not all sixteen (`--scenarios=all`); each round runs in a fresh workspace and thread; the harness waits up to 180 s for a restarting backend and does not record a restart as a model failure; per-command timeout 30 s (`scripts/live-agent-session.constants.mjs`; [skill run-live-rounds](../../../skills/run-live-rounds/SKILL.md)).
 - Real-editor live scenarios (`tests/vscode-e2e/live-tool-scenarios.ts`): `server-browser`, `plan-gates`, `approval-cards`; stop after two 429, 402 or credit-exhausted answers ([LIVE_TOOL_SCENARIOS](../../LIVE_TOOL_SCENARIOS.md)).
 - Lab: `docs/labs/*` and `scripts/labs/*` compute a weighted readiness score from `READINESS_INPUT.json`; each experiment is recorded with an id.
 - Gotchas that failed real runs are in [TESTING](../../TESTING.md): `coverage:scope` reads git-tracked files; `l10n:verify` diffs against git; `package:audit` searches for registration; counts move with the surface.
@@ -46,7 +49,7 @@
 - Prove settings are consumed, not merely contributed: 21 settings were written into a real editor and read back (1.79.0).
 - Assertions read the workspace, not the run's own report (live rounds skill).
 - Linux gate before push (ADR 0008, [release-ship-ci](release-ship-ci.md)).
-- Reduce default rounds to the core eight. Why: _Unknown - ask the owner and record the answer._ (commit "run the core eight by default, not all fifteen").
+- Reduce default rounds to the core eight. Why: _Unknown - ask the owner and record the answer._ (commit "run the core eight by default, not all fifteen"; the file now holds sixteen scenarios).
 - Do not count a restarting backend as a model failure (1.75.0).
 
 ## History
@@ -65,7 +68,7 @@
 
 ## Tests and evidence
 
-- Inventory at the time of writing: 170 rows, 98 PASS, 0 FAIL, 2 BLOCKED, 70 NOT RUN, 79 with no test found ([SURFACE_INVENTORY](../../parity/SURFACE_INVENTORY.md)).
+- Inventory at the time of writing: 309 rows, 100 PASS, 0 FAIL, 2 BLOCKED, 207 NOT RUN, 118 with no test found ([SURFACE_INVENTORY](../../parity/SURFACE_INVENTORY.md)); regenerate with `npm run inventory:surface`.
 - Baseline before the parity program: 164 files, 1,117 unit tests, 6 integration files with 41 tests ([BASELINE_EVIDENCE](../../parity/BASELINE_EVIDENCE.md)).
 - Lab Wave 0 baseline had Playwright FAIL with six stale screenshots, later regenerated ([CURRENT_BASELINE](../../labs/CURRENT_BASELINE.md)).
 - Statements the docs make about what is not proven: real MCP servers, sandboxes, Jupyter kernels, `gh` and osv-scanner are not exercised by `check`; the 2026-09-30 backend routes have only mocked-fetch coverage ([TESTING](../../TESTING.md), [ROADMAP](../../ROADMAP.md)); no chaos, fuzz, mutation, broad scale, 8-hour or 24-hour lane exists ([KNOWN_LIMITATIONS](../../labs/KNOWN_LIMITATIONS.md)).
@@ -73,7 +76,7 @@
 
 ## Known gaps and risks
 
-- 70 surfaces NOT RUN, 79 without a test.
+- 207 surfaces NOT RUN, 118 without a test (counts as of the inventory above; they move with the surface).
 - Coverage is enforced on a declared scope, "not whole-tree coverage" ([KNOWN_LIMITATIONS](../../labs/KNOWN_LIMITATIONS.md)).
 - Live lanes need a running stack and credentials; they are not in CI.
 - Smart App Control can block native test binaries on Windows.
@@ -84,3 +87,10 @@
 - _Unknown - ask the owner and record the answer._ Where are the latest model-by-scenario round results kept?
 - _Unknown - ask the owner and record the answer._ Should a live lane run in CI against a staging stack?
 - _Unknown - ask the owner and record the answer._ Which models count as "tool-capable" for the release gate?
+
+## Review when
+
+- A test script in `package.json`, a lane config or `scripts/live-rounds.scenarios.mjs` changes.
+- `docs/parity/SURFACE_INVENTORY.md` is regenerated and its totals move.
+
+Last verified: 2026-12-24 against version 1.148.0.

@@ -150,4 +150,30 @@ Regenerate with: `python skills/akinator/scripts/extract_operations.py --write`
 
 ## Notes on tools and commands
 
-_Unknown - ask the owner and record the answer._
+Checked against `package.json` on 2026-12-24: it declares 47 npm scripts. The generated table above lists 41 of them; the six it misses are in the first table below. Every script is explained with its CI status in [TESTING](../../TESTING.md) ("Lanes and scripts"); this page does not repeat that.
+
+| Script                                                              | What it runs                                                                                                                                                                                                   | In CI?                                                     |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `npm run test:live-process`                                         | `vitest run --config vitest.process.config.ts`: real containers and local servers (`tests/live-process`)                                                                                                       | No. Needs Docker                                           |
+| `npm run test:host:container`                                       | `scripts/host-tests-container.mjs`: the extension-host lane inside Linux under xvfb; `CLAW_TEST_VSCODE_VERSION=1.106.0` runs the engine floor                                                                  | No. Needs Docker                                           |
+| `npm run test:vscode:container`                                     | Same launcher with the argument `vscode`: the click-through lane                                                                                                                                               | No. Needs Docker                                           |
+| `npm run test:playwright:firefox`, `npm run test:playwright:webkit` | `scripts/playwright-browser.mjs <engine>`: the webview lane in another engine (sets `CLAW_PLAYWRIGHT_BROWSER`)                                                                                                 | No                                                         |
+| `npm run security:check`                                            | `scripts/security-check.mjs`: `npm audit` (moderate and above, every dependency), gitleaks if installed, open GitHub alerts if `gh` is signed in. A check that cannot run is reported as SKIPPED, never passed | Locally; the Security scan workflow runs the same families |
+
+How the aggregate scripts are built:
+
+- `npm run check` = `check:quality` then `check:unit` then `build`. `prepublishOnly` runs `check`.
+- `check:quality` = `format:check`, `l10n:verify`, `lint`, `typecheck`, `scan:paths`, `inventory:verify`, `package:audit`.
+- `check:unit` = `coverage:scope` then `npm test` (`vitest run --coverage`).
+- `l10n:verify` regenerates locales and fails on a `git diff` in `l10n`, `package.nls.json` and `package.nls.*.json`; `inventory:verify` fails when `docs/parity/SURFACE_INVENTORY.md` is stale; `docs:tools` and `permissions:matrix` regenerate `docs/TOOLS.md` and `docs/PERMISSION_MATRIX.md`.
+
+Scripts that are not npm scripts:
+
+- `scripts/*-translations.mjs` (40 files) hold translated strings that `scripts/generate-locales.mjs` writes into `l10n/` and `package.nls.*.json`. Add a string there, then run `npm run l10n:build`.
+- `scripts/sign-plugin-catalog.mjs` signs a plugin marketplace catalog with an Ed25519 private key that the caller supplies; `scripts/tool-catalog-size.mjs` prints the size of each tool definition; `scripts/render-wiki.mjs` is run by the Publish wiki workflow; `scripts/live-rounds.mjs`, `live-goal-stages.mjs`, `live-agent-session.mjs` and `live-agent-check.mjs` drive real models and need credentials (see [environment variables](environment-variables.md)).
+- Akinator scripts under `skills/akinator/scripts/` are the knowledge-layer tools; `docs/wiki/index.md` and the generated blocks they write belong to the Akinator pass.
+
+Required tools on a developer machine: Node 22 or newer and npm; Git; `gh` signed in for `npm run ship` and `security:check`; Docker for `ship`, the container lanes and `test:live-process`; Python 3 for the Akinator scripts; gitleaks (optional, but then the hooks scan locally).
+
+Review when: `package.json` scripts, a workflow or a script under `scripts/` changes.
+Last verified: 2026-12-24 against version 1.148.0.

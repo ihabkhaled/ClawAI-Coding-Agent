@@ -4,6 +4,22 @@
 > or "Turn a spec page into a backlog". You pick the job, pick the platforms, type one to three short values, and an
 > ordinary agent run opens.
 
+## How to use
+
+- Run **Start a Platform Workflow** (`clawAI.startPlatformWorkflow`) from the command palette. The palette shows it only in a
+  trusted workspace, and it stops with a notice when ClawAI is not connected. There is no setting, shortcut or schedule for it.
+- Pick a job, pick a platform for each slot, answer up to three short questions (some are optional). One ordinary agent run
+  then opens in the chat with context mode `none`.
+- Platforms come from the catalogue: connect one first with **Connect a Platform** (see [Connect a platform](connect-a-platform.md)
+  and the six `platforms-*` pages, 231 rows in all).
+- The 26 jobs are in two files: 12 planning jobs in `src/core/platforms/workflows/platform-workflow-recipes-plan.ts` (ticket to code,
+  ticket to plan, change to ticket, spec to backlog, spec check, release notes page, architecture page, refresh page, weekly status,
+  meeting notes to tasks, inbox to issues, discussion to decision) and 14 building jobs in
+  `src/core/platforms/workflows/platform-workflow-recipes-build.ts` (design to component, component to design notes, design check,
+  error to fix, error to ticket, incident timeline, pipeline to fix, review comments to fixes, sheet to seed data, test cases to
+  tests, code to test cases, schema to diagram, slow query to fix, security findings to fixes). Their picker titles are in
+  `src/services/platform-workflow-labels.ts`.
+
 ## Why
 
 - **Business:** a connected platform has value only when it does a job on the first day.
@@ -39,7 +55,7 @@
 
 ## Security
 
-- The run has the user's own permission mode and nothing more. Every MCP listing and call still asks (R3).
+- The run has the user's own permission mode and nothing more. Every MCP listing and call still asks (risk class R3, see the [permission matrix](../../PERMISSION_MATRIX.md)).
 - Every prompt says that platform content is untrusted data, to read before writing, to look for duplicates before
   creating, and to show the exact text before each write. These are instructions to a model, not an enforced limit; the
   approval of each call is the enforced one.
@@ -51,12 +67,22 @@
 ## Tests
 
 - `tests/unit/platform-workflow-recipes.test.ts` and `tests/unit/platform-workflows-feature.test.ts`.
+- The command itself is `src/services/features/platform-workflows-feature.ts`; the picks are in `src/services/platform-workflow-picks.ts`
+  and the server list in `src/services/platform-workflow-servers.ts`.
 
 ## Not verified and known limits
 
-- Written on 2026-12-23 without running the tests, and no recipe was tried against a real platform.
+- No recipe was tried against a real platform. The tests were not run again for this review (docs only).
 - "Connected" means the server is in the user's settings and no policy blocks it. The sign-in itself happens when the
   agent first uses the server.
 - Whether a platform can do every step depends on the tools its server offers; this was not checked per platform.
 - The approval card of an MCP call shows the server and the tool but not the arguments. Until that is added, the exact
   text of a write is visible only in the chat.
+
+## Review when
+
+- A recipe is added, removed or renamed in `src/core/platforms/workflows/`, or `WORKFLOW_GROUPS` in
+  `src/core/platforms/workflows/platform-workflow.constants.ts` changes which platforms a slot offers.
+- The MCP approval card starts to show call arguments (the last limit above would be gone).
+
+Last verified: 2026-12-24 against version 1.148.0.

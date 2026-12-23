@@ -10,15 +10,15 @@
 
 ## Follow the agent
 
-- Command **ClawAI: Follow the Agent in the Editor**, or the setting `clawAI.followAgent.enabled`. The status bar shows the state during a run; a click turns it off, or resumes it when paused.
+- Command **Follow the Agent in the Editor (On or Off)** (`clawAI.followAgent.toggle`), or the setting `clawAI.followAgent.enabled` (default `false`, machine scope). The status bar shows the state during a run; a click turns it off, or resumes it when paused.
 - `src/core/followed-file.ts` reads the path and lines from a `workspace.files` call. `src/services/follow-agent-tracker.ts` waits for the call to succeed. `src/services/follow-agent-service.ts` opens the file in a preview tab and keeps the focus where it was.
-- At most two files a second. In a fast series only the newest opens.
+- At most two files a second (`FOLLOW_INTERVAL_MS` is 500 in `src/services/follow-agent-service.ts`). In a fast series only the newest opens.
 - A click or key press in an editor, or switching to another workspace file, pauses it until the next run.
 - A read goes to the lines it asked for, a patch to the text it wrote. A file rewritten whole has no single place, so it opens where the editor last had it.
 
 ## Keep the computer awake
 
-- Setting `clawAI.keepAwake.enabled`. The screen may still turn off, and closing the lid may still sleep.
+- Setting `clawAI.keepAwake.enabled` (default `false`, machine scope). The screen may still turn off, and closing the lid may still sleep.
 - After 20 seconds of work, `src/services/keep-awake-service.ts` starts one helper from `src/infrastructure/keep-awake-helper.ts`:
   - macOS: `caffeinate -i -w <our process id>`.
   - Linux: `systemd-inhibit --what=idle` around `cat`, which ends when our pipe closes.
@@ -34,12 +34,26 @@
 ## Security
 
 - Both settings are read from the user's own settings only, and do nothing in an untrusted workspace.
-- The path comes from the model. It must be relative, inside a workspace folder after links are resolved, not a credential file, not binary and at most 1 MB. Approved output folders outside the workspace are not followed. A refused call opens nothing.
+- The path comes from the model. It must be relative, inside a workspace folder after links are resolved, not a credential file, not binary and at most 1 MB (`MAX_FOLLOWED_FILE_BYTES` in `src/infrastructure/followed-file-guard.ts`). Approved output folders outside the workspace are not followed. A refused call opens nothing.
 - The helper's program and arguments are fixed; only our own process id is added. No shell, no project folder as working folder, and a reduced environment.
 
 ## Not verified
 
-- No test was run by the author, and no helper was started on any system.
+- Unit tests exist, but they were not re-run for this page, and no helper was started on any system.
 - Windows: a policy that blocks `Add-Type` (constrained language mode, application control) makes the helper fail quietly.
 - Linux: some desktops may suspend on their own timer and ignore the idle lock.
 - Work inside a separate session worktree outside the open folder is not followed.
+
+## Where the code and tests are
+
+- Follow: `src/core/followed-file.ts`, `src/services/follow-agent-tracker.ts`, `src/services/follow-agent-service.ts`, `src/services/features/follow-agent-feature.ts`, `src/infrastructure/followed-file-guard.ts`.
+- Keep awake: `src/core/keep-awake.constants.ts`, `src/services/keep-awake-service.ts`, `src/infrastructure/keep-awake-helper.ts`.
+- Tests (in `tests/unit/`): `follow-agent-feature.test.ts`, `followed-file.test.ts`, `followed-file-guard.test.ts`, `keep-awake-feature.test.ts`, `keep-awake-helper.test.ts`, `keep-awake-service.test.ts`.
+- Lists of all commands and settings: [commands reference](commands-reference.md), [settings reference](settings-reference.md).
+
+## Review when
+
+- A setting or command of these features is added, renamed or changes its default.
+- A helper program, the 20 second delay or the 4 hour limit in `src/core/keep-awake.constants.ts` changes.
+
+Last verified: 2026-12-24 against version 1.148.0.

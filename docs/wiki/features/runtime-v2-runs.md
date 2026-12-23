@@ -4,9 +4,9 @@
 
 ## Business why
 
-- Runtime V2 turned a chat extension into a coding agent that finishes work on its own. `../../ROADMAP.md`: "0.40.0 release candidate: consolidated model-neutral Runtime V2 studio, including guarded tools, targets, browser, planning, services, durable runs, evidence, enterprise policy, migration, and GA documentation."
-- The backend runs the model loop and the extension executes tools locally. "The extension remains a thin client" (`../../ARCHITECTURE.md`).
-- `../../parity/HANDOVER.md` sets the product goal: the agent "must seamlessly do coding: read, write, update, research and build software the way Claude Code does". Rule 3 of `../../RULES.md`: "Live coding must independently execute the produced artifact. Model narration and tool counts are not completion evidence."
+- Runtime V2 turned a chat extension into a coding agent that finishes work on its own. [ROADMAP](../../ROADMAP.md): "0.40.0 release candidate: consolidated model-neutral Runtime V2 studio, including guarded tools, targets, browser, planning, services, durable runs, evidence, enterprise policy, migration, and GA documentation."
+- The backend runs the model loop and the extension executes tools locally. "The extension remains a thin client" ([ARCHITECTURE](../../ARCHITECTURE.md)).
+- [HANDOVER](../../parity/HANDOVER.md) sets the product goal: the agent "must seamlessly do coding: read, write, update, research and build software the way Claude Code does". Rule 3 of [RULES](../../RULES.md): "Live coding must independently execute the produced artifact. Model narration and tool counts are not completion evidence."
 - _Unknown - ask the owner and record the answer._ (Commercial target for agent runs, such as usage share or retention, is not in the repo.)
 
 ## Product why
@@ -16,20 +16,29 @@
 - How it shows up:
   - A run in the panel with a timeline of tool calls, narration ("Thinking" and the model's own summary), tasks and a final outcome. A message typed mid-run is confirmed or refused with the reason (1.69.0).
   - Effort modes `LOW` to `ULTRA` (`clawAI.effortMode`, default `ULTRA`) that pick a run budget.
-  - **Rewind to here**, **Create/Restore Checkpoint**, **Session Recap**, **Search Run History**, **Open Run Terminal**.
-  - `clawai -p` headless mode with exit codes 0 ok, 1 failed, 2 usage, 3 auth, 4 denied, 5 budget, 130 aborted (1.82.0).
+  - **Rewind to here** (on a message), **Go Back to an Earlier Message…** (`clawAI.rewindConversation`), **Create Checkpoint** (`clawAI.createCheckpoint`), **Restore a Saved Checkpoint…** (`clawAI.restoreCheckpoint`), **Session Recap** (`clawAI.showSessionRecap`), **Search Run History** (`clawAI.searchRunHistory`), **Open Run Terminal** (`clawAI.openTerminal`).
+  - `clawai -p` headless mode with exit codes 0 ok, 1 failed, 2 usage, 3 auth, 4 denied, 5 budget, 6 password change required, 130 aborted (the list in [HEADLESS](../../HEADLESS.md) is the source).
 - Acceptance criteria found: a run always ends in a stated state and "never lies" (2026-08-07 commit); a run that uses its whole tool allowance is reported as out of budget (exit 5) and `--auto-continue` carries on (1.89.0).
+
+## How to use
+
+- Settings: `clawAI.effortMode` (`LOW`, `MEDIUM`, `HIGH`, `MAX`, `XHIGH`, `ULTRA`; default `ULTRA`; resource scope) picks the run budget.
+  `clawAI.chat.useRuntimeV2` (default `false`, machine scope) is the plain-chat switch described below.
+- Headless: `clawai -p "<task>"`; flags, events and exit codes are in [HEADLESS](../../HEADLESS.md). Every command id and setting is in the manifest
+  (`package.json`) and its titles in `package.nls.json`.
+- Code map: `src/core/runtime/` (event reducer, run state, idle and terminal rules), `src/services/runtime-*.ts` (run service, recovery, repetition guard),
+  `src/core/durable-run-journal.ts` (journal), `src/core/conversation-rewind.ts` (rewind).
 
 ## How it works
 
-- Negotiation: `GET /agent/runtime/protocol` (authenticated, bodyless). V2 is chosen only when version 2.0, SSE, capability manifests and ordered events overlap; any expected failure falls back to V1; account/session errors and cancellation stay hard failures (`../../ARCHITECTURE.md`).
-- Run routes (`../../API_CONTRACTS.md`): `POST /chat-messages/runtime/runs`, `.../runs/:runId/results` (idempotent tool results), `.../steering`, `.../cancel`; deferred tool loading at `.../runs/:runId/tools`. Stream: `/chat-messages/stream/:threadId?protocol=v2&runId=...&generation=...&after=...` for ordered resume from the last accepted sequence.
+- Negotiation: `GET /agent/runtime/protocol` (authenticated, bodyless). V2 is chosen only when version 2.0, SSE, capability manifests and ordered events overlap; any expected failure falls back to V1; account/session errors and cancellation stay hard failures ([ARCHITECTURE](../../ARCHITECTURE.md)).
+- Run routes ([API_CONTRACTS](../../API_CONTRACTS.md)): `POST /chat-messages/runtime/runs`, `.../runs/:runId/results` (idempotent tool results), `.../steering`, `.../cancel`; deferred tool loading at `.../runs/:runId/tools`. Stream: `/chat-messages/stream/:threadId?protocol=v2&runId=...&generation=...&after=...` for ordered resume from the last accepted sequence.
 - Event reducer: one immutable reducer with global event identity, per-run ordering and epochs, replay handling and terminal-state protection (`src/core/runtime/runtime-event-reducer.ts`, 0.18.0 report).
-- Effort budget (`../../RUNTIME_ONBOARDING.md`): `LOW` 6 turns, 10 tool calls, 5 min; `MEDIUM` 12, 25, 15 min; `HIGH` 20, 45, 30 min; `MAX` 28, 65, 60 min; `XHIGH` 34, 85, 90 min; `ULTRA` 40, 100, 120 min. `ULTRA` is byte-identical to the budget used before effort modes existed. Tests fail if two modes resolve to the same budget.
-- Durable journal: `src/core/durable-run-journal.ts` stores a fingerprint (account, workspace, target, policy, file digest, git head), invocation states `prepared`, `executing`, `committed`, `failed`, `cancelled`, budget usage and a recovery capsule. The store is encrypted and profile-bound (`../../MIGRATION_0.40.md`). Files: `src/services/runtime-journal-tracker.ts`, `src/infrastructure/vscode-run-journal-adapter.ts`.
+- Effort budget ([RUNTIME_ONBOARDING](../../RUNTIME_ONBOARDING.md)): `LOW` 6 turns, 10 tool calls, 5 min; `MEDIUM` 12, 25, 15 min; `HIGH` 20, 45, 30 min; `MAX` 28, 65, 60 min; `XHIGH` 34, 85, 90 min; `ULTRA` 40, 100, 120 min. `ULTRA` is byte-identical to the budget used before effort modes existed. Tests fail if two modes resolve to the same budget.
+- Durable journal: `src/core/durable-run-journal.ts` stores a fingerprint (account, workspace, target, policy, file digest, git head), invocation states `prepared`, `executing`, `committed`, `failed`, `cancelled`, budget usage and a recovery capsule. The store is encrypted and profile-bound ([MIGRATION_0.40](../../MIGRATION_0.40.md)). Files: `src/services/runtime-journal-tracker.ts`, `src/infrastructure/vscode-run-journal-adapter.ts`.
 - Resume: Plan mode and the plan revision are recorded in the journal and restored on resume, "tighten-only in both directions" (F048). Active-run resume checks whether a run is still active (1.83.0). `src/services/runtime-run-recovery.ts`, `runtime-recovery-launcher.ts`, `runtime-recovery-policy.ts` classify failures (`malformed-tool-output`, `empty-response`, `discovery-loop`, `timeout`, `gate-failure`, `ambiguous-mutation`) into retry-same, retry-constrained, retry-fallback-model, replan or abandon.
 - Guards: a run that repeats the same workspace call is refused on the 3rd identical call and stopped on the 8th as `RUNTIME_RUN_STUCK`; polling tools are not counted (1.102.0, `src/services/runtime-tool-repetition.ts`). An idle stream for `RUNTIME_STREAM_IDLE_MS` = 600000 re-attaches once, then fails as "The run stopped responding".
-- Retry rules (`../../RULES.md` rule 2): only tagged transport or temporary state-store conditions, from the latest event cursor; never terminal, permission, tool, validation, budget or unsafe outcomes.
+- Retry rules ([RULES](../../RULES.md) rule 2): only tagged transport or temporary state-store conditions, from the latest event cursor; never terminal, permission, tool, validation, budget or unsafe outcomes.
 - Rewind: `POST /chat-threads/:id/rewind` (owner-checked, transactional delete after a message), refused while streaming (`src/core/conversation-rewind.ts`, F059). Checkpoints restore code, conversation or both.
 - Attachments ride on the run start as `fileIds`; a run with no attachment sends no `fileIds` at all (1.77.0). Corrected
   2026-12-23: until then the ids were uploaded and handed to the run but left out of the request, so the model never saw
@@ -61,7 +70,7 @@
 - Errors "that may follow a billed call" are not retried (see billing page).
 - The repeated-call guard refuses before it stops, so the model gets a chance to change course (1.102.0).
 - The journal, not the in-memory session registry, is the durable record, because the registry is lost on restart (F048).
-- Rolling back to a previous VSIX is supported; journals are not copied between profiles (`../../MIGRATION_0.40.md`).
+- Rolling back to a previous VSIX is supported; journals are not copied between profiles ([MIGRATION_0.40](../../MIGRATION_0.40.md)).
 - One terminal-event list (`src/core/runtime/runtime-terminal-events.constants.ts`: completed, failed, cancelled,
   blocked) is read by the follow loop, the reducer, `isRuntimeRunEnded` and headless. Why: the loop's own copy lacked
   `run.blocked`, so a denied tool left the editor waiting about 20 minutes, then failing with `RUNTIME_STREAM_IDLE`.
@@ -94,6 +103,15 @@
 - 2026-09-29 and 2026-09-30: "Rewind to here" (1.82.0); active-run resume (1.83.0).
 - 2026-10-01: effort budget ending exhausted reports exit 5 (1.89.0).
 - 2026-11-01: loops, hung streams and flaky calls stopped (1.102.0).
+- 2026-11-28 (1.121.0): a blocked run ends the follow at once (one shared terminal list); run-state table added, not
+  wired; end rules and idle window locked by tests (`tests/unit/runtime-event-stream-terminal.test.ts`,
+  `tests/unit/runtime-run-state.test.ts`). The new blocked tests failed on the old list and pass now.
+- 2026-11-29 (1.124.0): shadow run-state check, no-progress detection, sub-agent retry wait, approval receipts.
+- 2026-11-29 (1.125.0): a run resumed after a restart continues and can be cancelled; its before-tool hooks apply.
+  Found while adding approval receipts. Details and unproven cases: [ARCHITECTURE](../../ARCHITECTURE.md).
+- 2026-11-29 (1.126.0): a run can be steered more than once (messages numbered and queued per run).
+- 2026-11-29 (1.127.0): a briefly unavailable provider is retried twice (15 s, 60 s) in the panel; a stuck local read
+  fails after 5 minutes without ending the run ([long-sessions-recovery](long-sessions-recovery.md)).
 
 ## Tests and evidence
 
@@ -103,7 +121,7 @@
 - `tests/unit/effort-mode.test.ts`, `runtime-studio-effort-budget`, `effort-budget-ending`, `runtime-run-budget`: budgets.
 - `tests/unit/conversation-rewind*.test.ts`, `conversation-session-rewind`, `checkpoint*`, `panel-repetition-*`, `repetition-guard`, `repetition-run`.
 - Playwright: `rewind.e2e.ts`, `retry.e2e.ts`. Host lane: `tests/extension-host/runtime-tools.cjs` and `real-tools.cjs`. Live API: `tests/live/live-api-runtime.live.test.ts`.
-- Live proof, as documented: `0.18.0-delivery-report.md` says "LOCALLY VERIFIED" for the foundation with native macOS and Linux "explicitly outside the evidence". The 1.82.0 to 1.84.0 backend routes "are not covered by any lane in this repository against a live backend" (`../../TESTING.md`). Resume of runner-hosted sessions is only workspace-fit checked (F095).
+- Live proof, as documented: `0.18.0-delivery-report.md` says "LOCALLY VERIFIED" for the foundation with native macOS and Linux "explicitly outside the evidence". The 1.82.0 to 1.84.0 backend routes "are not covered by any lane in this repository against a live backend" ([TESTING](../../TESTING.md)). Resume of runner-hosted sessions is only workspace-fit checked (F095).
 
 ## Known gaps and risks
 
@@ -118,12 +136,10 @@
 - GAP: Where is the journal retention and deletion policy for users?
 - GAP: Who owns the decision to retire V1 once V2 is complete?
 - GAP: Is the 600000 ms idle limit a product requirement or a tuning value?
-- 2026-11-28 (1.121.0): a blocked run ends the follow at once (one shared terminal list); run-state table added, not
-  wired; end rules and idle window locked by tests (`tests/unit/runtime-event-stream-terminal.test.ts`,
-  `tests/unit/runtime-run-state.test.ts`). The new blocked tests failed on the old list and pass now.
-- 2026-11-29 (1.124.0): shadow run-state check, no-progress detection, sub-agent retry wait, approval receipts.
-- 2026-11-29 (1.125.0): a run resumed after a restart continues and can be cancelled; its before-tool hooks apply.
-  Found while adding approval receipts. Details and unproven cases: [ARCHITECTURE](../../ARCHITECTURE.md).
-- 2026-11-29 (1.126.0): a run can be steered more than once (messages numbered and queued per run).
-- 2026-11-29 (1.127.0): a briefly unavailable provider is retried twice (15 s, 60 s) in the panel; a stuck local read
-  fails after 5 minutes without ending the run ([long-sessions-recovery](long-sessions-recovery.md)).
+
+## Review when
+
+- `clawAI.effortMode` or an effort budget in `src/core/effort-mode.ts` changes, or the run-state table in `src/core/runtime/runtime-run-state.constants.ts` starts to be enforced.
+- A run route, a terminal event or an exit code changes (update [API_CONTRACTS](../../API_CONTRACTS.md) and [HEADLESS](../../HEADLESS.md) first).
+
+Last verified: 2026-12-24 against version 1.148.0.

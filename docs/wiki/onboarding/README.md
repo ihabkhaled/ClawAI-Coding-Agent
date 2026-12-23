@@ -124,3 +124,7 @@ Rule 18 names `docs/wiki/changes/` as the change-record home. That folder does n
 _Unknown - ask the owner and record the answer._ Who the maintainers are, how a newcomer gets repository and Marketplace access, and whether any chat channel exists besides GitHub issues.
 
 _Unknown - ask the owner and record the answer._ Should the hooks step be added to the fresh-worktree skill?
+
+Review when: the Node floor, the hooks, the release command or a required tool changes.
+
+Last verified 2026-12-24.

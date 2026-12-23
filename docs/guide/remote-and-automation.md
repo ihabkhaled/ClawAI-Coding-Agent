@@ -22,22 +22,54 @@ The runner file is `dist/headless.mjs` in the extension's install folder. If a
 `clawai` command is not on your path, run `node <install folder>/dist/headless.mjs -p "..."`.
 
 - **Credential:** set `CLAW_TOKEN`, or `CLAW_EMAIL` and `CLAW_PASSWORD`. It is
-  never printed. It does not reuse your VS Code sign-in.
+  never printed. It does not reuse your VS Code sign-in. For a run longer than 15
+  minutes, also set `CLAW_REFRESH_TOKEN` so the token can be renewed.
 - **Backend address:** `--backend-url`, or `CLAW_BACKEND_URL`. The default is
   `https://claw-ai.co/api/v1` (ClawAI Cloud) since 1.119.0; for a local stack use `https://claw.local/api/v1`.
 - **Safe by default:** only reading and Git information are allowed. Add abilities
   with `--allow-tools read,write,command,git`, and name each program a command may
-  use, for example `--allow-command npm`.
-- **Other options:** `--model`, `--provider`, `--max-turns`, `--resume <id>`,
-  `--continue`, `--permission-mode plan|ask|accept-edits`, and
+  use, for example `--allow-command npm`. Switches such as the web, the browser, SSH
+  looks and API checks are separate, off by default, and each needs its own flag.
+- **Approval level:** `--permission-mode plan|ask|accept-edits|autonomous-scoped|strict`.
+  With none, the abilities you grant are used without asking, which is what an
+  unattended script needs.
+- **Other options:** `--model`, `--provider`, `--fallback-model`, `--max-turns`,
+  `--max-tool-calls`, `--max-duration`, `--resume <id>`, `--continue`, and
   `--output-format text|json|stream-json` (`--json` is a shortcut). Run it with
   `--help` to see every option your version supports.
 - **Exit codes:** 0 done, 1 failed, 2 usage error, 3 sign-in problem, 4 permission
   denied, 5 budget used up, 6 password change required, 130 cancelled.
 
+Every flag, event and exit code is in the [command-line reference](../HEADLESS.md).
+See also [Headless CLI](../wiki/features/headless-cli.md).
+
+### Scripts and the terminal chat
+
+- **Pipe text in:** `git diff | clawai -p "Review this change"`. The piped text is treated
+  as data, not as instructions.
+- **Check the answer:** `--output-schema <file>` makes the answer match a JSON Schema;
+  only the checked JSON is printed.
+- **Stop at a spend limit:** `--max-spend <dollars>` ends the run (exit 5) once the account
+  has spent that much since it started. Without it there is no dollar limit, and one
+  command can run several full runs, so set one in a script. The last model turn can go a
+  little over.
+- **Sandbox commands:** `--sandbox auto|bubblewrap|seatbelt|docker|off`. See
+  [Running commands safely](running-commands-safely.md).
+- **Chat in the terminal:** `clawai chat` keeps a conversation going, with each approval
+  shown in full and answered by you. It needs a real terminal.
+- **Import:** `clawai import` brings in what Claude Code or Gemini CLI left in a project
+  (see [Extend it](extend-it.md)).
+
+See [CLI for scripts and the terminal chat](../wiki/features/cli-scripts-and-chat.md).
+
 Command-line conversations appear in your history, marked as coming from the
 command line, and can be resumed in VS Code. See
 [Sessions and history](sessions-and-history.md).
+
+### Use it from your own program
+
+A host-free library (`createAgent`, `runAgent`) lets other programs drive the same agent
+with their own tools and approval logic, with no editor. See [SDK](../wiki/features/sdk.md).
 
 ## Remote control
 
@@ -89,6 +121,8 @@ provide hosted runners.
   with matching labels. A **shell command** routine needs a paired device. Both need
   your ClawAI backend to support routines.
 
+See [Scheduler, routines, cloud sessions and remote runners](../wiki/features/scheduler-routines-cloud-runners.md).
+
 ## Channel alerts
 
 Channels let outside systems, such as monitoring, send a message into your editor.
@@ -98,7 +132,7 @@ Channels let outside systems, such as monitoring, send a message into your edito
 1. Run **ClawAI: Show Channel Webhook**. Copy the address and secret. Send signed
    JSON to that address from your tool.
 2. New messages appear as a notice. Choose **Send to Chat** to add it to your
-   message, or **Open Link**.
+   message, or **Open Link**. A message is quoted as data, never run as an instruction.
 3. **ClawAI: Check Channel Inbox** checks right now. Checking runs about once a
    minute for up to four hours per session and starts only after you have asked for
    the webhook.
@@ -116,8 +150,13 @@ Get a Slack message when a run finishes or fails while VS Code is in the backgro
 **Needs:** nothing from your ClawAI account. This goes straight from VS Code to Slack.
 Messages are short pointers, not transcripts.
 
-See also [Extend it](extend-it.md) for scheduled tasks that run inside VS Code.
+See [Channels, Slack, mobile pairing and QR](../wiki/features/channels-mobile-pairing.md).
+For scheduled tasks that run inside VS Code, see [Extend it](extend-it.md).
 
-## Verified against
+## Review when
 
-ClawAI Coding Agent 1.84.0 (package.json, package.nls.json and the source).
+- A command-line flag, environment variable or exit code is added, renamed or changes.
+- A remote, runner, routine, channel or Slack command is added, renamed or changes its limit.
+- The default backend address changes.
+
+Last verified: 2026-12-24 against version 1.148.0.

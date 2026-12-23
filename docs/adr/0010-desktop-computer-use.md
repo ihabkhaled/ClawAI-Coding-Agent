@@ -1,6 +1,6 @@
 # ADR 0010: desktop computer use is an opt-in, approval-gated tool that runs in a dedicated container
 
-- Status: Accepted (2026-11-28, owner decisions below)
+- Status: Accepted (2026-11-28, owner decisions below). Updated 2026-12-24: **built, not released.** The tool, the container and the abuse-case tests exist, and the build constant `DESKTOP_SCREEN_RELEASED` (`src/core/desktop-screen.constants.ts`) is `false`, so no one can reach it; the release lead flips it only after the 55 abuse cases have run through the real entry points (`docs/wiki/features/desktop-screen.md`)
 - Date: 2026-11-28
 - Asked by: the owner, 2026-11-28 (decision: yes, design it, with its own sandbox and threat model, before any code)
 - Resolves: the F030 "Computer use" decision row in `docs/parity/PARTIAL_REMAINDERS.md` and `docs/ROADMAP.md` (next increment 3)

@@ -14,7 +14,7 @@ This page takes you from install to your first finished agent task.
 1. Open the Extensions view (`Ctrl+Shift+X`).
 2. Search for **ClawAI Coding Agent** (publisher `clawai`) and choose **Install**.
 3. A **ClawAI** icon appears in the Activity Bar. You can also press
-   `Ctrl+Shift+A` to open the chat.
+   `Ctrl+Shift+A` (**ClawAI: New Chat**) to open the chat.
 
 On a Mac, use `Cmd` where this guide says `Ctrl` (for example `Cmd+Shift+A`,
 `Cmd+Enter`).
@@ -41,19 +41,31 @@ Things to know:
   shared by all your VS Code windows.
 - Local and Cloud keep separate sessions, so switching between them does not sign
   you out of the other one.
+- If your account must change its password, ClawAI tells you in your language and
+  opens the right page in your browser (**ClawAI: Change Password in Browser**).
+  After you change it, run **ClawAI: Continue After Password Change**.
+
+More on sign-in: [Accounts and sign-in](../wiki/features/accounts-and-sign-in.md).
 
 ## 3. Finish the setup checklist
 
-The **Getting Started** view in the ClawAI sidebar lists what is left, in order.
-It disappears once everything is done and comes back if you sign out or close
-the folder.
+The **Getting Started** view in the ClawAI sidebar lists what is left, in order. A
+row stays on the list, ticked, once it is done. The whole view disappears when every
+row is ticked, and comes back if you sign out or close the folder.
 
-1. Connect to ClawAI.
-2. Open a folder.
-3. Trust the folder (VS Code asks; you can also use **Workspaces: Manage
+1. **Sign in to ClawAI.**
+2. **Open a project folder.**
+3. **Trust this workspace** (VS Code asks; you can also use **Workspaces: Manage
    Workspace Trust**).
-4. Load your models. This step is done as soon as ClawAI has a list of models for
-   your account. Leaving **Automatic routing** selected is fine.
+4. **Load the model catalog.** This is done as soon as ClawAI has a list of models
+   for your account. Leaving **Automatic routing** selected is fine.
+
+VS Code also has its own walkthrough, **Get started with ClawAI** (open it from the
+Welcome page). It has nine short steps: connect your account, ask your first
+question, run an agent task, attach files, images and voice, review changes and
+rewind, check and undo what the agent did, commit and open a pull request, connect
+your tools, and discover skills, plugins, MCP and scheduled tasks. The last step has
+a link to **ClawAI: What Can I Do Here?**
 
 ## 4. Your first chat
 
@@ -70,31 +82,47 @@ that selection.
 
 1. Set **Run** to **Agent**.
 2. Open **More settings** and check that **Approval** is **Ask for Approval**.
-   This is the safest choice and the default.
+   This is the safest everyday choice and the default.
 3. Ask for something small and concrete, for example: "Add a unit test for the
    `formatPrice` function."
 4. Watch the progress in the chat. When the agent wants to change a file or run a
-   command, an **Approval required** card appears. Read it, then choose **Approve**
-   or **Reject**.
+   command, an **Approval required** card appears. It shows the real effect: the
+   full command, request or text, with hidden characters spelled out and secrets
+   hidden. Read it, then choose **Approve** or **Reject**.
 5. Look at the proposed changes. When the approval card offers **Review changes**,
-   choose it to open them as normal VS Code diffs.
-6. If you do not like the result, press `Ctrl+Alt+Z` (**ClawAI: Undo Last ClawAI
-   Edit**). You can step back through the last twenty edits.
+   choose it to open them as normal VS Code diffs. When ClawAI shows an edit plan
+   you can accept or reject each change on its own.
+6. If you do not like the result, press `Ctrl+Alt+Z` (**ClawAI: Undo ClawAI's Last
+   Edit (One Step)**). You can step back through the last twenty edits. To see and
+   undo everything a run changed, run **ClawAI: Show What ClawAI Changed**.
 
 Tips for good tasks:
 
 - Name the file or function, and say what "done" looks like ("all tests pass").
 - Start with **Plan mode** for anything large. The agent writes a plan and changes
-  nothing. See [Chat and the agent](chat-and-agent.md).
-- To stop a run at any time, use the **Cancel run** button or `Ctrl+Alt+Escape`.
+  nothing. You can even comment on the plan before it runs. See
+  [Chat and the agent](chat-and-agent.md).
+- To stop a run at any time, use the **Cancel run** button or `Ctrl+Alt+Escape`
+  (**ClawAI: Cancel Active Request**).
+
+## 6. Connect your tools (optional)
+
+**ClawAI: Connect a Platform** lets you pick GitHub, Jira, Notion, a database or one
+of more than 200 other services from a list. ClawAI shows the exact address or
+command, who publishes it and how you sign in before it saves anything, and every use
+still asks you first. Some need an app or a token you create first; the list says so.
+See [Extend it](extend-it.md).
 
 ## Next steps
 
-- [Chat and the agent](chat-and-agent.md): models, modes, approvals, rewind.
+- [Chat and the agent](chat-and-agent.md): models, modes, approvals, goals, rewind.
 - [Files and attachments](files-and-attachments.md): point the agent at exactly
   the right code.
 - [Troubleshooting](troubleshooting.md): if sign-in or models are not working.
 
-## Verified against
+## Review when
 
-ClawAI Coding Agent 1.84.0 (package.json, package.nls.json and the source).
+- A step of the Getting Started view or the VS Code walkthrough is added, removed or renamed.
+- The sign-in screen, the default backend or the minimum VS Code version changes.
+
+Last verified: 2026-12-24 against version 1.148.0.

@@ -14,10 +14,11 @@
 - Problem: a team wants to see agent runs in its own observability stack; a user needs to report a bug without leaking secrets or code; a user wants to know what the agent costs.
 - Who: engineering leads, organization admins, any user filing feedback.
 - How it shows up:
-  - Setting `clawAI.telemetryEndpoint` (empty by default, HTTPS unless loopback). Headers in the OS keychain through **ClawAI: Set Telemetry Headers**; the old `clawAI.telemetryHeaders` setting is deprecated and migrated once.
-  - **ClawAI: Send Feedback** builds a redacted installation report, opens it for reading, and sends it only on an explicit Send.
-  - **ClawAI: Show Usage** shows day, week and month windows, limited features, local per-session split, and "This account (30 days)" from `GET /auth/me/usage/breakdown`.
-  - **ClawAI: Show Logs** opens the output channel.
+  - Setting `clawAI.telemetryEndpoint` (empty by default, HTTPS unless loopback). Headers in the OS keychain through **ClawAI: Set Telemetry Headers** (`clawAI.setTelemetryHeaders`; at most 32 headers); the old `clawAI.telemetryHeaders` setting is deprecated and migrated once.
+  - **ClawAI: Send Feedback** (`clawAI.sendFeedback`) builds a redacted installation report, opens it for reading, and sends it only on an explicit Send.
+  - **ClawAI: Show Usage** (`clawAI.showUsage`) shows day, week and month windows, limited features, local per-session split, and "This account (30 days)" from `GET /auth/me/usage/breakdown`.
+  - **ClawAI: Show Logs** (`clawAI.showLogs`) opens the output channel.
+  - The separate opt-in failure reports (`clawAI.diagnosticReports`, off by default) are described in [failure reports](failure-reports.md), not here.
   - Token tooltip and usage dialog show cached read tokens and cache write tokens (1.111.0).
 - Acceptance found in the docs: no default collector to opt out of; configuring an endpoint is the approval; a collector being down never fails a run.
 
@@ -41,6 +42,9 @@ Usage:
 - Files: `src/services/show-usage-command.ts`, `show-usage-account.ts`, `show-usage-attribution.ts`, `src/core/usage-report.ts`, `usage-attribution.ts`, `src/backend/usage-breakdown-client.ts`.
 - Cached prompt tokens count as a subset of input, not an addition: counting at full price overstates cost, subtracting from the total understates how full the window is (audit F093).
 
+Show Usage also prints a "Zero data retention" section stating whether that mode is on and who turned it on
+(`src/services/show-usage-retention.ts`, see [zero retention](zero-retention-privacy.md)).
+
 ## Decisions
 
 - Hand-written OTLP over the SDK (above). Alternative rejected: the OpenTelemetry SDK.
@@ -61,7 +65,7 @@ Usage:
 
 ## Tests and evidence
 
-- Unit: `otlp-export.test.ts`, `run-telemetry.test.ts`, `telemetry-headers.test.ts`, `token-telemetry.test.ts`, `diagnostic-report.test.ts`, `agent-run-diagnostics.test.ts`, `feedback-client.test.ts`, `usage-report.test.ts`, `usage-attribution.test.ts`, `usage-breakdown.test.ts`.
+- Unit (in `tests/unit/`): `otlp-export.test.ts`, `run-telemetry.test.ts`, `telemetry-headers.test.ts`, `token-telemetry.test.ts`, `diagnostic-report.test.ts`, `agent-run-diagnostics.test.ts`, `feedback-client.test.ts`, `usage-report.test.ts`, `usage-attribution.test.ts`, `usage-breakdown.test.ts`.
 - Live status: [ROADMAP](../../ROADMAP.md) says the usage breakdown route is covered by mocked-fetch tests only. Cache write display was "tested with fixtures; not yet seen against a backend with the per-model cache switch ON" ([CHANGELOG](../../../CHANGELOG.md), 1.111.0).
 
 ## Known gaps and risks
@@ -76,3 +80,10 @@ Usage:
 - _Unknown - ask the owner and record the answer._ Does ClawAI collect product analytics from the extension itself, or only what the user sends? The docs read show none.
 - _Unknown - ask the owner and record the answer._ Who triages incoming feedback tickets and how fast?
 - _Unknown - ask the owner and record the answer._ Business value of the OTLP export.
+
+## Review when
+
+- `clawAI.telemetryEndpoint`, the telemetry headers command or a limit in `src/core/otlp-export.constants.ts` changes.
+- The feedback report in `src/core/diagnostic-report.ts` or the Show Usage output changes.
+
+Last verified: 2026-12-24 against version 1.148.0.

@@ -12,6 +12,12 @@ Every tool, its operations, grants, limits and what is asked in each permission 
 from the code). Questions and answers: [FAQ-AGENT-TOOLS.md](FAQ-AGENT-TOOLS.md). Step-by-step recipes for agents: `skills/`.
 This file is the reference for flags, exit codes, events and run behaviour.
 
+There are four ways in: `clawai -p "<task>"` (one run; the [Flags](#flags) table) and three subcommands,
+`clawai chat`, `clawai import` and `clawai orchestrate`, whose flags are in
+[Subcommands and their flags](#subcommands-and-their-flags). Code: `src/headless/headless-main.ts` picks the
+subcommand, `src/headless/headless-args.constants.ts` holds the flag lists, and the tests are under `tests/unit/`
+(`tests/unit/headless-doc.test.ts` keeps the Flags table, the exit codes and the events in step with the code).
+
 ## Authentication
 
 `CLAW_TOKEN`, or `CLAW_EMAIL` and `CLAW_PASSWORD` (the older `CLAW_LIVE_*` names still
@@ -83,7 +89,7 @@ limit, connector credit and free requests as the web chat.
 | `--output-schema <file>`                       | A JSON Schema the answer must match. Only the checked JSON is printed; the model is asked again up to twice, then the run fails with `OUTPUT_SCHEMA_MISMATCH` (exit 1).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `--answer-file <file>`                         | Also writes the answer alone to a NEW file (owner only). An existing file is never replaced; the run is refused before it starts.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `-q`, `--quiet`                                | Text output only: the answer on stdout, nothing on stderr unless the run did not complete, and then only why.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `--max-spend <dollars>`                        | Stops the run (exit 5) once the account has spent this much since it started. See [Scripts](#scripts-and-the-chat).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `--max-spend <dollars>`                        | Stops the run (exit 5) once the account has spent this much since it started: an amount above 0 and up to 100,000, such as `2.50`. See [Scripts](#scripts-and-the-chat).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `--budget default\|long`                       | Server-side run budget requested per run. CLI default `long` (the runtime maxima); the SDK default stays `default`. See [Run guards](#run-guards).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `--auto-continue <n>`                          | Start up to `n` follow-up runs on the same thread when a run ends on the server budget (0 to 20, default 3; SDK `autoContinue` defaults to 0).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `--allow-tools <list>`                         | Categories granted: `read,write,command,git,git-write,mcp`, plus the opt-in `http`, `http-write` (need `--http-allow-host`), `browser` (see `--browser-allow-host`), `shell` (also needs `--allow-shell`), `ssh` (also needs `--ssh-read`), `contract` (also needs `--contract-checks`) and `agents` (see `--max-agents`). Default `read,git`; `read,git,mcp` with `--mcp-config`; the first six with `--permission-mode`. A host flag adds its own category (`--http-allow-host` adds `http`, and `http-write` under a permission mode; `--browser-allow-host` adds `browser`); `shell` and `agents` are never a default. `command` also offers `code.gates` and `process.watch`; `task.plan` is offered with `--task-plan`, `--plan-file` or `--require-plan`; `read` also offers `knowledge.context` (with `--load-knowledge`) and `vision.describe` (with `--vision`, `--vision-model` or `--image`). |
@@ -101,7 +107,7 @@ limit, connector credit and free requests as the web chat.
 | `--sandbox <mode>`                             | Confine every program the run starts: `auto`, `bubblewrap` (Linux), `seatbelt` (macOS), `docker` or `off` (default). `auto` takes the best one here and prints a warning when there is none; a named one that is missing stops the run (exit 2). Network off. See [The command sandbox](#the-command-sandbox).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `--sandbox-image <image>`                      | Container image for `docker`; `auto` considers docker only with one.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `--sandbox-allow-network`                      | Let sandboxed programs use the network. With no host rule it is fully open.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `--sandbox-allow-host <host>`                  | Turns the network on for this host only: `host`, `host:port`, `*.example.com`, or `*` for any public host. No port means 80 and 443. Private and metadata addresses never. Repeatable.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `--sandbox-allow-host <host>`                  | Turns the network on for this host only: `host`, `host:port`, `*.example.com`, or `*` for any public host. No port means 80 and 443. Private and metadata addresses never. Not with `docker`: a container with rules gets no network. Repeatable.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `--sandbox-deny-host <host>`                   | Turns the network on except for this host and its subdomains. Wins over the allowed ones. Repeatable.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `--http-allow-host <host>`                     | A host `http.request` may reach: `host`, `host:port`, `[ipv6]:port` or `*.example.com`. No port means 80 and 443 only. Repeatable. Default none: the tool is not offered. See [The HTTP tool](#the-http-tool).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `--allow-command <name>`                       | Adds an executable to the command allowlist (default `node`, `npm`, `npx`). Repeatable.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
@@ -141,6 +147,53 @@ limit, connector credit and free requests as the web chat.
 
 A usage mistake, an unreadable file or an oversized prompt is exit 2 **before any request is made**.
 
+This table is the flags of `clawai -p`, and `clawai chat` takes the same ones. `--max-parallel` is not one of them: it belongs to
+`clawai orchestrate` only, and is listed with the flags of the other subcommands in
+[Subcommands and their flags](#subcommands-and-their-flags). `--no-memory` is the default and a no-op (see [Memory](#memory)).
+
+## Subcommands and their flags
+
+The first word after `clawai` picks the command (`src/headless/headless-main.ts`). Each prints its own usage with `-h` or `--help`.
+
+| Command              | What it does                                                                                                                         | Needs                                                                      | Exit codes                |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- | ------------------------- |
+| `clawai -p "<task>"` | One agent run. [Flags](#flags).                                                                                                      | A credential, unless `--list-models`/`--usage`/`--mcp-login` say otherwise | [Exit codes](#exit-codes) |
+| `clawai chat`        | One conversation in the terminal. [The chat](#the-chat).                                                                             | A terminal on stdin and stdout, a credential                               | 0, 2, 3, 130              |
+| `clawai import`      | Lists, and with `--apply` copies, what Claude Code or Gemini CLI left in this project. [Import](#import-settings-from-other-agents). | Nothing: no sign-in, no network                                            | 0, 2                      |
+| `clawai orchestrate` | Runs a plan file as a DAG of narrowed agents. [Orchestrate](#orchestrate-a-plan).                                                    | A credential, except with `--dry-run`                                      | 0, 1, 2, 3, 5, 6, 130     |
+
+**`clawai chat [options]`.** The same flags as `clawai -p`, and `-p` is optional (it becomes the first message). Not accepted, because
+they belong to one scripted run with one printed answer: `--output-format`, `--json`, `--output-schema`, `--answer-file`, `--quiet`,
+`--stdin`, `--no-stdin` and `--max-spend`. `--list-models`, `--usage` and `--mcp-login` start no chat and are refused too. Without
+`--permission-mode` the mode is `ask`. Details: [The chat](#the-chat).
+
+**`clawai import`.** Its flags are in the table under [Import settings from other agents](#import-settings-from-other-agents).
+
+**`clawai orchestrate --plan <file> [options]`.** Argument parser: `src/headless/orchestrate-args.ts`; flag lists and usage text:
+`src/headless/orchestrate-cli.constants.ts`. The plan file is JSON, at most 512 KB, in the format of [ORCHESTRATION.md](ORCHESTRATION.md).
+
+| Flag                                          | Meaning                                                                                                                                                                                                                                                  |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--plan <file>`                               | The plan. Required.                                                                                                                                                                                                                                      |
+| `--dry-run`                                   | Validate the plan and print the DAG and the order; start nothing, needs no sign-in. With `--output-format json` or `stream-json` it prints one JSON line.                                                                                                |
+| `--model <id>`, env `CLAW_MODEL`              | Model for agents that name none.                                                                                                                                                                                                                         |
+| `--provider <id>`, env `CLAW_PROVIDER`        | Provider connector.                                                                                                                                                                                                                                      |
+| `--backend-url <url>`, env `CLAW_BACKEND_URL` | Runtime API base.                                                                                                                                                                                                                                        |
+| `--allow-tools <list>`                        | The most any agent may hold. Default `read,write,command,git,git-write`, plus `http` with `--http-allow-host` and `browser` with `--browser-allow-host`. A plan asking for more is refused before anything runs. `ssh` and `contract` are never offered. |
+| `--allow-command <exe>`                       | Added to the command allowlist (default `node`, `npm`, `npx`). Repeatable.                                                                                                                                                                               |
+| `--http-allow-host <host>`                    | Hosts an agent's `http.allowHosts` must lie inside. Repeatable.                                                                                                                                                                                          |
+| `--browser-allow-host <host>`                 | Private hosts an agent's `browser.allowHosts` must lie inside. Repeatable.                                                                                                                                                                               |
+| `--allow-shell`                               | With `shell` in `--allow-tools` and a `--permission-mode`: lets plan agents set `shell: true`. The two switches go together, as in a single run.                                                                                                         |
+| `--shell-deny <regex>`                        | Extra refusal pattern for shell scripts. Repeatable.                                                                                                                                                                                                     |
+| `--permission-mode <mode>`                    | `ask`, `accept-edits`, `autonomous-scoped` or `strict` (see [Permission modes](#permission-modes)). Agents ask the person through the terminal and are denied with no terminal.                                                                          |
+| `--max-parallel <n>`                          | Overrides the plan's `maxParallel`: a whole number from 1 to 8 (the plan's own default is 2).                                                                                                                                                            |
+| `--output-format text\|json\|stream-json`     | `text` (default), `json` (the report) or `stream-json` (one `orchestrate.*` event per line).                                                                                                                                                             |
+| `-h`, `--help`                                | Usage.                                                                                                                                                                                                                                                   |
+
+`clawai orchestrate` has no sandbox flag (its agents run unconfined, see [The command sandbox](#the-command-sandbox)); budgets, write scopes, checks and hosts are set in the plan, per agent.
+Exit codes: 0 passed, 1 failed, 2 plan refused or a usage mistake, 3 not signed in, 5 timeout, 6 an agent was refused because the account
+must change its password, 130 cancelled.
+
 ## Exit codes
 
 The code says why a run stopped, not only whether it worked. `3`, `4`, `5`, `6` and `130`
@@ -156,6 +209,9 @@ are deliberately not `1`: each has a different remedy.
 | `5`   | `exhausted`                | A budget ran out: turns, tool calls or time.                                                                                       |
 | `6`   | `password-change-required` | The account must change its password in the web app first. The address is printed; run the command again afterwards.               |
 | `130` | `cancelled`                | SIGINT or an aborted signal. A second Ctrl-C exits at once.                                                                        |
+
+`clawai orchestrate`, `clawai chat` and `clawai import` use the same numbers for the cases they have; which ones is in
+[Subcommands and their flags](#subcommands-and-their-flags).
 
 ## Sessions
 
@@ -363,6 +419,7 @@ clawai -p "update the dependencies and run the tests" --allow-tools read,write,c
 ```
 
 - **What it confines.** Writes go to the workspace and temporary folders only, and credential folders are hidden. The first line on stderr (`[sandbox] ...`) says what is in force. With `auto` and nothing to use, that line is a warning and the run continues unconfined; name a mechanism to stop the run instead.
+- **Needs the main switch.** `--sandbox-image`, `--sandbox-allow-network`, `--sandbox-allow-host` and `--sandbox-deny-host` without `--sandbox` are exit 2.
 - **Host rules.** Deny wins, then the allowed hosts, then the address check: private, loopback and cloud metadata addresses are refused even when listed, and so is a listed name that resolves to one. A denied name covers its subdomains. A rule that cannot be read is exit 2.
 - **How they are enforced.** The sandbox leaves the program one way out, a proxy in the CLI process that applies the rules. Programs find it through `HTTPS_PROXY`. One that ignores the variable has no network at all, so SSH, databases and other non-HTTP traffic do not work with host rules.
 - **Docker** cannot be held to host rules, so a container with rules gets no network. **Windows** has no other mechanism.
@@ -482,7 +539,7 @@ clawai -p "Add the widget module" --allow-tools read,write,command,git,git-write
 ```
 
 Globs are workspace-relative and forward-slash (a `\` is read as `/`): `*` and `?` stay inside one
-path segment, `**` crosses segments (`src/**/x.ts` also matches `src/x.ts`), a trailing `/` means
+path segment, `**` crosses segments (`src/**/x.ts` also matches `x.ts` directly under `src`), a trailing `/` means
 everything below. They compare case-insensitively on win32 and darwin, case-sensitively on linux.
 Absolute paths, drive letters and `..` are a usage error (exit 2). A deny with no scope means
 "anywhere except there". `.git` is always denied, with or without a scope, and a deny glob `x/**` also protects renaming, deleting or restoring directory `x` and its ancestors; NTFS stream suffixes (`::$DATA`) and trailing dots or spaces are normalized on win32 before matching. **Reads are never restricted.**
@@ -640,8 +697,8 @@ tool result) and, before this existed, a real task died after a handful of file 
   is given what is left); `--max-turns` applies to each run. **Exit 5** when a guard trips, or
   when the continuations are used up and the task is still not finished; 0 on completion. With
   `--auto-continue 0` a budget ending is exit 1 with `budgetExhausted: true` in the result.
-- Read economy: results are billed cumulatively, so `workspace.file read` returns 16,000 characters
-  by default (optional `maxChars` up to 48,000) with `nextLine` to continue, and the model is told
+- Read economy: results are billed cumulatively, so `workspace.file read` returns 8,000 characters
+  by default (optional `maxChars` from 500 up to 48,000) with `nextLine` to continue, and the model is told
   to prefer search, glob and ranges. At 75% and 90% of the result budget (counted on this side)
   the next tool result carries a `budgetNote`.
 
@@ -814,8 +871,13 @@ clawai -p "Do the steps in the plan" --allow-tools read,write,command \
 | `--on-clash rename` or `skip` | What to do when the name is taken.                                           |
 | `--undo`                      | Take back what earlier imports wrote. A file you changed since then is kept. |
 
+`--on-clash rename` keeps both and gives the new one the suffix `-imported`; `skip` (the default) leaves the existing one. MCP servers land
+in `<workspace>/.clawai/mcp.json` and ask like any workspace server. Never imported: tokens, keys, `Authorization` headers, secret-looking
+environment values, permissions and auto-approve settings (the output says so per item). Receipts for `--undo` are kept in
+`~/.clawai/import-receipts`, never in the project.
+
 Hooks are named for you to review by hand and are never imported. Items in your home folder are imported from the
-editor. A bad flag is exit 2.
+editor. A bad flag is exit 2; everything else (including "nothing found") is exit 0. Code: `src/headless/import-cli.ts`.
 
 ## Events
 
@@ -886,7 +948,7 @@ A child can only have **less** than its parent:
 - depth 2 (lead, child, grandchild; a grandchild cannot spawn), 8 children per run, `--max-agents` at once;
 - a second child whose write scope overlaps a child still working is refused, unless it asks for `isolation: "worktree"`: a detached git checkout under `CLAW_STATE_DIR/team/<run>/<name>` (from HEAD, so uncommitted changes are not in it). When the child completes, its changes are applied back atomically with `git apply` (only paths inside its write scope; `node_modules` is left out). A conflict applies nothing and keeps the patch (`merge.patchFile`). The checkout is always removed; links inside it are unlinked, never followed.
 
-**Agent files.** `spawn {agent: "reviewer"}` runs the child as `.clawai/agents/reviewer.md` of the workspace ([format](CLAWAI_FOLDER_SPEC.md)). The file only narrows: the child gets the tools that the file and the parent both have, inside the categories it would have had anyway. Its text goes in front of the task, marked as repository guidance. A `model` in the file is reported as `modelIgnored`, never used; tools that had no effect are in `ignoredTools`. A missing or broken file refuses the spawn. The editor's tool names (`workspace.files`) work here too.
+**Agent files.** `spawn {agent: "reviewer"}` runs the child as `<workspace>/.clawai/agents/reviewer.md` ([format](CLAWAI_FOLDER_SPEC.md)). The file only narrows: the child gets the tools that the file and the parent both have, inside the categories it would have had anyway. Its text goes in front of the task, marked as repository guidance. A `model` in the file is reported as `modelIgnored`, never used; tools that had no effect are in `ignoredTools`. A missing or broken file refuses the spawn. The editor's tool names (`workspace.files`) work here too.
 
 The parent's cancel, timeout, or the end of its run cancels the whole tree. A child that crashes is `failed` with a redacted reason; a child that ignores cancel is given up on after its time plus 20 s, so `wait` always ends. A child's report is returned inside a `report` field as data, never as instructions.
 
@@ -898,7 +960,7 @@ SDK: `createAgent({ permissions: { allow: [..., 'agents'] }, maxAgents: 3 })`. I
 
 ## Orchestrate a plan
 
-`clawai orchestrate --plan plan.json` delivers work from a plan file instead of hoping the model delegates: stages as a DAG, each agent a narrowed run (own `writeScope`, budget, done checks, optional http/browser hosts and shell), gates the orchestrator runs, `--dry-run` to print the DAG, `orchestrate.*` events with `--output-format stream-json`, and `report.json` plus `report.md` under `<state>/orchestrate/<run>/`. Exit: 0 passed, 1 failed, 2 plan refused, 3 not signed in, 5 timeout, 130 cancelled. Overlapping write scopes between agents that can run together are refused before anything starts. Full guide, plan fields and a worked example: [ORCHESTRATION.md](ORCHESTRATION.md).
+`clawai orchestrate --plan plan.json` delivers work from a plan file instead of hoping the model delegates: stages as a DAG, each agent a narrowed run (own `writeScope`, budget, done checks, optional http/browser hosts and shell), gates the orchestrator runs, `--dry-run` to print the DAG, `orchestrate.*` events with `--output-format stream-json`, and `report.json` plus `report.md` under `<state>/orchestrate/<run>/`. Exit: 0 passed, 1 failed, 2 plan refused, 3 not signed in, 5 timeout, 6 password change required, 130 cancelled. Flags: [Subcommands and their flags](#subcommands-and-their-flags). Overlapping write scopes between agents that can run together are refused before anything starts. Full guide, plan fields and a worked example: [ORCHESTRATION.md](ORCHESTRATION.md).
 
 ## Scripts and the chat
 
@@ -913,13 +975,14 @@ SDK: `createAgent({ permissions: { allow: [..., 'agents'] }, maxAgents: 3 })`. I
 
 ### The chat
 
-`clawai chat [options]` keeps one conversation going. It needs a terminal on both stdin and stdout and refuses to start without one (exit 2): an approval can only be answered by a person who sees it. It takes the same options as `clawai -p` except `--output-format`, `--output-schema`, `--answer-file`, `--quiet`, `--stdin` and `--max-spend`; `-p` is the first message. Without `--permission-mode` the mode is `ask`.
+`clawai chat [options]` keeps one conversation going. It needs a terminal on both stdin and stdout and refuses to start without one (exit 2): an approval can only be answered by a person who sees it. It takes the same options as `clawai -p` except `--output-format` (and `--json`), `--output-schema`, `--answer-file`, `--quiet`, `--stdin`, `--no-stdin` and `--max-spend` (and `--list-models`, `--usage` and `--mcp-login`, which start no chat); `-p` is the first message. Without `--permission-mode` the mode is `ask`. Exit codes: 0 when you leave with `/exit` or Ctrl+D, 2 with no terminal or a usage mistake, 3 with no credential, 130 when Ctrl+C leaves.
 
 - A line ending in `\` continues; a line with only `"""` starts a block that the next `"""` ends. The answer streams as it arrives.
 - Approvals show the call and every argument in full, each line behind a bar, and wait for `y`. Anything typed while a run works is dropped, so it cannot answer a later question. A call that cannot be shown in full is denied.
 - `/help`, `/exit` (or `/quit`), `/new`, `/thread` (the id for `--resume`) and `/history`; the built-in commands such as `/verify` work as in the editor.
 - `Ctrl+C` stops the run; a second `Ctrl+C` leaves at once (130). At the prompt the first one warns, the second leaves. `Ctrl+D` leaves.
-- History is kept in `chat-history.txt` in the state directory (owner only, the newest 500 messages); a message with a secret in it is never written. `--resume <id>` and `--continue` pick up an earlier conversation.
+- One message holds at most 28,000 bytes. `/history` shows the last 20 messages you typed.
+- History is kept in `chat-history.txt` in the state directory (owner only, the newest 500 messages, each cut at 2,000 characters); a message with a secret in it is never written. `--resume <id>` and `--continue` pick up an earlier conversation.
 - There is no colour and no cursor movement, so it reads the same in any terminal, with `NO_COLOR` and in Windows terminals.
 
 ## Examples for CI
@@ -1125,31 +1188,38 @@ node dist/headless.mjs -p "What is wrong in this screenshot?" --image ./shot.png
 
 ## Not implemented
 
-- **Zero data retention.** It works only in the editor. A run from `clawai` or the SDK is kept on the server like any other, and an organization's zero-day rule is not applied to it. The same is true of `--max-spend`: a script should always set one, because one command can run several full agent runs (`--auto-continue`).
-
-- **`--max-budget-usd` or a token budget.** Runtime events report turns, tool calls and
-  bytes (`--max-turns`, and the run budget), but no token counts or cost, so there is
-  nothing to guard against. It is not faked; it needs the backend to report usage on the stream.
-  `--max-tool-calls` and `--max-duration` ([Run guards](#run-guards)) guard what can be seen.
+- **Zero data retention.** It works only in the editor. A run from `clawai` or the SDK is kept on the server like any other, and an organization's zero-day rule is not applied to it.
+- **A token budget from the run's own events.** Runtime events report turns, tool calls and bytes (`--max-turns`, and the run budget), but no
+  token counts or cost, so a guard cannot be built on them and none is faked. The one dollar limit is `--max-spend`, which reads the
+  account's own figures instead ([Scripts](#scripts-and-the-chat)); a script should always set one, because one command can run several
+  full agent runs (`--auto-continue`). `--max-tool-calls` and `--max-duration` ([Run guards](#run-guards)) guard what the runner can see.
 - **An MCP client secret.** A server with `oauth.clientSecretRequired` can be signed in to from the editor only.
 - **A consent question for more MCP scopes.** A run cannot ask, so a 403 for a missing scope is an error: add the scope to `oauth.scopes` and sign in again.
 - **Replacing the runtime's system prompt.** Only adding to it (above).
 
 ## Tool catalog size
 
-The model is sent every tool definition on every turn (about 3.5 characters per token). `npm run tools:size` prints the cost per tool and per grant set, and `tests/unit/tool-catalog-size.test.ts` fails when a tool grows past its budget in `src/sdk/tool-catalog-budget.constants.ts`; a new tool must add its own budget.
+The model is sent every tool definition on every turn (about 3.5 characters per token). `node scripts/tool-catalog-size.mjs` (add `--json` for machine output) prints the cost per tool and per grant set, and `tests/unit/tool-catalog-size.test.ts` fails when a tool grows past its budget in `src/sdk/tool-catalog-budget.constants.ts`; a new tool must add its own budget.
 
 | Grants                                    | 1.97.0      | now    |
 | ----------------------------------------- | ----------- | ------ |
-| `read,git` (default)                      | 5,274 chars | 4,004  |
-| + `command`                               | 9,723       | 7,337  |
-| every category                            | 21,396      | 15,889 |
-| every category, `--tools-profile minimal` |             | 4,308  |
-| every category, `--tools-profile dev`     |             | 7,528  |
-| every category, `--defer-tools`           |             | 10,060 |
+| `read,git` (default)                      | 5,274 chars | 4,478  |
+| + `command`                               | 9,723       | 7,736  |
+| every category                            | 21,396      | 16,314 |
+| every category, `--tools-profile minimal` |             | 4,707  |
+| every category, `--tools-profile dev`     |             | 7,927  |
+| every category, `--defer-tools`           |             | 10,490 |
 
 ```
 node dist/headless.mjs -p "Fix the failing test" --allow-tools read,write,command,git --tools-profile dev --defer-tools
 ```
 
 Deferral uses the backend's deferred-tool support: each stub carries a hash of the full definition, `POST chat-messages/runtime/runs/:runId/tools` accepts a definition only when it matches that hash, and the admitted catalog hash never changes. A loaded tool is still checked by the run's permissions.
+
+## Review when
+
+- A flag, an exit code, an event type or a default limit of `clawai -p`, `clawai chat`, `clawai import` or `clawai orchestrate` is added, renamed or changed
+  (`src/headless/headless-args.constants.ts`, `src/headless/orchestrate-cli.constants.ts`, `src/headless/import-cli.constants.ts`, `src/core/headless-outcome.constants.ts`).
+- The numbers in [Tool catalog size](#tool-catalog-size) move: run `node scripts/tool-catalog-size.mjs` and copy the totals.
+
+Last verified: 2026-12-24 against version 1.148.0.

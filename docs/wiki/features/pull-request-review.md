@@ -11,12 +11,13 @@
 ## Before and after
 
 - Before: you had to open a pull request yourself and ask for a review. The panel tool could not read Actions runs, deployments, issues or releases.
-- After: with the setting on, you are offered a review once per commit. **Review Pull Requests** lists what waits. In the panel, the command line and the SDK the agent can also read `runs`, `jobs`, `logs`, `deployments`, `issues` and `releases`.
+- After: with the setting on, you are offered a review once per commit. **Check Pull Requests Waiting for Me** (`clawAI.reviewPullRequests`) lists what waits. In the panel, the command line and the SDK the agent can also read `runs`, `jobs`, `logs`, `deployments`, `issues` and `releases`.
 
-## Settings (user settings only)
+## Settings (the first three are user settings only)
 
 - `clawAI.pullRequestReview.enabled` (off): look for pull requests and offer a review.
-- `clawAI.pullRequestReview.autoStart` (off): start the review by itself, at most ten per window. It uses your model allowance.
+- `clawAI.pullRequestReview.autoStart` (off): start the review by itself. It uses your model allowance.
+- `clawAI.pullRequestReview.maxAutomaticPerDay` (10, from 1 to 200, application scope): the most reviews that start by themselves per day on this computer; after that they are offered.
 - `clawAI.pullRequestReview.intervalMinutes` (15, from 5 to 240).
 
 ## How it works
@@ -25,9 +26,12 @@
 2. A review reads the description and the diff, and checks before and after that the head commit is the listed one.
 3. One question goes to the selected model, with the changed lines numbered.
 4. Each finding must name a file, a line and the code on that line, as shown to the model. Anything else is dropped and counted.
-5. Findings go to the Findings view. **Post to GitHub** shows the exact comment and posts it only after you agree, always as a plain comment.
+5. Findings go to the Findings view. **Post to GitHub…** shows the exact comment and posts it only after you agree, always as a plain comment.
 
-Code: `src/core/pull-request-diff.ts`, `src/core/pull-request-review.ts`, `src/services/pull-request-review-service.ts`, `src/services/features/pull-request-review-feature.ts`, `src/sdk/pr-repository.ts`.
+Code: `src/core/pull-request-diff.ts`, `src/core/pull-request-review.ts`, `src/services/pull-request-review-service.ts`, `src/services/features/pull-request-review-feature.ts`, `src/sdk/pr-repository.ts`. Limits: at most 30 pull requests listed, 50 findings, 300 remembered records, a 2,000-character description
+(`src/core/pull-request-review.constants.ts`).
+Tests: `tests/unit/pull-request-review.test.ts`, `tests/unit/pull-request-review-service.test.ts`, `tests/unit/pull-request-review-feature.test.ts`,
+`tests/unit/g2-pull-request-review-daily.test.ts`, `tests/unit/pull-request-diff.test.ts`, `tests/unit/sdk-pr-repository.test.ts`.
 
 ## How it fails
 
@@ -47,5 +51,12 @@ Code: `src/core/pull-request-diff.ts`, `src/core/pull-request-review.ts`, `src/s
 
 ## Not verified
 
-- The tests were written but not run when this page was written.
+- The tests were not run again for this review (docs only).
 - Nothing here has run against the real GitHub or a real model. There is no measurement of how good the findings are.
+
+## Review when
+
+- A `clawAI.pullRequestReview.*` setting or the command is added, renamed or changes its default.
+- `src/core/pull-request-review.constants.ts` changes a limit.
+
+Last verified: 2026-12-24 against version 1.148.0.

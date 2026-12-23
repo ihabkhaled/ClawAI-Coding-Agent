@@ -88,9 +88,9 @@ Run the commands from Steps 2 and 4; expected PASS.
 
 - Create: `<monorepo>/apps/claw-chat-service/src/modules/chat-messages/utilities/image-generation-prompt.utility.ts`
 - Modify: `<monorepo>/apps/claw-chat-service/src/modules/chat-messages/managers/chat-execution.manager.ts`
-- Modify: `../claw-image-service/src/modules/image-generation/dto/generate-image.dto.ts`
+- Modify: `<clawai>/claw-image-service/src/modules/image-generation/dto/generate-image.dto.ts`
 - Test: `<monorepo>/apps/claw-chat-service/src/modules/chat-messages/utilities/__tests__/image-generation-prompt.utility.spec.ts`
-- Test: `../claw-image-service/src/modules/image-generation/dto/__tests__/generate-image.dto.spec.ts`
+- Test: `<clawai>/claw-image-service/src/modules/image-generation/dto/__tests__/generate-image.dto.spec.ts`
 
 **Interfaces:**
 

@@ -13,9 +13,9 @@
 - User problem: "I connected GitHub on claw-ai.co. Why does the editor ask me again?"
 - Who: signed-in users whose plan includes plugins.
 - How it shows up:
-  - Setting `clawAI.connections.useClawAiAccount` (user settings only, off by default) and the command **Use My ClawAI Connections**, which asks once and switches it on.
+  - Setting `clawAI.connections.useClawAiAccount` (user settings only, off by default) and the command **ClawAI: Use My ClawAI Connections** (`clawAI.connections.use`), which asks once and switches it on.
   - Each connected platform appears as one MCP server named `clawai-<platform>` in `runtime.mcp servers`. The agent lists its tools with `runtime.mcp tools` and calls them with `runtime.mcp call`, exactly like any MCP server.
-  - A platform that is not connected is listed too; calling it answers "not connected" and names the command **Open My Connections**, which opens the website page where it is connected.
+  - A platform that is not connected is listed too; calling it answers "not connected" and names the command **ClawAI: Open My Connections** (`clawAI.connections.open`), which opens the website page where it is connected.
   - The server's consent question (allow once, allow in this chat, always allow, deny) is shown on the existing approval card, and the answer is sent to the server.
 - Acceptance criteria:
   - Nothing is offered until the user switches the setting on; an older server without the route hides the feature.
@@ -55,8 +55,15 @@ Flow of one call:
 
 - No live sign-in, no real platform and no real consent card were used. The server module and the client are covered by unit tests with fake data only.
 - Whether each vendor's hosted MCP server accepts a token from ClawAI's own OAuth app is not part of this feature any more: the server runs the platform's API itself. The list of platforms the server offers comes from the catalogue the server administrator curates.
-- The unit tests of the server module run with a swc-free configuration on this PC (a native file is blocked by Windows); the full service suite was not run.
+- The unit tests `clawai-connections.test.ts`, `clawai-connections-client.test.ts` and `platform-connections-feature.test.ts` passed on 2026-12-24. The full service suite was not run.
 
 ## History
 
 - 2026-12-23: added.
+
+## Review when
+
+- A route of the plugin service for tools, invoke or consent changes.
+- The setting is turned on by default.
+
+Last verified: 2026-12-24 against version 1.148.0.

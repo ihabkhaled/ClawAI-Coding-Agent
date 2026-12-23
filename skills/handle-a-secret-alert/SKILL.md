@@ -25,8 +25,12 @@ A routine dependency or code-scanning alert with no credential in it.
    since the leak; record what you saw.
 3. **Remove it from the code.** Real secrets go to SecretStorage or the backend, never a file or
    a setting (`docs/RULES.md` rule 14). Fake ones are built at run time with
-   `tests/helpers/fake-secrets.ts` (rule 14a). Never add the value to `.gitleaks.toml`.
-4. **Scan everything**, redacted:
+   `tests/helpers/fake-secrets.ts` (rule 14a); a `npm run ship` refusal (GH013) means the same:
+   build the token from joined parts (`scripts/ship-lib.mjs`, `SECRET_SHAPES`, lists the shapes
+   it stops). Never add the value to `.gitleaks.toml`; its one allow-list entry is for
+   idempotency keys, which are request ids and not credentials.
+4. **Scan everything**, redacted. Quick local pass: `npm run security:check` (gitleaks over the
+   committable files plus the open GitHub alerts). Full history:
    `docker run --rm -v "<repo>:/repo:ro" zricethezav/gitleaks:v8.24.3 git /repo --redact --no-banner`
    on a fresh `git clone --mirror` (a worktree's `.git` is a file and breaks the mount).
 5. **History, only on the owner's order.** `python -m git_filter_repo --replace-text <rules>` on a
@@ -34,7 +38,8 @@ A routine dependency or code-scanning alert with no credential in it.
    `FAKE-SECRET-REMOVED`, longest first, short values only with their surrounding text). Verify
    with gitleaks and a pattern search of every commit, check the new HEAD tree equals the old
    one, warn every session that holds a clone, disable the Release workflow during the
-   force-push (its tag already exists), push `+refs/heads/*` and `+refs/tags/*`, re-enable it,
+   force-push (it resumes only for a tag on the same commit and fails on any other, and
+   the rewrite changes commit ids), push `+refs/heads/*` and `+refs/tags/*`, re-enable it,
    update the monorepo submodule pointer, then reset local clones.
 6. **Close the alert** with the right reason (`revoked`, `used_in_tests`, `false_positive`), and
    write an incident record in `docs/incidents/`.
@@ -46,9 +51,18 @@ The 2026-11-28 incident: `docs/incidents/2026-11-28-fake-openai-key-flagged.md`.
 ## Failure modes
 
 - Cleaning history before revoking: a public key stays compromised.
+- A push stopped by GitHub with GH013, or by `npm run ship` before it: the literal is secret-shaped even
+  if fake. Rewrite the fixture; do not look for a way around the scan.
 - Adding the value to `.gitleaks.toml` instead of removing it.
 - Scanning a worktree: its `.git` is a file and breaks the mount; use a fresh mirror.
 
 ## Definition of done
 
 The value is revoked if real, removed from code, every commit scans clean, the alert is closed with the right reason and an incident record exists in `docs/incidents/`.
+
+## Review when
+
+- `.gitleaks.toml`, `.github/workflows/security-scan.yml`, `scripts/ship-lib.mjs` (`SECRET_SHAPES`) or
+  `scripts/security-check.mjs` change, or a new incident is added under `docs/incidents/`.
+
+Last verified: 2026-12-24 against version 1.148.0.

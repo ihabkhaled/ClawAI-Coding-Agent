@@ -76,3 +76,6 @@ file and not a licence badge. `npm run package:audit` fails when either file is 
 
 Use `npm run ship`, never a direct push to main. Done means CI green, Release
 green, GitHub Release created, and VS Code Marketplace publication successful.
+
+Review when: `.github/workflows/release.yml`, `scripts/ship.mjs` or the Marketplace tokens change.
+Last verified: 2026-12-24 against version 1.148.0.

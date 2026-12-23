@@ -73,5 +73,5 @@ _No sub-module manifests - this is a single-tree repository._
 
 - Docs: `docs/adr/README.md` - why a dependency was chosen over its
   alternatives
-- Docs: `docs/ledger.md` - what a dependency did to us
+- Docs: `docs/CI_FAILURES.md` - what a dependency or tool did to us, and each library's wiki page under `docs/wiki/libraries/`
 - Skills: `akinator-contextify` - generated beats written

@@ -5,7 +5,7 @@
 ## Business why
 
 - Running tests, builds and dev servers is how an agent proves its work. Rule 3 of `docs/RULES.md`: "Live coding must independently execute the produced artifact."
-- Running commands is also the biggest risk, so the product limits it: `docs/PRODUCT.md` non-goal "autonomous terminal, Git commit, push, deployment, or shell execution" without approval. The shell tool is "OFF by default" (`docs/TOOLS.md`).
+- Running commands is also the biggest risk, so the product limits it: `docs/PRODUCT.md` non-goal "autonomous terminal, Git commit, push, deployment, or shell execution" without approval (changed 2026-11-28: these now exist behind an approval or an explicit grant). The shell tool is "OFF by default" (`docs/TOOLS.md`).
 - _Unknown - ask the owner and record the answer._ (No document says which customers need background processes or the shell.)
 
 ## Product why
@@ -16,21 +16,21 @@
   - `workspace.command`: run one program (no shell). Default programs `node`, `npm`, `npx`; add more with `--allow-command`.
   - `process.watch`: start, status, output, wait, stop, list a background process (CLI/SDK).
   - `runtime.monitor` in the panel: wait for a file to appear, vanish, change or match a pattern (F012, 1.30.0).
-  - `workspace.shell`: needs both `--allow-tools shell` and `--allow-shell` plus a permission mode. Panel settings `clawAI.tools.shellEnabled` (off) and `clawAI.tools.shellDeny` (1.99.0).
+  - `workspace.shell`: needs both `--allow-tools shell` and `--allow-shell` plus a permission mode. Panel settings `clawAI.tools.shellEnabled` (default `false`, machine scope) and `clawAI.tools.shellDeny` (default empty list; extra regular expressions, at most 32 of 200 characters), 1.99.0.
   - `code.gates` (related): find and run lint, typecheck, test and build and return a short structured result.
-  - **ClawAI: Open Run Terminal** (F069).
+  - **ClawAI: Open Run Terminal** (`clawAI.openTerminal`, F069; see [terminal](terminal.md)).
 - Acceptance criteria: "a command that refused to stop could hang the run. Commands are now stopped firmly, including their child processes on Windows" (1.41.0); a timeout "kills the whole process tree".
 
 ## How it works
 
-- `workspace.command` operations: `run`, `output`, `wait`, `stop`. Limits: default timeout 120 s, maximum 30 minutes; output keeps the first 4,000 characters and the end (24,000 total, 48,000 at most); at most 4 background processes; all die when the run ends; environment filtered (no tokens, no `CLAW_*` or `AWS_*`).
+- `workspace.command` operations: `run`, `output`, `wait`, `stop`. Limits: default timeout 120 s, maximum 30 minutes; output keeps the first 4,000 characters and the end (24,000 total, 48,000 at most); at most 4 background processes (16 finished ones are remembered); all die when the run ends; environment filtered (no tokens, no `CLAW_*` or `AWS_*`).
 - Commands run without a shell: executable plus argument array. Tokenizing and refusal of shell syntax (`|`, `>`, `&&`) in `src/core/command-tokenizer.ts`, `src/core/command-spec.ts`. PowerShell shares the same runner (F022).
-- Yield: `yieldAfterMs` (1 to 600 s) returns partial output with `yielded: true` and a receipt to read the rest; `background: true` hands off at once (F001, 1.83.0).
-- `process.watch`: names are 1 to 40 characters; at most 4 alive; `wait` default 30 s, max 10 minutes; `untilMatch` is a case-insensitive regex that also finds earlier lines; `output` returns 8,000 characters by default (32,000 max), latest lines with no cursor; output redacted; everything killed at run end, cancel or host exit.
+- Yield: `yieldAfterMs` (1 to 600 s, `src/core/command-yield.constants.ts`) returns partial output with `yielded: true` and a receipt to read the rest; `background: true` hands off at once (F001, 1.83.0).
+- `process.watch`: names are 1 to 40 characters; at most 4 alive (a caller may raise it, never past 16); `wait` default 30 s, max 10 minutes; `untilMatch` is a case-insensitive regex that also finds earlier lines; `output` returns 8,000 characters by default (32,000 max), latest lines with no cursor; output redacted; everything killed at run end, cancel or host exit.
 - `workspace.shell`: every script goes to the approval callback in every mode; with nobody to ask it is denied. A static screen refuses obviously dangerous scripts ("a safety net, not a sandbox"). Default timeout 120 s, max 30 minutes. Every script and exit code logged, redacted, to `<state-dir>/shell.log`.
 - Termination escalates instead of asking once and waiting (2026-09-10); Windows `.cmd` tools spawn through cross-spawn (2026-08-15); host config directories are inherited so `gh`, `npm` and `docker` work (2026-08-15).
-- Sandbox (F051): `clawAI.commandSandbox.mode` off, auto, bubblewrap, seatbelt, docker; network off by default (`clawAI.commandSandbox.allowNetwork`); a mechanism the host lacks refuses the command; every result reports `sandbox`. Proven live with docker on Windows; bubblewrap and seatbelt unit-tested only.
-- Key files: `src/infrastructure/structured-command-tool-executor.ts`, `src/infrastructure/bounded-command-runner.ts`, `src/infrastructure/command-yield.ts`, `src/infrastructure/process-supervisor-tool-executor.ts`, `src/infrastructure/shell-script-tool-executor.ts`, `src/core/command-sandbox*.ts`, `src/sdk/command-tool*.ts`, `src/sdk/process-watch-*.ts`, `src/sdk/shell-*.ts`.
+- Sandbox (F051): `clawAI.commandSandbox.mode` off (the default), auto, bubblewrap, seatbelt, docker; `clawAI.commandSandbox.dockerImage`; network off by default (`clawAI.commandSandbox.allowNetwork`, with `allowedHosts` and `deniedHosts` lists; see [sandbox, redaction and secrets](sandbox-redaction-secrets.md)); a mechanism the host lacks refuses the command; every result reports `sandbox`. Proven live with docker on Windows; bubblewrap and seatbelt unit-tested only.
+- Key files: `src/infrastructure/structured-command-tool-executor.ts`, `src/infrastructure/bounded-command-runner.ts`, `src/infrastructure/command-yield.ts`, `src/infrastructure/process-supervisor-tool-executor.ts`, `src/infrastructure/shell-script-tool-executor.ts`, `src/core/command-sandbox*.ts`, `src/sdk/command-tool*.ts`, `src/sdk/process-watch-*.ts`, `src/sdk/shell-*.ts`; limits in `src/sdk/command-tool.constants.ts`, `process-watch-tool.constants.ts` and `shell-tool.constants.ts`.
 
 ## Decisions
 
@@ -61,15 +61,15 @@ Before: the approval did not show `executablePath` or written data, command rule
 environment passed unfiltered and `env: {}` dropped the Windows planted-program protection. After: the card shows the
 program, folder, environment with values, arguments or typed data, hidden characters escaped; the path must be absolute;
 the environment is the allow list plus declared variables (development services too); `write` and `resize` work. Why: a
-person must see what they approve. Tests: `runtime-policy-v2-adapter.process`, `process-supervisor-service`,
-`review-fixes`. Requested by the owner (coding agent wave, 2026-12-05). Tested, 2026-12-05, on Windows, mocked or on temporary repositories: type check, the unit suite (9107 passed, 8 skipped) and the build. Not run: a real editor window, the extension-host and click-through lanes, a live ClawAI backend or model, a live SSH server, a live API for the contract checks, the Linux gate, macOS.
+person must see what they approve. Tests: `runtime-policy-v2-adapter.process.test.ts`, `process-supervisor-service.test.ts`,
+`review-fixes.test.ts`. Requested by the owner (coding agent wave, 2026-12-05). Tested, 2026-12-05, on Windows, mocked or on temporary repositories: type check, the unit suite (9107 passed, 8 skipped) and the build. Not run: a real editor window, the extension-host and click-through lanes, a live ClawAI backend or model, a live SSH server, a live API for the contract checks, the Linux gate, macOS.
 
 ## Tests and evidence
 
-- `tests/unit/sdk-command-tool*.test.ts` (background, platform), `structured-command-*`, `bounded-command-runner.*` (background, env, sandbox, spawn, termination), `process-termination`, `command-tool-hints`, `command-context`, `command-launch-plan`.
+- In `tests/unit/`: `sdk-command-tool*.test.ts` (background, platform), `structured-command-*.test.ts`, `bounded-command-runner.*.test.ts` (background, env, sandbox, spawn, termination), `process-termination.test.ts`, `command-tool-hints.test.ts`, `command-context.test.ts`, `command-launch-plan.test.ts`.
 - `tests/unit/process-watch-*.test.ts` (exit, log, platform, redos, tool, toolkit): includes regex abuse tests.
-- `tests/unit/shell-tool*.test.ts`, `shell-screen`, `shell-adversarial`, `shell-tool-permissions`, `shell-tool-platforms`.
-- `tests/unit/command-sandbox*.test.ts`, `vscode-command-sandbox`, `sandbox-capability`, `vscode-sandbox-probe`, `monitor-tool`, `code-gates-*`.
+- `shell-tool*.test.ts`, `shell-screen.test.ts`, `shell-adversarial.test.ts`.
+- `command-sandbox*.test.ts`, `vscode-command-sandbox.test.ts`, `sandbox-capability.test.ts`, `vscode-sandbox-probe.test.ts`, `monitor-tool.test.ts`, `code-gates-*.test.ts`.
 - Live: sandbox "Proven live with docker on Windows; bubblewrap and seatbelt unit-tested only" (F051). A live coding scenario list is in `docs/LIVE_TOOL_SCENARIOS.md`. Real MCP servers and real sandboxes "are not exercised by `check`" (`docs/TESTING.md`).
 
 ## Known gaps and risks
@@ -85,3 +85,10 @@ person must see what they approve. Tests: `runtime-policy-v2-adapter.process`, `
 - GAP: Should the sandbox be on by default?
 - GAP: Is stdin support wanted?
 - GAP: Platform support matrix for bubblewrap and seatbelt is unproven live.
+
+## Review when
+
+- A limit in `src/sdk/command-tool.constants.ts`, `process-watch-tool.constants.ts` or `shell-tool.constants.ts` changes.
+- A `clawAI.commandSandbox.*` or `clawAI.tools.shell*` setting changes its default.
+
+Last verified: 2026-12-24 against version 1.148.0.

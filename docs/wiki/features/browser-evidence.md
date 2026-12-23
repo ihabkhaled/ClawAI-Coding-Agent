@@ -4,7 +4,7 @@
 
 ## Why
 
-- Business: "the agent tested it" is only worth something if the user can see the test. Backlog item 15 (`../../plans/2026-12-05-feature-backlog.md`).
+- Business: "the agent tested it" is only worth something if the user can see the test. Backlog item 15 ([2026-12-05-feature-backlog.md](../../plans/2026-12-05-feature-backlog.md)).
 - Product: screenshots and errors were only in tool output that the model reads. Pointing at a wrong button meant describing it in words.
 - Technical: the report, store, capture and view modules existed since 2026-12-05 and nothing called them.
 
@@ -22,8 +22,8 @@
 
 ## Limits and retention
 
-- 200 steps, 50 screenshots of at most 5 MB, 300 console and 300 network errors in a report; 30 reports on the computer.
-- `clawAI.browserEvidence.retentionDays` (1 to 30, default 7, user settings only). Expired folders are deleted at start, after each report and every six hours.
+- Limits are invariants in `src/core/browser-evidence-report.constants.ts`: 200 steps, 50 screenshots of at most 5 MB, 300 console and 300 network errors in a report; 30 reports on the computer.
+- `clawAI.browserEvidence.retentionDays` (integer 1 to 30, default 7, machine scope so only your own settings count; also listed in [settings-reference](settings-reference.md)). Expired folders are deleted at start, after each report and every six hours.
 - **This also deletes the browser's own session folders**, so a PDF, trace or download the agent's browser saved there goes too. They were never deleted before.
 
 ## How it fails
@@ -40,8 +40,21 @@
 - With zero data retention on, nothing is recorded, and an unfinished report is deleted.
 - **Pixels are not redacted.** A secret visible on the page is visible in the screenshot, and is sent to the model if you comment on it.
 
+## Tests and code
+
+- Code: `src/services/features/browser-evidence-feature.ts`, `src/services/browser-evidence-*.ts`, `src/infrastructure/browser-evidence-capture.ts`, `src/core/browser-evidence-report.ts`, `media/extras/browser-evidence.js`.
+- Unit tests: `tests/unit/browser-evidence-*.test.ts` (capture, comment, extra, feature, files, old-files, panel, recorder, report, store, tap, view-model).
+- No command belongs to this feature; the report appears in the chat panel after a browser check.
+
 ## Not verified
 
-- No test, type check or lint was run by the author, and no real browser or VS Code window was used.
+- The page was first written without running anything. The unit tests above now exist; a real browser and VS Code window were not used for them.
 - The command line's `browser.page` tool has no panel and makes no report.
 - A page that opens in a popup is not listened to for errors.
+
+## Review when
+
+- A limit in `src/core/browser-evidence-report.constants.ts` or the `clawAI.browserEvidence.retentionDays` default changes.
+- The `browser.page` tool of the command line gets a report, or popups start being listened to.
+
+Last verified: 2026-12-24 against version 1.148.0.

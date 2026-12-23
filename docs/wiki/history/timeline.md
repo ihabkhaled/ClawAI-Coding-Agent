@@ -3,7 +3,7 @@
 Part of the [project wiki](../index.md). The generated facts (manifest version, decisions) are in [./README.md](./README.md).
 
 What this answers: what shipped in each version of the ClawAI Coding Agent, when, and why it mattered.
-Written on 2026-11-28 from [CHANGELOG.md](../../../CHANGELOG.md), the commit history and the docs it cites. The full
+First written on 2026-11-28 from [CHANGELOG.md](../../../CHANGELOG.md), the commit history and the docs it cites. The full
 engineering log is [DETAILED_CHANGELOG.md](../../releases/DETAILED_CHANGELOG.md). Current behavior of each area is on its
 [feature page](../features/README.md).
 
@@ -14,28 +14,31 @@ engineering log is [DETAILED_CHANGELOG.md](../../releases/DETAILED_CHANGELOG.md)
   `date not recorded` means no commit could be tied to that version.
 - **No commit ids.** The history was rewritten on 2026-11-28 to remove fake secret-shaped test values, so every old commit id is
   invalid. Pull request numbers are kept where the history names them.
-- **Coverage.** The changelog has 118 distinct versions, from 1.0.0 to 1.116.0, and each has an entry below. Versions below 1.0.0
-  are not in the changelog; they come from commit subjects and the changelog's "Earlier versions" paragraph.
+- **Coverage.** The changelog has 148 distinct version headings, from 1.0.0 to 1.148.0, and each has an entry below; versions with no changelog heading are named where they fall (1.113.0, 1.128.0, 1.146.0). Versions below 1.0.0 are not in the changelog; they come from commit subjects and the changelog's "Earlier versions" paragraph. The 1.117.0 to 1.148.0 entries were added on 2026-12-24 from the changelog, the commit messages (read-only `git log`) and the change records.
 - Versioning changed twice. On 2026-09-30 a commit "relax versioning to release-only bumps" made a bump a release decision. On 2026-10-01 (1.91.0) every change to main became a release again, bumped by the pre-commit hook.
 
 ## Eras at a glance
 
-| Era                                           | Versions       | Dates                    |
-| --------------------------------------------- | -------------- | ------------------------ |
-| 1. Foundations                                | 0.1 to 0.6     | 2026-07-27 to 2026-07-29 |
-| 2. Workbench, attachments, research           | 0.9 to 0.17    | 2026-07-29 to 2026-08-01 |
-| 3. Runtime V2 and the long hardening          | 0.18 to 0.64   | 2026-08-02 to 2026-08-27 |
-| 4. Parity program, first waves                | 0.65 to 0.99   | 2026-09-08 to 2026-09-10 |
-| 5. One parity feature per release             | 1.0 to 1.47    | 2026-09-10 to 2026-09-12 |
-| 6. Proving it works                           | 1.48 to 1.80   | 2026-09-15 to 2026-09-29 |
-| 7. Parity program finished                    | 1.81 to 1.84   | 2026-09-29 to 2026-09-30 |
-| 8. Secure defaults, headless and SDK toolkit  | 1.85 to 1.90   | 2026-09-30 to 2026-10-01 |
-| 9. Release automation                         | 1.91 to 1.95   | 2026-10-01 to 2026-10-02 |
-| 10. Opt-in tools                              | 1.96 to 1.99   | 2026-10-02               |
-| 11. Rate limits, credit and run resilience    | 1.100 to 1.103 | 2026-10-03 to 2026-11-01 |
-| 12. Project knowledge, git and pull requests  | 1.104 to 1.107 | 2026-11-01               |
-| 13. Documents, audio and video                | 1.108 to 1.114 | 2026-11-01 to 2026-11-23 |
-| 14. Security incident and the knowledge layer | 1.115 to 1.116 | 2026-11-28               |
+| Era                                                       | Versions       | Dates                    |
+| --------------------------------------------------------- | -------------- | ------------------------ |
+| 1. Foundations                                            | 0.1 to 0.6     | 2026-07-27 to 2026-07-29 |
+| 2. Workbench, attachments, research                       | 0.9 to 0.17    | 2026-07-29 to 2026-08-01 |
+| 3. Runtime V2 and the long hardening                      | 0.18 to 0.64   | 2026-08-02 to 2026-08-27 |
+| 4. Parity program, first waves                            | 0.65 to 0.99   | 2026-09-08 to 2026-09-10 |
+| 5. One parity feature per release                         | 1.0 to 1.47    | 2026-09-10 to 2026-09-12 |
+| 6. Proving it works                                       | 1.48 to 1.80   | 2026-09-15 to 2026-09-29 |
+| 7. Parity program finished                                | 1.81 to 1.84   | 2026-09-29 to 2026-09-30 |
+| 8. Secure defaults, headless and SDK toolkit              | 1.85 to 1.90   | 2026-09-30 to 2026-10-01 |
+| 9. Release automation                                     | 1.91 to 1.95   | 2026-10-01 to 2026-10-02 |
+| 10. Opt-in tools                                          | 1.96 to 1.99   | 2026-10-02               |
+| 11. Rate limits, credit and run resilience                | 1.100 to 1.103 | 2026-10-03 to 2026-11-01 |
+| 12. Project knowledge, git and pull requests              | 1.104 to 1.107 | 2026-11-01               |
+| 13. Documents, audio and video                            | 1.108 to 1.114 | 2026-11-01 to 2026-11-23 |
+| 14. Security incident and the knowledge layer             | 1.115 to 1.116 | 2026-11-28               |
+| 15. Wiki, Cloud default, resilience and network hardening | 1.117 to 1.139 | 2026-11-28 to 2026-11-30 |
+| 16. Repositories only narrow                              | 1.140 to 1.144 | 2026-12-05               |
+| 17. The licence                                           | 1.145          | 2026-12-22               |
+| 18. The bulk feature release                              | 1.146 to 1.148 | 2026-12-23               |
 
 ## 1. Foundations, 0.1 to 0.6
 
@@ -247,12 +250,64 @@ On 2026-11-28 the owner reported a GitHub secret-scanning alert, open since 2026
 - **History rewrite** - 2026-11-28. Every commit id changed. The rewritten history was force-pushed with all tags; GitHub may cache old views until Support purges them.
 - **Knowledge layer** - 2026-11-28 ([ADR 0009](../../adr/0009-akinator-runs-on-every-change.md)). Akinator is vendored and runs on every change; the ADR also asks for the old code to be documented, and the feature pages say they were written the same day. These are not changelog entries. The project page says the knowledge-layer batches K1 to K3 ship with 1.117.0. Feature: [release-ship-ci](../features/release-ship-ci.md).
 
+## 15. Wiki, Cloud default, resilience and network hardening, 1.117 to 1.139
+
+All dates are commit dates. Whether each version reached the Marketplace is recorded only where the changelog says it did not.
+
+- **1.117.0** - 2026-11-28. The repository documents itself: the living wiki, 38 feature pages, Akinator always on ([ADR 0009](../../adr/0009-akinator-runs-on-every-change.md)), a security pass on every change. Feature: [release-ship-ci](../features/release-ship-ci.md).
+- **1.118.0** - 2026-11-28. New installs connect to ClawAI Cloud by default; existing Local installs are pinned once. Feature: [accounts-and-sign-in](../features/accounts-and-sign-in.md). Why: [drift log](../drift/README.md).
+- **1.119.0** - 2026-11-28. The SDK and the `clawai` command line default to Cloud too. The repository history was rewritten once more to remove a retired default password from old live-test docs.
+- **1.120.0** - 2026-11-28. The vendored Akinator extractor matches git hosts by domain, not by substring (code scanning finding).
+- **1.121.0** - 2026-11-28. A blocked run stops at once instead of waiting about 20 minutes. Feature: [runtime-v2-runs](../features/runtime-v2-runs.md).
+- **1.122.0** - 2026-11-28. VS Code 1.106 or newer is required; the chat can live in the Secondary Side Bar; test lanes never open a window on the desktop (rule 19); desktop control designed ([ADR 0010](../../adr/0010-desktop-computer-use.md)). Feature: [webview-views-commands](../features/webview-views-commands.md).
+- **1.123.0** - 2026-11-29. The first published release with everything in 1.122.0 (three commits were pushed together and CI compared only the last with its parent). `npm run ship` now makes that comparison itself ([CI failures](../../CI_FAILURES.md) row 18).
+- **1.124.0** - 2026-11-29. Hidden text in web, issue and pull request content is removed before the model reads it; the agent changes approach after repeated failures; approval answers are recorded in the run journal. Feature: [sandbox-redaction-secrets](../features/sandbox-redaction-secrets.md).
+- **1.125.0** - 2026-11-29. A run resumed after a restart continues and can be cancelled.
+- **1.126.0** - 2026-11-29. A running task can be steered more than once.
+- **1.127.0** - 2026-11-29. A briefly unavailable provider is waited out (15 s, then 60 s); a stuck read is stopped. Feature: [provider-outages](../features/provider-outages.md). The read limit was later shortened ([ADR 0020](../../adr/0020-a-workspace-search-answers-within-a-time-limit-with-what-it-found.md)).
+- **1.128.0**: not published. One test failed on GitHub; its changes shipped in 1.129.0. Why the test failed: [CI failures](../../CI_FAILURES.md) row 23.
+- **1.129.0** - 2026-11-29. The editor's agent browser can no longer reach the computer or local network on its own; a project's settings can no longer open the private network. Feature: [tool-browser](../features/tool-browser.md).
+- **1.130.0** - 2026-11-29. The command-line browser tool can test as a phone, tablet or desktop; rule 20 added.
+- **1.131.0** - 2026-11-29. The pull request tool can read GitHub Actions runs, jobs and logs. Feature: [tool-pull-requests](../features/tool-pull-requests.md).
+- **1.132.0** - 2026-11-29. The click-through lane (real VS Code) runs hidden in a container. Feature: [testing-lanes-live-rounds](../features/testing-lanes-live-rounds.md).
+- **1.133.0** - 2026-11-29. Text, wildcard rules and search patterns can no longer freeze the editor (22 slow places fixed).
+- **1.134.0** - 2026-11-29. On Windows a project folder can no longer supply the programs the agent runs (rule 23). Feature: [tool-command-shell-process](../features/tool-command-shell-process.md).
+- **1.135.0** - 2026-11-30. One meter with the web app; the user is shown online; a run refused for credit ends ([ADR 0011](../../adr/0011-one-meter-with-the-web-app.md)). Feature: [billing-usage-receipts](../features/billing-usage-receipts.md).
+- **1.136.0 to 1.139.0** - 2026-11-30. Network hardening in four steps: one list of private addresses in every guard (1.136.0), connect only to the address that was checked (1.137.0), `http.request` works behind the editor's proxy and refuses before sending (1.138.0), the agent decides the proxy route itself under `NODE_USE_ENV_PROXY` (1.139.0). Rules 25 to 27. Feature: [tool-http](../features/tool-http.md).
+
+## 16. Repositories only narrow, 1.140 to 1.144
+
+All on 2026-12-05. The changelog has a full entry only for 1.140.0; 1.141.0 to 1.144.0 carry the placeholder line "Automated delivery version", so the text below comes from their commit messages. Change records: [security and opt-in tools](../../changes/2026-12-05-security-and-opt-in-tools.md), [feature backlog wiring](../../changes/2026-12-05-feature-backlog-wiring.md).
+
+- **1.140.0.** A repository's settings can no longer loosen the approval mode or add hooks; approvals show what will really run; git is asked about its own configuration; read-only SSH, API contract checks and project sub-agent files are new, off by default; CodeLens and code actions. [ADR 0016](../../adr/0016-a-repository-can-only-narrow-what-the-agent-may-do.md), [0018](../../adr/0018-read-only-ssh-uses-named-looks-and-contract-checks-send-only-get-and-head.md), [0019](../../adr/0019-approvals-show-the-real-effect-and-protected-files-always-ask.md). Feature: [permission-modes-approvals](../features/permission-modes-approvals.md), [tool-ssh](../features/tool-ssh.md), [tool-contract](../features/tool-contract.md).
+- **1.141.0.** The MCP approval tracker is bounded by age, not count, so a burst of approvals cannot push a pending call out of memory; creating a process that sets any environment variable always asks.
+- **1.142.0.** A policy subject that cannot be parsed fails closed: it asks or denies instead of skipping the project rules. See [memory](../../../memory/README.md).
+- **1.143.0.** `workspace.command` list, atomic multi-edit, search options; three database-statement policy gaps closed; folder-scoped configuration; per-language walkthrough text; a status bar notice for limit refusals. Eight local commits were squashed into one so the one-minor-per-push check passes.
+- **1.144.0.** A test fix: the extension-host walkthrough test now resolves the `%nls%` placeholder the way VS Code does. The last release under the MIT licence.
+
+## 17. The licence, 1.145
+
+- **1.145.0** - 2026-12-22. Apache 2.0 with the Commons Clause and a visible copyright notice; the packaging tool `@vscode/vsce` moves to 4.1.1 (eight development-tool advisories closed). [ADR 0013](../../adr/0013-source-available-licence-and-visible-copyright.md). Change record: [licence and copyright](../../changes/2026-12-22-licence-and-copyright-notice.md).
+
+## 18. The bulk feature release, 1.146 to 1.148
+
+All on 2026-12-23. Change record: [the bulk feature release](../../changes/2026-12-23-bulk-feature-release.md). **1.146.0 and 1.147.0 were never published**; 1.148.0 is the first release with everything, and the changelog's 1.147.0 entry describes all of it.
+
+- **1.146.0** (reached main, not released). About 60 features: a front door ("What Can I Do Here?"), 200+ platform entries, approval cards with the real effect, undo and hunk review, plan comments, goal mode, debug mode, specs, imports from other agents, file and media creation, reviewed auto mode, second-opinion models, CI watch, pull request review, scoped rules, project notes, ignore files, a command sandbox choice and more command-line options. Features: [show-features](../features/show-features.md), [connect-a-platform](../features/connect-a-platform.md), [goal-mode](../features/goal-mode.md), [reviewed-auto-mode](../features/reviewed-auto-mode.md). [ADR 0017](../../adr/0017-whatever-spends-sends-or-watches-is-off-until-the-user-turns-it-on.md), [0023](../../adr/0023-connect-a-platform-shows-what-it-will-run-and-says-what-was-not-tested.md), [0024](../../adr/0024-private-files-keep-the-agents-own-file-tools-away.md).
+- **1.147.0** (not released). The daily limit for suggested next messages was stored under a name VS Code cannot store; the container editor lanes now test the edited tree, not the previous commit, and five stale checks they had hidden were corrected ([CI failures](../../CI_FAILURES.md) row 24).
+- **1.148.0** (published, with 1.146.0 and 1.147.0). A follow-up no longer hangs on "searching the workspace" on a slow disk ([ADR 0020](../../adr/0020-a-workspace-search-answers-within-a-time-limit-with-what-it-found.md)); the panel shows what the window holds, not a sum of steps ([ADR 0022](../../adr/0022-the-context-meter-shows-what-the-window-holds-not-what-every-step-sent.md)); database reads are read-only on the server ([ADR 0021](../../adr/0021-database-reads-run-in-a-read-only-session-on-the-server.md)); a tighter sandbox; licence texts written with LF (CI failures row 25). Feature: [context-meter](../features/context-meter.md).
+
 ## Decisions on the way
 
 - 2026-09-09 [ADR 0001](../../adr/0001-uri-handler-navigation-only.md): the `vscode://` handler is for navigation only.
 - 2026-09-29 [ADR 0002](../../adr/0002-mcp-oauth-uses-the-loopback-callback.md) and [ADR 0003](../../adr/0003-permission-modes-under-an-organization-ceiling.md): MCP sign-in uses the loopback; an organization sets a ceiling on permission modes.
 - 2026-09-30 [ADR 0004](../../adr/0004-goal-declared-flagship-stages.md) to [ADR 0008](../../adr/0008-ship-gate-ci-parity.md): goal stages, cross-window mailbox, signed plugin catalogs, secure defaults, a ship gate that mirrors CI.
 - 2026-11-28 [ADR 0009](../../adr/0009-akinator-runs-on-every-change.md): Akinator runs on every change.
+- 2026-11-28 [ADR 0010](../../adr/0010-desktop-computer-use.md): desktop computer use is designed (built, not released since 2026-12-23).
+- 2026-11-30 [ADR 0011](../../adr/0011-one-meter-with-the-web-app.md): one meter with the web app.
+- 2026-12-05 [ADR 0012](../../adr/0012-context-meter-reuses-the-compaction-budget.md), [ADR 0016](../../adr/0016-a-repository-can-only-narrow-what-the-agent-may-do.md), [0018](../../adr/0018-read-only-ssh-uses-named-looks-and-contract-checks-send-only-get-and-head.md), [0019](../../adr/0019-approvals-show-the-real-effect-and-protected-files-always-ask.md).
+- 2026-12-22 [ADR 0013](../../adr/0013-source-available-licence-and-visible-copyright.md): the licence.
+- 2026-12-23 [ADR 0014](../../adr/0014-command-sandbox-domain-rules-and-windows-options.md), [0015](../../adr/0015-mcp-oauth-discovery-and-dynamic-registration.md), [0017](../../adr/0017-whatever-spends-sends-or-watches-is-off-until-the-user-turns-it-on.md), [0020](../../adr/0020-a-workspace-search-answers-within-a-time-limit-with-what-it-found.md) to [0024](../../adr/0024-private-files-keep-the-agents-own-file-tools-away.md).
 
 ## Gaps in this record
 
@@ -264,11 +319,16 @@ On 2026-11-28 the owner reported a GitHub secret-scanning alert, open since 2026
 
   _Unknown - ask the owner and record the answer._
 
+- 1.141.0 to 1.144.0 have no user-facing changelog text, only the line "Automated delivery version". The text above is from commit messages. The release notes that should replace those lines:
+
+  _Unknown - ask the owner and record the answer._
+
+- Which of 1.117.0 to 1.144.0 reached the Marketplace, and when, is recorded only for the versions the changelog says were not published (1.128.0, 1.146.0, 1.147.0). The Marketplace publish times:
+
+  _Unknown - ask the owner and record the answer._
+
 - Release dates for 1.115.0 and 1.116.0 are the incident date, not a publish time. When they reached the Marketplace:
 
   _Unknown - ask the owner and record the answer._
 
-## 2026-12-05: repositories only narrow, honest approvals, three opt-in capabilities
-
-The release after 1.139.0 (changelog 1.140.0). Change record:
-[docs/changes](../../changes/2026-12-05-security-and-opt-in-tools.md).
+Review when: a release is cut, a version heading appears in `CHANGELOG.md`, or a change record is added. Last verified: 2026-12-24.

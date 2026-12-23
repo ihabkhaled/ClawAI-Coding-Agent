@@ -17,16 +17,19 @@
 
 ## Why this library
 
-_Unknown - ask the owner and record the answer._
+Import order and import cycles.
 
 ## How we use it
 
-_Unknown - ask the owner and record the answer._
+Registered under the alias `import`: `import/order` (alphabetical, blank line between groups) and `import/no-cycle`.
 
 ## Pitfalls and incidents
 
-_Unknown - ask the owner and record the answer._
+Import order follows the 4.18 behaviour.
 
 ## Upgrade and security notes
 
-_Unknown - ask the owner and record the answer._
+Dev dependency `^4.18.1`. After a bump run `npm run lint` over the whole tree.
+
+Review when: the dependency is bumped, removed or its imports move.
+Last verified: 2026-12-24 against version 1.148.0.

@@ -42,16 +42,19 @@
 
 ## Why this library
 
-_Unknown - ask the owner and record the answer._
+Everything that crosses a boundary is parsed, not trusted: backend responses, webview messages, config files, saved state, tool arguments. The reason for choosing zod over another validator is _Unknown - ask the owner and record the answer._
 
 ## How we use it
 
-_Unknown - ask the owner and record the answer._
+`src/backend/contracts.ts` parses backend answers with `.loose()`, so a field the backend adds is not a failure. Local records and process starts use `.strict()`. It also types the webview message union and the plugin and MCP manifests. About 180 files import it (generated count above).
 
 ## Pitfalls and incidents
 
-_Unknown - ask the owner and record the answer._
+1.116.0 found the deprecated `message` option; it is `error` now. The JSON Schemas under `schemas/` can drift from the Zod sources, so `tests/unit/clawai-json-schemas.test.ts` compares the property sets both ways.
 
 ## Upgrade and security notes
 
-_Unknown - ask the owner and record the answer._
+Runtime dependency, `^4.6.7`. Run `npm run typecheck` and the unit lane after a bump: parse strictness is the contract with the backend. See [libraries README](README.md).
+
+Review when: the dependency is bumped, removed or its imports move.
+Last verified: 2026-12-24 against version 1.148.0.

@@ -10,12 +10,12 @@
 ## Product why
 
 - Problem: diagnosing a service needs its status and logs.
-- Switch: `~/.clawai/ssh-hosts.json` with `enabled: true` ([format](../../CLAWAI_FOLDER_SPEC.md)), read on every call.
-- Operations: `hosts`, `uptime`, `disk`, `memory`, `processes`, `os`, `ports`, `containers`, `service-status`, `service-logs` (up to 500 lines).
+- Switch: `<home>/.clawai/ssh-hosts.json` (your home folder, never a workspace) with `enabled: true` ([format](../../CLAWAI_FOLDER_SPEC.md)), read on every call. Command line: `--ssh-read`; SDK: `sshRead`. Tool name `ssh.read`, category `ssh`. There is no VS Code setting for it.
+- Operations: `hosts`, `uptime`, `disk`, `memory`, `processes`, `os`, `ports`, `containers`, `service-status`, `service-logs` (up to 500 lines, 100 by default).
 
 ## How it works
 
-- Fixed remote commands (`src/core/ssh-read.constants.ts`); the two service operations take only units listed for the host.
+- Fixed remote commands (`src/core/ssh-read.constants.ts`); at most 32 hosts in a 64 KB list, output at most 64 KB; the two service operations take only units listed for the host.
 - `ssh -F none`, pinned keys in a per-call known_hosts, public key only; no forwarding, proxy, ControlMaster, local command or agent; built environment; 60 s; bounded, redacted output; transport errors in fixed words.
 - `hosts` is a read; every connecting operation is classed as a network write, so it asks. The card shows host, operation, unit and log line count.
 - The inventory, key and `ssh` program may not be inside a workspace folder.
@@ -36,11 +36,15 @@
   gets it only when its spawn names it, and its parents' folders are refused as places for the list or a key.
   Not verified: no check was run by the author, no live server.
 
+## Where the code is
+
+- `src/core/ssh-read.constants.ts`, `ssh-read-command.ts`, `ssh-read-inventory.ts`; `src/infrastructure/ssh-read-tool-executor.ts`, `ssh-read-process.ts`, `ssh-read-inventory-file.ts`; `src/sdk/ssh-read-toolkit.ts`.
+
 ## Tests and evidence
 
 - `tests/unit/sdk-opt-in-tools.test.ts`, `headless-args-opt-in.test.ts` (2026-12-23).
 
-- `tests/unit/ssh-read-command.test.ts`, `ssh-read-process.test.ts`, `ssh-read-tool-executor.test.ts`.
+- In `tests/unit/`: `ssh-read-command.test.ts`, `ssh-read-process.test.ts`, `ssh-read-tool-executor.test.ts`.
 - Tested, 2026-12-05, on Windows, mocked or on temporary repositories: type check, the unit suite (9107 passed, 8 skipped) and the build. Not run: a real editor window, the extension-host and click-through lanes, a live ClawAI backend or model, a live SSH server, a live API for the contract checks, the Linux gate, macOS.
 
 ## Known gaps and risks
@@ -52,3 +56,10 @@
 ## Open questions
 
 - GAP: Should agent signing or approved changes ever be allowed?
+
+## Review when
+
+- A remote command or limit in `src/core/ssh-read.constants.ts` changes, or the host list format changes.
+- A live proof against a real server is recorded.
+
+Last verified: 2026-12-24 against version 1.148.0.

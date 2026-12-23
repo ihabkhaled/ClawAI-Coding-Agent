@@ -5,7 +5,7 @@
 
 ## Why
 
-- **Business:** backlog item 4 (`docs/plans/2026-12-05-feature-backlog.md`): Claude Code shows context usage and
+- **Business:** backlog item 4 ([feature backlog](../../plans/2026-12-05-feature-backlog.md)): Claude Code shows context usage and
   this agent did not. High user value, low security risk.
 - **Product:** a person could not tell what was filling a conversation, or why a model showed no total, until
   the server dropped the oldest messages.
@@ -60,9 +60,16 @@
 
 ## Not verified and known limits
 
-- The tests were written on 2026-12-23 without being run, and the meter has not been looked at in a real editor,
-  with a screen reader or in a right-to-left language.
+- The five unit test files above passed on 2026-12-24. The meter has not been looked at in a real editor, with a screen reader or in
+  a right-to-left language.
 - The used total is the newest reported count (`contextTokensInUse` in `media/chat.js`), because each request already
   sends the earlier messages again. Until 1.148.0 the panel added every step up, so a short run read as a full window.
-  The total sent is in the chip's tooltip; `tests/playwright/context-warning.e2e.ts` covers both numbers.
+  The total sent is in the chip's tooltip ("{0} tokens sent in total, because every step sends the conversation again"); the decision is [ADR 0022](../../adr/0022-the-context-meter-shows-what-the-window-holds-not-what-every-step-sent.md); `tests/playwright/context-warning.e2e.ts` covers both numbers.
 - The Playwright page (`scripts/serve-webview-fixture.mjs`) does not load the extras, so no browser test covers it.
+
+## Review when
+
+- The compaction threshold, the token chip or `contextTokensInUse` in `media/chat.js` changes.
+- A router mode starts reporting a window.
+
+Last verified: 2026-12-24 against version 1.148.0.

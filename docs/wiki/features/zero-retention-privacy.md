@@ -13,7 +13,7 @@
 - Problem: a user or organization needs a mode in which nothing is kept, with honest limits on what the extension can promise.
 - Who: privacy-sensitive users; organizations with a zero-day retention ceiling.
 - How it shows up:
-  - Setting `clawAI.zeroDataRetention` (default off) and the organization retention ceiling. State is shown in the status bar and in **ClawAI: Show Usage**.
+  - Setting `clawAI.zeroDataRetention` (default `false`, application scope; there is no command for it) and the organization retention ceiling. State is shown in the status bar and in **ClawAI: Show Usage**.
   - Run history and checkpoints stay in memory for the session; closing the window is the purge.
   - New threads get the neutral title "Private chat" and thread titles are hidden.
   - Refused with a clear message: file uploads, artifact publishing, chat sharing, model comparison, browser screenshots (they upload as backend files), cross-window mail, and file and media creation (the text or prompt would go to the server, which keeps the result). The command line and the SDK have no zero-retention mode.
@@ -26,7 +26,7 @@
 - Backend guard: `src/backend/zero-retention-guard.ts`, `zero-retention-messages.ts`. Every request carries the header `X-Claw-Zero-Retention: 1` (a header so it reaches routes with strict body schemas and is ignored by an older backend).
 - Blocked routes, refused before sending with a non-retryable 403 (`ZeroRetentionRefusedError`): `POST /files/upload`, `POST /artifacts`, `POST` and `PATCH` `/chat-threads/:id/share`, `POST /chat-messages/parallel` (compare), `POST /chat-threads/:id/branch` (a branch is a second stored copy), `POST /file-generations/export`.
 - Storage: the run journal store keeps new writes in an in-memory map while retention is on; reads still see both so a run journaled this session can be searched and resumed in this session.
-- Services: `src/services/zero-retention-controller.ts`, `zero-retention-compare-guard.ts`, `show-usage-retention.ts`, status bar controller.
+- Services: `src/services/zero-retention-controller.ts`, `src/services/zero-retention-compare-guard.ts`, `src/services/show-usage-retention.ts`, the status bar controller. The blocked routes are listed in `src/core/zero-retention.constants.ts`.
 - Mailbox: cross-window messages are refused under zero retention ([ADR 0005](../../adr/0005-cross-window-mailbox.md)).
 - The backend redacts content after a turn or run ends; "that half cannot be verified from this repository" ([API_CONTRACTS](../../API_CONTRACTS.md)).
 
@@ -46,7 +46,7 @@
 
 ## Tests and evidence
 
-- Unit: `zero-retention.test.ts`, `zero-retention-guard.test.ts`, `zero-retention-client-hardening.test.ts`, `zero-retention-controller.test.ts`, `status-bar-zero-retention.test.ts`; integration `tests/integration/zero-retention-backend-client.test.ts`.
+- Unit (in `tests/unit/`): `zero-retention.test.ts`, `zero-retention-guard.test.ts`, `zero-retention-client-hardening.test.ts`, `zero-retention-controller.test.ts`, `status-bar-zero-retention.test.ts`, `g2-thread-title-zero-retention.test.ts`; integration `tests/integration/zero-retention-backend-client.test.ts` and `branch-zero-retention.test.ts`.
 - Live proof: none recorded. The docs state artifact page isolation and post-turn redaction are backend controls "untested from this repository" ([THREAT_MODEL_RUNTIME_V2](../../THREAT_MODEL_RUNTIME_V2.md)).
 
 ## Known gaps and risks
@@ -61,3 +61,10 @@
 - _Unknown - ask the owner and record the answer._ Which customers require zero retention and what do they expect on the server side?
 - _Unknown - ask the owner and record the answer._ Should compare be made redactable server-side so it can work in this mode?
 - _Unknown - ask the owner and record the answer._ Is a retention policy (not just zero) planned?
+
+## Review when
+
+- A route is added to or removed from `ZERO_RETENTION_BLOCKED_ROUTES` in `src/core/zero-retention.constants.ts`, or `clawAI.zeroDataRetention` changes.
+- The server half of zero retention is confirmed or changes.
+
+Last verified: 2026-12-24 against version 1.148.0.

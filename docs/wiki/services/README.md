@@ -58,22 +58,22 @@ CLI, the SDK and the build.
 
 ## Layers
 
-Dependency direction runs down this table. A new tool is a schema and policy in `core`, an
+Dependency direction mostly runs down this table. A new tool is a schema and policy in `core`, an
 executor in `infrastructure` and a registration in `services` ([ARCHITECTURE](../../ARCHITECTURE.md)).
 
-| Folder               | Files | Role                                                                                             |
-| -------------------- | ----: | ------------------------------------------------------------------------------------------------ |
-| `src/extension.ts`   |     1 | Composition root: builds state, vault, coordinator, views; registers commands and providers.     |
-| `src/views`          |    13 | Tree views, status bar, diff preview, notifications. Presentation only.                          |
-| `src/webview`        |    27 | Chat panel host (`chat-view-provider.ts`), Zod-validated inbound messages, compaction offer.     |
-| `src/services`       |   265 | Orchestration: coordinator, chat, Runtime V2 run, tool dispatch, edits, plugins, remote, cron.   |
-| `src/infrastructure` |   134 | VS Code adapters, 41 tool executors, Playwright driver, MCP transports, OTLP sink, plugin fetch. |
-| `src/backend`        |    48 | `vscode`-free HTTP clients, Zod contracts, retry, zero-retention guard.                          |
-| `src/core`           |   379 | Pure logic: policy, redaction, session vault, context, runtime protocol (`core/runtime`), MCP.   |
-| `src/headless`       |    48 | CLI parsing, session store, transport, retry policy, `orchestrate`.                              |
-| `src/sdk`            |   259 | Host-free agent runtime: `createAgent`, toolkits, permission modes, repetition guard.            |
+| Folder               | Files | Role                                                                                                                                |
+| -------------------- | ----: | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `src/extension.ts`   |     1 | Composition root: builds state, vault, coordinator, views; registers commands and providers.                                        |
+| `src/views`          |    16 | Tree views, status bar, diff preview, notifications. Presentation only.                                                             |
+| `src/webview`        |    44 | Chat panel host (`chat-view-provider.ts`), Zod-validated inbound messages, compaction offer.                                        |
+| `src/services`       |   607 | Orchestration: coordinator, chat, Runtime V2 run, tool dispatch, edits, plugins, remote, cron; 50 `features/*-feature.ts` plug-ins. |
+| `src/infrastructure` |   226 | VS Code adapters, tool executors, Playwright driver, MCP transports, OTLP sink, plugin fetch.                                       |
+| `src/backend`        |    71 | HTTP clients, Zod contracts, retry, zero-retention guard (three files import `vscode` for messages).                                |
+| `src/core`           |   826 | Pure logic: policy, redaction, session vault, context, runtime protocol (`core/runtime`), MCP.                                      |
+| `src/headless`       |   100 | CLI parsing, session store, transport, retry policy, `orchestrate`, MCP login.                                                      |
+| `src/sdk`            |   335 | Host-free agent runtime: `createAgent`, toolkits, permission modes, repetition guard.                                               |
 
-File counts are top-level `.ts` files per folder, counted on 2026-11-28. The page markup is
+File counts are every `.ts` file below each folder, counted on 2026-12-24 (2229 files in `src`). Which families live in each folder, who calls them and which tests cover them: [module map](../../../context/module-map.md). "Dependency direction runs down this table" is the intended direction, not a guarantee: `eslint.config.mjs` enforces no import cycles, no `vscode` in `core`, `sdk` and `headless`, and no value import of `views` or `webview` from the lower layers; some lower-to-upper imports exist (the module map lists them). The page markup is
 `media/chat.js` and `media/chat.css`. Dynamic text is written with `textContent`, never
 `innerHTML` ([SECURITY](../../SECURITY.md)).
 
@@ -135,39 +135,40 @@ containment and the reviewed before-state, then writes one atomic `WorkspaceEdit
 
 ## Entry points
 
-| Entry            | Where                                      | Detail                                                                                                            |
-| ---------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| Palette commands | `package.json` `contributes.commands` (69) | Registered in `extension.ts` and command modules. [webview-views-commands](../features/webview-views-commands.md) |
-| Views            | Activity bar container `clawAI`            | Chat webview plus setup, model, context, history, attention, tasks, findings, artifacts, plugins.                 |
-| Keybindings      | 11 in `package.json`                       | For example Search Run History and Toggle Focus View.                                                             |
-| Chat participant | `clawai.coding-agent`, name `clawai`       | `@clawai` in VS Code Chat; `ChatParticipantService`.                                                              |
-| URI handler      | `vscode://` links                          | Opens chat or a thread only ([ADR 0001](../../adr/0001-uri-handler-navigation-only.md)).                          |
-| CLI              | `clawai` (`bin`, `dist/headless.mjs`)      | `clawai -p`, `--mcp-login`, `orchestrate`. [headless-cli](../features/headless-cli.md)                            |
-| SDK              | `dist/sdk.mjs`, `createAgent`              | No `exports` entry; callers import by path. [sdk](../features/sdk.md)                                             |
-| Test API         | `src/extension-test-api.ts`                | Returned from `activate` only under the test runner.                                                              |
+| Entry            | Where                                       | Detail                                                                                                                                  |
+| ---------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Palette commands | `package.json` `contributes.commands` (152) | Registered in `extension.ts` and command modules. [webview-views-commands](../features/webview-views-commands.md)                       |
+| Views            | Activity bar container `clawAI`             | Chat webview plus setup, model, context, history, attention, tasks, findings, artifacts, plugins, agents overview and specs (12 views). |
+| Keybindings      | 12 in `package.json`                        | For example Search Run History and Toggle Focus View.                                                                                   |
+| Chat participant | `clawai.coding-agent`, name `clawai`        | `@clawai` in VS Code Chat; `ChatParticipantService`.                                                                                    |
+| URI handler      | `vscode://` links                           | Opens chat or a thread only ([ADR 0001](../../adr/0001-uri-handler-navigation-only.md)).                                                |
+| CLI              | `clawai` (`bin`, `dist/headless.mjs`)       | `clawai -p`, `--mcp-login`, `orchestrate`. [headless-cli](../features/headless-cli.md)                                                  |
+| SDK              | `dist/sdk.mjs`, `createAgent`               | No `exports` entry; callers import by path. [sdk](../features/sdk.md)                                                                   |
+| Test API         | `src/extension-test-api.ts`                 | Returned from `activate` only under the test runner.                                                                                    |
 
-JSON Schemas for `.clawai/policies/policy.json`, `agents/agents.json`, `mcp.json` and
-`workflows/*.json` are registered through `contributes.jsonValidation`.
+JSON Schemas for `<workspace>/.clawai/policies/policy.json`, `<workspace>/.clawai/agents/agents.json`, `<workspace>/.clawai/mcp.json`,
+`<workspace>/.clawai/workflows/*.json`, `clawai-plugin.json` and `clawai-marketplace.json` are registered through
+`contributes.jsonValidation` (schemas in `schemas/`).
 
 ## ClawAI backend services the extension calls
 
 The extension talks to one origin (the gateway) under `/api/v1`. It never opens a service port,
-a database or RabbitMQ. Ports and gateway prefixes come from the monorepo
-`context/service-catalog.md`, `context/port-and-service-map.md` and `.ai/manifests/nginx-routes.json`.
-Route lists come from `src/backend/*.ts`, `src/sdk/*.ts` and `src/headless/*.ts`.
+a database or message queue. Service names below are the platform's own; its service catalog
+lives in the platform repository (`<clawai>/context/service-catalog.md`). Route lists come from
+`src/backend/*.ts`, `src/sdk/*.ts` and `src/headless/*.ts`.
 
-| Service (port)   | Route families the extension uses                                                                                                                                                                                    | Client code                                                                                                                                                                         |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| auth (4001)      | `/auth/vscode/authorize/*`, `/auth/refresh`, `/auth/logout`, `/auth/me`, `/auth/me/entitlements`, `/auth/me/usage`, `/auth/me/usage/breakdown`, `/auth/me/organizations/:id/usage`                                   | `backend-client.ts`, `usage-breakdown-client.ts`                                                                                                                                    |
-| chat (4002)      | `/chat-threads` (create, list, patch, rewind, active-run), `/chat-messages` (send, parallel, stream, model-access, runtime runs, results, steering, cancel, tools)                                                   | `backend-client.ts`, `thread-client.ts`, `backend-runtime-client.ts`, `model-access-client.ts`                                                                                      |
-| connector (4003) | `GET /connectors/available-models`                                                                                                                                                                                   | `model-catalog-client.ts`                                                                                                                                                           |
-| routing (4004)   | `GET /routing/models`                                                                                                                                                                                                | `model-catalog-client.ts`                                                                                                                                                           |
-| file (4006)      | `/files/upload`, `DELETE /files/:id`, `/files/extract-text`, `/files/transcribe-text`, `POST /artifacts`                                                                                                             | `file-client.ts`, `pdf-text-client.ts`, `artifact-client.ts`                                                                                                                        |
-| audit (4007)     | `POST /feedback`                                                                                                                                                                                                     | `feedback-client.ts`                                                                                                                                                                |
-| workspace (4014) | `/workspace/actions` and `/workspace/actions/:id/approve` (review comments)                                                                                                                                          | `review-action-client.ts`                                                                                                                                                           |
-| agent (4015)     | `/agent/runtime/protocol`, `/agent/sessions`, `/agent/commands`, `/agent/runners`, `/agent/scheduled-commands`, `/agent/devices`, `/agent/repos`, `/agent/channels/*`, `/agent/auth/pair/*`, `/agent/organizations*` | `agent-remote-client.ts`, `remote-session-client.ts`, `remote-job-client.ts`, `routine-client.ts`, `channel-client.ts`, `device-pairing-client.ts`, `organization-policy-client.ts` |
-| research (4016)  | `POST /research/search`, `POST /research/fetch`                                                                                                                                                                      | `research-client.ts`                                                                                                                                                                |
-| llamacpp (4017)  | `GET /llamacpp/catalog`                                                                                                                                                                                              | `model-catalog-client.ts`                                                                                                                                                           |
+| Service   | Route families the extension uses                                                                                                                                                                                    | Client code                                                                                                                                                                         |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| auth      | `/auth/vscode/authorize/*`, `/auth/refresh`, `/auth/logout`, `/auth/me`, `/auth/me/entitlements`, `/auth/me/usage`, `/auth/me/usage/breakdown`, `/auth/me/organizations/:id/usage`                                   | `backend-client.ts`, `usage-breakdown-client.ts`                                                                                                                                    |
+| chat      | `/chat-threads` (create, list, patch, rewind, active-run), `/chat-messages` (send, parallel, stream, model-access, runtime runs, results, steering, cancel, tools)                                                   | `backend-client.ts`, `thread-client.ts`, `backend-runtime-client.ts`, `model-access-client.ts`                                                                                      |
+| connector | `GET /connectors/available-models`                                                                                                                                                                                   | `model-catalog-client.ts`                                                                                                                                                           |
+| routing   | `GET /routing/models`                                                                                                                                                                                                | `model-catalog-client.ts`                                                                                                                                                           |
+| file      | `/files/upload`, `DELETE /files/:id`, `/files/extract-text`, `/files/transcribe-text`, `POST /artifacts`                                                                                                             | `file-client.ts`, `pdf-text-client.ts`, `artifact-client.ts`                                                                                                                        |
+| audit     | `POST /feedback`                                                                                                                                                                                                     | `feedback-client.ts`                                                                                                                                                                |
+| workspace | `/workspace/actions` and `/workspace/actions/:id/approve` (review comments)                                                                                                                                          | `review-action-client.ts`                                                                                                                                                           |
+| agent     | `/agent/runtime/protocol`, `/agent/sessions`, `/agent/commands`, `/agent/runners`, `/agent/scheduled-commands`, `/agent/devices`, `/agent/repos`, `/agent/channels/*`, `/agent/auth/pair/*`, `/agent/organizations*` | `agent-remote-client.ts`, `remote-session-client.ts`, `remote-job-client.ts`, `routine-client.ts`, `channel-client.ts`, `device-pairing-client.ts`, `organization-policy-client.ts` |
+| research  | `POST /research/search`, `POST /research/fetch`                                                                                                                                                                      | `research-client.ts`                                                                                                                                                                |
+| llamacpp  | `GET /llamacpp/catalog`                                                                                                                                                                                              | `model-catalog-client.ts`                                                                                                                                                           |
 
 Behaviour the signed-in clients share (runner and pairing calls use their own credential): a
 bearer token from `SessionVault`; a request timeout from
@@ -180,20 +181,17 @@ password. Full route semantics are in [API_CONTRACTS](../../API_CONTRACTS.md).
 
 ## Ownership and gaps
 
-- Backend ownership follows the monorepo: each row above is one `apps/claw-<name>-service`
-  with a `docs/04-backend/service-guide-<name>.md` in the parent repository.
+- Backend ownership follows the platform repository: each row above is one platform service with its own guide there (`<clawai>/docs/04-backend/service-guide-<name>.md`).
 - This repository has no `CODEOWNERS` file. Who owns each extension module: _Unknown - ask the owner and record the answer._
-- [API_CONTRACTS](../../API_CONTRACTS.md) does not list `/feedback`, `/research/*`,
-  `/workspace/actions`, `/llamacpp/catalog`, `/agent/commands/:id/cancel`, `PATCH /chat-threads/:id`
-  or the two headless sign-in routes. The table above is the wider list.
-- `docs/API_CONTRACTS.md` also holds a pasted second copy of itself, starting inside the
-  `model-access` paragraph (about lines 137 to 266). `docs/guide/troubleshooting.md` has the same
-  defect near line 112. Both need a clean-up by the owner.
-- Behaviour against a backend that lacks the 2026-09-30 routes is only partly proven. See the
-  "On 404" column in [API_CONTRACTS](../../API_CONTRACTS.md).
+- [API_CONTRACTS](../../API_CONTRACTS.md) now lists every route the clients call (checked 2026-12-24 against `src/backend`, `src/sdk`, `src/headless`), including `/feedback`, `/research/*`, `/workspace/actions`, `/llamacpp/catalog`, `/agent/commands/:id/cancel`, `PATCH /chat-threads/:id` and the two headless sign-in routes.
+- `/share` is guarded as a zero-retention refusal but has no caller in the tree.
+- Behaviour against a backend that lacks the 2026-09-30 routes is only partly proven. See the "On 404" column in [API_CONTRACTS](../../API_CONTRACTS.md).
 
 Which backend release does the current extension need as a minimum? (The docs state it only up to 1.83.0.)
 _Unknown - ask the owner and record the answer._
 
 Who owns each extension module and each service client?
 _Unknown - ask the owner and record the answer._
+
+Review when: an entry in `package.json` (`main`, `bin`, `contributes`), a client under `src/backend`, or the layer rules in `eslint.config.mjs` changes.
+Last verified: 2026-12-24 against version 1.148.0.

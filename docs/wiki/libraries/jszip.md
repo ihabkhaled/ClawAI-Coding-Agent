@@ -22,16 +22,19 @@
 
 ## Why this library
 
-_Unknown - ask the owner and record the answer._
+Pure JavaScript zip read and write, with no native build.
 
 ## How we use it
 
-_Unknown - ask the owner and record the answer._
+Reads plugin archives (`plugin-archive.ts`: every path must stay inside the plugin and entries are inflated as a stream and cut off at the size budget, so a small zip cannot expand into gigabytes). Writes evidence archives with fixed timestamps and order, so equal input gives equal bytes (`deterministic-evidence-archive.ts`). `scripts/package-audit.mjs` and `scripts/labs/verify-release-parity.mjs` also use it.
 
 ## Pitfalls and incidents
 
-_Unknown - ask the owner and record the answer._
+Nothing recorded. There is no direct `yazl` or `yauzl` dependency; they arrive only through `@vscode/vsce` as dev dependencies.
 
 ## Upgrade and security notes
 
-_Unknown - ask the owner and record the answer._
+Runtime dependency `^3.10.1`. After a bump run the plugin-archive and evidence-archive unit tests, and check that the archive bytes stay deterministic.
+
+Review when: the dependency is bumped, removed or its imports move.
+Last verified: 2026-12-24 against version 1.148.0.

@@ -13,10 +13,11 @@
 - User problem: a developer wants the agent to reach tools that live outside the editor (a database helper, an issue tracker, an internal API) without the extension shipping each integration.
 - Who: developers using the panel, developers using the headless CLI and the SDK, and organization admins who need a say.
 - How it shows up:
-  - '.clawai/mcp.json' in a project and the `clawAI.mcpServers` setting for user-level servers. A user server wins a name clash.
+  - `<workspace>/.clawai/mcp.json` in a project and the `clawAI.mcpServers` setting (default `{}`, application scope) for user-level servers. A user server wins a name clash. The file's schema is `schemas/clawai-mcp.schema.json`.
   - One runtime tool, `runtime.mcp`, with `servers`, `tools` and `call`.
   - Plugin-declared servers appear in the Plugins view ([plugins-hooks](plugins-hooks.md)).
-  - CLI: `--mcp-config`, and a sign-in command for OAuth servers ([headless-cli](headless-cli.md)).
+  - CLI: `--mcp-config`, and `--mcp-login <server>` to sign in to an OAuth server ([headless-cli](headless-cli.md)).
+  - A server that needs a personal access token instead of OAuth: [MCP servers that sign in with a token](mcp-tokens.md) (**Save MCP Server Token (Advanced Setup)**, `clawAI.saveMcpToken`).
 - Acceptance criteria found in the docs:
   - Every list and every call asks first (policy class R3), in every approval mode.
   - A local server starts only in a trusted workspace, and its `cwd` stays inside it.
@@ -38,7 +39,7 @@ Key files:
 
 Flow:
 
-1. The registry reads '.clawai/mcp.json', `clawAI.mcpServers` and plugin servers, then applies the policy. Refused servers are listed with their reason by `runtime.mcp servers` and are never started.
+1. The registry reads `<workspace>/.clawai/mcp.json`, `clawAI.mcpServers` and plugin servers, then applies the policy. Refused servers are listed with their reason by `runtime.mcp servers` and are never started.
 2. The model calls `runtime.mcp tools` or `call`. The approval broker asks the user.
 3. The client connects over stdio or streamable HTTP, speaks protocol revision `2025-06-18` (it also accepts `2025-03-26` and `2024-11-05`), and lists or calls tools.
 4. On a 401 from a remote server, after the call was approved, the OAuth flow runs once (refresh, else full authorization). A second 401 is final. Without `oauth.clientId` the authorization server is discovered and registers the agent ([ADR 0015](../../adr/0015-mcp-oauth-discovery-and-dynamic-registration.md)).
@@ -72,20 +73,20 @@ Security boundaries:
 
 - OAuth uses the loopback callback, not the URI handler. Why: ADR 0001 forbids any code or token passing through `vscode://`. Rejected: the URI handler suggested by the parity pack. ([ADR 0002](../../adr/0002-mcp-oauth-uses-the-loopback-callback.md))
 - Every list and call asks (R3). Why: a server's tool result and tool list are untrusted. Rejected: per-server blanket allow. ([THREAT_MODEL_RUNTIME_V2](../../THREAT_MODEL_RUNTIME_V2.md))
-- No `Authorization` or `Cookie` in config. Why: a token in '.clawai/mcp.json' is a token in a repository. ([ADR 0002](../../adr/0002-mcp-oauth-uses-the-loopback-callback.md))
+- No `Authorization` or `Cookie` in config. Why: a token in `<workspace>/.clawai/mcp.json` is a token in a repository. ([ADR 0002](../../adr/0002-mcp-oauth-uses-the-loopback-callback.md))
 - The OAuth client id is optional since 2026-12-23 (before: required, because dynamic registration was not built). A registered client is stored per server URL and issuer, with its secret in SecretStorage only. Rejected: configured endpoints without a client id, and a fixed callback port. ([ADR 0015](../../adr/0015-mcp-oauth-discovery-and-dynamic-registration.md))
 - Remote forwarding: the loopback callback is exposed through VS Code managed forwarding on remote hosts ([CHANGELOG](../../../CHANGELOG.md), 1.91.0).
 
 ## History
 
-- 2026-09-29: ADR 0002 accepted; MCP client with OAuth ships in 1.82.0 (commit "finish 33 parity features and release 1.82.0"). Before: no `mcp` code in `src/`. After: `runtime.mcp` over stdio and HTTP, config from '.clawai/mcp.json' and `clawAI.mcpServers`.
+- 2026-09-29: ADR 0002 accepted; MCP client with OAuth ships in 1.82.0 (commit "finish 33 parity features and release 1.82.0"). Before: no `mcp` code in `src/`. After: `runtime.mcp` over stdio and HTTP, config from `<workspace>/.clawai/mcp.json` and `clawAI.mcpServers`.
 - 2026-09-30: 1.83.0 adds organization allow and deny (`mcpServers`) and plugin servers join the registry under the same rules.
 - 2026-09-30: 1.84.0 CLI mode can load MCP servers (`--mcp-config`) and resume conversations.
 - 2026-09-30: 1.85.0 CLI can sign in to OAuth MCP servers.
 - 2026-10-01: 1.91.0 sign-in and MCP OAuth work on Remote SSH and other remote hosts through managed forwarding (commit "forward remote loopback callbacks through VS Code").
-- 2026-11-30: 1.139.0, under Node's environment proxy an MCP or OAuth request is either sent to the proxy on purpose or pinned and direct, and a server on `localhost` is never sent to the proxy (before, its token went there over plain http unless `NO_PROXY` listed it). See [Node's environment proxy](../../SECURITY.md#nodes-environment-proxy). Tests: `env-proxy-rebinding`, `node-env-proxy`.
-- 2026-11-30: 1.138.0, plain http to a name with no answer is refused. Before: the loopback check passed on an empty list, so such a request could only have left through a proxy; configuration could not reach this, because it allows plain http to `localhost`, `127.0.0.1` and `[::1]` only. Test: `ssrf-probe-and-oauth`.
-- 2026-11-30: 1.137.0 pins MCP and OAuth connections, requested by the owner. Business why: a bearer or refresh token must only reach the server it was meant for. Product why: the user's own servers, inside the network too, keep working. Technical why: the HTTP transport resolved nothing, OAuth requests resolved a name again after judging it, and "is this server inside?" was answered by a second lookup, so a public server could look inside while its endpoints were judged. After: one lookup per request, judged and pinned; the server is judged by the lookup its metadata came from; the token endpoint is judged again before the secret is sent. Rejected: holding a server to its first answer for the whole session (a VPN that changes DNS would break a documented allowance). Tests: `dns-rebinding`, `pinned-fetch`.
+- 2026-11-30: 1.139.0, under Node's environment proxy an MCP or OAuth request is either sent to the proxy on purpose or pinned and direct, and a server on `localhost` is never sent to the proxy (before, its token went there over plain http unless `NO_PROXY` listed it). See [Node's environment proxy](../../SECURITY.md#nodes-environment-proxy). Tests: `env-proxy-rebinding.test.ts`, `node-env-proxy.test.ts`.
+- 2026-11-30: 1.138.0, plain http to a name with no answer is refused. Before: the loopback check passed on an empty list, so such a request could only have left through a proxy; configuration could not reach this, because it allows plain http to `localhost`, `127.0.0.1` and `[::1]` only. Test: `ssrf-probe-and-oauth.test.ts`.
+- 2026-11-30: 1.137.0 pins MCP and OAuth connections, requested by the owner. Business why: a bearer or refresh token must only reach the server it was meant for. Product why: the user's own servers, inside the network too, keep working. Technical why: the HTTP transport resolved nothing, OAuth requests resolved a name again after judging it, and "is this server inside?" was answered by a second lookup, so a public server could look inside while its endpoints were judged. After: one lookup per request, judged and pinned; the server is judged by the lookup its metadata came from; the token endpoint is judged again before the secret is sent. Rejected: holding a server to its first answer for the whole session (a VPN that changes DNS would break a documented allowance). Tests: `dns-rebinding.test.ts`, `pinned-fetch.test.ts`.
 - Version 1.99.0 (date _Unknown - ask the owner and record the answer._): everything that can reach a website, run a script or start another agent is asked about in every approval mode (changelog 1.99.0).
 
 - 2026-11-30: SSRF hardening. Before: a public server's metadata could name `http://127.0.0.1:<port>` or a private `https` address as the token endpoint, and the extension posted to it; the session `DELETE` followed redirects. `tests/unit/ssrf-probe-and-oauth.test.ts`.
@@ -103,7 +104,7 @@ Security boundaries:
   box; the secret is never a setting), and `callbackPort` (register `http://127.0.0.1:<port>/auth/callback`).
 - A client secret can be entered in the editor only, not in the CLI. Disconnecting the platform removes it, and so does a
   refusal by the provider. For a server typed into the settings by hand there is no remove command.
-- Tests: `mcp-oauth-discovery`, `mcp-oauth-registration`, `mcp-oauth-client-secret`, written with fakes and not run by their author.
+- Tests (in `tests/unit/`): `mcp-oauth-discovery.test.ts`, `mcp-oauth-registration.test.ts`, `mcp-oauth-client-secret.test.ts`, written with fakes.
 - Not verified: any real provider (Google, Microsoft Entra with the `resource` parameter, Slack, Asana), a real editor window, Remote SSH.
 
 ## Change 2026-12-05: the card shows what starts
@@ -114,12 +115,12 @@ Security boundaries:
   configuration binds the approval; after a change the server is not used. A description too long for the card refuses.
 - Not covered: edits to the program or script itself, variable values, SDK approval callbacks. Checked at adapter level,
   not by opening a card.
-- Tests: `mcp-approval-binding`, `mcp-registration-approval`.
+- Tests (in `tests/unit/`): `mcp-approval-binding.test.ts`, `mcp-registration-approval.test.ts`.
 - Requested by the owner (coding agent wave, 2026-12-05). Tested, 2026-12-05, on Windows, mocked or on temporary repositories: type check, the unit suite (9107 passed, 8 skipped) and the build. Not run: a real editor window, the extension-host and click-through lanes, a live ClawAI backend or model, a live SSH server, a live API for the contract checks, the Linux gate, macOS.
 
 ## Tests and evidence
 
-Unit tests (`tests/unit/`): `mcp-core.test.ts` (protocol and config), `mcp-http-transport.test.ts`, `mcp-stdio-transport.test.ts`, `mcp-pending-requests.test.ts`, `mcp-oauth-service.test.ts`, `mcp-login.test.ts` (CLI sign-in), `mcp-registration-config.test.ts`, `mcp-registration-plugins.test.ts`, `mcp-server-registry.test.ts`, `mcp-toolkit.test.ts` (SDK), `security-mcp-channel-sandbox.test.ts`.
+Unit tests (`tests/unit/`): `mcp-oauth-discovery.test.ts`, `mcp-oauth-registration.test.ts`, `mcp-oauth-client-secret.test.ts`, `mcp-approval-binding.test.ts`, `mcp-registration-approval.test.ts`, `ssrf-probe-and-oauth.test.ts`, `dns-rebinding.test.ts`, `pinned-fetch.test.ts`, `env-proxy-rebinding.test.ts`, `node-env-proxy.test.ts`, `mcp-core.test.ts` (protocol and config), `mcp-http-transport.test.ts`, `mcp-stdio-transport.test.ts`, `mcp-pending-requests.test.ts`, `mcp-oauth-service.test.ts`, `mcp-login.test.ts` (CLI sign-in), `mcp-registration-config.test.ts`, `mcp-registration-plugins.test.ts`, `mcp-server-registry.test.ts`, `mcp-toolkit.test.ts` (SDK), `security-mcp-channel-sandbox.test.ts`.
 
 Live proof status, as the docs state it ([ROADMAP](../../ROADMAP.md), [TESTING](../../TESTING.md)):
 
@@ -140,3 +141,10 @@ Live proof status, as the docs state it ([ROADMAP](../../ROADMAP.md), [TESTING](
 - _Unknown - ask the owner and record the answer._ Business value of MCP to paid plans.
 - _Unknown - ask the owner and record the answer._ Should claw-ai.co host a client metadata document for the agent?
 - _Unknown - ask the owner and record the answer._ Which MCP servers are recommended or vetted for ClawAI customers?
+
+## Review when
+
+- `src/core/mcp/mcp.constants.ts` or `src/core/mcp/mcp-oauth.constants.ts` changes a limit, the protocol revision or the config path.
+- A command, setting or CLI flag for MCP is added, renamed or changes its default (also update [mcp-tokens](mcp-tokens.md) and [headless-cli](headless-cli.md)).
+
+Last verified: 2026-12-24 against version 1.148.0.

@@ -42,16 +42,19 @@
 
 ## Why this library
 
-_Unknown - ask the owner and record the answer._
+Unit and integration tests in TypeScript with a built-in coverage provider.
 
 ## How we use it
 
-_Unknown - ask the owner and record the answer._
+`vitest.config.ts`: include `tests/{unit,integration}/**/*.test.ts`, a 20-second test timeout, the on-disk module cache, and an 85 percent floor (statements, branches, functions, lines) on the files listed in `coverage.include`. Other configs: `vitest.live.config.ts` and `vitest.process.config.ts`. 1009 unit and 17 integration test files on 2026-12-24.
 
 ## Pitfalls and incidents
 
-_Unknown - ask the owner and record the answer._
+`coverage:scope` reads tracked files, so a new file must be staged first. Many tests drive real files, git and child processes; a busy machine once timed out a different one on each run (`docs/CI_FAILURES.md`).
 
 ## Upgrade and security notes
 
-_Unknown - ask the owner and record the answer._
+Dev dependency pinned at `5.1.2`, in step with `@vitest/coverage-v8`. After a bump run the unit lane with coverage. Why the exact pin: _Unknown - ask the owner and record the answer._
+
+Review when: the dependency is bumped, removed or its imports move.
+Last verified: 2026-12-24 against version 1.148.0.

@@ -10,12 +10,12 @@
 
 ## How it works
 
-- Command **ClawAI: Watch CI and Fix Failures**, or "Fix it" on a pull request the agent opened (when the setting is on).
+- Commands: "Watch CI and Fix Failures" (`clawAI.ciWatch.start`) and "Stop Watching CI" (`clawAI.ciWatch.stop`). The watch can also start from "Fix it" on a pull request the agent opened (when `clawAI.ciWatch.enabled` is on).
 - `src/services/ci-watch-service.ts` is the loop, `ci-watch-source.ts` the `gh` and `git` reads, `src/core/ci-watch.ts` the pure decisions, `src/services/features/ci-watch-feature.ts` the commands and status bar.
 - It waits until every check has finished. Green counts only when the same checks are green twice in a row. A commit whose checks were all skipped is not green.
 - A fix run gets the end of up to 4 failed job logs, 8,000 characters each.
-- It ends when CI passes, after 3 fix runs, after 120 minutes in total, or when the same failure comes back unchanged. Both limits are user settings.
-- Stop: the notification, the status bar item, or **ClawAI: Stop Watching CI**. The running fix is cancelled too.
+- It ends when CI passes, after 3 fix runs, after 120 minutes in total, or when the same failure comes back unchanged. Both limits are settings, machine scope (see [settings-reference](settings-reference.md)): `clawAI.ciWatch.maxAttempts` (default 3, at most 10) and `clawAI.ciWatch.timeLimitMinutes` (default 120, from 5 to 720). `clawAI.ciWatch.enabled` defaults to `false`. Other limits (job logs, check names, pages) are constants in `src/core/ci-watch.constants.ts`.
+- Stop: the notification, the status bar item, or "Stop Watching CI". The running fix is cancelled too.
 
 ## How it fails
 
@@ -26,7 +26,7 @@
 
 ## Security
 
-- Off by default. The settings are read from the user's own settings only. It needs a trusted folder, and a confirmation for every watch.
+- Off by default (`clawAI.ciWatch.enabled` is `false`). The settings are read from the user's own settings only; all three are listed in `restrictedConfigurations` in `package.json`. It needs a trusted folder, and a confirmation for every watch.
 - Check names and logs are untrusted: hidden characters and secrets are removed, and the text is fenced as data.
 - During a fix run, extra rules are held on `RuntimePolicyV2Adapter` (`holdRules`; a rule can only ask or deny). Pushing, and changing CI files such as `.github`, always ask a person, even in the autonomous mode; this comes on top of the protected-path approval. Merging and `--no-verify` are refused.
 - Rules match what a call says it touches, so a script could still write a CI file. After every fix the pushed commit is compared with the one before: a changed CI file, a deleted test, or a newly skipped test or lint rule ends the watch and asks you to review. This last part is a pattern check, not a proof.
@@ -34,5 +34,12 @@
 
 ## Not verified
 
-- No test here was run by its author, and nothing was tried against a real GitHub repository.
+- Unit tests exist (`tests/unit/ci-watch.test.ts`, `ci-watch-service.test.ts`, `ci-watch-source.test.ts`, `ci-watch-feature.test.ts`, `ci-watch-run-rules.test.ts`); nothing was tried against a real GitHub repository.
 - GitLab and other hosts are not supported.
+
+## Review when
+
+- A `clawAI.ciWatch.*` setting or command is added, renamed or changes its default.
+- A limit in `src/core/ci-watch.constants.ts` or the run rules in `CI_WATCH_RUN_RULES` changes.
+
+Last verified: 2026-12-24 against version 1.148.0.

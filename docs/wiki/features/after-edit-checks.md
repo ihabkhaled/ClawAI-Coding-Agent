@@ -31,7 +31,7 @@
 - Before the write the problems of each file are read; a file the edit creates starts with none. After the write the service waits for the editor to stop reporting (600 ms of quiet, at most 4 s) and keeps only errors that were not there before. An error that only moved to another line is recognized by its line text.
 - The ledger (`src/core/after-edit-ledger.ts`) compares with the state at the start of the run, not with the previous edit, so the errors of a first edit are repaired and not forgiven by the second.
 - Formatting asks VS Code for the edits of the user's own formatter (`vscode.executeFormatDocumentProvider`) and applies them itself, only when the document still holds the text the agent wrote. The stored before-state is not touched, so one undo restores the original and the hashes are the final ones. A change of line endings is refused so undo stays exact.
-- Settings (user scope only, a repository value is ignored): `clawAI.afterEdit.checkProblems` (on by default, read-only) and `clawAI.afterEdit.format` (off by default).
+- Settings (machine scope, so only your own settings count and a repository value is ignored; listed in [settings-reference](settings-reference.md)): `clawAI.afterEdit.checkProblems` (default `true`, read-only) and `clawAI.afterEdit.format` (default `false`). There is no command; the feature runs after every edit.
 - Key files: `src/services/features/after-edit-checks-feature.ts`, `src/services/after-edit-service.ts`, `src/core/after-edit-checks.ts`, `src/core/after-edit-ledger.ts`, `src/infrastructure/vscode-editor-problems.ts`, `src/infrastructure/vscode-document-formatter.ts`.
 
 ## How it fails
@@ -45,10 +45,22 @@
 
 - Problem text comes from tools and files in the repository, so it is untrusted: it is quoted as data, bounded, and can never widen what the agent may do.
 - Formatting works only in a trusted workspace and only with a formatter the user installed in VS Code. No program is started and no formatter name is read from the repository.
-- Both settings are read from the user's own settings; `clawAI.afterEdit.*` is listed as restricted in untrusted workspaces.
+- Both settings are read from the user's own settings; `clawAI.afterEdit.*` is listed under `restrictedConfigurations` in `package.json`, so an untrusted workspace cannot change them.
 - No money amount is computed or shown.
+
+## Limits and tests
+
+- Limits are invariants in `src/core/after-edit-checks.constants.ts`, `src/services/after-edit-service.constants.ts` and `src/infrastructure/after-edit.constants.ts`: 3 repair rounds, 20 files and 20 runs tracked, 20 reported problems of 300 characters, 600 ms quiet, 4 s wait, 3 s per formatter, 10 s per edit, 10,000 formatter edits, 1 MiB, 500 problems read per file.
+- Tests in `tests/unit/`: `after-edit-checks.test.ts`, `after-edit-service.test.ts`, `after-edit-checks-feature.test.ts`, `file-transaction-aftercare.test.ts`, `safe-edit-aftercare.test.ts`, `after-edit-command.real-process.test.ts`.
 
 ## Not verified
 
 - Unit tests cover the checks, ledger, service, both aftercare adapters and the two VS Code adapters with fakes. Not run: a real language server or a real formatter (Prettier, Black, gofmt) in a real editor, and the panel notice after 3 rounds. The editor lane needs a visible editor host, which was not allowed.
 - Not built: the opt-in user-chosen check command from item 6 of the parity page (a test command runs repository code and needs its own approval design).
+
+## Review when
+
+- `clawAI.afterEdit.checkProblems` or `clawAI.afterEdit.format` is renamed or changes its default.
+- A limit constant in `src/core/after-edit-checks.constants.ts` or `src/infrastructure/after-edit.constants.ts` changes.
+
+Last verified: 2026-12-24 against version 1.148.0.

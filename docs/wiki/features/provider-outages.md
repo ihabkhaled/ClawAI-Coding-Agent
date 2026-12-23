@@ -8,6 +8,17 @@
 - Product: the panel already waited and tried again; the command line and SDK ended at once. A script that runs overnight needs it most.
 - Technical: the rules now live in `src/core/` (`provider-retry.constants.ts`, `provider-circuit*.ts`), so both surfaces share them.
 
+## How to use
+
+- Nothing to turn on and no setting: the rules apply to every run in the panel, the command line and the SDK.
+- The numbers are constants, not settings: the waits are in `src/core/provider-retry.constants.ts`, the pause in
+  `src/core/provider-circuit.constants.ts` (4 failures, 10 minutes, 3 minutes), the heartbeat limit in
+  `src/core/runtime/runtime-stream-idle.constants.ts` (10 minutes, two windows) and the repeated-failure counts
+  (advice at the 4th, 8th, stop at the 16th) in `src/core/runtime/runtime-no-progress.constants.ts`.
+- Code: `src/core/provider-circuit.ts`, `src/services/runtime-studio-retry.ts`, `src/services/runtime-studio-fallback.ts`, `src/sdk/agent-run-fallback.ts`.
+- Tests: `tests/unit/provider-circuit.test.ts`, `tests/unit/agent-run-provider-retry.test.ts`, `tests/unit/studio-provider-retry.test.ts`,
+  `tests/unit/runtime-no-progress.test.ts`, `tests/unit/sdk-no-progress.test.ts`.
+
 ## Before and after
 
 | Situation                              | Before (CLI and SDK)              | Now                                                                             |
@@ -43,3 +54,10 @@
 - A provider that serves many models is paused as a whole, even when only one of them is busy.
 - Sub-agents of the panel have their own retry and do not use the pause. SDK sub-agents do.
 - When a hung run is given up, the command line does not ask the server to cancel it.
+
+## Review when
+
+- A wait, a threshold or a provider code in the constants files named under How to use changes.
+- Automatic routing starts to report which provider served a request (the pause then applies to it).
+
+Last verified: 2026-12-24 against version 1.148.0.

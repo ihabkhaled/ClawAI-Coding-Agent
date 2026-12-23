@@ -1,10 +1,16 @@
 # `.clawai` project folder specification
 
-`.clawai` is optional, project-owned, and safe to commit when it contains no
-secrets. **ClawAI: Initialize .clawai** creates missing files only.
-`<workspace>/.clawai/policies/policy.json` and `<workspace>/.clawai/agents/agents.json` get editor validation and
-autocomplete from the schemas the extension registers in
-`contributes.jsonValidation`.
+What this answers: every folder and file ClawAI reads or writes under a project's `.clawai` folder, under the user's
+`~/.clawai` folder, and in the profile's own storage, with what each one does and its limits.
+
+`.clawai` is optional, project-owned, and safe to commit when it contains no secrets. The command
+**ClawAI: Set Up Project Rules (.clawai)** (`clawAI.initializeWorkspace`) creates missing files only, after a modal question, and
+only in a trusted workspace; existing files are kept. Editors give validation and autocomplete for the JSON files below from
+the schemas the extension registers in `contributes.jsonValidation` (see the end of this page).
+
+## The folder
+
+What **Set Up Project Rules** creates (14 files; `src/services/clawai-initializer.ts`):
 
 ```text
 .clawai/
@@ -12,10 +18,6 @@ autocomplete from the schemas the extension registers in
 ├── architecture.md
 ├── memory.md
 ├── ignore
-├── policies/
-│   └── policy.json
-├── agents/
-│   └── agents.json
 ├── context/
 │   ├── product.md
 │   ├── api.md
@@ -31,30 +33,86 @@ autocomplete from the schemas the extension registers in
     └── implementation-plan.md
 ```
 
+Everything else is created by hand or by a feature. The full list of what the code reads:
+
+| Path under `<workspace>/.clawai/`                            | Read or written by                                                | Section below                                     |
+| ------------------------------------------------------------ | ----------------------------------------------------------------- | ------------------------------------------------- |
+| `rules.md`, `architecture.md`, `memory.md`                   | every request in the editor (root, then nearer folders)           | [Standing guidance](#standing-guidance)           |
+| `rules/**/*.md`                                              | loaded only when a file they name is in play                      | [`rules/`](#rules-rules-for-some-files-only)      |
+| `context/*.md`, `prompts/*.md`                               | ordinary files; `context/` is also indexed by `knowledge.context` | [Standing guidance](#standing-guidance)           |
+| `ignore`                                                     | context, file tools, merge conflicts, commit message              | [`ignore`](#ignore-private-files)                 |
+| `skills/*.md`                                                | slash commands                                                    | [`skills/*.md`](#skillsmd-as-slash-commands)      |
+| `output-styles/*.md`                                         | answer styles                                                     | [`output-styles/*.md`](#output-stylesmd)          |
+| `<workspace>/.clawai/policies/policy.json`                   | the project permission policy                                     | [policy.json](#workspaceclawaipoliciespolicyjson) |
+| `<workspace>/.clawai/agents/agents.json`, `agents/<name>.md` | sub-agent presets and files                                       | [agents](#workspaceclawaiagentsagentsjson)        |
+| `mcp.json`                                                   | MCP servers for the project                                       | [`mcp.json`](#mcpjson)                            |
+| `workflows/*.json`                                           | saved agent graphs and workflow templates                         | [`workflows/*.json`](#workflowsjson)              |
+| `plugins/`                                                   | workspace-scope plugins                                           | [plugins](#plugins-and-marketplaces)              |
+| `specs/<name>/`                                              | specs: requirements, design, tasks                                | [`specs/`](#specs)                                |
+| `worktrees/`                                                 | session worktrees the agent creates                               | [`worktrees/`](#worktrees)                        |
+
+The whole `.clawai` folder is a **protected path**: a write to it by the agent asks in every mode, even Autonomous Scoped
+([protected files](wiki/features/protected-paths.md)). In an untrusted workspace the agent cannot collect context, change
+files or run commands, so none of it is used ([workspaces](wiki/features/workspace-worktrees.md)).
+
+## Standing guidance
+
 - `rules.md`: non-negotiable repository rules.
 - `architecture.md`: boundaries and dependency direction.
 - `memory.md`: durable, non-secret lessons.
-- `context/*`: product, API, data, and gate facts.
-- `skills/*`: stack-specific implementation guidance, and slash commands. A
-  file named `review.md` is invocable as `/review`; see below.
-- `prompts/*`: reusable review and planning instructions.
-- `ignore`: one glob per line; blank lines and `#` comments are ignored.
-- `<workspace>/.clawai/policies/policy.json`: the project permission policy. See below.
-- `<workspace>/.clawai/agents/agents.json`: named sub-agent presets. See below.
+- `context/*`: product, API, data, and gate facts. No feature reads this folder by name; the files are ordinary context, and
+  `knowledge.context` indexes any folder named `rules`, `skills`, `context`, `docs` or `memory`, so these are found by search.
+- `prompts/*`: reusable review and planning instructions. Created by the setup command; **nothing in the code reads `prompts/`
+  by name**, so they are notes for people until a feature uses them.
+- Short project notes the agent suggests (and you accept) are not stored here: they live in the editor's own storage
+  ([knowledge, notes and memory](wiki/features/knowledge-notes-memory.md)).
 
-A subdirectory may carry its own `<workspace>/.clawai/rules.md`, `architecture.md` and
-`memory.md`. Every directory from the workspace root down to the open file is
-searched, root first and nearest last, so guidance closer to the code speaks
-after the repository-wide guidance it narrows.
+A subdirectory may carry its own `<dir>/.clawai/rules.md`, `architecture.md` and `memory.md`. Every directory from the workspace
+root down to the open file (at most 8 levels; `..` and absolute paths yield the root only) is searched, root first and nearest
+last, so guidance closer to the code speaks after the repository-wide guidance it narrows (`src/core/memory-file-discovery.ts`).
+The three files are read by the editor for each request. The command line and the SDK do not load them as standing guidance;
+there the agent reaches them through `knowledge.context`, and loads rule files by scope (below).
+
+Workspace collection treats all of these files as normal bounded context (`clawAI.maxContextBytes`, `clawAI.maxContextFiles`).
+Profile-wide `global-rules.md` and `global-skills.md` ([profile storage](#the-profiles-own-storage)) apply before project rules.
+
+## `rules/`: rules for some files only
+
+`<workspace>/.clawai/rules/**/*.md` (at the top of the workspace and in every folder above a file). A header names the files a rule
+is for, for example `paths: ["**/*.test.ts"]`; the rule is loaded only when a matching file is mentioned, open, or read or
+edited by a tool, in the editor, the command line and the SDK. No header means always; `paths: []` means never. ClawAI also reads,
+read-only, the rule files other agents keep (`.cursor/rules`, `.clinerules`, `.github/instructions`, `.windsurf/rules`,
+`.devin/rules`, and `AGENTS.md` and `CLAUDE.md` in subfolders). The setting `clawAI.scopedRules` (`all` default, `clawai`, `off`;
+machine scope) chooses; **Show the Rules in Use for the Current File** (`clawAI.showRulesInUse`) explains each. Only `paths`,
+`globs`, `applyTo`, `trigger` and `alwaysApply` are read from a header; a tool, hook, model or permission named there is never
+looked at. Limits and the full list: [scoped rules](wiki/features/scoped-rules.md).
+
+## `ignore`: private files
+
+`<workspace>/.clawai/ignore` lists files the model must not see. Two readers use it:
+
+- **Context collection, merge conflicts, checked files, the commit message and diagram subjects:** one glob per line; blank
+  lines and `#` comments are ignored; an unreadable file stops the work instead of being skipped.
+- **The agent's own file tools (editor, command line and SDK):** the same file, plus `.cursorignore`, `.aiexclude`,
+  `.codeiumignore`, `.clineignore` and `.geminiignore` in any folder, written like `.gitignore` and counting from the folder
+  they stand in, plus the `clawAI.exclude` setting. Lists are refused, never cut, past 256 KiB or 5,000 rules. A terminal command
+  can still read these files. See [private files](wiki/features/private-files.md).
+
+The extension always excludes `.git`, dependency and output directories, `.env`, and secret-, credential- and API-key-like paths.
+`ignore` can only add exclusions. The file written by the setup command lists `**/.git/**`, `**/node_modules/**`, `**/dist/**`,
+`**/coverage/**`, `**/.env*`, `**/*secret*` and `**/*credential*`.
 
 ## `skills/*.md` as slash commands
 
-Every `.md` file in `skills/` is a command. `review.md` is `/review`, typed at
-the start of a message. A `skills` directory in this VS Code profile’s global
-storage works the same way, and a project skill of the same name wins — a
-repository that ships a `review` skill means its own review.
+Every `.md` file in `skills/` (up to 200 files, 128 KiB each) is a command, so the four files the setup command creates are
+`/typescript`, `/react`, `/node` and `/nestjs`. `review.md` is `/review`, typed at the start of a message. A `skills` directory
+in this VS Code profile's global storage works the same way. A project skill beats a profile skill of the same name, **but a
+repository can no longer replace a built-in command or a panel command** (1.147.0): opening a folder is not agreeing to a new
+meaning for a command the user knows. Such a skill stays available as `repo-<name>` (`repo-<name>-2` if that is taken). The user's
+own profile skill may still replace a built-in. Plugins add skills and commands the same way.
 
-An optional header names it something other than the filename:
+An optional header names it something other than the filename (the name is lowercase, starts with a letter, `a-z`, `0-9` and
+hyphens, 2 to 64 characters):
 
 ```markdown
 ---
@@ -66,20 +124,16 @@ argument-hint: <path>
 Review for correctness, security and missing tests.
 ```
 
-The header is read with a three-field parser, not a YAML library: this is
-workspace content, and a full parser is a large attack surface for three
-fields. Anything it does not understand stays in the body rather than being
-guessed at, so a malformed header costs the header and not the skill.
+The header is read with a three-field parser, not a YAML library: this is workspace content, and a full parser is a large
+attack surface for three fields. Anything it does not understand stays in the body rather than being guessed at, so a malformed
+header costs the header and not the skill. A file with an empty body or a bad name is skipped.
 
-`takes everything typed after the command;`…`` take one
-whitespace-separated argument each. A placeholder nobody filled becomes empty
-rather than staying literal. A body with no placeholder at all gets the
-arguments appended, because a command that silently discarded what the user
-typed would look broken exactly when they bothered to type something.
+`$ARGUMENTS` takes everything typed after the command; `$1` to `$9` take one whitespace-separated argument each. A placeholder
+nobody filled becomes empty rather than staying literal. A body with no placeholder at all gets the arguments appended, because
+a command that silently discarded what the user typed would look broken exactly when they bothered to type something.
 
-An unknown command is sent as ordinary text rather than refused: a message
-starting with a slash must stay sendable, and the user may have meant the
-words.
+An unknown command is sent as ordinary text rather than refused: a message starting with a slash must stay sendable, and the
+user may have meant the words. More: [slash commands](wiki/features/slash-commands.md).
 
 ## `output-styles/*.md`
 
@@ -137,9 +191,6 @@ Patterns are globs rather than regular expressions for the same reason: an
 expression from an untrusted file is a denial-of-service waiting for the right
 input.
 
-Workspace collection treats all of these files as normal bounded context.
-Project workflows explicitly prepend rules, architecture, and memory.
-
 ## `<workspace>/.clawai/agents/agents.json`
 
 Named presets a sub-agent graph can reference by name instead of restating an
@@ -167,14 +218,6 @@ This file is workspace content, trusted the same way `rules.md`,
 `architecture.md`, and `memory.md` already are — a definition's `systemPrompt`
 is instructions, not a grant, so it carries no more authority than any other
 project guidance a sub-agent already reads.
-
-The extension always excludes `.git`, dependency/output directories, `.env`,
-and secret/credential/API-key-like paths. `<workspace>/.clawai/ignore` can only add
-exclusions.
-
-Profile-wide `global-rules.md` and `global-skills.md` are opened with their
-ClawAI commands and stored in VS Code extension global storage. They apply
-before project rules and are not copied into repositories.
 
 ## `<workspace>/.clawai/agents/<name>.md`
 
@@ -246,7 +289,9 @@ MCP servers the agent may use through the `runtime.mcp` tool (`servers`,
 
 - `mcpServers` is accepted as an alias for files written for other MCP clients.
 - User-level servers go in the `clawAI.mcpServers` setting (user settings only)
-  and win a name clash with this file.
+  and win a name clash with this file. **Connect a Platform** writes its entry to that setting, not to this file
+  ([connect a platform](wiki/features/connect-a-platform.md)); the import from other agents writes to this file.
+- At most 32 servers are loaded and the file may be at most 128,000 bytes.
 - Local (stdio) servers start only in a trusted workspace; `cwd` must stay
   inside the workspace. Remote URLs must be `https` (or `http` on localhost).
 - `oauth.clientId` is optional: with `"oauth": {}` the server's sign-in provider is discovered and
@@ -339,7 +384,7 @@ A marketplace is a `clawai-marketplace.json` catalog:
 path relative to the catalog, or a folder in a local marketplace; `sha256` pins
 the exact bytes and a mismatch refuses the install before anything is written.
 List marketplaces in `clawAI.pluginMarketplaces`. A git marketplace is written
-`git+<url>` with an optional ref (letters, digits, `.`, `_`, `/`, `-`, at most
+`git+https://<url>#<ref>` with an optional ref (letters, digits, `.`, `_`, `/`, `-`, at most
 200 characters); it is shallow-cloned afresh on every open under the extension's
 `plugin-marketplaces` folder, with prompts off.
 
@@ -356,7 +401,7 @@ Same narrowing-only rule as above; none of these can allow.
 - At most 200 rules per project file.
 
 The **organization** policy is not a file. It is served by
-`GET /agent/organizations/policy/effective` (see API_CONTRACTS.md), intersected
+`GET /agent/organizations/policy/effective` (see [API_CONTRACTS](API_CONTRACTS.md)), intersected
 across the user's organizations, and applied as a ceiling above the project
 file: `allowedTools`, `maximumRisk`, `deniedEffects`, `requireApproval`, up to
 400 `rules`, `mcpServers`, `allowedPluginMarketplaces`, and `trust`, which lists
@@ -366,14 +411,82 @@ command, that no entry matches is refused or asked about
 (`src/core/organization-trust.ts`). A workspace with no git remote cannot prove it
 is a trusted repository.
 
+## `specs/`
+
+`<workspace>/.clawai/specs/<name>/requirements.md`, `design.md` and `tasks.md`: a spec, written one file at a time (at most 20,000
+characters each; the name at most 48 characters). The user approves each before the next; a task is ticked only after its check
+passed. Commands start with **New Spec** and **New Spec from a GitHub Issue**; the Specs view lists them. A write to `.clawai/`
+goes through the edit review like any protected path. See [specs](wiki/features/specs.md).
+
+## `worktrees/`
+
+`<workspace>/.clawai/worktrees/` is where a session worktree (a separate git checkout the agent works in) is created; sub-agent
+worktrees live in the extension's own storage (`agent-worktrees`), and the command line puts them under
+`CLAW_STATE_DIR/team/<run>/<name>`. **Manage Agent Worktrees** removes finished ones safely. The `.clawai` folder and `.git` are
+never copied into a worktree. A repository may add a `.worktreeinclude` file at its top (not inside `.clawai`; `.gitignore`
+syntax) naming git-ignored files a new worktree should get, and `clawAI.worktree.copyIgnoredFiles`,
+`clawAI.worktree.copySecretFiles` (both off) and `clawAI.worktree.setupCommand` (user settings) decide what happens. See
+[worktrees ready to run](wiki/features/worktrees-ready-to-run.md).
+
+## Imports from other coding agents
+
+**Import From Other Coding Agents** reads what Claude Code and Gemini CLI left (`.claude/skills`, `.claude/commands`,
+`.claude/agents`, `.mcp.json`, `.claude/settings*.json` and `.gemini/commands`), shows each item, and writes only what the user
+ticks: skills and commands to `<workspace>/.clawai/skills/`, sub-agents to `<workspace>/.clawai/agents/`, servers to
+`<workspace>/.clawai/mcp.json`. A name that is taken gets the suffix `-imported`. Permissions, secrets and `Authorization` headers
+are never imported. Receipts for **Undo Import From Other Agents** are kept in `~/.clawai/import-receipts`, never in the project.
+Files other agents keep that ClawAI already reads where they are (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.cursorrules`,
+`.cursor/rules`, `.clinerules`, `.windsurf/rules`, `.github/copilot-instructions.md`, `.github/instructions`) need no import. See
+[import](wiki/features/import-from-other-agents.md). Reading other agents' files is switched off by `clawAI.loadKnowledge`.
+
+## Your home folder: `~/.clawai`
+
+Never read from a workspace. `CLAW_STATE_DIR` replaces the folder for the command line and the SDK.
+
+- `ssh-hosts.json`: the servers for `ssh.read` (above).
+- `headless-threads.json`: which conversation `--continue` picks up, keyed by a hash of the backend and workspace.
+- `notes/<hash>.json`: the headless agent's working notes, redacted, written atomically with mode 0600.
+- `team/<run>/<name>`: isolated checkouts for sub-agents that asked for `isolation: "worktree"`.
+- `import-receipts/`: receipts for undoing an import.
+
+See [HEADLESS](HEADLESS.md).
+
+## The profile's own storage
+
+Outside every project, in VS Code's extension storage for this profile (not in a repository, and never shared by committing):
+
+- `global-rules.md` and `global-skills.md`, opened with **Open Global Rules** and **Open Global Skills**; they apply before project rules.
+- `skills/` and `output-styles/`, read like the project folders of the same name (a project file of the same name wins).
+- `plugins/` with `plugin-state.json` (which plugins are on) and `plugin-provenance.json` (signed or unsigned, recorded at install).
+- `plugin-marketplaces/`, the shallow clones of git marketplaces, `agent-worktrees/`, and the project notes the agent suggests.
+
+## What a repository cannot do
+
+Everything in `.clawai` is workspace content and is treated as untrusted: it may narrow, never widen.
+
+- Policy rules are `ask` or `deny`, never `allow`, and run after the safety rails.
+- Agent files and presets add instructions and narrow tools; budget, risk ceiling and write set stay the task's.
+- A project skill cannot replace a built-in or panel command.
+- Hooks (`clawAI.hooks`) are read from the user's own settings only; project hooks are ignored. A repository's
+  `<workspace>/.vscode/settings.json` can make the approval mode stricter but never looser, and cannot switch on the features that spend,
+  send or watch.
+- Scheduled tasks (`runtime.schedule`) are persisted per workspace in VS Code workspace state (`clawAI.scheduledTasks`), not in `.clawai`.
+
 ## Other per-workspace state
 
 - `<workspace>/.clawai/mcp.json`, `<workspace>/.clawai/workflows/*.json`, `<workspace>/.clawai/policies/policy.json`
   and `<workspace>/.clawai/plugins/` are workspace content and are treated as untrusted:
   they may narrow, and they run nothing in an untrusted workspace.
-- Scheduled tasks (`runtime.schedule`) are persisted per workspace in VS Code
-  workspace state (`clawAI.scheduledTasks`), not in `.clawai`.
-- JSON Schemas for editor validation: `schemas/clawai-policy.schema.json`,
-  `clawai-mcp.schema.json`, `clawai-workflow.schema.json`,
-  `clawai-agents.schema.json`. There is no schema yet for
-  `clawai-plugin.json` or `clawai-marketplace.json`.
+- JSON Schemas for editor validation, all registered in `contributes.jsonValidation`:
+  `schemas/clawai-policy.schema.json` (`.clawai/policies/policy.json`), `clawai-agents.schema.json` (`.clawai/agents/agents.json`),
+  `clawai-mcp.schema.json` (`.clawai/mcp.json`), `clawai-workflow.schema.json` (`.clawai/workflows/*.json`),
+  `clawai-plugin.schema.json` (`clawai-plugin.json`) and `clawai-marketplace.schema.json` (`clawai-marketplace.json`). There is
+  no schema for `.clawai/agents/<name>.md`, `ignore`, `rules/` or `specs/`, which are Markdown or plain text.
+
+## Review when
+
+- The setup command creates a different set of files, or a feature starts reading or writing a new path under `.clawai`,
+  `~/.clawai` or the profile storage.
+- A limit or a schema named here changes (`src/core/policy-v2.ts`, `src/core/mcp/mcp-config.ts`, `src/core/file-agent.constants.ts`).
+
+Last verified: 2026-12-24 against version 1.148.0.

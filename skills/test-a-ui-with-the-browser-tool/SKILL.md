@@ -18,7 +18,8 @@ The check is an API (see `test-an-api-with-http-request`) or the UI is the exten
 ## Procedure
 
 1. **Install once:** `npm install playwright-core` and `npx playwright-core install chromium` (or set `CLAW_BROWSER_PATH` to a
-   Chrome). Without them the model is told exactly this and the run goes on without a browser.
+   Chrome). Without them the model is told exactly this and the run goes on without a browser. `CLAW_BROWSER_ENGINE`
+   (`firefox`, `chrome` or `msedge`) picks another engine; `webkit` is refused.
 2. **Start the app.** Either you already run it, or the agent starts it with `process.watch`
    (`run-long-commands-with-process-watch`).
 3. **Allow the host.** Local and private hosts are refused unless listed: `--browser-allow-host localhost:3000`. Naming it grants
@@ -39,7 +40,8 @@ clawai -p "Open http://localhost:3000/login. Snapshot it. Type admin@example.tes
 - `snapshot {selector}` looks at one part of a big page and keeps the result small.
 - `type {ref, text, submit: true}` also picks a drop-down option by label. Never type real credentials: the typed text is in the
   event stream. Use a throwaway test account.
-- `resize {width: 390, height: 844}` reports `horizontalOverflow`: a layout that scrolls sideways on a phone fails.
+- `resize {width: 390, height: 844}` reports `horizontalOverflow`: a layout that scrolls sideways on a phone fails. `open`
+  also takes a `device` (`phone`, `tablet`, `laptop`, `desktop`, with `landscape`, `scheme`, `locale`, `rtl`) for a whole device profile.
 - `console` and `network` show errors and responses with status 400 or more; `clear: true` before the action to see only new ones.
 - `screenshot` saves a PNG under the OS temp folder. A model that cannot see images asks `vision.describe` one specific question
   (`--vision`).
@@ -64,3 +66,10 @@ claim without those is not a test.
 ## Definition of done
 
 The final answer quotes title, status, exact error text, overflow flag per width and each console error.
+
+## Review when
+
+- The "Browser" section of `docs/HEADLESS.md`, `src/sdk/browser-tool*.ts` or `src/sdk/browser-session.ts` change an operation, a
+  limit or the address rules.
+
+Last verified: 2026-12-24 against version 1.148.0.

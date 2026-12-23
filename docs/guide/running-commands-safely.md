@@ -7,11 +7,19 @@ server. This page explains how you stay in charge.
 
 - In **Ask for Approval** and **Auto Edit** mode, every command asks first. You see
   the exact command and where it will run, and choose **Approve** or **Reject**.
+  The card shows the real effect: the full command, the folder, the environment
+  variables with their values and every argument, with hidden characters spelled
+  out and secrets hidden. If a call cannot be shown honestly, it is not run.
 - **Autonomous Scoped** lets routine work through, including ordinary build and
   test commands, but anything that publishes, deletes, touches production or needs
   admin rights still asks or is refused. Use it only in projects you trust.
-- **Strict** refuses deleting, production and admin-level actions outright.
+- **Strict** asks every time, never reuses an earlier yes, and refuses deleting,
+  production and admin-level actions outright.
 - **Plan** (Approval) and **Plan mode** (Agent) allow no commands at all.
+- Files that can run code later (editor tasks, git hooks, CI files, package scripts,
+  ClawAI's own settings) ask in every mode. See
+  [Protected files](../wiki/features/protected-paths.md).
+- Your own hooks can block a call too. See [Extend it](extend-it.md).
 
 See [Chat and the agent](chat-and-agent.md) for the full table.
 
@@ -22,9 +30,16 @@ Every command also runs with limits:
   `HOME` and `TEMP`). A token or password set in your own environment is not
   passed to the command.
 - It runs in a folder inside your workspace, not somewhere else on disk.
+- On Windows, a program is not looked up in the project folder first. A project script
+  must be written with its folder (`.\gradlew`, not `gradlew`), as PowerShell already
+  requires. This stops a cloned project from running its own program in place of yours.
+- A request to skip a repository's git hooks is refused. See
+  [Git and pull requests](git-and-pull-requests.md).
 
 The **Open Run Terminal** command (**ClawAI: Open Run Terminal**) opens a ClawAI
 terminal where you can follow a run like a build log.
+
+See [Command, shell and process tools](../wiki/features/tool-command-shell-process.md).
 
 ## Long commands and background commands
 
@@ -35,10 +50,39 @@ dev server.
   set wait, the agent gets the output so far and carries on, and checks the command
   again later instead of freezing the conversation.
 - **Background commands** start a process and return straight away with a receipt.
-  The agent reads the process output later and can stop it when it is done.
+  The agent reads the process output later and can stop it when it is done. The
+  **Agents and Runs** view lists them with a **Stop** button.
 
 The agent manages only processes it started itself. It does not stop programs that
 were already running on your machine.
+
+## Shell scripts
+
+`clawAI.tools.shellEnabled` (off by default, your own user settings only) lets the agent
+use pipes, `&&` and redirects. Every script is shown to you first. A built-in check also
+refuses scripts that reach outside the workspace, read credentials or download and run
+code; it is a safety net and not a sandbox, so read what you approve. Add your own
+refusals with `clawAI.tools.shellDeny` (regular expressions).
+
+## Reaching the network or other machines
+
+These tools are off, or limited to what you list, until you set them up in your own
+user settings. A project's `<workspace>/.vscode/settings.json` cannot turn them on.
+
+- **Web requests** (`clawAI.tools.httpAllowHosts`): servers the agent may call, such as
+  `localhost:3000`. Empty means the tool is off. Anything that changes data is always
+  asked about. See [http.request tool](../wiki/features/tool-http.md).
+- **The agent's browser**: opens your web app in a hidden browser to check what it built.
+  Sites it may open without asking go in `clawAI.browserOrigins`; the engine is
+  `clawAI.browser.engine` (`chromium` by default, or `chrome`, `msedge`, `firefox`). A
+  redirect, a link or a page's own request cannot reach your computer or local network
+  on its own. See [browser.page tool](../wiki/features/tool-browser.md).
+- **API checks** (`clawAI.tools.contractChecksEnabled`, off by default): checks an API
+  against an OpenAPI or Postman file, sending only GET and HEAD to hosts you allow. See
+  [workspace.contract tool](../wiki/features/tool-contract.md).
+- **Servers over SSH**: a read-only look (uptime, disk, memory, processes, ports,
+  containers, service status and logs) at servers you list, with pinned host keys.
+  Off by default; every connection asks. See [ssh.read tool](../wiki/features/tool-ssh.md).
 
 ## Workspace Trust
 
@@ -93,12 +137,28 @@ Important details:
   ClawAI shows you a warning once per window.
 - Site lists work with bubblewrap and seatbelt. Docker cannot apply them, so a
   container gets no network when a list is set.
+- A sandboxed command can change files only in the workspace (including `.git` and
+  `.vscode`) and in temp. It cannot read saved logins in known folders, but it can read
+  other files you can read. With the network off under bubblewrap, a command can no
+  longer reach Docker or other local sockets.
 - On a new installation on Linux or macOS, ClawAI offers once to turn the sandbox
   on. If you already use ClawAI, nothing changes unless you change it.
 - The sandbox covers the agent's commands and remote runner commands. It does not
   yet cover shell scripts (`clawAI.tools.shellEnabled`) or terminals the agent opens.
 - On Windows there is no built-in sandbox. Use `docker` if you want isolation.
 - Each command result says which sandbox was used, so you can check.
+- In the command line, the same choice is `--sandbox auto|bubblewrap|seatbelt|docker|off`
+  (see [Remote and automation](remote-and-automation.md)).
+
+See [Sandbox, redaction and secret handling](../wiki/features/sandbox-redaction-secrets.md).
+
+## Desktop control
+
+A way for the agent to operate an app inside a separate container with its own virtual
+screen (never your own desktop) is built but switched off for everyone until its
+security tests have run. If it ever turns on, it asks for every action, and
+**ClawAI: Stop Desktop Control** (`Ctrl+Alt+Shift+Escape`) stops it at once. See
+[Desktop control](../wiki/features/desktop-screen.md).
 
 ## Good habits
 
@@ -108,6 +168,10 @@ Important details:
 - Add project rules that limit the agent further, such as forbidding pushes. See
   [Extend it](extend-it.md) and [Privacy and security](privacy-and-security.md).
 
-## Verified against
+## Review when
 
-ClawAI Coding Agent 1.84.0 (package.json, package.nls.json and the source).
+- A sandbox mode, a sandbox setting or an approval rule for commands is added, renamed or changes its default.
+- A tool that reaches the network or another machine is added or changes its setting.
+- The list of environment variables a command receives changes.
+
+Last verified: 2026-12-24 against version 1.148.0.

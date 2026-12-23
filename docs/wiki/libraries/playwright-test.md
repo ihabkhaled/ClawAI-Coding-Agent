@@ -42,16 +42,19 @@
 
 ## Why this library
 
-_Unknown - ask the owner and record the answer._
+The webview lane (`tests/playwright`, `playwright.config.ts`) and the real VS Code lane (`playwright.vscode.config.ts`).
 
 ## How we use it
 
-_Unknown - ask the owner and record the answer._
+`npm run test:playwright` (Chromium), plus `test:playwright:firefox` and `test:playwright:webkit` through `scripts/playwright-browser.mjs`, and `npm run test:vscode`. It needs `npx playwright install chromium`.
 
 ## Pitfalls and incidents
 
-_Unknown - ask the owner and record the answer._
+Screenshot baselines are named per operating system, and only `*-win32.png` ones are checked in (under `tests/playwright/*-snapshots`). Firefox and WebKit are not run by CI.
 
 ## Upgrade and security notes
 
-_Unknown - ask the owner and record the answer._
+Dev dependency `^1.62.0`, same minor as `playwright-core`. After a bump regenerate and inspect screenshot baselines.
+
+Review when: the dependency is bumped, removed or its imports move.
+Last verified: 2026-12-24 against version 1.148.0.

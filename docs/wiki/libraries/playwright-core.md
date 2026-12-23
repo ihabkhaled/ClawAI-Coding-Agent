@@ -28,16 +28,19 @@
 
 ## Why this library
 
-_Unknown - ask the owner and record the answer._
+The `browser.page` tool and attach-browser need a real browser driver.
 
 ## How we use it
 
-_Unknown - ask the owner and record the answer._
+`esbuild.mjs` turns it into the lazy file `dist/playwright-runtime.js`, loaded on first browser use, so the activation bundle stays small (about 7 MB of what was a 10 MB bundle). The CLI and SDK keep it external. Chromium is not shipped: users run `npx playwright-core install chromium`. `browsers.json` is copied from the package at build.
 
 ## Pitfalls and incidents
 
-_Unknown - ask the owner and record the answer._
+Bundle weight. `tests/unit/sdk-lazy-imports.test.ts` fails if the library becomes an eager import.
 
 ## Upgrade and security notes
 
-_Unknown - ask the owner and record the answer._
+Runtime dependency `^1.62.0`; keep it on the same minor as `@playwright/test` (also `^1.62.0`). After a bump, rebuild and run the webview and browser lanes (`docs/TESTING.md`).
+
+Review when: the dependency is bumped, removed or its imports move.
+Last verified: 2026-12-24 against version 1.148.0.

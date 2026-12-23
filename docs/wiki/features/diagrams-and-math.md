@@ -32,7 +32,7 @@
 
 - Anything outside those lists (subgraphs, other diagram types, an unknown TeX command) shows its source as a code
   block. A formula inside a sentence stays as it was written. A block is drawn whole or not at all.
-- Limits: 8,000 characters, 60 nodes, 120 links, 20 participants and 150 events per diagram; 4,000 characters per
+- Limits (`src/core/diagram.constants.ts`, `src/core/tex-math.constants.ts`, `src/core/answer-rich-view.constants.ts`): 8,000 characters, 60 nodes, 120 links, 20 participants and 150 events per diagram; 4,000 characters per
   formula; 40 blocks and 250 ms per answer (checked between blocks). Past a limit the source is shown.
 - If the host never replies, or the reply cannot be drawn, the plain answer stays on screen.
 - `$x$` with single dollars is not read as math, because `$` is common in shell code and prices.
@@ -51,11 +51,23 @@
   styles or remote loads, and the content security policy is unchanged.
 - The request is checked with zod and capped at 200,000 characters.
 
+## How to use
+
+- Nothing to switch on: no command and no setting. A finished answer that holds a Mermaid block or a formula is drawn automatically.
+- Tests in `tests/unit/`: `answer-rich-blocks.test.ts`, `answer-rich-view.test.ts`, `answer-rich-script.test.ts`, `diagram-flowchart.test.ts`, `diagram-sequence.test.ts`.
+
 ## Size
 
-`media/extras/answer-rich.js` is about 7.2 KB and `answer-rich.css` about 2.7 KB, not minified. No dependency was added.
+`media/extras/answer-rich.js` is about 7.2 KB (7,231 bytes) and `answer-rich.css` about 2.7 KB (2,710 bytes), not minified. No dependency was added.
 
 ## Not verified
 
-The code and its tests were written without running them. Nobody has looked at the pictures in a real VS Code yet.
+Unit tests exist (above). Nobody has looked at the pictures in a real VS Code yet.
 Label widths are estimated on the host, so an unusually wide interface font could make text touch the edge of its box.
+
+## Review when
+
+- A drawn kind is added (a new diagram type or TeX command), or a limit in `src/core/diagram.constants.ts` or `src/core/tex-math.constants.ts` changes.
+- `media/extras/answer-rich.js` grows past the sizes stated above.
+
+Last verified: 2026-12-24 against version 1.148.0.

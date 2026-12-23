@@ -2,7 +2,8 @@
 
 Short answers for people and for other agents. The tool list is in [TOOLS.md](TOOLS.md), the flags in
 [HEADLESS.md](HEADLESS.md), step-by-step recipes in `skills/`. Commands here are checked against the real argument parser by
-`tests/unit/docs-index.test.ts`.
+`tests/unit/docs-index.test.ts`, so the `sh` blocks hold `clawai -p` commands only; the subcommands (`clawai chat`, `clawai import`,
+`clawai orchestrate`) are in answer 20.
 
 ## 1. The agent says it cannot run my tests. Why?
 
@@ -62,8 +63,9 @@ give it. With no terminal every approval is denied, never assumed. Look for `too
 ## 9. How much does turning a tool on cost?
 
 Every offered tool definition is sent on every turn. Sizes are in the table in [TOOLS.md](TOOLS.md#what-each-tool-costs), roughly
-260 to 780 tokens each; the default tools (files, git, notes) are about 5,300 characters in all. Hence the rule: grant what the
-task needs and nothing more. `agent.team` is the largest and, on small tasks, was slower and used about five times the tokens.
+190 to 550 tokens each; the default tools (files, git, notes) are about 4,500 characters in all, and every category together about
+16,300 ([HEADLESS](HEADLESS.md#tool-catalog-size) has the table and the command that measures it). Hence the rule: grant what the
+task needs and nothing more. `agent.team` is one of the largest and, on small tasks, was slower and used about five times the tokens.
 
 ## 10. How do I keep the agent out of files it should not touch?
 
@@ -125,7 +127,7 @@ refused.
 
 ## 17. Why did my approval mode change after updating?
 
-'.vscode/settings.json' can now only make the mode stricter. Remove `clawAI.permissionMode` there, then choose again in the
+A workspace's `<workspace>/.vscode/settings.json` can now only make the mode stricter. Remove `clawAI.permissionMode` there, then choose again in the
 Approval selector.
 
 ## 18. Why was my process or MCP call refused with `APPROVAL_NOT_SHOWABLE`?
@@ -136,3 +138,21 @@ The card could not show all of it. Shorten the call, or pass long or secret valu
 
 Yes, both are off by default. Use `--ssh-read` with `--permission-mode`, or `--contract-checks` with `--http-allow-host`.
 See [the SSH and contract tools](HEADLESS.md#the-ssh-and-contract-tools).
+
+## 20. How do I run a plan, keep a chat going in the terminal, or copy what another agent left in my project?
+
+Three subcommands, each with its own flags ([the table](HEADLESS.md#subcommands-and-their-flags)):
+
+- `clawai orchestrate --plan <file>` runs a plan file: stages, each agent with its own files, budget and checks. Add `--dry-run` first: it
+  validates the plan and prints the order, needs no sign-in and starts nothing. See [ORCHESTRATION.md](ORCHESTRATION.md).
+- `clawai chat` keeps one conversation going in a terminal (it refuses to start in a pipe), and asks before every write or command
+  unless you pick another `--permission-mode`. See [the chat](HEADLESS.md#the-chat).
+- `clawai import` lists what Claude Code or Gemini CLI left in the project and writes nothing until you add `--apply`; `--undo` takes it back.
+  See [import](HEADLESS.md#import-settings-from-other-agents).
+
+## Review when
+
+- A tool, a flag or a default limit named in an answer changes, or an answer is added for a new tool.
+- The sizes in answer 9 move (run `node scripts/tool-catalog-size.mjs`).
+
+Last verified: 2026-12-24 against version 1.148.0.

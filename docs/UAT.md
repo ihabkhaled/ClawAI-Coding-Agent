@@ -1,9 +1,11 @@
 # User acceptance checklist
 
+What this is: the manual checklist a person walks before a release is called accepted. How to use it: run it against a loopback backend and against an HTTPS deployment, tick each line, and record the result in the delivery report. Never use production credentials in recordings or issue attachments ([TESTING.md](TESTING.md)). Which lanes cover which lines automatically: [Testing](wiki/testing/README.md). Approval mode names below are the labels in the composer: Plan, Ask for Approval, Auto Edit, Autonomous Scoped and Strict (`PLAN`, `ASK`, `AUTO_EDIT`, `AUTONOMOUS_SCOPED`, `ENTERPRISE_LOCKED`; `clawAI.permissionMode`).
+
 ## Connection and session
 
-- [ ] With the 0.18 agent-service endpoint available, authenticate and confirm
-      the connection remains healthy after V2 negotiation.
+- [ ] With a backend that serves `/agent/runtime/protocol`, authenticate and
+      confirm the connection remains healthy after V2 negotiation.
 - [ ] Return 404, malformed JSON, V1-only versions, and a transport mismatch
       from `/agent/runtime/protocol`; confirm legacy chat and reviewed edits
       remain available without a connection error.
@@ -16,9 +18,10 @@
 
 - [ ] On a fresh profile, confirm only the connection gateway is visible; chat
       history, models, workspace status, suggestions, and composer are hidden.
-- [ ] Keep the `https://claw.local` default once, then repeat with an edited
-      backend URL. Confirm both start browser authorization without a VS Code
-      input dialog.
+- [ ] Keep the default Cloud choice (`https://claw-ai.co`) once, then repeat
+      with Local (`https://claw.local`) and with Custom and an edited backend
+      URL. Confirm each starts browser authorization without a VS Code input
+      dialog.
 - [ ] Confirm authorization progress disables duplicate Connect submissions and
       exposes one keyboard-focused Cancel action; a backend failure appears
       inline without revealing the workbench.
@@ -98,12 +101,15 @@
       show it again.
 - [ ] Confirm final file changes and commands still require their own approval
       in Ask for Approval mode.
-- [ ] Approve for me and Full Access skip their documented routine prompts.
-- [ ] Full Access requires one in-workbench confirmation, then skips repeated
-      routine context/generation prompts and applies validated file changes
-      without another prompt.
-- [ ] Every development command requires explicit in-workbench review in every
-      permission mode, including command-only plans and Full Access.
+- [ ] Auto Edit and Autonomous Scoped skip their documented routine prompts.
+- [ ] Autonomous Scoped requires one in-workbench confirmation ("Enable
+      Autonomous Scoped mode"), then skips repeated routine context/generation
+      prompts and applies validated file changes without another prompt.
+- [ ] Development commands: Plan refuses them; Strict, Ask for Approval and
+      Auto Edit ask for explicit in-workbench review of each one, including
+      command-only plans; Autonomous Scoped runs `workspace.command` inside the
+      workspace without asking but still asks before commits, pushes, deletes
+      and MCP calls ([PERMISSION_MATRIX](PERMISSION_MATRIX.md)).
 - [ ] Generate/fix/tests/docs produce a strict plan.
 - [ ] Send `say hi` in Agent mode and receive a normal reply with no edit error.
 - [ ] Confirm a model response using `contents` creates or updates the intended
@@ -132,7 +138,7 @@
 
 - [ ] Grant an external output folder from More settings, request a Markdown
       deliverable at its absolute path, and verify a final-diff approval appears
-      even in Full Access mode.
+      even in Autonomous Scoped mode.
 - [ ] Revoke that grant and verify queued writes fail. Verify external deletes,
       external commands, traversal, sensitive names, and symlink escapes fail.
 
@@ -151,9 +157,24 @@
 
 ## Release
 
-- [ ] `npm run check`, `npm run test:host`, `npm run test:playwright`, runtime
-      audit, and VSIX packaging pass.
+- [ ] `npm run check`, `npm run test:host` (on Linux or `npm run
+test:host:container`), `npm run test:playwright`, the runtime audit
+      (`npm audit --omit=dev --audit-level=high`), and VSIX packaging pass.
+      `npm run test:vscode` and the live lanes are optional extra evidence
+      ([TESTING.md](TESTING.md)).
 - [ ] Clean-profile VSIX install activates within budget.
 - [ ] The versioned VSIX exists under `builds/` and contains no source, tests,
       maps, coverage, secrets, or nested package.
 - [ ] The matching GitHub Release tag exists and contains the versioned VSIX.
+
+## Where the code and tests are
+
+Automatic cover for many of these lines: `tests/playwright` (webview), `tests/vscode-e2e` (real VS Code), `tests/extension-host`, and the unit suites named in [TESTING.md](TESTING.md). Lines about the Marketplace icon, screen-reader announcements and 200% zoom are judged by eye; the webview lane covers themes, right-to-left and narrow widths (`tests/playwright/device-matrix-layout.e2e.ts`). Whether a full pass was recorded for a recent release: _Unknown - ask the owner and record the answer._
+
+## Review when
+
+- A composer control, approval mode or connection step is added, renamed or removed.
+- A limit named here changes (attachment size and count, compare model count, authorization time-out).
+- A release lane is added to or removed from the Release section.
+
+Last verified: 2026-12-24 against version 1.148.0.

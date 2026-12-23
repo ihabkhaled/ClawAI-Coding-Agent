@@ -12,8 +12,15 @@
 ## Before and after
 
 - Before: the draft was sent as typed, or rewritten by hand.
-- After: the pen button beside the microphone puts a rewrite in the box. "Undo the rewrite" brings back the exact
+- After: the **Improve my prompt** icon button beside the microphone (no command, setting or shortcut) puts a rewrite in the box. "Undo the rewrite" brings back the exact
   original, and "Use the rewrite" swaps again. Edits made in between are kept on the other side of the swap.
+
+## How to use
+
+- Type a draft, press **Improve my prompt**, read the rewrite, then send it yourself or press **Undo the rewrite**.
+- It uses your ClawAI allowance (the tooltip says so). It refuses an empty box, a lone slash command and an untrusted workspace.
+- Code and tests: `src/core/prompt-improvement.ts`, `src/services/features/prompt-improver-feature.ts`,
+  `src/webview/extras/prompt-improver-extra.ts`, `media/extras/prompt-improver.js`.
 
 ## How it works
 
@@ -47,10 +54,17 @@
 
 ## Not verified and known limits
 
-- The tests (`tests/unit/prompt-improvement.test.ts`, `prompt-improver-feature.test.ts`,
-  `prompt-improver-script.test.ts`) were written on 2026-12-23 and not run. No real model, editor, screen reader or
+- The tests (`tests/unit/prompt-improvement.test.ts`, `tests/unit/prompt-improver-feature.test.ts`,
+  `tests/unit/prompt-improver-script.test.ts`) were not run again for this review (docs only). No real model, editor, screen reader or
   right-to-left check was made.
 - Invented requirements, a missing "assumption" mark, and a switch between two languages that share an alphabet cannot
   be detected by code; only the instructions to the model cover them.
 - Folder names and file names without an extension are not checked unless written as a mention, in code or with `./`.
 - The model does not see the conversation, so "do that again" stays as vague as it was.
+
+## Review when
+
+- The button, its checks or the question in `src/core/prompt-improvement.ts` change.
+- A command, setting or shortcut is added for it (today there is none).
+
+Last verified: 2026-12-24 against version 1.148.0.

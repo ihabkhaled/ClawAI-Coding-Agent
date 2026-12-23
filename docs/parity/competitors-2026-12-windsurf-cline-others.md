@@ -2,6 +2,27 @@
 
 Research date: 2026-12-23. A proposal: nothing here is approved or scheduled.
 
+## Status on 2026-12-24 (1.148.0)
+
+The twelve first-to-build items were released in 1.147.0 and 1.148.0 under the names below (files and settings are in each feature page). Every other "we do not have" row in this report is still missing and was never approved. Names of files the briefs proposed were changed to the real ones.
+
+| Item                            | Status                      | Feature page                                                                   |
+| ------------------------------- | --------------------------- | ------------------------------------------------------------------------------ |
+| 1 Commit message                | Done                        | [commit-message](../wiki/features/commit-message.md)                           |
+| 2 Ask from a code comment       | Done                        | [comment-requests](../wiki/features/comment-requests.md)                       |
+| 3 Improve my prompt             | Done                        | [prompt-improver](../wiki/features/prompt-improver.md)                         |
+| 4 Follow the agent              | Done                        | [follow-agent-and-keep-awake](../wiki/features/follow-agent-and-keep-awake.md) |
+| 5 Review all changes in one tab | Done                        | [review-all-changes](../wiki/features/review-all-changes.md)                   |
+| 6 Check after every edit        | Done                        | [after-edit-checks](../wiki/features/after-edit-checks.md)                     |
+| 7 Format after every edit       | Done (off unless turned on) | [after-edit-checks](../wiki/features/after-edit-checks.md)                     |
+| 8 Rules for some files          | Done                        | [scoped-rules](../wiki/features/scoped-rules.md)                               |
+| 9 Explain this symbol           | Done                        | [explain-symbol-and-code-map](../wiki/features/explain-symbol-and-code-map.md) |
+| 10 Clickable code map           | Done                        | [explain-symbol-and-code-map](../wiki/features/explain-symbol-and-code-map.md) |
+| 11 Keep the computer awake      | Done                        | [follow-agent-and-keep-awake](../wiki/features/follow-agent-and-keep-awake.md) |
+| 12 Worktrees ready to run       | Done                        | [worktrees-ready-to-run](../wiki/features/worktrees-ready-to-run.md)           |
+
+Where the code is: `src/services/features/` (one `*-feature.ts` per feature, registered in `src/services/register-features.ts`). Status checked by search on 2026-12-24, not by running the editor.
+
 ## How to read it
 
 - **Sources** are public vendor pages, read today through a page summarizer, not word for word. Long pages were cut:
@@ -90,7 +111,7 @@ are user-only through `userSetting()`; nothing works in an untrusted workspace; 
 - **Source:** [Roo Code](https://roocodeinc.github.io/Roo-Code/features/enhance-prompt). Whether Zoo Code still has it is
   unconfirmed.
 - **Here today:** not found.
-- **Build:** a chat extra (`src/webview/extras/improve-prompt-extra.ts`, `media/extras/improve-prompt.js`) posts the draft;
+- **Build:** a chat extra (`src/webview/extras/prompt-improver-extra.ts`, `media/extras/prompt-improver.js`) posts the draft;
   the host validates it with zod, asks `host.models.ask`, and returns it with `postExtra`. The host only has
   `appendToComposer`, so the extra's script must replace the text itself and keep the original for Undo.
 - **Accept when:** an empty draft disables the button; an edit made while waiting is never overwritten; Undo restores the
@@ -161,7 +182,7 @@ are user-only through `userSetting()`; nothing works in an untrusted workspace; 
 - **Here today:** nested `.clawai` guidance by folder (`src/core/memory-file-discovery.ts`), and the knowledge tool knows
   `CLAUDE.md`, `AGENTS.md`, `.cursorrules`, `.windsurfrules` and `.clinerules`. File-pattern rules and a list of the rules
   in use were not found.
-- **Build:** `src/core/conditional-rule.ts` parses the header and matches with `src/core/glob-match.ts`; load `.clawai/rules/*.md`
+- **Build:** `src/core/scoped-rule-header.ts` parses the header and matches with `src/core/glob-match.ts`; load `.clawai/rules/*.md`
   in `WorkspaceContextService.projectRules()`, then the same header in `.cursor/rules` and `.clinerules`. Match on the
   open file and the files mentioned. Add "Show rules in use" with a user-side off switch for each file.
 - **Accept when:** no header means always on; a broken header is reported by name; size and count are capped; the same
@@ -228,7 +249,7 @@ are user-only through `userSetting()`; nothing works in an untrusted workspace; 
 | Feature                         | For the user                                                | Source                                                                                                          | Reach                                       | Size | Security                                                                    | Would build on                                                                               |
 | ------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | ---- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | Find chats by file              | "Which chat changed this file?"                             | [Amp](https://ampcode.com/news/find-threads)                                                                    | Ext for this machine; Server across devices | M    | Encrypted, off under zero retention                                         | `run-journal-service.ts`, `run-journal-search.ts` (journals hold transaction ids, not paths) |
-| Tidy my commits                 | Regroup work into clean commits, same final files           | [Amp](https://ampcode.com/news/restack-your-changes)                                                            | Ext                                         | L    | Rewrites history: local commits only, backup branch, compare trees after    | `git-agent-service.ts`, `core/git-operation.ts`                                              |
+| Tidy my commits                 | Regroup work into clean commits, same final files           | [Amp](https://ampcode.com/news/restack-your-changes)                                                            | Ext                                         | L    | Rewrites history: local commits only, backup branch, compare trees after    | `git-agent-service.ts`, `src/core/git-operation.ts`                                          |
 | Debug with breakpoints          | The agent steps through code and reads variables            | [Junie](https://www.jetbrains.com/help/ai-assistant/junie-agent.html)                                           | Ext                                         | L    | Starts programs and evaluates code: ask every time; values may hold secrets | New executor on `vscode.debug`; `runtime-tool-router.ts`                                     |
 | Work inside other editors (ACP) | Use our CLI from Zed, JetBrains, Neovim                     | [Cline](https://docs.cline.bot/usage/acp.md), [Devin](https://docs.devin.ai/desktop/acp.md)                     | Ext                                         | L    | Approvals must reach the client; no approver means refuse                   | `headless-cli.ts`, `headless-approval.ts`, `sdk/agent-events.ts`                             |
 | Sound when done                 | Hear that a run finished or needs you                       | [Zed](https://zed.dev/docs/ai/agent-panel)                                                                      | Ext                                         | S    | Low; bundled sound only                                                     | `views/notification-controller.ts`                                                           |
@@ -267,3 +288,7 @@ checked by file and feature name, not by using them.
 - Zoo Code's own pages for prompt improvement and worktrees; the Roo Code pages are cited instead.
 - Dates in the Devin changelog summary were inconsistent, so none are quoted here.
 - Junie checkpoints: nothing found on the pages read, beyond rolling back changed files.
+
+Review when: a listed proposal is approved or built, or a new competitor report is added.
+
+Last verified 2026-12-24 (status table only; the vendor claims were not re-read).

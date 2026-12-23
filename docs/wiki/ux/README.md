@@ -6,8 +6,10 @@ Part of the [project wiki](../index.md). One canonical home per fact -
 link to it, never copy it. Current truth, history and future intent are
 kept apart and labelled.
 
-Written 2026-11-28 for extension version 1.116.0. Counts come from `package.json` on that date.
-Message texts are quoted from the user guide, which says it was verified against 1.84.0, so wording may have moved.
+Every command and setting named here is listed in the [commands reference](../features/commands-reference.md) and the [settings reference](../features/settings-reference.md).
+
+Written 2026-11-28 for extension version 1.116.0; counts, views, shortcuts and first-run steps re-checked against `package.json` on 2026-12-24 for version 1.148.0.
+Message texts in the errors table are quoted from the user guide, which says it was verified against 1.84.0, so wording may have moved.
 
 ## Is there a design system, which UX decisions are settled, and which accessibility standard applies?
 
@@ -30,23 +32,27 @@ From [UX_GUIDELINES](../../UX_GUIDELINES.md):
 - Keep focus outlines, landmarks, labels, live regions and a skip link.
 - Support keyboard-only use, narrow sidebars, zoom and right-to-left layouts.
 - Render untrusted strings as text, never as HTML.
+- Show what an approval will really do (the full command, request, statement or typed text), and never run a call that cannot be shown honestly.
+- Keep the copyright notice visible on every surface ([RULES](../../RULES.md) rule 28).
 
 ## Panel layout
 
-One Activity Bar container, **ClawAI**, holds ten views ([webview page](../features/webview-views-commands.md)):
+One Activity Bar container, **ClawAI**, holds twelve views ([webview page](../features/webview-views-commands.md)); a second container, `clawAISecondary`, can hold the chat in the Secondary Side Bar:
 
-| View            | Shown                     | Purpose                                                                                      |
-| --------------- | ------------------------- | -------------------------------------------------------------------------------------------- |
-| Chat            | always (a webview)        | The conversation, composer and run timeline                                                  |
-| Getting Started | while setup is incomplete | Checklist: connect, open a folder, trust it, load models                                     |
-| Model & Route   | always                    | The AUTO Router and each model you can use, marked local or connected and active             |
-| Context         | always                    | Files included, left out or shortened                                                        |
-| History         | always                    | Saved conversations: rename, archive, pin, group, search                                     |
-| Needs You       | always                    | Waiting approvals and questions, plus runs that failed, are slow or are queued, across chats |
-| Tasks           | always                    | The run's task list, one task in progress                                                    |
-| Findings        | always                    | Problems found by reviews, security checks and scanners, worst first                         |
-| Delivered Files | always                    | Files the agent made                                                                         |
-| Plugins         | always                    | Plugins, with a signed or unsigned badge                                                     |
+| View            | Shown                     | Purpose                                                                                                                                   |
+| --------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Chat            | always (a webview)        | The conversation, composer and run timeline                                                                                               |
+| Getting Started | while setup is incomplete | Checklist: connect, open a folder, trust it, load models                                                                                  |
+| Model & Route   | always                    | The AUTO Router and each model you can use, marked local or connected and active                                                          |
+| Context         | always                    | Files included, left out or shortened                                                                                                     |
+| History         | always                    | Saved conversations: rename, archive, pin, group, search                                                                                  |
+| Needs You       | always                    | Waiting approvals and questions, plus runs that failed, are slow or are queued, across chats                                              |
+| Tasks           | always                    | The run's task list, one task in progress                                                                                                 |
+| Findings        | always                    | Problems found by reviews, security checks and scanners, worst first                                                                      |
+| Delivered Files | always                    | Files the agent made                                                                                                                      |
+| Plugins         | always                    | Plugins, with a signed or unsigned badge                                                                                                  |
+| Agents and Runs | always                    | Chats, sub-agents, background processes and schedules, with Open, Stop and Show Approval Request ([page](../features/agents-overview.md)) |
+| Specs           | trusted workspace only    | The specs in `.clawai/specs/`, with a command for each step ([page](../features/specs.md))                                                |
 
 The chat panel itself:
 
@@ -65,21 +71,22 @@ The chat panel itself:
 
 ## Commands, shortcuts and settings
 
-The extension contributes 70 commands, 38 settings, 11 keybindings, 10 views and 1 walkthrough. Every command starts with "ClawAI:" in the palette.
+The extension contributes 152 commands, 84 settings, 12 keybindings, 12 views and 1 walkthrough (nine steps). Every command starts with "ClawAI:" in the palette. Commands that only make sense in one state (Approve Plan, Stop Watching CI, the second-opinion model and reviewed auto mode switches) show only then, and **What Can I Do Here?** lists everything in eight groups ([front door](../features/show-features.md)).
 
-| Shortcut (Windows and Linux) | Command               |
-| ---------------------------- | --------------------- |
-| Ctrl+Shift+A                 | Open Chat             |
-| Ctrl+Shift+Enter             | Ask About Selection   |
-| Ctrl+Alt+M                   | Select Model          |
-| Ctrl+Alt+R                   | Review Selected Code  |
-| Ctrl+Alt+U                   | Generate Tests        |
-| Ctrl+Alt+X                   | Fix Selected Code     |
-| Ctrl+Alt+Escape              | Cancel Active Request |
-| Ctrl+Alt+Z                   | Undo Last ClawAI Edit |
-| Ctrl+Alt+H                   | Search Run History    |
-| Ctrl+Alt+T                   | Reopen Closed Chat    |
-| Ctrl+Alt+F                   | Toggle Focus View     |
+| Shortcut (Windows and Linux) | Command                                                   |
+| ---------------------------- | --------------------------------------------------------- |
+| Ctrl+Shift+A                 | New Chat                                                  |
+| Ctrl+Shift+Enter             | Ask About Selection                                       |
+| Ctrl+Alt+M                   | Select Model                                              |
+| Ctrl+Alt+R                   | Review Selected Code                                      |
+| Ctrl+Alt+U                   | Generate Tests                                            |
+| Ctrl+Alt+X                   | Fix Selected Code                                         |
+| Ctrl+Alt+Escape              | Cancel Active Request                                     |
+| Ctrl+Alt+Z                   | Undo ClawAI's Last Edit (One Step)                        |
+| Ctrl+Alt+H                   | Search Run History                                        |
+| Ctrl+Alt+T                   | Reopen Closed Chat                                        |
+| Ctrl+Alt+F                   | Toggle Focus View                                         |
+| Ctrl+Alt+Shift+Escape        | Stop Desktop Control (only while desktop control is live) |
 
 On macOS use Cmd instead of Ctrl. Right-click menus offer Ask, Fix and Review on a selection and Ask About File in the Explorer.
 Full list: [README](../../../README.md#commands-and-shortcuts). Settings are in the [settings guide](../../guide/settings.md).
@@ -91,18 +98,23 @@ Full list: [README](../../../README.md#commands-and-shortcuts). Settings are in 
 2. **Pick a server.** Backend and Frontend are separate choices: Local (`https://claw.local`), Cloud (`https://claw-ai.co`) or Custom.
    Local is preselected. The two-minute sign-in limit and the browser step are in [accounts](../features/accounts-and-sign-in.md).
 3. **Getting Started view.** Four steps; it disappears when done and returns after sign-out or closing the folder.
-4. **Walkthrough.** Seven steps, from `media/walkthrough/`: connect, ask, run an agent task, attach files and voice, review and rewind,
-   commit and open a pull request, discover skills, plugins, MCP and scheduled tasks.
+4. **Walkthrough.** Nine steps, from `media/walkthrough/`: connect, ask, run an agent task, attach files and voice, review and rewind,
+   commit and open a pull request, discover skills, plugins, MCP and scheduled tasks, connect your tools, and check and undo what the
+   agent did (the last two came in 1.147.0).
 
 ## Approvals
 
 - **Five levels** under More settings: Plan, Ask for Approval (default), Auto Edit, Autonomous Scoped, Strict. See [permission modes](../features/permission-modes-approvals.md).
 - **Approval card.** "Approval required" appears in the chat, a notice says ClawAI is waiting, and the Needs You view lists it. Buttons: Approve and Reject.
   The first routine request is titled "Enable routine workspace access" and the button reads **Always allow in this workspace**.
-- **Review before apply.** "Review changes" opens normal VS Code diffs. The right pane is an editable draft. A review that goes stale needs a new one.
+- **Review before apply.** "Review changes" opens normal VS Code diffs. The right pane is an editable draft. A review that goes stale needs a new one. When ClawAI shows an edit plan you can accept or reject each change on its own; file edits made step by step in an agent run are still approved one call at a time.
+- **The card tells the truth.** Since 1.147.0 an approval shows the real effect of the tool: the full command, request, database statement, commit or typed text, hidden characters made visible and secrets hidden. Text too long for the card opens in full beside it, and a call that cannot be shown honestly is not run.
+- **Plans can be commented on first.** Open the plan as a document, comment on or edit lines, send the comments back and approve ([plan comments](../features/plan-comments.md)).
+- **Always asks.** A write to a protected file (editor tasks, git hooks, CI files, package scripts, `.clawai`, the ignore files) asks in every mode ([protected paths](../features/protected-paths.md)).
 - **Strict reading of "yes".** Only a real yes approves; anything else counts as no (1.92.0). A deny rule always wins.
 - **Stop and undo.** Cancel button or Ctrl+Alt+Escape. Undo up to twenty edits. **Rewind to here** and checkpoints for bigger steps, each with a confirmation.
 - **Timeouts.** Remote commands with no answer in two minutes are refused.
+- **Fullness.** The context meter above the message box shows how full the model's window is when you pick a model yourself, and offers to summarize ([context meter](../features/context-meter.md)).
 - **Mid-run messages** are queued, and confirmed or refused with the reason (1.69.0).
 
 ## What users see on errors and limits
@@ -144,7 +156,7 @@ Practices recorded in the docs ([localization and accessibility](../features/loc
 - 13 locale bundles: English plus 12 translations: ar, de, es, fa, fr, hi, it, ja, pt, ru, th, zh. "12 locales" means the translations;
   "13-locale" counts English. Both describe the same set ([RULES](../../RULES.md) rule 11).
 - Every visible string goes through `vscode.l10n.t` or `package.nls.json`; `npm run l10n:build` regenerates the files; `npm run l10n:verify` and a coverage test gate it.
-- `l10n/untranslated-baseline.json` holds 307 entries and may only shrink.
+- `l10n/untranslated-baseline.json` holds 314 entries (counted 2026-12-24) and may only shrink.
 - Known English-only messages: the repeat-stop message and the headless plan or credit message.
 - A brand name that is the same in all locales must be a plain constant, not a translated string.
 
@@ -173,8 +185,8 @@ Practices recorded in the docs ([localization and accessibility](../features/loc
 
 - No warning before a limit is reached: the 2026-08-07 status doc lists thresholds as gap E7. The user learns of a limit when it stops a request, or by opening Show Usage.
 - Whether Show Usage shows the exact reset time of each window is not recorded (gap E4).
-- 70 of 170 surface rows are NOT RUN in the [surface inventory](../../parity/SURFACE_INVENTORY.md).
-- 307 strings still untranslated; some runtime messages are English only.
+- 207 of 309 surface rows are NOT RUN in the [surface inventory](../../parity/SURFACE_INVENTORY.md) (counted 2026-12-24).
+- 314 strings still untranslated; some runtime messages are English only; the 1.147.0 translations were not reviewed by native speakers.
 - The user guide pages say "verified against 1.84.0". `docs/guide/troubleshooting.md` holds its body three times (331 lines), so edit it with care.
 
 ## Open questions
@@ -196,3 +208,10 @@ _Unknown - ask the owner and record the answer._
 
 Should the engine floor rise to `^1.106` to allow a native secondary side bar?
 Answered 2026-11-28 (owner): yes, shipped in 1.122.0.
+
+## Review when
+
+- A view, shortcut, first-run step or approval control changes, or the counts of commands, settings, views and keybindings change.
+- A row of "UX decisions and their reasons" is added, removed or answered.
+
+Last verified: 2026-12-24 against version 1.148.0.

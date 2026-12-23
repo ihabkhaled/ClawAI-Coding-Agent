@@ -2,11 +2,23 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.149.0
+
+The documentation now covers the whole extension, and every page was checked against the code.
+
+- **Every command, setting and agent tool is listed** with its name, default and where to read more: see the commands, settings and tools reference pages in `docs/wiki/features/`.
+- **A map of the code** (`context/module-map.md`) says what each folder does, who calls it and where its tests are.
+- **A register of what was promised** (`docs/wiki/requirements/`) shows for each item whether it is done, partly done, built but switched off, or missing.
+- **Nine more decision records**, the history up to today, and the lessons of the last releases.
+- **Corrected:** outdated limits, command names, file names and release steps across the guide and the wiki. The user guide and the tool pages describe the behaviour of this version.
+
+With the current ClawAI service, a request that finished its work and ends by offering a next step is no longer reported as failed.
+
 ## 1.148.0
 
 1.147.0 was not published, so this release also brings everything listed under it.
 
-- **Fixed: a follow-up could hang on "searching the workspace".** On a slow disk or a large project, a search read files one by one with no limit, and the run died before it ended. Searches and file listings now read many files at once and answer within 20 seconds with what they found, and a file tool that does not answer is stopped after one minute so the agent goes on another way.
+- **Fixed: a follow-up could hang on "searching the workspace".** On a slow disk or a large project, a search read files one by one with no limit, and the run died before it ended. Searches now read many files at once and answer within 20 seconds with what they found; if even listing the files takes that long, the agent is told to look in one folder, and a file tool that does not answer is stopped after one minute so the agent goes on another way.
 - **Fixed: narrower searches were refused.** The agent can now search or list one folder, or search one file.
 - **Fixed: "Context full" appeared far too early.** The panel added up what every step sent, and each step sends the conversation again, so a short run could look like 700,000 tokens. It now shows what the model's window really holds; hover it for the total sent.
 - **A command you set to run after the agent's tool calls** runs once per batch of edits, stops when you press Stop, and if it fails the agent is told and can fix it.

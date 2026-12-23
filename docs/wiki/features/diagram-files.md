@@ -14,10 +14,10 @@
 
 - Before: the panel could draw a Mermaid block. Saving it for another tool was up to the user.
 - After: one checked graph model (`src/core/diagrams/diagram-model.ts`), one layout and eight writers, reached three ways.
-  - Tool `workspace.diagram`: `formats`, `render` (returns text) and `create` (writes a new file).
+  - Tool `workspace.diagram`: `formats`, `render` (returns text) and `create` (writes a new file; tool contract in [agent-tools-reference](agent-tools-reference.md)).
   - Command line `--diagrams` and SDK option `diagrams: true`. Off by default, because each offered tool costs tokens every turn.
-  - "Save Diagram As..." turns the Mermaid flowchart in the selection, the open file or the clipboard into another format.
-    "Draw a Diagram of This Folder or File" asks your chosen model for a graph, then saves it the same way.
+  - "Convert Mermaid Diagram to a File…" (`clawAI.saveDiagramAs`) turns the Mermaid flowchart in the selection, the open file or the clipboard into another format.
+    "Draw a Diagram of This Folder or File" (`clawAI.drawDiagram`) asks your chosen model for a graph, then saves it the same way.
 
 ## Formats
 
@@ -34,9 +34,9 @@
 
 ## How it fails
 
-- Limits: 150 nodes, 300 edges, 30 groups, 300 characters a label. Over a limit, or with an unknown node, shape or field,
+- Limits (`src/core/diagrams/diagram-model.constants.ts`): 150 nodes, 300 edges, 30 groups, 300 characters a label. Over a limit, or with an unknown node, shape or field,
   the whole diagram is refused with the reason.
-- Mermaid input: flowcharts up to 8,000 characters and 60 nodes, with subgraphs. Other diagram types, and arrows to a whole
+- Mermaid input (`src/core/diagram.constants.ts`): flowcharts up to 8,000 characters and 60 nodes, with subgraphs. Other diagram types, and arrows to a whole
   subgraph, are refused rather than drawn wrong. Colours and click targets are left out.
 - An existing file is never replaced.
 - If the model answers with anything but one valid diagram, nothing is saved.
@@ -50,7 +50,7 @@
 - Files are written through the reviewed edit path and the same permissions as any new file. In the SDK and the command line
   the write scope and the protected-file check apply too.
 - "Draw a diagram" sends project text to the model you chose: one file's text, or for a folder up to 80 file names with
-  their import lines. Your excluded files, `.clawai/ignore`, secret-looking names and secret-looking values stay out.
+  their import lines. Your excluded files, `<workspace>/.clawai/ignore`, secret-looking names and secret-looking values stay out.
 - The commands do nothing in an untrusted workspace.
 
 ## Official sources, read on 2026-12-23
@@ -70,6 +70,18 @@
 - SVG 2: [painting](https://www.w3.org/TR/SVG2/painting.html), [styling](https://www.w3.org/TR/SVG2/styling.html) and, in
   part, [text](https://www.w3.org/TR/SVG2/text.html). The value `dominant-baseline="central"` was not confirmed there.
 
+## Tests and code
+
+- Code: `src/core/diagrams/` (model, layout, writers, Mermaid reader, prompt), `src/services/features/diagram-export-feature.ts`.
+- Unit tests in `tests/unit/`: `diagram-model.test.ts`, `diagram-layout.test.ts`, `diagram-writers.test.ts`, `diagram-mermaid-reader.test.ts`, `diagram-prompt.test.ts`, `diagram-tool-executor.test.ts`, `diagram-toolkit.test.ts`, `diagram-export-feature.test.ts`.
+
 ## Not verified
 
-The code and its tests were written without running them. No file has been opened in any of the real tools yet.
+No file has been opened in any of the real tools (draw.io, Excalidraw and the others) yet, and no real editor run is recorded.
+
+## Review when
+
+- A format is added or removed, or a limit in `src/core/diagrams/diagram-model.constants.ts` changes.
+- `--diagrams` or the `workspace.diagram` operations change, or an output file has been opened in the real tool.
+
+Last verified: 2026-12-24 against version 1.148.0.

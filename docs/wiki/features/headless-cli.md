@@ -17,7 +17,7 @@
 - Key behaviour:
   - Auth by `CLAW_TOKEN`, or `CLAW_EMAIL` and `CLAW_PASSWORD`; with `CLAW_REFRESH_TOKEN` a long run renews its token at about 80% of its life.
   - Output `text`, `json` or `stream-json`; events have a JSON schema (`schemas/clawai-headless-events.schema.json`).
-  - Sessions: `--continue`, `--resume <id>`; only thread ids are stored (`~/.clawai/headless-threads.json`, mode 0600, 100 entries).
+  - Sessions: `--continue`, `--resume <id>`; only thread ids are stored (`headless-threads.json` in the state folder, default `~/.clawai`, set by `CLAW_STATE_DIR`; mode 0600, 100 entries: `src/headless/headless-session-store.constants.ts`).
   - Permission modes `plan`, `ask`, `accept-edits`, `autonomous-scoped`, `strict`; tools off unless granted with `--allow-tools`.
   - Guards: `--max-turns`, `--max-tool-calls`, `--max-duration`, `--auto-continue`, `--done-check`, `--write-scope`, loop and stuck detection.
 - Exit codes (since 1.82.0):
@@ -35,7 +35,7 @@
 
 ## How it works
 
-- Entry: `src/headless/headless-cli.ts`, `headless-main.ts`, `headless-args*.ts` (flag parsing split by topic), `headless-output.ts`, `headless-session*.ts`, `headless-done-checks.ts`, `headless-command-policy.ts`, `headless-list-models.ts`, `orchestrate-cli.ts`.
+- Entry (all in `src/headless/`): `headless-cli.ts`, `headless-main.ts`, `headless-args*.ts` (flag parsing split by topic), `headless-output.ts`, `headless-session*.ts`, `headless-done-checks.ts`, `headless-command-policy.ts`, `headless-list-models.ts`, `orchestrate-cli.ts`.
 - Core outcome mapping: `src/core/headless-outcome.ts`.
 - The runner is built on the SDK, not a parallel implementation ([sdk](sdk.md)). Nothing it imports reaches `vscode`; `tests/unit/sdk-host-free.test.ts` bundles both graphs and fails if it does.
 - Transport and resilience: `src/headless/headless-transport.ts`, `retry-policy.ts`, `runtime-event-stream.ts`, `token-session.ts`. Retries cover network errors, HTTP 408, 429, 502, 503, 504 (500 and 400 only when the body says so). Backoff 1 s doubling to 15 s, at most 12 attempts and 5 minutes per call. Other 4xx and 401/403 are never retried.
@@ -77,7 +77,7 @@
 
 ## Known gaps and risks
 
-- No dollar or token budget flag (backend gap).
+- No token budget and no `--max-budget-usd` (backend gap). The one limit in dollars is `--max-spend <dollars>` (exit 5 when the account has spent that much); without it there is no dollar limit, and one command can start several full runs (`--budget long`, `--auto-continue`). See [HEADLESS](../../HEADLESS.md).
 - A run cannot ask for more MCP scopes: a 403 for a missing scope is an error ([mcp](mcp.md)).
 - The system prompt can only be appended to, not replaced.
 - A static token without a refresh token ends a run longer than its life with exit 3.
@@ -88,3 +88,16 @@
 - _Unknown - ask the owner and record the answer._ Is the CLI meant to be published as an npm package, or stay a bundled bin?
 - _Unknown - ask the owner and record the answer._ Which customers use headless runs in CI today?
 - _Unknown - ask the owner and record the answer._ Revenue value of headless use.
+
+## How to use it
+
+- Install: the package bin `clawai` points to `dist/headless.mjs`; from a clone use `npm run headless -- -p "<task>"`. Every flag, environment variable and exit code is in [HEADLESS](../../HEADLESS.md); the generated tool list is in [TOOLS](../../TOOLS.md).
+- A script should always set `--max-turns`, `--max-duration` and `--max-spend`: without them a run is only stopped by its own end.
+- Related pages: [sdk](sdk.md), [cli-scripts-and-chat](cli-scripts-and-chat.md), [scheduler-routines-cloud-runners](scheduler-routines-cloud-runners.md).
+
+## Review when
+
+- A flag, exit code or environment variable is added, renamed or changes meaning (also change [HEADLESS](../../HEADLESS.md)).
+- `src/core/headless-outcome.ts` or `src/core/retry-classifier.constants.ts` changes.
+
+Last verified: 2026-12-24 against version 1.148.0.

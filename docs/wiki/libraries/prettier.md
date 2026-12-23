@@ -19,16 +19,19 @@
 
 ## Why this library
 
-_Unknown - ask the owner and record the answer._
+One formatting style for code and docs.
 
 ## How we use it
 
-_Unknown - ask the owner and record the answer._
+`npm run format:check` is part of `npm run check`. `.prettierrc.json`: single quotes, trailing commas, width 100, LF. Documentation files are formatted too.
 
 ## Pitfalls and incidents
 
-_Unknown - ask the owner and record the answer._
+Running `npm run format` over a whole folder reformats other people's files; format only the files you changed with `npx prettier --write <files>`.
 
 ## Upgrade and security notes
 
-_Unknown - ask the owner and record the answer._
+Dev dependency `^3.9.6`. After a bump run `npm run format:check`; a new version can reformat files.
+
+Review when: the dependency is bumped, removed or its imports move.
+Last verified: 2026-12-24 against version 1.148.0.

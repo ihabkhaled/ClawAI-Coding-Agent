@@ -15,7 +15,7 @@
 
 - Before: the top-level summary of `CLAUDE.md` or `AGENTS.md` and the three `.clawai` notes, for every request.
 - After: those still load. In addition, rule files whose header names paths load when a matching file is mentioned
-  (`@file`, `folder/file.ext`, `file.ext:3-9`), open or visible in the editor, or read or edited by a tool. The rule
+  (`@file`, a path such as `<folder>/main.ts`, or `main.ts:3-9`), open or visible in the editor, or read or edited by a tool. The rule
   comes with the tool result the first time a file is touched. Each rule text is sent once per conversation.
 - A command, `ClawAI: Show the Rules in Use for the Current File`, lists every rule file with the reason it is or is not
   used, opens it, or turns it off for this workspace.
@@ -29,13 +29,22 @@
 - `.clinerules/*.md` (or one `.clinerules` file) and `.cline/rules/*.md`: `paths`, as for ClawAI.
 - `.github/instructions/**/*.instructions.md`: `applyTo`, comma separated. Without it, not applied.
 - `.windsurf/rules/*.md` and `.devin/rules/*.md`: `trigger` (`always_on`, `glob` with `globs`, `model_decision` and
-  `manual` are not loaded here).
+  `manual` are not loaded here). With no `trigger`, `globs` are used if present, otherwise the rule is always on.
 - `AGENTS.md` and `CLAUDE.md` in the folders above a file: plain text, always for that folder and below.
 - Order is least specific first, most specific last; the same text found twice is kept once at its most specific place.
   When the room is short the most specific rule is the last to go.
 
+## How to use it
+
+- Put a Markdown file in `<workspace>/.clawai/rules/` with a header such as `paths: ["**/*.test.ts"]`.
+- Command `clawAI.showRulesInUse`, titled "Show the Rules in Use for the Current File".
+- Setting `clawAI.scopedRules`: `all` (default), `clawai` or `off`; machine scope, so a project cannot change it.
+- Rules for the editor are chosen in `src/services/features/scoped-rules-feature.ts`; the same selection serves the
+  CLI and SDK.
+
 ## Limits
 
+- A header longer than 100 lines is reported as broken.
 - Files 16 KB, 100 files and 1,000 folder entries per run, 4 folders deep, 20 files matched per step, 24,000 characters
   per block and 48,000 per run. Larger or more is reported in the list, never cut silently.
 - Globs run in time proportional to pattern times path (no regular expressions), with a total work cap per step.
@@ -56,6 +65,17 @@
 - The setting `clawAI.scopedRules` (`all`, `clawai`, `off`) is read from the user's own settings only. Nothing loads in
   an untrusted workspace. If `clawAI.loadKnowledge` is off, other agents' files are not read.
 
+## Where the code and tests are
+
+- Header and scope rules: `src/core/scoped-rule-header.ts`, `src/core/scoped-rule-scope.ts`,
+  `src/core/scoped-rule.constants.ts`.
+- Reading, selecting and running: `src/sdk/scoped-rules-read.ts`, `src/sdk/scoped-rules-select.ts`,
+  `src/sdk/scoped-rules-run.ts`, `src/sdk/scoped-rules.constants.ts`.
+- Editor side: `src/services/scoped-rules-context.ts`, `src/services/scoped-rules-ui.ts`,
+  `src/services/features/scoped-rules-feature.ts`.
+- Tests: `tests/unit/scoped-rule-scope.test.ts`, `scoped-rules-read.test.ts`, `scoped-rules-select.test.ts`,
+  `scoped-rules-run.test.ts`, `scoped-rules-context.test.ts`, `scoped-rules-feature.test.ts`.
+
 ## Not verified
 
 - Nothing was run against a real editor window. Unit tests use temporary folders. Link tests are skipped silently on a
@@ -64,3 +84,10 @@
   and are unconfirmed. Copilot, Cline, Windsurf and Claude Code pages were read on 2026-12-23.
 - Not read: `.claude/rules/` (a documented Claude Code folder with `paths`), the Cursor `description` field, and
   `AGENTS.md` files that Windsurf and Copilot treat as nearest-wins; here all matching levels are added, nearest last.
+
+## Review when
+
+- A rule folder, header field, limit or the setting `clawAI.scopedRules` changes.
+- `src/sdk/scoped-rules.constants.ts` changes.
+
+Last verified: 2026-12-24 against version 1.148.0.

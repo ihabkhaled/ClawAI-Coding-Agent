@@ -15,8 +15,31 @@ create branches and open pull requests. You ask in plain words, for example
 - **Secrets are blocked.** If an added line looks like a live key or token, the
   commit is stopped and you are told to remove it or move it to an environment
   variable.
+- **Repository hooks are off for the agent.** A git hook is a program that comes
+  from the repository, so by default the agent's commits, merges and pushes do not run
+  them, and the result says so. To let them run in a trusted workspace, turn on
+  `clawAI.git.runRepositoryHooks` (off by default, your own settings only). A request
+  to skip hooks (such as `--no-verify`) is always refused, and a failed commit, push
+  or merge says why.
 
 Tip: write "use a conventional commit message" if your team follows that style.
+
+See [workspace.git tool](../wiki/features/tool-git.md).
+
+## Write the commit message for you
+
+In the Source Control title bar, **Write Commit Message** (also **ClawAI: Write Commit
+Message** in the Command Palette) fills the message box from your staged change, in the
+style of your repository. It never stages and never commits; you check the text and
+commit yourself, and **Undo** puts the old text back. See
+[Write the commit message](../wiki/features/commit-message.md).
+
+## Merge conflicts
+
+**ClawAI: Resolve Merge Conflicts** proposes a resolution for each conflict, says why,
+and applies it only after you review it like any other edit. It never stages, commits
+or continues a merge or rebase for you. See
+[Resolve merge conflicts](../wiki/features/merge-conflicts.md).
 
 ## Opening a pull request
 
@@ -49,6 +72,18 @@ After the agent opens a pull request, ClawAI watches its checks in the backgroun
   runner.
 - Only pull requests the agent opened are watched, and only while VS Code is open.
 
+### Watch CI and fix failures (off until you turn it on)
+
+**ClawAI: Watch CI and Fix Failures** goes further. You name one pull request or
+branch; ClawAI waits for the checks of that exact commit, starts a fix run when they
+fail, and checks the new commit, until CI is green or a limit is reached: 3 fix runs
+(`clawAI.ciWatch.maxAttempts`, 1 to 10) or 120 minutes (`clawAI.ciWatch.timeLimitMinutes`,
+5 to 720), or the same failure coming back unchanged. It is off until you turn it on
+(`clawAI.ciWatch.enabled`; the command offers to), it asks for each watch, every push
+still asks, it never merges, and each fix run uses your plan allowance.
+**ClawAI: Stop Watching CI** stops it. With this setting on, **Fix it** starts this
+bounded watch instead of a single fix run. See [Watch CI and fix](../wiki/features/ci-watch.md).
+
 ## Reading, reviewing and merging a pull request
 
 **Needs:** `gh` installed and signed in, as for opening one.
@@ -67,7 +102,30 @@ After the agent opens a pull request, ClawAI watches its checks in the backgroun
 - The merge is tied to the exact commit you saw in the approval. If someone pushes
   to the branch after you approve, the merge is refused and you are asked again.
 
-## Multi-agent review
+See [Pull requests and GitHub](../wiki/features/tool-pull-requests.md).
+
+### Pull requests waiting for you (off until you turn it on)
+
+**ClawAI: Check Pull Requests Waiting for Me** looks, with your own `gh` sign-in, for
+pull requests that wait for your review and offers a read-only review of each. It is
+off until you turn it on (`clawAI.pullRequestReview.enabled`; the command offers to).
+A review sends the changed lines, without excluded files or private keys, to the
+selected model and uses your plan allowance. Nothing is posted without your approval, and
+nothing is approved, merged or run. Optional settings: `clawAI.pullRequestReview.autoStart`
+(off) starts reviews by itself, up to `clawAI.pullRequestReview.maxAutomaticPerDay` (10);
+`clawAI.pullRequestReview.intervalMinutes` (15, from 5 to 240) is the time between checks.
+See [Automatic pull request review](../wiki/features/pull-request-review.md).
+
+## Review your own work before you push
+
+**ClawAI: Find Problems in My Git Changes** has read-only reviewers check your
+uncommitted work, or your whole branch, before you push. It shows the size, the model
+and its cost class first and starts only when you confirm; findings appear in the
+Problems panel and the **Findings** view, and you can **Fix This Finding with ClawAI**
+or dismiss it. **ClawAI: Clear Review Findings** removes them. See
+[Review my changes](../wiki/features/review-my-changes.md).
+
+### Multi-agent review
 
 Ask for a multi-agent review of your changes. ClawAI then sends the change to
 independent reviewers, each looking for a different kind of problem: correctness,
@@ -78,7 +136,13 @@ security, tests and performance (all four unless you ask for fewer).
 - The results appear in the **Findings** view, worst first.
 
 You can also review just a selection with **ClawAI: Review Selected Code**
-(`Ctrl+Alt+R`).
+(`Ctrl+Alt+R`). See [Code review](../wiki/features/code-review.md).
+
+### See and undo what the agent changed
+
+**ClawAI: Show What ClawAI Changed** lists every file the agent edited with its file
+tools, most important first. **ClawAI: Undo Files from ClawAI's Last Run…** undoes one
+or all of them. See [Review all changes](../wiki/features/review-all-changes.md).
 
 ## Security review and dependency audit
 
@@ -105,15 +169,37 @@ editor is offered as the starting text), and confirm.
 **Needs:** a GitHub or GitLab connection with write access set up in your ClawAI
 account (ClawAI Workspace), and a signed-in extension.
 
+## Work in a separate worktree
+
+To try things without touching your current branch, ask the agent to work in a
+separate Git worktree. A new worktree can also get the git-ignored files your project
+needs (listed in a `.worktreeinclude` file, copied only after you approve the list)
+and run your own set-up command. The settings are `clawAI.worktree.copyIgnoredFiles`,
+`clawAI.worktree.copySecretFiles` (secret-looking files are never pre-ticked) and
+`clawAI.worktree.setupCommand`, all off or empty by default and read from your own
+settings only. **ClawAI: Manage Agent Worktrees** lists them and removes a finished
+one safely. See [Worktrees ready to run](../wiki/features/worktrees-ready-to-run.md) and
+[Workspace, multi-root and worktrees](../wiki/features/workspace-worktrees.md).
+
 ## Keeping work safe
 
 - Commits, merges, rebases, stashes, pushes and tags ask in every approval level,
   so pick the level that suits the rest of the work.
 - You can add a project rule that forbids pushes, for example `git push*`. See
   [Extend it](extend-it.md).
-- To try things without touching your current branch, ask the agent to work in a
-  separate Git worktree.
+- Git settings and hook files, and CI files, are protected files: the agent asks
+  before writing them in every mode. See [Running commands safely](running-commands-safely.md).
 
-## Verified against
+## What did I do today
 
-ClawAI Coding Agent 1.84.0 (package.json, package.nls.json and the source).
+**ClawAI: Show What I Did on a Day** opens a local page of your own commits and
+conversations for a day; **ClawAI: Summarize the Day with AI** adds a summary only if
+you ask. See [What did I do today](../wiki/features/daily-report.md).
+
+## Review when
+
+- A command or setting of git, pull request, review or CI watch is added, renamed or changes its default.
+- The limits in `src/core/ci-watch.constants.ts` or `src/core/pull-request.constants.ts` change.
+- The `gh` requirement or the approval rules for commit, push or merge change.
+
+Last verified: 2026-12-24 against version 1.148.0.

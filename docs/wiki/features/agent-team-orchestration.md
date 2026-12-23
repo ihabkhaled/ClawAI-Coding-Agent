@@ -14,18 +14,19 @@
 - Problem: one agent running everything is slow, and a free-running swarm is expensive and unsafe.
 - Users: developers delivering a feature across modules; CI authors with a plan file.
 - How it shows up:
-  - Panel: sub-agent graphs (DAGs) from the run (F006), named presets in '.clawai/agents/agents.json' (F007), `inherit` of parent knowledge (F008), a shared note board (F009), messages between agents (`runtime.messages`), cross-window messages (F010), reviewer fan-out with `runtime.review` (F104), saved workflows (`runtime.workflows`, F011).
+  - Panel: sub-agent graphs (DAGs) from the run (F006), named presets in `<workspace>/.clawai/agents/agents.json` (F007), `inherit` of parent knowledge (F008), a shared note board (F009), messages between agents (`runtime.messages`), cross-window messages (F010), reviewer fan-out with `runtime.review` (F104), saved workflows (`runtime.workflows`, F011).
   - CLI/SDK: `agent.team` with `--allow-tools agents` and `--max-agents N` (1 to 8, default 4); `clawai orchestrate --plan plan.json [--dry-run]`.
 - Acceptance criteria found: a child "can only have less than its parent: categories, write scope, budget and approvals are inherited and narrowed"; two children may not change overlapping files unless one uses `isolation: "worktree"`; before anything starts the orchestrator checks schema, duplicate names, cycles, write scopes, hosts, model pools, grants and file conflicts (`docs/TOOLS.md`, `docs/ORCHESTRATION.md`).
 
 ## How it works
 
-- `agent.team` operations: `spawn`, `message`, `inbox`, `wait` (240 s at most), `status`, `result`, `cancel`. Depth 2; 8 children per run. A task is a self-contained brief.
+- `agent.team` operations: `spawn`, `message`, `inbox`, `wait` (120 s by default, 240 s at most), `status`, `result`, `cancel`. Depth 2; 8 children per run; a task up to 8,000 characters, a self-contained brief. A child without its own budget gets 80 tool calls and 10 minutes when the parent has room (limits in `src/sdk/agent-team-tool.constants.ts`).
 - Inheritance modes: `summary` or `findings` give the child the parent's goal, settled decisions, changed files and, for a reviewer, reports so far; `none` is the default (F008, 1.31.0). Definitions "only ever add instructions, never a runtime grant" (F007).
-- Mailbox limits: 2,000 characters, 50 unread, 300 total (`src/core/agent-mailbox.ts`). The board is per graph (`agent-board.ts`).
+- Mailbox limits (panel graphs, `src/core/agent-mailbox.constants.ts`): 2,000 characters, 50 unread per recipient, 40 sent per sender, 300 held in all. The `agent.team` bus (CLI and SDK, `src/sdk/agent-team-tool.constants.ts`) is tighter: 20 waiting per agent and 60 sent per agent in a run. The board is per graph (`src/core/agent-board.ts`).
 - Cross-window mailbox (ADR 0005): files under `<globalStorage>/mailbox`, heartbeat every 10 s (stale after 30 s, 20 peers), atomic write with rename retried 4 times at 15 ms, message 2,000 characters, inbox 50 messages and 128 KiB, 40 sends per window, unread dropped after 10 minutes. Refused under zero retention or in an untrusted workspace. Same user and machine only.
-- Orchestrate plan (`schemas/clawai-orchestrate-plan.schema.json`): stages as a DAG; `maxParallel` 1 to 8 (default 2); `onFailure` `stop`, `continue` or `retry:N`; agents with `tools`, `writeScope`, required `budget {maxToolCalls, maxDurationSec}`, `doneChecks` run again by the orchestrator, `isolation` `none` or `worktree`; model pools; every stage ends in a gate the orchestrator, not a model, runs. Reports `report.json` and `report.md` under `<state>/orchestrate/<run>/`.
-- Exit codes: 0 passed, 1 failed, 2 plan refused, 3 not signed in, 5 timeout, 6 password change required.
+- Orchestrate plan (`schemas/clawai-orchestrate-plan.schema.json`): stages as a DAG; `maxParallel` 1 to 8 (default 2); `onFailure` `stop`, `continue` or `retry:1` to `retry:3`; agents with `tools`, `writeScope`, required `budget {maxToolCalls, maxDurationSec}`, `doneChecks` run again by the orchestrator, `isolation` `none` or `worktree`; model pools; every stage ends in a gate the orchestrator, not a model, runs. Reports `report.json` and `report.md` under `<state>/orchestrate/<run>/`.
+- Exit codes (the shared headless contract in `src/core/headless-outcome.ts`, see [HEADLESS](../../HEADLESS.md)): 0 passed, 1 failed, 2 plan refused, 3 not signed in, 4 blocked by a policy, 5 timeout or budget used up, 6 password change required, 130 cancelled.
+- Settings: none are specific to this feature; the CLI flags are `--allow-tools agents` and `--max-agents` (see [HEADLESS](../../HEADLESS.md)).
 - Key files: `src/infrastructure/sub-agent-tool-executor.ts`, `src/services/sub-agent-coordinator-service.ts`, `src/services/runtime-sub-agent-executor.ts`, `src/core/multi-agent-dag.ts`, `src/services/file-lease-manager.ts`, `src/services/sub-agent-worktree-service.ts`, `src/sdk/agent-team*.ts`, `src/sdk/orchestrate*.ts`, `src/headless/orchestrate-cli.ts`.
 - Security: a sub-agent "cannot spend its parent's budget twice or reach outside its folders" (1.99.0); sub-agent diagnostics are redacted before writing to disk (2026-08-16); a sub-agent worktree is released on in-band failure too (2026-08-15).
 
@@ -52,7 +53,7 @@
 
 ## Change 2026-12-05: file-defined sub-agents (editor only)
 
-`.clawai/agents/<name>.md` ([format](../../CLAWAI_FOLDER_SPEC.md)). Business and product why: a team keeps a narrow
+`<workspace>/.clawai/agents/<name>.md` ([format](../../CLAWAI_FOLDER_SPEC.md)). Business and product why: a team keeps a narrow
 reviewer or tester in its repository. Technical why: a repository file is untrusted, so it may only remove tools or
 confirm a model the task already allows; a broken file blocks the task instead of running it unrestricted. Before: only
 `agents.json` prompt presets. Rejected: YAML headers, and letting a file pin a model on AUTO. Gaps: ignored tools and
@@ -61,7 +62,7 @@ system; no CLI or SDK. Tests: `file-agent`, `vscode-file-agent-source`, `sub-age
 
 ## Change 2026-12-23: agent files in the CLI and SDK
 
-`agent.team spawn {agent: "<name>"}` applies `.clawai/agents/<name>.md`. Why: the same reviewer file works in the editor
+`agent.team spawn {agent: "<name>"}` applies `<workspace>/.clawai/agents/<name>.md`. Why: the same reviewer file works in the editor
 and in CI. Before: editor only. The file is untrusted, so the child gets only tools that the file and the parent both
 have; the network, shell, `ssh` and `contract` categories must still be named by the spawn; a `model` is reported and
 never used; a broken or missing file refuses the spawn. The names of valid files are shown to the model, their
@@ -89,3 +90,10 @@ Test: `tests/unit/agent-team-file.test.ts`. Not verified: the author ran no chec
 - GAP: Why is the default `maxAgents` 4 and the ceiling 8?
 - GAP: Are team costs shown to the user before a spawn?
 - GAP: Who owns cross-window mail forgery risk acceptance?
+
+## Review when
+
+- A limit in `src/sdk/agent-team-tool.constants.ts`, `src/core/cross-window-mailbox.constants.ts` or the plan schema (`schemas/clawai-orchestrate-plan.schema.json`) changes.
+- The live baseline comparison in [ORCHESTRATION](../../ORCHESTRATION.md) is run, or a new `agent.team` operation is added.
+
+Last verified: 2026-12-24 against version 1.148.0.

@@ -16,16 +16,19 @@
 
 ## Why this library
 
-_Unknown - ask the owner and record the answer._
+Types for `cross-spawn`.
 
 ## How we use it
 
-_Unknown - ask the owner and record the answer._
+Types only. They return the general `ChildProcess`, so callers assert the narrower stream type.
 
 ## Pitfalls and incidents
 
-_Unknown - ask the owner and record the answer._
+Nothing recorded.
 
 ## Upgrade and security notes
 
-_Unknown - ask the owner and record the answer._
+Dev dependency `^6.0.6`; move it with `cross-spawn`.
+
+Review when: the dependency is bumped, removed or its imports move.
+Last verified: 2026-12-24 against version 1.148.0.

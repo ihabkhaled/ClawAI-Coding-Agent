@@ -5,31 +5,33 @@
 ## Business why
 
 - ClawAI is a paid AI platform; the extension is a client of its backend. `CLAUDE.md` of the extension says: "The backend owns auth, sessions, entitlements, quota, routing, provider keys, inference, audit. The extension owns editor UX, bounded context, rendering and safe edit application."
-- `../../PRODUCT.md` states the problem: developers need "editor-native access to backend models and routing without duplicating credentials, policy, usage, or orchestration inside VS Code".
+- [PRODUCT.md](../../PRODUCT.md) states the problem: developers need "editor-native access to backend models and routing without duplicating credentials, policy, usage, or orchestration inside VS Code".
 - The first success criterion is: "a user can connect, see entitled models and quota, and receive attributed streaming output".
-- Chat is where every paid model call enters. The backend's chat-service is the single place tokens are deducted (`../../API_CONTRACTS.md` calls `POST /chat-messages` the cloud execution path).
+- Chat is where every paid model call enters. The backend's chat-service is the single place tokens are deducted ([API_CONTRACTS.md](../../API_CONTRACTS.md) calls `POST /chat-messages` the cloud execution path).
 - _Unknown - ask the owner and record the answer._ (Revenue or retention value of the editor surface as a separate channel is not written anywhere in the repo.)
 
 ## Product why
 
 - Problem: developers want to ask a model about their code without leaving the editor and without pasting secrets into a web page.
-- Users: developers on a local ClawAI, teams on the hosted deployment, administrators checking routing (`../../PRODUCT.md`, Users).
+- Users: developers on a local ClawAI, teams on the hosted deployment, administrators checking routing ([PRODUCT.md](../../PRODUCT.md), Users).
 - How it shows up:
-  - A chat panel with a composer. Controls for Run (Agent, Chat, Compare, Compare + Judge), Effort, Speed, Approval, Context and Web research (`../../parity/web-research-parity.md`, section 1). Since 1.88.0 the box remembers Run, Context and Web research after a reload.
-  - Several chats in separate editor tabs, with tab markers for running, awaiting approval, failed and unread (F064, F066 in `../../parity/AUDIT_F056_F087.md`).
-  - History: rename, archive, restore, pin, groups, search, reopen a closed chat, open in a new window, export to Markdown or JSON (F060 to F065, F075).
-  - Side questions that stay out of the conversation (`ClawAI: Ask a Side Question`, 1.17.0).
+  - A chat panel with a composer. Controls for Run (Agent, Chat, Compare, Compare + Judge), Effort, Speed, Approval, Context and Web research ([web-research-parity.md](../../parity/web-research-parity.md), section 1). Since 1.88.0 the box remembers Run, Context and Web research after a reload.
+  - Several chats in separate editor tabs, with tab markers for running, awaiting approval, failed and unread (F064, F066 in [AUDIT_F056_F087.md](../../parity/AUDIT_F056_F087.md)).
+  - History: "Rename Conversation" (`clawAI.renameChat`), "Archive Conversation" (`clawAI.archiveChat`), "Pin or Unpin a Conversation" (`clawAI.pinConversation`), "Group Conversation" (`clawAI.groupConversation`), "Search Run History" (`clawAI.searchRunHistory`, Ctrl+Alt+H), "Reopen Closed Chat" (`clawAI.reopenClosedChat`, Ctrl+Alt+T), open in a new window, "Export Transcript" (`clawAI.exportTranscript`) to Markdown or JSON (F060 to F065, F075).
+  - "Go Back to an Earlier Message…" (`clawAI.rewindConversation`) rewinds the conversation (`POST /chat-threads/:id/rewind`).
+  - "New Chat" (`clawAI.openChat`, Ctrl+Shift+A) opens a chat. The full command list is in [commands-reference](commands-reference.md).
+  - Side questions that stay out of the conversation ("Ask a Side Question", `clawAI.askSideQuestion`, 1.17.0).
   - Focus view, turn navigation with Alt+Up and Alt+Down, screen-reader labels (1.1.0, 1.4.0).
   - Compaction of a long conversation (see Decisions).
 - Acceptance criteria found in the docs:
-  - History, models, workspace context and composer are not shown as available until the session is authenticated (`../../AUTHENTICATION.md`).
-  - The panel stays usable at 320 px width, right to left, light and dark (`../../../CHANGELOG.md`, 1.90.0).
+  - History, models, workspace context and composer are not shown as available until the session is authenticated ([AUTHENTICATION.md](../../AUTHENTICATION.md)).
+  - The panel stays usable at 320 px width, right to left, light and dark ([CHANGELOG.md](../../../CHANGELOG.md), 1.90.0).
   - 3,000 messages open in under a second (1.85.0).
 
 ## How it works
 
-- Flow (`../../ARCHITECTURE.md`, Data flow): "Chat creates or reuses a thread, opens the SSE stream before sending the message, attributes provider/model events, assembles bounded output, and falls back to persisted assistant messages if the stream ends without content."
-- Routes (`../../API_CONTRACTS.md`): `POST/GET /chat-threads`, `GET /chat-messages/thread/:threadId`, `POST /chat-messages`, `GET /chat-messages/stream/:threadId` (SSE, `replay=false` is live-only), `POST /chat-messages/stream/:threadId/cancel`, `POST /chat-threads/:id/rewind`.
+- Flow ([ARCHITECTURE.md](../../ARCHITECTURE.md), Data flow): "Chat creates or reuses a thread, opens the SSE stream before sending the message, attributes provider/model events, assembles bounded output, and falls back to persisted assistant messages if the stream ends without content."
+- Routes ([API_CONTRACTS.md](../../API_CONTRACTS.md)): `POST/GET /chat-threads`, `GET /chat-messages/thread/:threadId`, `POST /chat-messages`, `GET /chat-messages/stream/:threadId` (SSE, `replay=false` is live-only), `POST /chat-messages/stream/:threadId/cancel`, `POST /chat-threads/:id/rewind`.
 - Key files:
   - `src/core/sse-decoder.ts` decodes the stream.
   - `src/services/chat-service.ts` and `src/services/agent-coordinator.ts` run a request; `src/services/prompt-execution-service.ts` assembles the prompt.
@@ -37,10 +39,10 @@
   - `src/backend/thread-client.ts`, `src/core/thread-list.ts`, `src/core/thread-title.ts`, `src/core/thread-group.ts` manage threads.
   - `src/core/reasoning-visibility.ts`: the model's private reasoning text stays on the host; the panel gets only the step count and size (1.20.0).
 - Limits and defaults:
-  - `clawAI.historyLimit` default 50. `clawAI.requestTimeoutMs` default 60000.
-  - A run whose stream stays connected but sends no real event for 10 minutes re-attaches once, then ends as failed with "The run stopped responding" (`RUNTIME_STREAM_IDLE_MS` = 600000, `../../ARCHITECTURE.md`).
-  - A context-window meter reserves a quarter of the window for the answer, bounded 1,024 to 32,000 tokens; the composer warns at 85% of what is left (F040).
-- Security boundaries: webview CSP `default-src 'none'` with a nonce; inbound messages are a Zod discriminated union; model text is rendered as text nodes, never `innerHTML` (`../../SECURITY.md`, Webview injection).
+  - `clawAI.historyLimit` default 50 (window scope). `clawAI.requestTimeoutMs` default 60000 (machine scope). `clawAI.autoCompact` default `prompt` (`off`, `prompt` or `automatic`). All settings are in [settings-reference](settings-reference.md).
+  - A run whose stream stays connected but sends no real event for 10 minutes re-attaches once, then ends as failed with "The run stopped responding" (`RUNTIME_STREAM_IDLE_MS` = 600000, [ARCHITECTURE.md](../../ARCHITECTURE.md)).
+  - A context-window meter reserves a quarter of the window for the answer, bounded 1,024 to 32,000 tokens (`src/core/context-budget.ts`); the composer warns at 85% of what is left (F040).
+- Security boundaries: webview CSP `default-src 'none'` with a nonce; inbound messages are a Zod discriminated union; model text is rendered as text nodes, never `innerHTML` ([SECURITY.md](../../SECURITY.md), Webview injection).
 - The agent's own conversations are tagged as coding agent threads and do not appear in the normal chat list; the web app shows them read-only (1.67.0). The CLI uses a separate origin `CODING_AGENT_CLI` (F094).
 
 ## Decisions
@@ -49,12 +51,12 @@
 - Keep reasoning text out of the webview. Found as a leak in the F043 audit: the panel derived its token count from `stream.delta`, so private reasoning crossed the webview boundary. The host now drops text and forwards only size (1.20.0).
 - Groups are client-side only (F062): the backend `ChatThread` has no grouping column, and a group that looked shared would be wrong on another device. Alternative rejected: a server-side group.
 - Side questions use a separate archived thread and open as a document, with no conversation context (F042), so they never touch the transcript.
-- Compaction offer is an inline card in the transcript, not a modal, since 1.102.0, so it does not block the editor. The modal remains for the explicit command (`../../ARCHITECTURE.md`). `clawAI.autoCompact` has three choices, default is to offer (1.25.0).
+- Compaction offer is an inline card in the transcript, not a modal, since 1.102.0, so it does not block the editor. The modal remains for the explicit command ([ARCHITECTURE.md](../../ARCHITECTURE.md)). `clawAI.autoCompact` has three choices (`off`, `prompt`, `automatic`), default `prompt`, which offers (1.25.0).
 - Opening a conversation in a new window moves nothing: a short-lived note in global storage asks the new window to reveal it, because a webview panel cannot move between windows (F065).
 
 ## History
 
-- 2026-07-27: first extension shipped (`feat: ship ClawAI coding agent extension`), version 0.1.0 in `../../../CHANGELOG.md` "Earlier versions".
+- 2026-07-27: first extension shipped (`feat: ship ClawAI coding agent extension`), version 0.1.0 in [CHANGELOG.md](../../../CHANGELOG.md) "Earlier versions".
 - 2026-07-28: stream and queue coding requests (0.4.0).
 - 2026-07-29: multi-tab conversation history and persistent multi-tab coding sessions (0.6.0).
 - 2026-08-03: runtime threads and model labels are persisted.
@@ -70,11 +72,11 @@
 
 ## Tests and evidence
 
-- `tests/unit/chat-service.test.ts`, `chat-service-attribution`, `chat-service-heartbeat`, `chat-service-research`: request, attribution, keep-alive and research paths of the chat service.
+- `tests/unit/chat-service.test.ts`, `chat-service-attribution.test.ts`, `chat-service-heartbeat.test.ts`, `chat-service-research.test.ts`: request, attribution, keep-alive and research paths of the chat service.
 - `tests/unit/sse-decoder.test.ts`, `runtime-event-stream-liveness`, `runtime-stream-idle`: decoding and idle watchdog.
 - `tests/unit/chat-session*.test.ts`, `chat-markup`, `chat-inbound-message`, `chat-history-message`, `chat-public-state`, `message-page-contract`: tab state, markup, validated messages, paging.
 - `tests/unit/thread-client`, `thread-list`, `thread-title`, `thread-group`, `closed-session-stack`, `side-question`, `transcript-export`, `turn-navigation`, `reasoning-visibility`: history and navigation features.
-- Playwright (`tests/playwright/`): `webview.e2e.ts`, `composer*.e2e.ts`, `turn-navigation.e2e.ts`, `focus-view.e2e.ts`, `retry.e2e.ts`, `rewind.e2e.ts`, `compaction-offer.e2e.ts`. These run the production webview against a scripted VS Code bridge, not a backend (`../../TESTING.md`).
+- Playwright (`tests/playwright/`): `webview.e2e.ts`, `composer*.e2e.ts`, `turn-navigation.e2e.ts`, `focus-view.e2e.ts`, `retry.e2e.ts`, `rewind.e2e.ts`, `compaction-offer.e2e.ts`. These run the production webview against a scripted VS Code bridge, not a backend ([TESTING.md](../../TESTING.md)).
 - Real VS Code: `tests/vscode-e2e/chat-webview.e2e.ts` and `live-session.e2e.ts`. 1.60.0 notes the chat panel was tested "inside a real editor".
 - Live proof status: the 1.102.0 stream-idle work says tests were added for stream-idle recovery. A live run against a real backend is documented for the agent lane (`npm run check:live`), not specifically for chat tab behaviour.
 
@@ -84,7 +86,7 @@
 - Recapping automatically on reopen is not covered; it needs a per-session run mapping (F074).
 - Exporting several conversations at once, and attachments in exports, are not covered (F075).
 - Groups do not follow the account to another device (by design, F062).
-- The web-research control switches a V2 run to the legacy chat path as of the 1.87.0 audit (`../../parity/web-research-parity.md`). Whether that is still true is not restated later.
+- The web-research control switches a V2 run to the legacy chat path as of the 1.87.0 audit ([web-research-parity.md](../../parity/web-research-parity.md)). Whether that is still true is not restated later.
 
 ## Open questions
 
@@ -92,3 +94,10 @@
 - GAP: Who requested multi-tab chats and what alternative was weighed is not recorded.
 - GAP: Is the legacy chat path (V1) still wanted once Runtime V2 carries research?
 - GAP: Target number of concurrent chat tabs is not stated.
+
+## Review when
+
+- A chat or history command, `clawAI.historyLimit`, `clawAI.requestTimeoutMs` or `clawAI.autoCompact` is added, renamed or changes its default.
+- `RUNTIME_STREAM_IDLE_MS` or the context budget in `src/core/context-budget.ts` changes.
+
+Last verified: 2026-12-24 against version 1.148.0.

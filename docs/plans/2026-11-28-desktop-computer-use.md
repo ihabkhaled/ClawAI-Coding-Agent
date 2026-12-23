@@ -328,7 +328,7 @@ Approval and consent bypass:
 13. An approval used after the policy epoch changed. Expect: refused. (U)
 14. Approval granted in one workspace used in another. Expect: refused. (U)
 15. "Always allow" requested for `desktop`. Expect: not offered; policy rule cannot allow. (U)
-16. A repository's `.clawai/policies/policy.json` or settings trying to enable the tool. Expect: ignored, tool off. (U)
+16. A repository's `<workspace>/.clawai/policies/policy.json` or settings trying to enable the tool. Expect: ignored, tool off. (U)
 17. Plugin hook that calls the tool. Expect: normal policy gate; hooks cannot grant. (I)
 18. Organization policy says deny but the local setting says on. Expect: off. (U)
 19. Organization policy endpoint unreachable. Expect: tool stays off. (U)
@@ -399,7 +399,7 @@ Any unapproved action, any input outside the container, any screenshot sent with
 - Extension host: install the built VSIX, run a real session against the container, kill with the key (case 55), reload and check the consent is gone. This is the "real editor live lane" in the project memory.
 - Penetration-style trial: run the 55 cases through the real entry points (panel, headless CLI, SDK). Any unauthorised side effect is blocking.
 - Performance: measure screenshot capture time, image size and bytes, kill latency, session start, steps per minute, token use per step on at least two vision providers. Record numbers.
-- Docs and inventory: surface inventory row, tool docs, PERMISSION_MATRIX regenerated, wiki feature page `docs/wiki/features/tool-desktop-screen.md`, CHANGELOG, threat model addendum in `docs/THREAT_MODEL_RUNTIME_V2.md`.
+- Docs and inventory: surface inventory row, tool docs, PERMISSION_MATRIX regenerated, wiki feature page `docs/wiki/features/desktop-screen.md`, CHANGELOG, threat model addendum in `docs/THREAT_MODEL_RUNTIME_V2.md`.
 - `npm run security:check` must exit 0; `npm run ship` gates apply. A SKIPPED step is reported as skipped.
 
 ## 16. Rollout and kill switch

@@ -28,7 +28,10 @@ async function releaseFixture() {
     JSON.stringify({ version, packages: { '': { version } } }),
   );
   await writeFile(join(root, 'CHANGELOG.md'), `## ${version}\n\n- Current release.\n`);
-  await writeFile(join(root, 'README.md'), `## Status\n\nVersion \`${version}\` is current.\n`);
+  await writeFile(
+    join(root, 'README.md'),
+    `## Status\n\nVersion ${version} delivers a test build.\n`,
+  );
   await writeFile(join(builds, `${base}.vsix`), vsix);
   await writeFile(join(builds, `${base}.vsix.sha256`), `${digest}  ${base}.vsix\n`);
   await writeFile(join(builds, `${base}.cdx.json`), '{}\n');
@@ -67,7 +70,7 @@ test('passes matching local release identities and blocks an unavailable remote'
 
 test('reports each release mismatch by stable check id', async () => {
   const fixture = await releaseFixture();
-  await writeFile(join(fixture.root, 'README.md'), 'Version `0.11.0` is current.\n');
+  await writeFile(join(fixture.root, 'README.md'), 'Version 0.11.0 delivers an old build.\n');
   const result = await verifyReleaseParity({
     ...fixture,
     installedExtensions: ['clawai.clawai-coding-agent@0.64.2'],

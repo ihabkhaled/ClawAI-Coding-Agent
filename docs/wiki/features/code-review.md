@@ -13,20 +13,20 @@
 - Problem: model edits need a second look; a security pass should look at the pending change; review notes should land on the pull request where the team works.
 - Who: developers and reviewers.
 - How it shows up:
-  - **ClawAI: Review Selected Code** (`clawAI.reviewCode`, Ctrl+Alt+R) and the built-in `/security-review` slash command.
+  - "Review Selected Code" (`clawAI.reviewCode`, Ctrl+Alt+R), "Clear Review Findings" (`clawAI.clearReviewFindings`) and the built-in `/security-review` slash command. Related: "Find Problems in My Git Changes" (`clawAI.reviewMyChanges`, see [review-my-changes](review-my-changes.md)). The full list is in [commands-reference](commands-reference.md).
   - A multi-agent review: 2 to 4 reviewers (correctness, security, tests, performance); findings land in the **Findings** view (`clawAI.findings`), worst first.
   - `workspace.dependency-audit` (osv-scanner, npm audit or pip-audit; it never installs one) and SARIF import.
-  - `workspace.pull-request`: draft, publish, fetch checks and failure logs, view, review, merge (through `gh`).
-  - **ClawAI: Post Review Comment** to a GitHub pull request or GitLab merge request, after confirmation.
+  - `workspace.pull-request` (editor; the CLI and SDK offer `workspace.pr` under `--pull-requests`): draft, publish, fetch checks and failure logs, view, review, merge (through `gh`).
+  - "Post Review Comment to GitHub or GitLab" (`clawAI.postReviewComment`) to a GitHub pull request or GitLab merge request, after confirmation.
   - On red checks, "Fix it" starts a run with the failing job logs.
 - Acceptance found in the docs ([guide](../../guide/git-and-pull-requests.md)): findings outside the diff are dropped; duplicates merged; points two reviewers agree on rank higher; a merge needs a named method and is refused for a draft, a conflict, changes requested or failing checks, and never deletes the branch.
 
 ## How it works
 
-- Review: `src/core/code-review.ts`, `code-review.constants.ts`, `review-target.ts`, `src/infrastructure/review-tool-executor.ts`, `src/services/review-comment-command.ts`, `src/backend/review-action-client.ts`.
+- Review: `src/core/code-review.ts`, `src/core/code-review.constants.ts`, `src/core/review-target.ts`, `src/infrastructure/review-tool-executor.ts`, `src/services/review-comment-command.ts`, `src/backend/review-action-client.ts`.
 - Reviewer budget: each reviewer is a sub-agent with tools limited to files, git, intelligence and quality; goal diff capped at 12,000 characters; budget 400,000 tokens, 60 tool calls, 900 s, one retry (`code-review.constants.ts`). Each brief says what to leave alone, so four reviewers do not report the same style nit four times.
 - Findings: `src/core/findings.ts`, `src/services/findings-service.ts`, `src/infrastructure/quality-tool-executor.ts`, SARIF import in `src/core/sarif.ts` and `src/infrastructure/sarif-import-tool-executor.ts` (CVSS-style score preferred over the coarse level; imported findings are medium confidence).
-- Pull requests: `src/core/pull-request*.ts`, `src/services/pull-request-service.ts`, `pull-request-monitor-service.ts`, `src/infrastructure/pull-request-tool-executor.ts`. Publish stops on readiness blockers and asks for the exact title and body (R3). A merge is bound to the head commit the user approved (`--match-head-commit`); the checks are read against that same commit.
+- Pull requests: `src/core/pull-request*.ts`, `src/services/pull-request-service.ts`, `src/services/pull-request-monitor-service.ts`, `src/infrastructure/pull-request-tool-executor.ts`. Publish stops on readiness blockers and asks for the exact title and body (R3). A merge is bound to the head commit the user approved (`--match-head-commit`); the checks are read against that same commit.
 - Posting comments uses workspace-service draft-then-approve actions; it needs a GitHub or GitLab connection in the ClawAI account.
 
 ## Decisions
@@ -48,7 +48,7 @@
 
 ## Tests and evidence
 
-- Unit: `code-review.test.ts`, `review-target.test.ts`, `review-action-client.test.ts`, `review-comment-command.test.ts`, `runtime-run-service-review.test.ts`, `preview-edits.test.ts`, `sarif.test.ts`, `sdk-pr-tool.test.ts`.
+- Unit (in `tests/unit/`): `code-review.test.ts`, `review-target.test.ts`, `review-action-client.test.ts`, `review-comment-command.test.ts`, `runtime-run-service-review.test.ts`, `preview-edits.test.ts`, `sarif.test.ts`, `sdk-pr-tool.test.ts`.
 - Live status: "Pull request review and merge were proven against a fake `gh` and in the real extension host for reachability only, not against a live GitHub pull request" ([CHANGELOG](../../../CHANGELOG.md), 1.106.0). `gh` flows have unit coverage of pure logic only ([ROADMAP](../../ROADMAP.md)).
 
 ## Known gaps and risks
@@ -62,3 +62,10 @@
 
 - _Unknown - ask the owner and record the answer._ Should the backend adopt the workflow-handler pattern for review (audit F104 asks this)?
 - _Unknown - ask the owner and record the answer._ Is GitLab merge support wanted beyond comments?
+
+## Review when
+
+- A review command is added, renamed or changes its key, or a limit in `src/core/code-review.constants.ts` changes.
+- The pull request tool gets a new operation, or review and merge are proven against a live GitHub pull request.
+
+Last verified: 2026-12-24 against version 1.148.0.

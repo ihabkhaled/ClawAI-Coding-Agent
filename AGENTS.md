@@ -91,26 +91,65 @@ npm run test:host:installed <tmp>/extensions
 
 ## Pushing to main
 
-Only through `npm run ship` (`skills/ship-to-main-safely/SKILL.md`): it runs the GitHub gates on Linux first and watches CI and Release until green. Twelve red pushes are catalogued in `docs/CI_FAILURES.md`. Never push by hand, never bypass hooks.
+Only through `npm run ship` (`skills/ship-to-main-safely/SKILL.md`): it runs the GitHub gates on Linux first and watches CI and Release until green. Every red push is catalogued (25 rows) in `docs/CI_FAILURES.md`. Never push by hand, never bypass hooks.
 
 ## Core knowledge (identical in every router)
 
+Context maps:
+
 - `context/akinator-station-map.md`
+- `context/stack.md`
+
+Rules, contracts and reference:
+
 - `docs/API_CONTRACTS.md`
 - `docs/ARCHITECTURE.md`
 - `docs/CI_FAILURES.md`
 - `docs/FAQ-AGENT-TOOLS.md`
 - `docs/HEADLESS.md`
+- `docs/PERMISSION_MATRIX.md`
+- `docs/PRODUCT.md`
+- `docs/ROADMAP.md`
 - `docs/RULES.md`
+- `docs/SECURITY.md`
+- `docs/TESTING.md`
 - `docs/TOOLS.md`
-- `docs/parity/PROGRAM.md`
-- `docs/wiki/index.md`
+
+Homes of what the project knows:
+
+- `docs/wiki/index.md` (the living wiki, every category)
+- `docs/guide/README.md` (the user guide)
+- `docs/wiki/architecture/README.md` and `context/module-map.md` (how the code is laid out, folder by folder)
+- `docs/wiki/features/commands-reference.md` and `settings-reference.md` beside it (every command and setting)
+- `docs/adr/README.md` (decisions)
+- `docs/parity/PROGRAM.md` (the parity program; audits and remainders beside it)
+- `docs/plans/2026-12-05-feature-backlog.md` (plans and proposals live in `docs/plans/`)
+- `docs/changes/2026-12-23-bulk-feature-release.md` (change records live in `docs/changes/`)
+- `memory/README.md` (dated lessons)
+
+Skills (every runbook in `skills/`):
+
+- `skills/add-a-backend-client-with-fallback/SKILL.md`
+- `skills/add-a-command-or-view/SKILL.md`
+- `skills/add-a-runtime-tool/SKILL.md`
+- `skills/add-a-translated-string/SKILL.md`
 - `skills/akinator/SKILL.md`
+- `skills/deliver-a-flagship-with-the-agent/SKILL.md`
 - `skills/handle-a-secret-alert/SKILL.md`
+- `skills/land-a-release/SKILL.md`
+- `skills/orchestrate-parallel-agents/SKILL.md`
+- `skills/run-live-rounds/SKILL.md`
+- `skills/run-long-commands-with-process-watch/SKILL.md`
+- `skills/run-the-editor-lanes/SKILL.md`
 - `skills/secure-every-change/SKILL.md`
 - `skills/setup-a-fresh-worktree/SKILL.md`
 - `skills/ship-to-main-safely/SKILL.md`
+- `skills/test-a-ui-with-the-browser-tool/SKILL.md`
+- `skills/test-an-api-with-http-request/SKILL.md`
 - `skills/verify-coding-agent-readiness/SKILL.md`
 - `skills/version-every-change/SKILL.md`
+- `skills/write-a-plan-file/SKILL.md`
+
+The changelog is `CHANGELOG.md`; the product, install and first use are in `README.md`.
 
 The full runbook list is in `skills/` and `AGENTS.md`.

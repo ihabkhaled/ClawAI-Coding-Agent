@@ -18,16 +18,19 @@
 
 ## Why this library
 
-_Unknown - ask the owner and record the answer._
+Type-aware lint rules on the TypeScript sources.
 
 ## How we use it
 
-_Unknown - ask the owner and record the answer._
+`eslint.config.mjs` uses `strictTypeChecked` plus `stylisticTypeChecked`, run with `--max-warnings=0`.
 
 ## Pitfalls and incidents
 
-_Unknown - ask the owner and record the answer._
+The 2026-11-28 upgrade (1.116.0) found 38 real issues, fixed with no behaviour change: zod `error` for `message`, DNS `order: 'verbatim'`, real `vscode.Disposable` objects, a real `ViewColumn`, and Playwright waits that actually wait.
 
 ## Upgrade and security notes
 
-_Unknown - ask the owner and record the answer._
+Dev dependency `^8.74.0`. After a bump run `npm run lint`; new rules can add findings that must be fixed in the code, not silenced.
+
+Review when: the dependency is bumped, removed or its imports move.
+Last verified: 2026-12-24 against version 1.148.0.

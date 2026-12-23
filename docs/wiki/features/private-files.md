@@ -8,24 +8,34 @@
 - Product: one list, `.clawai/ignore`, plus the files other tools already use, so nobody writes the same rule twice.
 - Technical: the lists were honoured only where context was gathered for a message. The tools the agent calls itself went around them.
 
-## Was it a bug in 1.145.0? Yes
+## Was it a bug in 1.145.0? Yes (fixed in 1.147.0)
 
 In 1.145.0 the agent's own file tool (`workspace.files` in `src/infrastructure/vscode-filesystem-tool-executor.ts`) did not look at `clawAI.exclude` or `.clawai/ignore`. Its only checks were the credential-name rule (`.env`, `id_rsa` and similar) and a size filter that skips `node_modules` and build output. So `read`, `stat`, `list`, `glob`, `search` (which opened every file and returned matching lines) and every write went straight to the file. The SDK and CLI tool (`src/sdk/file-tools*.ts`) were the same, and so were the code map, the symbol index, `@` suggestions, notebooks and file creation.
 
+## How to use
+
+- Write the paths in `.clawai/ignore` (or one of the five other files below, in any folder) in `.gitignore` syntax. Nothing to switch on.
+- The setting `clawAI.exclude` (list of globs; the shipped default holds `**/.git/**`, `**/node_modules/**`, `**/dist/**`,
+  `**/build/**`, `**/coverage/**`, `**/.env*`, `**/*secret*`, `**/*credential*`) counts too. See the settings reference for scope.
+- Code: `src/core/private-files.ts`, `src/core/private-files-guard.ts`, `src/core/private-files-pattern.ts`,
+  `src/core/private-files.constants.ts`, `src/infrastructure/vscode-private-files.ts`, `src/sdk/private-files-workspace.ts`.
+- Tests: `tests/unit/private-files-guard.test.ts`, `tests/unit/private-files-sdk.test.ts`, `tests/unit/private-files-shipped-defaults.test.ts`,
+  `tests/unit/vscode-filesystem-private-files.test.ts`, `tests/unit/vscode-file-creation-private-source.test.ts`.
+
 ## What is honoured now
 
-| Path                                                                                          | Before                           | Now                                                                 |
-| --------------------------------------------------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------- |
-| Editor file tool: read, stat, list, glob, search, create, update, patch, rename, copy, delete | no                               | yes (`vscode-filesystem-tool-executor.ts`)                          |
-| SDK and CLI file tools, and any SDK tool that names a path                                    | no                               | yes (`sdk/private-files-call.ts`, called by `executeWorkspaceTool`) |
-| SDK knowledge tool (list and read)                                                            | no                               | yes                                                                 |
-| Symbol and code index, `@` suggestions, code map                                              | no                               | yes                                                                 |
-| Notebook reader                                                                               | no                               | yes                                                                 |
-| File creation: the source file it converts, and the file it writes                            | no                               | yes                                                                 |
-| Inline completion                                                                             | the setting only                 | the setting and every list                                          |
-| Context for a message, merge conflicts, checked files                                         | `.clawai/ignore` and the setting | unchanged: still those two only, not the other tools' lists         |
-| Git `diff` and `show` output                                                                  | no                               | no, see below                                                       |
-| Commands run in a terminal                                                                    | no                               | no, see below                                                       |
+| Path                                                                                          | Before                           | Now                                                                     |
+| --------------------------------------------------------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------- |
+| Editor file tool: read, stat, list, glob, search, create, update, patch, rename, copy, delete | no                               | yes (`vscode-filesystem-tool-executor.ts`)                              |
+| SDK and CLI file tools, and any SDK tool that names a path                                    | no                               | yes (`src/sdk/private-files-call.ts`, called by `executeWorkspaceTool`) |
+| SDK knowledge tool (list and read)                                                            | no                               | yes                                                                     |
+| Symbol and code index, `@` suggestions, code map                                              | no                               | yes                                                                     |
+| Notebook reader                                                                               | no                               | yes                                                                     |
+| File creation: the source file it converts, and the file it writes                            | no                               | yes                                                                     |
+| Inline completion                                                                             | the setting only                 | the setting and every list                                              |
+| Context for a message, merge conflicts, checked files                                         | `.clawai/ignore` and the setting | unchanged: still those two only, not the other tools' lists             |
+| Git `diff` and `show` output                                                                  | no                               | no, see below                                                           |
+| Commands run in a terminal                                                                    | no                               | no, see below                                                           |
 
 Sub-agents and the model team use the same tools, so they follow the same lists.
 
@@ -65,3 +75,10 @@ A repository can add rules, never remove yours. A list is read each time a tool 
 - The headless CLI reads lists from disk but has no way yet to pass your `clawAI.exclude` (`ToolLimits.privateExclude` exists and nothing fills it).
 - A list in your user profile that applies to every folder is not built.
 - Nothing was run in a real editor. Only unit tests ran (editor tool with a mocked VS Code, SDK tools on real temporary folders).
+
+## Review when
+
+- A file tool, index or reader is added or changed (it must go through the private-files guard), or the list of ignore file names in `src/core/private-files.constants.ts` changes.
+- The headless CLI starts to pass `clawAI.exclude` (the last item above).
+
+Last verified: 2026-12-24 against version 1.148.0.

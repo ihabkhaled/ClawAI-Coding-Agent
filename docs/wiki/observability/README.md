@@ -35,7 +35,7 @@ kept apart and labelled.
 
 ## What is logged, measured, traced and alerted on, and where does someone look first in an incident?
 
-Look first at the **ClawAI** output channel: run **ClawAI: Show Logs**. Everything in it is redacted, so lines are safe to paste into a support request. The block above finds nothing because the extension uses its own small logger on a VS Code output channel, not a logging library. It has no error tracker, no health endpoint and no alert rules. Metrics and traces leave the machine only when the user sets an OTLP endpoint. Facts below were read from the tree on 2026-11-28 (extension version 1.116.0). The server side of a run is observed in the ClawAI backend, not here.
+Look first at the **ClawAI** output channel: run **ClawAI: Show Logs**. Everything in it is redacted, so lines are safe to paste into a support request. The block above finds nothing because the extension uses its own small logger on a VS Code output channel, not a logging library. It has no error tracker, no health endpoint and no alert rules. Metrics and traces leave the machine only when the user sets an OTLP endpoint, and typed failure reports leave it only when the user turns on opt-in failure reports. Facts below were re-read from the tree on 2026-12-24 (extension version 1.148.0). The server side of a run is observed in the ClawAI backend, not here.
 
 ## What the extension logs, and where
 
@@ -63,7 +63,7 @@ Look first at the **ClawAI** output channel: run **ClawAI: Show Logs**. Everythi
 - Prompts and unredacted backend errors ([RULES](../../RULES.md) rule 14).
 - A model's hidden reasoning: the extension reports how much a model thought, never what it thought.
 - Tool arguments and results in telemetry. Tool spans carry the tool name, the operation and the outcome only. Content stays on the machine by construction, not by trusting the redactor.
-- Prompts, file paths and code in the diagnostic report.
+- Prompts, file paths and code in the diagnostic report, and prompts, answers, file names, paths, run or chat ids, model names, tokens and error text in a failure report ([failure reports](../features/failure-reports.md)).
 - The values of telemetry headers. The log says that a move into `SecretStorage` happened, never what moved.
 - Attachment bytes are never written to webview persistence.
 
@@ -111,19 +111,38 @@ Who watches these alerts, and where they are notified:
 
 _Unknown - ask the owner and record the answer._
 
-Whether ClawAI collects any product analytics from the extension itself, or only what the user sends:
+Whether ClawAI collects any product analytics from the extension itself, beyond what the user sends through opt-in failure reports and feedback:
 
 _Unknown - ask the owner and record the answer._
 
-## Planned: Wolverine diagnostics (future, not built here)
+## Failure reports (opt-in, built)
 
-This section is intent, not behaviour. No Wolverine code exists in `src/` on 2026-11-28. It comes from ADR-229 in the ClawAI monorepo (`<monorepo>/docs/13-adr/adr-229-wolverine-planes-and-incident-intake.md`, status "accepted in part", 2026-11-28) and the [drift log](../drift/README.md).
+- Off by default (`clawAI.diagnosticReports` is `false`, machine scope). Turning it on needs the setting and a recorded consent (`clawAI.diagnosticReportsConsent`); a repository cannot turn it on. Nothing is captured under zero data retention, in an untrusted folder, or while VS Code telemetry is off.
+- Commands: **Turn Failure Reports On or Off**, **Preview Failure Reports** (the exact JSON, before anything is sent), **View Sent Failure Reports**, **Delete Failure Reports** (`clawAI.diagnosticReportsToggle`, `Preview`, `Sent`, `Delete`).
+- What is sent: typed fields only (event type, outcome, failure code, built-in tool name, attempt count, extension version, operating system family, a random installation id, success counts). A report that the redactor had to change is dropped whole.
+- How: a queue on disk (at most 200 reports, dropped after 14 days) is sent every five minutes in batches of at most 20; after a failure the wait grows to at most one hour. Each batch is signed with an Ed25519 key made on this machine and kept in `SecretStorage`; the public half is registered with the ClawAI incident service (`/incidents/...` routes in `src/backend/incident-client.constants.ts`). No run waits for any of it.
+- Page with limits and what is not verified (no send against a real incident service was run for it): [failure reports](../features/failure-reports.md).
+- Code: `src/core/diagnostic-report-event.ts`, `diagnostic-report-tracker.ts`, `src/services/diagnostic-report-service.ts`, `diagnostic-report-commands.ts`, `src/infrastructure/installation-key.ts`, `src/backend/incident-client.ts`.
 
-- **Goal:** opt-in, redacted failure reports from the extension become a ticket, a reproduction, a tested fix and a release, made by an always-on agent.
-- **Intake:** a new small service, `claw-incident-service`, with its own database. It does not live in agent-service.
-- **Identity:** at first opt-in the extension makes an Ed25519 key pair, keeps the private key in `SecretStorage` and registers the public key. Every batch is signed and sent with a user token.
-- **Extension work (batch B5 of the plan):** consent, capture points, a bounded local queue, signing, and a view where the user can see and delete what was captured.
+## Planned: the self-healing loop (future, not built here)
+
+This section is intent, not behaviour. The extension half above exists. What does not exist in this repository is everything after intake: the server turning reports into a ticket, a reproduction, a tested fix and a release, made by an always-on agent. It comes from the self-healing plan in the ClawAI platform repository (`<clawai>/docs/13-adr/adr-229-wolverine-planes-and-incident-intake.md`, status "accepted in part", 2026-11-28) and the [drift log](../drift/README.md).
+
+- **Intake:** a separate small service, `claw-incident-service`, with its own database. It does not live in agent-service.
 - **Invariants:** telemetry never starts a model, shell, git job or deploy; reports are data and never instructions; limiters fail closed; new capabilities default off, with kill switches stored as database config.
-- **How this differs from today:** current telemetry goes to a collector the user names. Wolverine would send failure reports to ClawAI. Consent wording, retention and what a capture point includes are not decided in this repository:
+- **How this differs from OTLP:** OTLP goes to a collector the user names. Failure reports go to ClawAI. Consent wording and retention on the server are not decided in this repository:
 
 _Unknown - ask the owner and record the answer._
+
+## Where the code and tests are
+
+Logging: `src/infrastructure/output-logger.ts`, `claw-logger.ts`, `vscode-observability-sink.ts`, `src/services/observability-service.ts`. Redaction: `src/core/redaction.ts`. OTLP: `src/core/otlp-export.ts`, `otlp-export.constants.ts`, `otlp-metrics.ts`, `run-telemetry.ts`, `token-telemetry.ts`, `src/infrastructure/otlp-observability-sink.ts`, `otlp-post.ts`, `src/services/otlp-sink-factory.ts`. Repeat guard: `src/core/repetition-guard.constants.ts` (refused at the 3rd identical call, stopped at the 8th). Tests: `tests/unit/redaction.test.ts`, `otlp-export.test.ts`, `run-telemetry.test.ts`, `telemetry-headers.test.ts`, `token-telemetry.test.ts`, `diagnostic-report.test.ts`, `diagnostic-report-event.test.ts`, `usage-report.test.ts`.
+
+## Review when
+
+- A new log channel, telemetry export, diagnostic field or failure-report field is added.
+- A bound in `otlp-export.constants.ts` or the failure-report constants changes.
+- A health endpoint, error tracker or alert rule is added to this repository.
+- The owner answers one of the open questions above.
+
+Last verified: 2026-12-24 against version 1.148.0.

@@ -4,10 +4,10 @@
 
 ## What it does
 
-1. Turn on `clawAI.inlineCompletion.enabled` in your **user** settings.
+1. Turn on `clawAI.inlineCompletion.enabled` (default `false`, application scope, so only your own settings count).
 2. Pick a model from the signed-in catalogue (command **Choose the Inline Completion Model**). It is never typed.
 3. Stop typing for 0.6 seconds: the code around the cursor goes to that model and the answer appears as grey text.
-4. The status bar item shows the state and today's use, and pauses or resumes suggestions in this window.
+4. The status bar item shows the state and today's use, and pauses or resumes suggestions in this window (command **Pause or Resume Inline Completion**, `clawAI.inlineCompletion.togglePause`). The model command is `clawAI.inlineCompletion.selectModel`.
 
 ## Why
 
@@ -26,13 +26,13 @@
 
 ## Limits
 
-| Limit                    | Value                                                                             |
-| ------------------------ | --------------------------------------------------------------------------------- |
-| Code sent                | at most 3,000 characters before the cursor and 1,000 after, whole lines only      |
-| Requests per day         | `clawAI.inlineCompletion.maxRequestsPerDay`, 50 by default, 1 to 1,000            |
-| Requests at once         | one per window; typing on stops it                                                |
-| Answer                   | 20 lines, 1,500 characters, 30 seconds                                            |
-| Memory of recent answers | 20 answers for 5 minutes, never on disk; typing a suggestion out costs no request |
+| Limit                    | Value                                                                                     |
+| ------------------------ | ----------------------------------------------------------------------------------------- |
+| Code sent                | at most 3,000 characters before the cursor and 1,000 after, whole lines only              |
+| Requests per day         | `clawAI.inlineCompletion.maxRequestsPerDay`, 50 by default, 1 to 1,000 (`INLINE_DAILY_*`) |
+| Requests at once         | one per window; typing on stops it                                                        |
+| Answer                   | 20 lines, 1,500 characters, 30 seconds                                                    |
+| Memory of recent answers | 20 answers for 5 minutes, never on disk; typing a suggestion out costs no request         |
 
 ## How it fails
 
@@ -46,7 +46,7 @@
 - Only user settings count; a repository cannot switch it on or raise the limit.
 - Nothing is sent from: untrusted workspaces, zero data retention (setting or organization), files outside the workspace
   folder (also through a link), sensitive names (`.env`, keys, credentials), files matched by `clawAI.exclude` or a
-  `.gitignore`, binary files, files over 200,000 characters, and files where the secret scan finds a key anywhere. If a
+  `.gitignore`, binary files, files over 200,000 characters (`INLINE_FILE_LIMIT`), and files where the secret scan finds a key anywhere. If a
   check cannot be made, the answer is no.
 - A line that looks like it assigns a password or token gets no suggestion; such values elsewhere are masked.
 - With `LOCAL_ONLY` or `PRIVACY_FIRST` routing, only models on the user's own machine can be used.
@@ -62,8 +62,18 @@
 
 ## Not verified
 
-Written on 2026-12-23 without running anything. Not yet checked: the unit tests, a real editor, a real model, latency,
-answer quality, and cost per day.
+Not checked: a real editor, a real model, latency, answer quality, and cost per day. The unit tests were not re-run for this page.
 
-Tests: `tests/unit/inline-completion-core.test.ts`, `inline-completion-file-guard.test.ts`,
-`inline-completion-feature.test.ts`.
+## Where the code and tests are
+
+- Limits: `src/core/inline-completion.constants.ts`. Core: `src/core/inline-completion-answer.ts`, `inline-completion-budget.ts`, `inline-completion-cache.ts`, `inline-completion-window.ts`.
+- Service: `src/services/inline-completion-provider.ts`, `inline-completion-controller.ts`, `inline-completion-file-guard.ts`.
+- Tests (in `tests/unit/`): `inline-completion-core.test.ts`, `inline-completion-file-guard.test.ts`, `inline-completion-feature.test.ts`.
+- Lists of all commands and settings: [commands reference](commands-reference.md), [settings reference](settings-reference.md).
+
+## Review when
+
+- A command or setting of this feature is added, renamed or changes its default, or the backend gets a dedicated completion route.
+- A limit in `src/core/inline-completion.constants.ts` changes.
+
+Last verified: 2026-12-24 against version 1.148.0.

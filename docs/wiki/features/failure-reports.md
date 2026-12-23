@@ -21,7 +21,7 @@
 
 ## How it works
 
-- Commands: **Turn Failure Reports On or Off**, **Preview Failure Reports**, **View Sent Failure Reports**, **Delete Failure Reports**. Setting: `clawAI.diagnosticReports` (user settings only, false).
+- Commands: **Turn Failure Reports On or Off** (`clawAI.diagnosticReportsToggle`), **Preview Failure Reports** (`clawAI.diagnosticReportsPreview`), **View Sent Failure Reports** (`clawAI.diagnosticReportsSent`), **Delete Failure Reports** (`clawAI.diagnosticReportsDelete`: asks first, then clears the waiting queue and asks the server to delete what you sent). Setting: `clawAI.diagnosticReports` (default `false`, machine scope). Consent is stored next to it; both are needed.
 - `src/core/diagnostic-report-tracker.ts` reads run events the panel already holds, plus endings decided in this window (`diagnostic-report-local-endings.ts`).
 - `src/core/diagnostic-report-event.ts` builds each report from an allow-list, redacts it, and checks it against a strict schema. A value the redactor had to change drops the whole report.
 - `src/infrastructure/installation-key.ts` makes an Ed25519 key on this machine, one per account and backend, kept in SecretStorage. `src/backend/incident-client.ts` registers the public half and signs every batch over method, path, body hash, time, nonce, installation and key id.
@@ -29,10 +29,10 @@
 
 ## How it fails
 
-- Queue full (200 reports) or disk error: the new report is dropped.
+- Queue full (200 reports, `MAX_QUEUED_DIAGNOSTIC_EVENTS`) or disk error: the new report is dropped.
 - Server down or busy: one log line, then a longer wait each time, up to one hour.
 - Server missing, or it refuses: one log line, then silence until the window reloads. A refused key is deleted and replaced next time.
-- Reports older than 14 days are deleted unsent.
+- Reports older than 14 days are deleted unsent (`DIAGNOSTIC_EVENT_MAX_AGE_MS`; the server refuses events older than 30 days).
 - No run waits for any of this, and an error here never reaches a run.
 
 ## Security
@@ -40,10 +40,23 @@
 - The setting alone is not consent, and a repository cannot turn it on: only the user value is read.
 - Nothing is captured or sent under zero data retention, in an untrusted folder, or while VS Code telemetry is off. Zero retention also deletes what was waiting, and is checked again right before a send.
 - A send makes one attempt and never refreshes the session, so a refused report cannot disturb a run. Redirects are refused.
-- Turning reports off deletes the waiting reports and the key here, and revokes the key on the server. Reports already sent stay until you delete them or they expire (30 days).
+- Turning reports off deletes the waiting reports and the key here, and revokes the key on the server. Reports already sent stay on the server until you delete them with **Delete Failure Reports**. How long the server keeps them if you never delete them is not set in this repository. _Unknown - ask the owner and record the answer._
 
 ## Not verified
 
-- Tests are written but were not run in this batch. No send against a real incident service, and no check of Ed25519 key creation inside the editor's own runtime.
+- Not re-run for this page. No send against a real incident service, and no check of Ed25519 key creation inside the editor's own runtime.
 - The incident service does not read `attempt_count` yet: it counts one success per event, so its success totals are too low until that changes.
 - Failures inside sub-agents are not reported. Only the signed-in account's key is removed when reports are turned off.
+
+## Where the code and tests are
+
+- Code: `src/core/diagnostic-report-event.ts`, `src/core/diagnostic-report-tracker.ts`, `src/services/diagnostic-report-service.ts`, `src/services/diagnostic-report-commands.ts`, `src/services/features/diagnostic-reports-feature.ts`, `src/infrastructure/installation-key.ts`, `src/backend/incident-client.ts`. Intervals and the backoff cap: `src/services/diagnostic-report-service.constants.ts`.
+- Tests: `tests/unit/diagnostic-report-event.test.ts`, `diagnostic-report-tracker.test.ts`, `diagnostic-report-service.test.ts`, `diagnostic-report-queue-file.test.ts`, `diagnostic-reports-feature.test.ts`, `incident-client.test.ts`, `installation-key.test.ts` (all in `tests/unit/`).
+- Lists of all commands and settings: [commands reference](commands-reference.md), [settings reference](settings-reference.md).
+
+## Review when
+
+- A command or setting of this feature is added, renamed or changes its default, or a field is added to the report schema.
+- `src/core/diagnostic-report-event.constants.ts` or `src/services/diagnostic-report-service.constants.ts` changes a limit.
+
+Last verified: 2026-12-24 against version 1.148.0.

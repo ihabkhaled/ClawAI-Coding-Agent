@@ -10,7 +10,9 @@ remain). F030 now has an accepted design and is still not built.
 
 Updated 2026-11-29: F081 is SHIPPED and leaves this list (nine rows remain).
 
-**F030 Computer use. Designed, ADR 0010 accepted, not built.** Browser click, type, scroll, observe and screenshot-to-vision ship. The owner decided on 2026-11-28 to design desktop-wide input as an opt-in, approval-gated tool that runs in a dedicated container, never on the user's own desktop ([ADR 0010](../adr/0010-desktop-computer-use.md), design and threat model in [docs/plans/2026-11-28-desktop-computer-use.md](../plans/2026-11-28-desktop-computer-use.md)). No code exists yet: the next step is the spike and the abuse-case gate the ADR names. Until the tool is built and its 55-case abuse list passes, the extension adds no OS-level input.
+Updated 2026-12-24 (1.148.0): still nine rows (F030, F093, F095, F097, F098, F099, F100, F101, F108). F030 changed from "not built" to "built, off". The command line and SDK now carry the 2026-12-05 tools.
+
+**F030 Computer use. Built, switched off.** Browser click, type, scroll, observe and screenshot-to-vision ship. The owner decided on 2026-11-28 to design desktop-wide input as an opt-in, approval-gated tool that runs in a dedicated container, never on the user's own desktop ([ADR 0010](../adr/0010-desktop-computer-use.md), design and threat model in [docs/plans/2026-11-28-desktop-computer-use.md](../plans/2026-11-28-desktop-computer-use.md)). The tool is built (`src/services/features/desktop-screen-feature.ts`), and the constant `DESKTOP_SCREEN_RELEASED` in `src/core/desktop-screen.constants.ts` is `false`, so no user can reach it. The release lead turns it on only after the 55-case abuse list passes; until then the extension adds no OS-level input.
 
 **F067 Panel placement. SHIPPED in 1.122.0 (no longer open).** The owner raised `engines.vscode` from `^1.98.0` to `^1.106.0` on 2026-11-28, accepting that users on VS Code 1.98 to 1.105 stop receiving updates. The `clawAISecondary` container is declared under `viewsContainers.secondarySidebar`, empty by default so today's placement is unchanged; `ClawAI: Move Chat to Secondary Side Bar` moves the chat view into it and `ClawAI: Move Chat to Primary Side Bar` moves it back. Editor chat tabs still reopen in the last-used column. Evidence: `tests/vscode-e2e/side-bar-placement.e2e.ts` passed on VS Code 1.106.0 and 1.148.0 (2026-11-28), [CHANGELOG 1.122.0](../../CHANGELOG.md), [AUDIT_F056_F087](AUDIT_F056_F087.md) row F067.
 
@@ -24,7 +26,7 @@ Updated 2026-11-29: F081 is SHIPPED and leaves this list (nine rows remain).
 
 **F098 Cloud coding sessions.** agent-service needs hosted runner provisioning, repository clone and teardown, and a repository-backed session entity. The current sandbox runner is a worker-thread dry run.
 
-**F099 Routines.** agent-service scheduler needs cron expressions and repository-event triggers (webhook to routine) and per-routine secret isolation. The extension only sends `intervalMinutes` today; a cron field is added to the create schema once the route accepts it.
+**F099 Routines.** agent-service scheduler needs cron expressions and repository-event triggers (webhook to routine) and per-routine secret isolation. The extension parses cron expressions for scheduled tasks (`src/core/cron-expression.ts`, `scheduled-task-cron.ts`); whether the routine route accepts a cron field is not confirmed in this repository.
 
 **F100 Self-hosted runners.** agent-service needs runner registration with attestation (signed version and platform report at heartbeat), placement, process isolation, an update channel and an organization policy table.
 
@@ -41,3 +43,7 @@ Two server paths ignored the thread's memory-off flag. First, `ChatContextGatewa
 Built, wired in the editor (and since 2026-12-23 in the command line and SDK), unit tested, never run live: read-only SSH (`ssh.read`), contract checks
 (`workspace.contract`) and file-defined sub-agents. Parent ledger T-07, T-09 and T-10 stay short of VERIFIED. Open:
 live proof. The row counts above were not recounted.
+
+Review when: a parity row changes state, or a backend route named above ships.
+
+Last verified 2026-12-24.

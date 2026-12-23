@@ -26,26 +26,26 @@ No market-size, share or pricing-comparison data is recorded (see open questions
 | Administrators                                            | Validate entitlements and routing; set a permission ceiling for members                                                             | [PRODUCT](../../PRODUCT.md); [permission modes](../features/permission-modes-approvals.md) |
 | Privacy-conscious users                                   | Explicit context, edit boundaries, local models, zero retention                                                                     | [PRODUCT](../../PRODUCT.md); [zero retention](../features/zero-retention-privacy.md)       |
 | CI and script authors                                     | `clawai -p` and the SDK, with exit codes                                                                                            | [headless CLI](../features/headless-cli.md), [SDK](../features/sdk.md)                     |
-| Developer persona "Lina" (web-app persona, role OPERATOR) | The best model per task, project context, history                                                                                   | In the ClawAI monorepo, `docs/02-business-product/user-personas.md`                        |
+| Developer persona "Lina" (web-app persona, role OPERATOR) | The best model per task, project context, history                                                                                   | In the ClawAI monorepo, `<monorepo>/docs/02-business-product/user-personas.md`             |
 
 The monorepo names developers as one of five target users and "governed coding agents" as part of the teams pillar
-(`docs/01-executive-context/product-vision.md`). Its competitive analysis lists "Software development teams" as a
-segment with "AUTO routing + COST_SAVER" as the fit (`docs/01-executive-context/competitive-analysis.md`).
+(`<monorepo>/docs/01-executive-context/product-vision.md`). Its competitive analysis lists "Software development teams" as a
+segment with "AUTO routing + COST_SAVER" as the fit (`<monorepo>/docs/01-executive-context/competitive-analysis.md`).
 
 ## Positioning
 
 - **Slogan:** "Every AI, one workspace." The README tagline adds "right inside VS Code". Decided 2026-09-26
-  (in the ClawAI monorepo, ADR-126 and DRIFT-001 in `docs/02-business-product/drift-log.md`). It replaced "Every Frontier AI Model, One Subscription".
+  (in the ClawAI monorepo, ADR-126 and DRIFT-001 in `<monorepo>/docs/02-business-product/drift-log.md`). It replaced "Every Frontier AI Model, One Subscription".
 - **Thin client.** The public page says the account, quotas, provider credentials and history stay on the platform.
 - **Three points on the monorepo homepage band:** no second subscription; no API keys in your editor; works with self-hosting
-  (in the ClawAI monorepo, `apps/claw-frontend/src/lib/i18n/locales/en.ts`, key `marketing.home.codingAgent`).
+  (in the ClawAI monorepo, `<monorepo>/apps/claw-frontend/src/lib/i18n/locales/en.ts`, key `marketing.home.codingAgent`).
 - **Not the Desktop Agent.** The monorepo has a separate "Desktop Agent" vision that positions against editor agents.
   The extension's docs call JetBrains and Desktop "separate products, not started" (F101,
   [PARTIAL_REMAINDERS](../../parity/PARTIAL_REMAINDERS.md)).
 
 ## The four competitors, per the research
 
-Source: in the ClawAI monorepo, `docs/implementation/coding-agent-parity-research-2026-11.md`, dated 2026-11-28.
+Source: in the ClawAI monorepo, `<monorepo>/docs/implementation/coding-agent-parity-research-2026-11.md`, dated 2026-11-28.
 Its method: official docs first, blogs second. Anything it did not read on a fetched page is marked UNCONFIRMED, and
 search-snippet facts are marked SNIPPET. Read the caveats there before quoting anything below.
 
@@ -67,7 +67,7 @@ The research does not prove that any of these is unique. It did not look for the
 | ClawAI offer                                                                                                     | Where it is documented                                                                              | What the research says                                                                                                                                             |
 | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Any model from one account: cloud models and local models (Ollama, llama.cpp), picked by hand or by AUTO routing | [models page](../features/models-routing-compare.md); the monorepo vision lists 22 usable providers | Cursor multi-model: UNCONFIRMED. Claude Code subagent models are listed as Anthropic names. No claim either way for the rest.                                      |
-| One account and one allowance across the web app and the editor, with pay-as-you-go credit                       | [billing page](../features/billing-usage-receipts.md); monorepo `docs/business/`                    | Not researched.                                                                                                                                                    |
+| One account and one allowance across the web app and the editor, with pay-as-you-go credit                       | [billing page](../features/billing-usage-receipts.md); monorepo `<monorepo>/docs/business/`         | Not researched.                                                                                                                                                    |
 | Compare two to five models, with a judge that ranks them, inside the editor                                      | [models page](../features/models-routing-compare.md)                                                | "Cross-vendor council inside a first-party product was NOT found" (section 6). The research calls ClawAI's compare and judge "partial parity, not a true council". |
 | Self-hosted backend: point the editor at your own deployment                                                     | Public page FAQ; [accounts page](../features/accounts-and-sign-in.md)                               | Not researched.                                                                                                                                                    |
 | Organization ceiling: members can pick a stricter mode, never a looser one                                       | [ADR 0003](../../adr/0003-permission-modes-under-an-organization-ceiling.md)                        | Not researched.                                                                                                                                                    |
@@ -77,25 +77,25 @@ The research does not prove that any of these is unique. It did not look for the
 ## Where ClawAI is behind: the gaps
 
 Ranked by user value in the research (its "Gaps vs ClawAI" table). The right column is what the extension's own docs say now.
-The research compared against ROADMAP at 1.84.0 and PARTIAL_REMAINDERS at 1.86.0. The extension is at 1.116.0, so rows marked "stale" need a re-check.
+The research compared against ROADMAP at 1.84.0 and PARTIAL_REMAINDERS at 1.86.0. The extension was at 1.116.0 when this was written (1.148.0 on 2026-12-24), so rows marked "stale" need a re-check; the December comparison below is newer.
 
-| #   | Capability                                                            | Who has it (research)                                             | ClawAI now (extension docs)                                                                                                                                                    |
-| --- | --------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1   | Automatic pull-request review on open and push, with a check run      | Claude Code Code Review, Copilot, Cursor Bugbot                   | Manual: `workspace.pr` view, review, merge; multi-reviewer `runtime.review`. No event trigger. [PR page](../features/tool-pull-requests.md)                                    |
-| 2   | Each finding verified before it is shown                              | Claude `ultrareview` and Code Review                              | No verification stage documented                                                                                                                                               |
-| 3   | Cloud agent that keeps running when the laptop is closed              | Codex cloud, Cursor Cloud Agents, Copilot, Claude scheduled tasks | Blocked on backend (F098); a runner is your own machine. [scheduler page](../features/scheduler-routines-cloud-runners.md)                                                     |
-| 4   | Scheduled and trigger-based runs (cron, API, GitHub events)           | Claude scheduled tasks                                            | Stale in part. In-editor cron exists since 1.87.0 but needs VS Code open. Cloud routines send `intervalMinutes` only (F099).                                                   |
-| 5   | CI-failure watch and fix loop                                         | Sentry Seer, Copilot, Bugbot, Claude Action                       | Stale in part. The PR tool has `fetch-checks`, `fetch-failure-logs` and a "Fix it" action on red checks (F105). No automatic loop.                                             |
-| 6   | Error report to root cause to pull request                            | Sentry Seer Autofix                                               | Not in the extension; planned in the monorepo (self-healing agent)                                                                                                             |
-| 7   | Start a run from an issue assignment or an @mention                   | Claude Action, Copilot, Codex cloud                               | Not documented                                                                                                                                                                 |
-| 8   | OS sandbox for shell commands                                         | Claude Code, Codex                                                | Optional (`bubblewrap`, `seatbelt`, `docker`), off by default, unit-tested only. [sandbox page](../features/sandbox-redaction-secrets.md)                                      |
-| 9   | Auto permission mode where a classifier reviews each action           | Claude `auto`, Codex `auto_review`                                | None. Five modes.                                                                                                                                                              |
-| 10  | User-authored subagent files with tools, model and worktree isolation | Claude Code                                                       | Stale in part. `.clawai/agents/agents.json` presets exist (F007) but "only ever add instructions, never a runtime grant". [team page](../features/agent-team-orchestration.md) |
-| 11  | Lifecycle hooks with several event and handler types                  | Claude Code                                                       | Stale. The research says UNCONFIRMED; hooks exist (F078). [plugins page](../features/plugins-hooks.md)                                                                         |
-| 12  | Browser that uses the user's signed-in Chrome                         | Antigravity, Claude in Chrome                                     | Headless Chromium on allowlisted hosts. [browser page](../features/tool-browser.md)                                                                                            |
-| 13  | Desktop computer use                                                  | Cursor, Claude                                                    | Deferred, waiting on a decision (F030)                                                                                                                                         |
-| 14  | Strip hidden content from issues and comments                         | Copilot                                                           | Marked as untrusted data; stripping unconfirmed                                                                                                                                |
-| 15  | A review policy file per repository                                   | Claude `REVIEW.md`                                                | None documented                                                                                                                                                                |
+| #   | Capability                                                            | Who has it (research)                                             | ClawAI now (extension docs)                                                                                                                                                                |
+| --- | --------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | Automatic pull-request review on open and push, with a check run      | Claude Code Code Review, Copilot, Cursor Bugbot                   | Manual: `workspace.pr` view, review, merge; multi-reviewer `runtime.review`. No event trigger. [PR page](../features/tool-pull-requests.md)                                                |
+| 2   | Each finding verified before it is shown                              | Claude `ultrareview` and Code Review                              | No verification stage documented                                                                                                                                                           |
+| 3   | Cloud agent that keeps running when the laptop is closed              | Codex cloud, Cursor Cloud Agents, Copilot, Claude scheduled tasks | Blocked on backend (F098); a runner is your own machine. [scheduler page](../features/scheduler-routines-cloud-runners.md)                                                                 |
+| 4   | Scheduled and trigger-based runs (cron, API, GitHub events)           | Claude scheduled tasks                                            | Stale in part. In-editor cron exists since 1.87.0 but needs VS Code open. Cloud routines send `intervalMinutes` only (F099).                                                               |
+| 5   | CI-failure watch and fix loop                                         | Sentry Seer, Copilot, Bugbot, Claude Action                       | Stale in part. The PR tool has `fetch-checks`, `fetch-failure-logs` and a "Fix it" action on red checks (F105). No automatic loop.                                                         |
+| 6   | Error report to root cause to pull request                            | Sentry Seer Autofix                                               | Not in the extension; planned in the monorepo (self-healing agent)                                                                                                                         |
+| 7   | Start a run from an issue assignment or an @mention                   | Claude Action, Copilot, Codex cloud                               | Not documented                                                                                                                                                                             |
+| 8   | OS sandbox for shell commands                                         | Claude Code, Codex                                                | Optional (`bubblewrap`, `seatbelt`, `docker`), off by default, unit-tested only. [sandbox page](../features/sandbox-redaction-secrets.md)                                                  |
+| 9   | Auto permission mode where a classifier reviews each action           | Claude `auto`, Codex `auto_review`                                | None. Five modes.                                                                                                                                                                          |
+| 10  | User-authored subagent files with tools, model and worktree isolation | Claude Code                                                       | Stale in part. `<workspace>/.clawai/agents/agents.json` presets exist (F007) but "only ever add instructions, never a runtime grant". [team page](../features/agent-team-orchestration.md) |
+| 11  | Lifecycle hooks with several event and handler types                  | Claude Code                                                       | Stale. The research says UNCONFIRMED; hooks exist (F078). [plugins page](../features/plugins-hooks.md)                                                                                     |
+| 12  | Browser that uses the user's signed-in Chrome                         | Antigravity, Claude in Chrome                                     | Headless Chromium on allowlisted hosts. [browser page](../features/tool-browser.md)                                                                                                        |
+| 13  | Desktop computer use                                                  | Cursor, Claude                                                    | Deferred, waiting on a decision (F030)                                                                                                                                                     |
+| 14  | Strip hidden content from issues and comments                         | Copilot                                                           | Marked as untrusted data; stripping unconfirmed                                                                                                                                            |
+| 15  | A review policy file per repository                                   | Claude `REVIEW.md`                                                | None documented                                                                                                                                                                            |
 
 Open parity rows from ClawAI's own audit are the same list seen from inside: F030 (designed, not built), F093, F095, F097,
 F098, F099, F100, F101, F108; F067 shipped in 1.122.0 and F081 on 2026-11-29 ([ROADMAP](../../ROADMAP.md), [PARTIAL_REMAINDERS](../../parity/PARTIAL_REMAINDERS.md)).
@@ -111,20 +111,20 @@ F098, F099, F100, F101, F108; F067 shipped in 1.122.0 and F081 on 2026-11-29 ([R
   [REFINED_PLAN](../../parity/REFINED_PLAN.md), [PARTIAL_REMAINDERS](../../parity/PARTIAL_REMAINDERS.md) and the generated
   [SURFACE_INVENTORY](../../parity/SURFACE_INVENTORY.md).
 - **Counts, with dates.** At baseline 0.64.4: 6 shipped, 50 partial, 50 missing, 2 conflict (PROGRAM). At 1.84.0 on 2026-09-30:
-  97 shipped and 11 partial (HANDOVER, ROADMAP). On 2026-11-29 at 1.126.0: 99 shipped and 9 partial.
+  97 shipped and 11 partial (HANDOVER, ROADMAP). On 2026-11-29 at 1.126.0 and again on 2026-12-24 at 1.148.0: 99 shipped and 9 partial.
   Recount before quoting; the HANDOVER gives the command.
 - **Two axes.** Axis A asks whether a capability exists. Axis B asks whether it is reachable, installed and proven. REFINED_PLAN
   (2026-09-12) says `"SHIPPED" on axis A is not a delivery claim`. The surface inventory is the axis B ledger.
 - **Surface ledger today.** 170 rows: 98 PASS, 0 FAIL, 2 BLOCKED, 70 NOT RUN, 79 with no test found (file header). Its evidence text cites the installed 1.65.0 VSIX, so it is old.
 - **New direction (2026-11-28).** The owner asked for parity with Claude Code, Codex, Cursor and Antigravity plus a self-healing agent
-  (in the ClawAI monorepo, `docs/02-business-product/product-roadmap.md`). Status: in progress; see [project](../project/README.md).
+  (in the ClawAI monorepo, `<monorepo>/docs/02-business-product/product-roadmap.md`). Status: in progress; see [project](../project/README.md).
 
 ## Go-to-market facts
 
 All from the monorepo marketing code unless noted.
 
 - **Public pages:** `/coding-agent` (overview, SoftwareApplication structured data) and `/coding-agent/install` (steps, CLI install, sign-in, troubleshooting;
-  FAQPage structured data). Both are marked ad-eligible and publishable to the feed (`apps/claw-frontend/src/constants/content-registry.constants.ts`).
+  FAQPage structured data). Both are marked ad-eligible and publishable to the feed (`<monorepo>/apps/claw-frontend/src/constants/content-registry.constants.ts`).
 - **Homepage:** a "coding agent" band with three points and three buttons (install from the Marketplace, what it does, install guide).
 - **Languages:** the page copy exists in 13 dictionaries: ar, de, en, es, fa, fr, hi, it, ja, pt, ru, th, zh.
 - **Listing:** Visual Studio Marketplace, publisher `clawai` (verified), extension `clawai.clawai-coding-agent`, first published 2026-07-27,
@@ -167,3 +167,13 @@ _Unknown - ask the owner and record the answer._
 
 When is the gap table re-run against the current extension, since the research used 1.84.0 data?
 _Unknown - ask the owner and record the answer._
+
+## Rival comparison, December 2026
+
+On 2026-12-05 and 2026-12-23 the project compared itself with Claude Code, Codex, Cursor, Antigravity, Gemini CLI, Copilot, Kiro, Windsurf, Cline and others, from public vendor pages (nothing was installed or run). The results are proposals, never approved: [backlog](../../plans/2026-12-05-feature-backlog.md) and three reports in `docs/parity/competitors-2026-12-*.md`. Of the 19 backlog items, 15 are done in 1.148.0, three are partial and one is built but off; of each report's twelve first-to-build items, all twelve are done. The status of each is in the [requirements register](../requirements/README.md). Kept strengths named in the backlog: any vendor's model or a local one, compare and judge, one meter with the web app, zero data retention, 13 languages with right-to-left, and deny-by-default tool grants.
+
+Limits: the vendor pages were read through a summarizer and some long pages were cut, so a rival's feature list is not exhaustive. Which rivals matter most to the owner: _Unknown - ask the owner and record the answer._
+
+Review when: a rival ships a feature on the "missing" list, or the owner approves a proposal.
+
+Last verified 2026-12-24 (the status counts; the vendor claims were not re-read).

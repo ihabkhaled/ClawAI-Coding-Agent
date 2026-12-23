@@ -1,5 +1,7 @@
 # Experiment Registry
 
+> Historical record, captured 2026-08-26 for the 0.64.x line. Today's counts: version 1.148.0, 1009 unit and 17 integration test files, 150 files in the coverage scope; see `docs/TESTING.md`.
+
 | ID      | Status | Result | Evidence                                                                       |
 | ------- | ------ | ------ | ------------------------------------------------------------------------------ |
 | B-001   | passed | pass   | Git/package/VS Code identities captured without changing user work             |
@@ -17,3 +19,6 @@
 
 Raw attempts belong under ignored `.clawai-lab/runs/<experiment>/<attempt>/`.
 No skipped or unavailable lane is counted as passed.
+
+Review when: `vitest.config.ts` coverage include, `scripts/labs/*` or `docs/labs/READINESS_INPUT.json` changes, or a new lab evidence round is recorded.
+Last verified: 2026-12-24 against version 1.148.0 (the numbers above are the 2026-08-26 record, not today's).

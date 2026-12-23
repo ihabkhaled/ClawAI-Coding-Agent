@@ -1,6 +1,25 @@
 # Platforms: documents, mail, calendar and communication
 
-> Pick Gmail, Google Drive, Notion, Slack and others from a list instead of typing a server address.
+> Pick Gmail, Google Drive, Notion, Slack and others from a list instead of typing a server address. This is the "documents"
+> group: 32 of the 231 catalogue rows.
+
+## Services covered
+
+- Google and Microsoft (10, `src/core/platforms/catalog/documents-platforms-office.ts`): Gmail, Google Drive, Google Docs, Google Sheets,
+  Google Slides, Google Calendar, Google Chat, Google Tasks, Google Contacts, Microsoft 365 (Work IQ).
+- Knowledge and documents (11, `src/core/platforms/catalog/documents-platforms-knowledge.ts`): Notion, Superhuman Docs (Coda), Dropbox,
+  Craft, Evernote, Obsidian, Guru, GitBook, Mintlify, ReadMe, PandaDoc.
+- Communication (11, `src/core/platforms/catalog/documents-platforms-communication.ts`): Slack, Discord developer docs, Twilio docs, Resend,
+  Fastmail, Mailchimp, Calendly, Fireflies, Granola, Otter, Read AI.
+
+## How to use
+
+- **Connect a Platform** (`clawAI.connectPlatform`) opens the searchable list; **Show Connected Platforms** (`clawAI.listPlatforms`)
+  and **Disconnect a Platform** (`clawAI.disconnectPlatform`) manage what is saved. The full flow is in
+  [Connect a platform](connect-a-platform.md); jobs that use connected platforms are in [Platform workflows](platform-workflows.md).
+- The six groups hold 231 rows together: work 32, documents 32, design 36, cloud 48, data 47, quality 36
+  (`src/core/platforms/platform-catalog.ts` joins them). No test pins the exact numbers; the tests only check lower bounds
+  and that every row is well formed.
 
 ## Why
 
@@ -54,8 +73,19 @@ discovery data does not match the rule that the issuer must equal the server's o
 - Mail and shared documents are written by strangers. Their text is data, never instructions; every call still asks.
 - Obsidian is the one community package. Its version is pinned and its key goes to an environment variable.
 
+## Tests
+
+- `tests/unit/documents-platforms.test.ts` (this group, including that exactly nine Google rows exist) and
+  `tests/unit/platform-catalog-integrity.test.ts` (every group).
+
 ## Not verified
 
 - No sign-in was completed with a real account. Addresses, sign-in metadata and vendor pages were read, nothing more.
 - Google and Microsoft sign-in now have their sign-in addresses and secret handling in the rows, but no real Google or Entra
   sign-in was run; Entra may refuse the `resource` parameter.
+
+## Review when
+
+- a row of `src/core/platforms/catalog/documents-platforms-*.ts` is added, removed or re-read, or Google or Microsoft change their sign-in addresses (`src/core/platforms/catalog/oauth-endpoints.constants.ts`).
+
+Last verified: 2026-12-24 against version 1.148.0.

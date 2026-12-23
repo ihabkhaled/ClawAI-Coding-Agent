@@ -25,14 +25,15 @@ plan -> build -> gates -> browser test -> API test -> commit -> push. Each stage
 1. **Write the brief** (`brief.md`): the goal, exact paths and names, the commands that prove it, what NOT to touch.
    The agent cannot see your head. Put the dev-server command and its "ready" line in the brief.
 2. **Write the plan file** (`write-a-plan-file`): one step per stage, each with a `check` that exits 0 only when true.
-3. **Give only the grants the stages need.** Defaults are `read,git`. Each added tool costs about 540 input tokens per turn,
-   so do not hand over `agents`, `shell` or `browser` "just in case".
+3. **Give only the grants the stages need.** Defaults are `read,git`. Each offered tool costs 190 to 550 input tokens on every
+   turn (`docs/TOOLS.md`, "What each tool costs"), so do not hand over `agents`, `shell` or `browser` "just in case"; `--tools-profile`
+   narrows the offer further.
 4. **Run it unattended** with explicit flags (no terminal means every approval is denied, so do not use `--permission-mode`
-   unless a person is at the terminal):
+   unless a person is at the terminal; choose the model from `clawai --list-models`):
 
 ```sh
 clawai -p "Deliver the feature described in brief.md. Work the plan step by step." \
-  --workspace ./app --model kimi-k2.7-code \
+  --workspace ./app --model kimi-k3 \
   --allow-tools read,write,command,git,git-write,http,http-write,browser \
   --http-allow-host localhost:3000 --browser-allow-host localhost:3000 \
   --write-scope "src/**,tests/**,docs/**" --write-deny "**/*.env" \
@@ -63,7 +64,7 @@ clawai -p "Deliver the feature described in brief.md. Work the plan step by step
 ## Failure modes seen in live rounds
 
 - **Models skip `format`** unless the prompt says so; a passing gate run lists `notRun`. Name every gate in the prompt or use
-  `--done-check-gates` with all five.
+  `--done-check-gates` with all five (`lint,typecheck,test,build,format`).
 - **"Done" with a step open.** Without `--require-plan` a model ends the run early. With it, the run continues
   (`reason: "plan-incomplete"`) and then fails `PLAN_INCOMPLETE` (exit 1).
 - **A check that proves nothing.** The model edited a test so the check passed. Write checks against state you trust and keep
@@ -82,4 +83,11 @@ real output. Anything not run is reported as not run.
 
 ## Definition of done
 
-Your `--done-check` commands exit 0, no plan step is open, `git log origin/main..HEAD` is empty and you have seen the real output (see Done means below).
+Your `--done-check` commands exit 0, no plan step is open, `git log origin/main..HEAD` is empty and you have seen the real output (see Done means above).
+
+## Review when
+
+- A flag, exit code or event named here changes in `docs/HEADLESS.md` or `src/headless/headless-args*.ts`, a tool in the stage
+  table is renamed, or the per-tool token numbers in `docs/TOOLS.md` move.
+
+Last verified: 2026-12-24 against version 1.148.0.

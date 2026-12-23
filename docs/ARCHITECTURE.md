@@ -16,22 +16,28 @@ VS Code commands / webview / tree views / status bar
 ```
 
 `src/extension.ts` is the composition root. It registers all contributed
-commands and views and owns disposable lifetimes.
+commands and views and owns disposable lifetimes. Where every responsibility
+lives, with the layer rules and their tests, is the
+[module map](../context/module-map.md).
 
-## Runtime Protocol V2 foundation
+The same source tree is built into three programs: the editor extension
+(`dist/extension.js`), the `clawai` command (`dist/headless.mjs`) and the SDK
+(`dist/sdk.mjs`), plus a lazy browser-engine file (`dist/playwright-runtime.js`).
+The last two never import `vscode`.
 
-The 0.18 runtime is an inert compatibility layer. Pure contracts under
-`src/core/runtime` define a strict capability manifest, ordered event envelope,
-protocol selection, and the only V2 event reducer. Host facts are mapped by a
-pure infrastructure adapter from VS Code UI/extension host location, remote
-name, platform, architecture, Trust, and workspace URI schemes. Discovery does
-not execute commands.
+## Runtime Protocol V2
 
-The authenticated agent-service descriptor is negotiated only after profile
-validation. V2 is selected when version 2.0, SSE, capability manifests, and
-ordered events overlap. Every expected additive-endpoint failure selects the
-legacy V1 adapter; account/session errors and cancellation remain hard
-boundaries. Tool execution stays disabled until 0.19.
+Pure contracts under `src/core/runtime` define a strict capability manifest, an ordered event
+envelope, protocol selection and the only V2 event reducer. Host facts are mapped by a pure
+infrastructure adapter (`vscode-runtime-target-adapter.ts`) from the VS Code UI or extension host
+location, remote name, platform, architecture, Trust and workspace URI schemes. Discovery does not
+execute commands.
+
+The authenticated agent-service descriptor (`GET /agent/runtime/protocol`) is negotiated only after
+profile validation. V2 is selected when version 2.0, SSE, capability manifests and ordered events
+overlap, and the server reports `toolExecution: true`. Every expected additive-endpoint failure
+selects the legacy V1 chat and reviewed-edit adapter; account or session errors and cancellation
+remain hard boundaries. The routes are in [API_CONTRACTS](API_CONTRACTS.md).
 
 ## Layers
 
@@ -50,11 +56,19 @@ boundaries. Tool execution stays disabled until 0.19.
   ends the run as `RUNTIME_RUN_STUCK`); `runtime-studio-execution.ts` turns the idle
   watchdog's failure (`RUNTIME_STREAM_IDLE_MS` = 600000, one re-attach, pending tool
   calls hold the window open) into "The run stopped responding".
-- `src/infrastructure`: VS Code output and atomic workspace-edit adapters.
+- `src/infrastructure`: the tool executors (one per agent tool), the editor adapters (`vscode-*`),
+  Playwright, hardened git, plugin and MCP I/O and the state files.
+- `src/sdk` and `src/headless`: the agent library and the `clawai` command. They never import `vscode`.
 - `src/views` and `src/webview`: editor presentation only. Auto-compaction in
   `prompt` mode is a card in the transcript (`compactionOffer` to the panel,
   `compactionDecision` back); the modal remains for the explicit command and when
   no panel holds the conversation.
+
+Which folder may import which is enforced only in part: `eslint.config.mjs` forbids a value import of
+`views` or `webview` from every lower layer (four listed service files are exempt), forbids `vscode` in
+`core`, `sdk` and `headless`, and turns on `import/no-cycle`; `tests/unit/sdk-host-free.test.ts` bundles the
+SDK and the CLI and fails if the graph reaches `vscode`. The rest ("imports point down") is a convention
+with known exceptions, listed in [the module map](../context/module-map.md#layer-boundaries).
 
 Services use structural ports where meaningful, allowing security-critical
 logic to run under Node without a VS Code host.
@@ -94,7 +108,7 @@ text it used to carry is kept here.
 
 ### Runtime foundation
 
-Version 1.83.0 delivers the model-neutral Runtime Protocol V2 studio. Bounded
+Since version 1.83.0 the extension has delivered the model-neutral Runtime Protocol V2 studio. Bounded
 workspace, command, process, Git, container, database, quality, browser,
 planning, service, journal, and evidence capabilities share one ordered,
 policy-controlled execution loop. An unavailable or incompatible additive
@@ -106,15 +120,15 @@ in the ClawAI platform.
 
 ### Connection, sessions and backend origins
 
-The connection screen offers **Local** (`https://claw.local`), **Cloud**
-(`https://claw-ai.co`), and **Custom** for the backend and the frontend
+The connection screen offers **Local** (`BACKEND_LOCAL_URL` in `src/core/configuration.ts`), **Cloud**
+(`https://claw-ai.co`, the default), and **Custom** for the backend and the frontend
 separately. `/api/v1` is added automatically; a pasted trailing `/api/v1` is
 removed. Credentials are entered only in the web app; the extension receives a
 one-time authorization code and stores the resulting tokens in VS Code
 `SecretStorage`. The full workbench appears only after this succeeds.
 
-Backend and Frontend are chosen independently. **Local** resolves both to
-`https://claw.local`. **Cloud** resolves both to `https://claw-ai.co`, the
+Backend and Frontend are chosen independently. **Local** resolves both to the local
+development origin. **Cloud** resolves both to `https://claw-ai.co`, the
 hosted deployment that serves the API and the web app from one origin under a
 publicly trusted certificate. **Custom** takes any other ClawAI origin.
 
@@ -124,7 +138,7 @@ if it was already authorized; it never deletes the session you left.
 
 Do not include credentials, tokens, query strings, or fragments in the URL.
 Plain HTTP is accepted only for `localhost`, `127.0.0.1`, `::1`, or
-`claw.local`. Every non-local backend must use HTTPS. The extension validates
+the local development host (`loopbackHosts` in `src/core/configuration.ts`). Every non-local backend must use HTTPS. The extension validates
 every backend response at runtime and refreshes an expired session once before
 retrying the request.
 
@@ -148,13 +162,15 @@ For every valid plan, the extension:
 6. offers a session-scoped undo (up to twenty applied changes deep, until the
    workspace folder changes).
 
-In Manual mode, the first routine context/edit-generation prompt offers
-**Always allow in this workspace**. That consent survives reloads and restarts
-for the same trusted workspace. Full Access skips repeated routine context
-and proposal-generation prompts and applies validated file changes
-automatically. Development commands still require in-extension approval. Full
-Access never bypasses Workspace Trust, secret/path exclusions, command
-validation, or cancellation.
+The permission mode is `clawAI.permissionMode`: `PLAN`, `ASK` (default), `AUTO_EDIT`,
+`AUTONOMOUS_SCOPED` and `ENTERPRISE_LOCKED` (shown as Plan, Ask, Auto, Full and Strict). A workspace
+setting can only make it stricter, and an organization ceiling can only narrow it. In the reviewed-edit
+flow the first routine context or edit-generation prompt offers **Always allow in this workspace**; that
+consent survives reloads for the same trusted workspace. In Runtime V2 each operation's decision per mode
+is the generated [PERMISSION_MATRIX](PERMISSION_MATRIX.md): for example `workspace.command.run` is allowed
+without asking only in Full, and `workspace.shell.run` always asks. No mode bypasses Workspace Trust,
+secret and path exclusions, command validation or cancellation
+([SECURITY](SECURITY.md)).
 
 ### Context and `.clawai`
 
@@ -172,26 +188,31 @@ into context. An attachment whose name looks like it stores credentials (`.env`,
 
 ### Settings reference (defaults)
 
-| Setting                      | Scope     | Default                                 |
-| ---------------------------- | --------- | --------------------------------------- |
-| `clawAI.backendUrl`          | machine   | `https://claw.local`                    |
-| `clawAI.backendEnvironment`  | machine   | `LOCAL` (`LOCAL`, `CLOUD`, `CUSTOM`)    |
-| `clawAI.frontendEnvironment` | machine   | `LOCAL` (`LOCAL`, `CLOUD`, `CUSTOM`)    |
-| `clawAI.requestTimeoutMs`    | machine   | `60000`                                 |
-| `clawAI.effortMode`          | resource  | `ULTRA` (`LOW` to `ULTRA`)              |
-| `clawAI.speedMode`           | resource  | `1X` (`1X`, `1.5X`, `2X`)               |
-| `clawAI.routingMode`         | workspace | `AUTO`                                  |
-| `clawAI.agentMode`           | workspace | `AUTO`                                  |
-| `clawAI.loadKnowledge`       | resource  | `true`                                  |
-| `clawAI.selectedModel`       | workspace | empty                                   |
-| `clawAI.maxContextBytes`     | workspace | `200000`                                |
-| `clawAI.maxContextFiles`     | workspace | `40`                                    |
-| `clawAI.exclude`             | workspace | generated, build, secret, and VCS globs |
-| `clawAI.historyLimit`        | window    | `50`                                    |
+| Setting                      | Scope       | Default                                                                                                       |
+| ---------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------- |
+| `clawAI.backendUrl`          | machine     | `https://claw-ai.co`                                                                                          |
+| `clawAI.backendEnvironment`  | machine     | `CLOUD` (`LOCAL`, `CLOUD`, `CUSTOM`)                                                                          |
+| `clawAI.frontendEnvironment` | machine     | `CLOUD` (`LOCAL`, `CLOUD`, `CUSTOM`)                                                                          |
+| `clawAI.requestTimeoutMs`    | machine     | `60000`                                                                                                       |
+| `clawAI.permissionMode`      | resource    | `ASK`                                                                                                         |
+| `clawAI.effortMode`          | resource    | `ULTRA` (`LOW`, `MEDIUM`, `HIGH`, `MAX`, `XHIGH`, `ULTRA`)                                                    |
+| `clawAI.speedMode`           | resource    | `1X` (`1X`, `1.5X`, `2X`)                                                                                     |
+| `clawAI.routingMode`         | resource    | `AUTO` (`AUTO`, `MANUAL_MODEL`, `LOCAL_ONLY`, `PRIVACY_FIRST`, `LOW_LATENCY`, `HIGH_REASONING`, `COST_SAVER`) |
+| `clawAI.agentMode`           | resource    | `AUTO` (`AUTO`, `PLAN`)                                                                                       |
+| `clawAI.loadKnowledge`       | resource    | `true`                                                                                                        |
+| `clawAI.selectedModel`       | resource    | empty                                                                                                         |
+| `clawAI.maxContextBytes`     | resource    | `200000`                                                                                                      |
+| `clawAI.maxContextFiles`     | resource    | `40`                                                                                                          |
+| `clawAI.exclude`             | resource    | `.git`, `node_modules`, `dist`, `build`, `coverage`, `.env*`, `*secret*`, `*credential*` globs                |
+| `clawAI.historyLimit`        | window      | `50`                                                                                                          |
+| `clawAI.zeroDataRetention`   | application | `false`                                                                                                       |
+| `clawAI.commandSandbox.mode` | machine     | `off` (`off`, `auto`, `bubblewrap`, `seatbelt`, `docker`)                                                     |
 
-`package.json` is authoritative for the full list (including `permissionMode`,
-`zeroDataRetention`, and `commandSandbox.*`). Secrets are deliberately not
-settings.
+`package.json` is authoritative for the full list (84 `clawAI.*` settings at 1.148.0). Secrets are
+deliberately not settings. Settings are read through `ConfigurationService` and, for feature
+settings, `userSetting()` in `src/services/feature-settings.ts`; a repository value never widens a
+user-scope setting (the list of restricted settings is `capabilities.untrustedWorkspaces` in
+`package.json`).
 
 ### Development
 
@@ -203,12 +224,13 @@ npm run test:playwright
 npm run package
 ```
 
-Press `F5` to launch the Extension Development Host. CI runs formatting, lint,
-strict typechecking, unit/integration coverage, bundling, package security
-invariants, runtime dependency audit, VSIX creation, and a real VS Code
-activation test. Architecture, API, security, test, publishing, UX, and UAT
-references live in this `docs/` folder. Version 1.83.0 is current; see
-[ROADMAP.md](ROADMAP.md).
+Press `F5` to launch the Extension Development Host. CI (`.github/workflows/ci.yml`) runs seven jobs:
+Version, Quality (format, locale check, lint, typecheck, path scan, inventory, package audit), Unit and
+coverage, Extension host (real VS Code under `xvfb-run`), Webview end-to-end (Playwright), Runtime
+dependency audit, and Package VSIX, which needs the other six and produces the VSIX, the SBOMs and the
+provenance. The Release workflow then publishes. Architecture, API, security, test, publishing, UX and
+UAT references live in this `docs/` folder; the current version is `package.json` `version` (see
+[ROADMAP.md](ROADMAP.md) and [PUBLISHING.md](PUBLISHING.md)).
 
 ## Modules added in 1.81.0 to 1.83.0
 
@@ -239,10 +261,11 @@ V2 policy gate; none is a second path to a process, file or network.
 
 Notes that are not obvious from the tree:
 
-- **Three build outputs.** `esbuild.mjs` bundles `src/extension.ts` to
+- **Three build outputs and a lazy file.** `esbuild.mjs` bundles `src/extension.ts` to
   `dist/extension.js`, `src/headless/headless-main.ts` to `dist/headless.mjs`
-  and `src/sdk/index.ts` to `dist/sdk.mjs`, and `scripts/emit-sdk-types.mjs`
-  writes `dist/sdk.d.mts`. The SDK and headless bundles must never import
+  and `src/sdk/index.ts` to `dist/sdk.mjs`, `scripts/emit-sdk-types.mjs`
+  writes `dist/sdk.d.mts`, and `playwright-core` is bundled apart as
+  `dist/playwright-runtime.js`, required on the first browser use. The SDK and headless bundles must never import
   `vscode`; they share `src/backend` through structural requester ports.
 - **Organization guardrails are served, not signed.** The organization policy
   (`rules`, `trust`, `mcpServers`, `allowedPluginMarketplaces`) is read from
@@ -255,12 +278,13 @@ Notes that are not obvious from the tree:
   by the plugin manifest and started only by the MCP client, so the MCP policy
   and per-call approval still apply.
 - **Zero retention is client-side first.** `retentionRequestHeaders` refuses
-  upload, artifact publish and share requests before they leave the machine and
+  upload, artifact publish, share, Compare, branch and file-creation export requests before they leave the
+  machine ([API_CONTRACTS](API_CONTRACTS.md#zero-data-retention-on-the-wire)) and
   sends `X-Claw-Zero-Retention: 1` on the rest; redaction after the turn is the
   backend's half.
 - **Remote work always passes local policy.** Remote-control commands go through
-  `remote-command-policy` (read-only allowlist, shell operators refused) with
-  local approval; runner prompt jobs go through `runner-prompt-policy`
+  `remote-command-policy` (an allowlist of read-only commands that runs with no local prompt, shell
+  operators refused; everything else waits for local approval); runner prompt jobs go through `runner-prompt-policy`
   (categories read/git/write/command, refusal exit code 126).
 
 ## Modules added 2026-12-05
@@ -280,8 +304,9 @@ registered, offered only when switched on, and each call checks the switch again
 
 ## Run lifecycle: how a run ends
 
-A run ends on exactly four events, listed once in `src/core/runtime/runtime-terminal-events.constants.ts`:
-`run.completed`, `run.failed`, `run.cancelled` and `run.blocked`. The stream follow loop, the reducer,
+A run ends on exactly five events, listed once in `src/core/runtime/runtime-terminal-events.constants.ts`:
+`run.completed`, `run.failed`, `run.cancelled`, `run.blocked` and `run.paused` (how the backend ends a run it
+refused for credit; there is no resume route). The stream follow loop, the reducer,
 `isRuntimeRunEnded` and headless mode all read that list. Reasoning, status, narration and text events never end a run;
 they only keep the idle window open (heartbeats do not). Idle window: 10 minutes, one re-attach, then
 `RUNTIME_STREAM_IDLE`; a pending tool call holds it open.
@@ -349,9 +374,9 @@ the runtime would choose, and a pinned request never reaches `fetch`). See
 
 ### A read that never answers
 
-Tool calls were bounded only by the whole run budget (5 minutes to 2 hours). A read of `workspace.files`,
-`workspace.intelligence`, `knowledge.context` or `workspace.scan` now has its own 5 minute limit
-(`runtime-tool-time-limit.ts`). It starts after policy and approval. At the limit the call fails with
+Tool calls were bounded only by the whole run budget. A read of `workspace.files`,
+`workspace.intelligence`, `knowledge.context` or `workspace.scan` now has its own 1 minute limit
+(`RUNTIME_READ_TIME_LIMIT_MS` in `runtime-tool-time-limit.constants.ts`). It starts after policy and approval. At the limit the call fails with
 `TOOL_TIME_LIMIT` (retryable) and the run stays active; the executor is aborted, and if it ignores that, its late
 answer is dropped. Only reads have a limit, because an abandoned change could still happen afterwards. The run
 deadline and Stop work as before.
@@ -380,3 +405,13 @@ kept). It is a record only: nothing reads it to allow anything, and `runtime.jou
 one. If the write fails, the user's decision still stands. Only the policy adapter's cards are recorded; Git commit,
 pull request, database, browser and elevation prompts add none of their own. Version 1.123.0 and older cannot read a
 journal that holds receipts. Since 1.124.0 one unreadable journal no longer hides the others.
+
+## Where the code and tests are
+
+- Composition: `src/extension.ts`; tests `tests/unit/activation-idle.test.ts`, `tests/extension-host/` (real host).
+- Layer rules: `eslint.config.mjs`; `tests/unit/sdk-host-free.test.ts`, `tests/unit/sdk-lazy-imports.test.ts`.
+- Module families and who tests them: [module map](../context/module-map.md).
+- Run lifecycle: `src/core/runtime/` with its tests in `tests/unit/runtime-*.test.ts`.
+
+Review when: a layer, a bundle, a default setting or a run limit changes. Last verified: 2026-12-24 against
+version 1.148.0 (settings from `package.json`, limits from the `*.constants.ts` files named above).

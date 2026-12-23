@@ -1,6 +1,6 @@
 # ADR 0007: plugins, hooks and plugin network access are secure by default
 
-- Status: accepted (implementation in progress in the working tree on 2026-09-30)
+- Status: accepted. The defaults shipped in 1.85.0 (CHANGELOG 1.85.0); updated 2026-12-24 from "in progress in the working tree on 2026-09-30"
 - Date: 2026-09-30
 - Relates to: `docs/THREAT_MODEL_RUNTIME_V2.md`, `docs/SECURITY.md`,
   `docs/RULES.md` rule 15 (workspace content is untrusted)

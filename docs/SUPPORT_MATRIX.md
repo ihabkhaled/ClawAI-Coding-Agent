@@ -1,6 +1,8 @@
 # Runtime support matrix
 
-This matrix describes product support, not claims of testing performed for a particular build. A release delivery report records the environments actually exercised.
+What this is: which hosts and operating systems the product targets, and what each tool needs on the machine. How to use it: read the tier before promising a host to a user. It describes product support, not claims of testing performed for a particular build. A release delivery report records the environments actually exercised.
+
+What the repository actually tests: every GitHub job runs on `ubuntu-latest` with Node 22, and the extension-host lane uses the newest stable VS Code under a virtual display ([TESTING.md](TESTING.md)). No job runs Windows, macOS, WSL, Remote SSH, Dev Containers, Codespaces or VS Code Web, and none runs the engine floor (`1.106.0`, a manual run with `CLAW_TEST_VSCODE_VERSION`). Which hosts any past release was walked on by hand: _Unknown - ask the owner and record the answer._
 
 | Environment                                 | Tier             | Workspace execution                       | Browser                           | Containers                       | Elevation                                   | Notes                                     |
 | ------------------------------------------- | ---------------- | ----------------------------------------- | --------------------------------- | -------------------------------- | ------------------------------------------- | ----------------------------------------- |
@@ -19,11 +21,13 @@ This matrix describes product support, not claims of testing performed for a par
 
 “Certified target” requires the matching release’s UAT evidence before a build may claim it was certified. Missing evidence downgrades that build to `unverified` even when the platform is a supported product target.
 
-## Requirements and optional dependencies (1.83.0)
+## Requirements and optional dependencies (verified 2026-12-24 against 1.148.0)
 
 - **VS Code engine:** `^1.106.0` (`engines.vscode`), raised from `^1.98.0` in 1.122.0 so the chat can live in
   the Secondary Side Bar. VS Code 1.98 to 1.105 no longer receives updates. Node `>=22.13.0` is required
-  to build, and by the headless CLI and SDK (`dist/headless.mjs`, `dist/sdk.mjs`).
+  to build (`engines.node`), and by the headless CLI and SDK (`dist/headless.mjs`, `dist/sdk.mjs`).
+  The extension also ships native terminal bindings (`node-pty` and
+  `@homebridge/node-pty-prebuilt-multiarch`, in `dist/prebuilds`) for the process tool.
 - **Command sandbox** (`clawAI.commandSandbox.mode`: `off`, `auto`,
   `bubblewrap`, `seatbelt`, `docker`). Availability is probed by
   `command-sandbox-host-probe.ts`; a helper is probed only on the platform that
@@ -55,3 +59,21 @@ This matrix describes product support, not claims of testing performed for a par
   without VS Code, on Node 22.13 or later, against the same `/api/v1` backend.
 - **Zero data retention** blocks uploads, artifact publishing and thread
   sharing on every OS; it is not a platform property.
+
+## Limits
+
+- The tier column is intent. The tree has no per-OS certified-run record; see the note at the top.
+- The sandbox wrappers and the probe are covered by unit tests only (`tests/unit`, files named `command-sandbox*`); a real bubblewrap, seatbelt or Docker run is manual.
+- The virtual-workspace claim follows `capabilities.virtualWorkspaces` in `package.json` (`supported: true`) and `capabilities.untrustedWorkspaces` (`limited`).
+
+## Where the code and tests are
+
+`package.json` (`engines`, `capabilities`), `src/core/runtime/capability-manifest.ts`, `src/infrastructure/vscode-runtime-target-adapter.ts`, `src/infrastructure/command-sandbox-host-probe.ts`, `src/core/command-sandbox.ts`, `scripts/package-audit.mjs` (checks `@types/vscode` equals the engine floor). Tests: `tests/unit/capability-manifest.test.ts`, `vscode-runtime-target-adapter.test.ts`.
+
+## Review when
+
+- `engines.vscode` or `engines.node` changes, or a CI job gains a new operating system.
+- A tier is promoted from Preview or Best effort, or a host is added.
+- A tool starts to need a new program on the machine.
+
+Last verified: 2026-12-24 against version 1.148.0.

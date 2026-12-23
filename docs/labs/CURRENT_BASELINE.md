@@ -1,5 +1,7 @@
 # Current Coding Agent Laboratory Baseline
 
+> Historical record, captured 2026-08-26 for the 0.64.x line. Today's counts: version 1.148.0, 1009 unit and 17 integration test files, 150 files in the coverage scope; see `docs/TESTING.md`.
+
 Captured on 2026-08-26 before Wave 0 implementation.
 
 | Identity                | Value                                                                 |
@@ -33,3 +35,6 @@ identity are recorded after the source commit is frozen.
 | Installed profiles   | PASS: operator and verifier report `clawai.clawai-coding-agent@0.64.3` |
 | Installed activation | PASS: both isolated profiles activate in VS Code 1.135.0 and exit 0    |
 | Local release parity | PASS: no failures; tag and remote release are `BLOCKED_EXTERNAL`       |
+
+Review when: `vitest.config.ts` coverage include, `scripts/labs/*` or `docs/labs/READINESS_INPUT.json` changes, or a new lab evidence round is recorded.
+Last verified: 2026-12-24 against version 1.148.0 (the numbers above are the 2026-08-26 record, not today's).

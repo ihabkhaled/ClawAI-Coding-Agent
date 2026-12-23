@@ -5,15 +5,15 @@
 ## Why
 
 - Business: people accept agent work faster when they can check it; two competitors offer this
-  (`../../parity/competitors-2026-12-windsurf-cline-others.md`, item 5).
+  ([competitor notes](../../parity/competitors-2026-12-windsurf-cline-others.md), item 5).
 - Product: a run that edits 12 files used to mean opening 12 diffs, with the lock file as likely to come first as the code.
 - Technical: Runtime V2 edits had no list of changes at all. Now both edit paths announce what they wrote.
 
 ## Before and after
 
 - Before: one diff at a time, or the Git view, which mixes the agent's edits with your own uncommitted work.
-- After: **ClawAI: Review All Changes of the Last Run**, or the button in the notice at the end of a run. Then
-  **Undo changes…** takes back one file or all of them.
+- After: **Show What ClawAI Changed** (`clawAI.reviewAllChanges`), or the **Review changes** button in the notice at the end of a run. Then
+  **Undo changes…** in that notice, or **Undo Files from ClawAI's Last Run…** (`clawAI.undoReviewedChanges`), takes back one file or all of them.
 
 ## How it works
 
@@ -28,7 +28,7 @@
 - New files have no left side, deleted files no right side, and a rename made by the file tool is one entry.
 - If you edited a file between two agent edits, it appears once for each stretch, so your lines are not shown as the agent's.
 - If you edited it afterwards, the diff shows what the agent wrote, not your version, and the notice names the file.
-- Setting: `clawAI.reviewAllChanges.notice` (user settings only, on by default).
+- Setting: `clawAI.reviewAllChanges.notice` (boolean, default `true`, application scope): shows the notice with the **Review changes** button when a run changed files.
 
 ## How it fails
 
@@ -54,7 +54,19 @@
 
 ## Not verified
 
-- No test, type check or lint was run when this was written, and it was not opened in a real VS Code window.
+- It was not opened in a real VS Code window, and the tests were not run again for this review (docs only).
 
-Tests: `tests/unit/change-order.test.ts`, `change-order-review.test.ts`, `review-all-changes-feature.test.ts`,
-`applied-feed.test.ts`.
+Limits (`src/core/change-order.constants.ts`): a file over 1 MiB is named, not opened; at most 300 diffs open; 8 MiB a file and 64 MiB together are kept.
+
+Code: `src/services/features/review-all-changes-feature.ts`, `src/services/review-all-changes-documents.ts`,
+`src/services/review-all-changes-undo.ts`, `src/services/run-change-recorder.ts`, `src/core/change-order.ts`.
+
+Tests: `tests/unit/change-order.test.ts`, `tests/unit/change-order-review.test.ts`, `tests/unit/review-all-changes-feature.test.ts`,
+`tests/unit/applied-feed.test.ts`.
+
+## Review when
+
+- The command, its notice setting or a limit in `src/core/change-order.constants.ts` changes.
+- Commands run by the agent start to be tracked (the first item under Not covered would go).
+
+Last verified: 2026-12-24 against version 1.148.0.

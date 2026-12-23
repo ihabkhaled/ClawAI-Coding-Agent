@@ -13,9 +13,9 @@
 - User problem: share a team's agent setup (skills, slash commands, output styles, hooks, MCP servers, sub-agent presets) as one installable unit, and run checks or notifications around a run.
 - Who: developers, team leads who publish a catalog, organization admins.
 - How it shows up:
-  - Commands: `clawAI.managePlugins`, `browsePluginMarketplaces`, `enablePlugin`, `disablePlugin`, `uninstallPlugin`, `refreshPlugins`.
+  - Commands: **Manage Plugins** (`clawAI.managePlugins`), **Browse Plugin Marketplaces** (`clawAI.browsePluginMarketplaces`), **Enable Plugin** (`clawAI.enablePlugin`), **Disable Plugin** (`clawAI.disablePlugin`), **Uninstall Plugin** (`clawAI.uninstallPlugin`), **Refresh Plugins** (`clawAI.refreshPlugins`).
   - The **Plugins** view (`clawAI.plugins`) with enable, disable and uninstall, a signed or unsigned badge.
-  - Settings: `clawAI.pluginMarketplaces`, `trustedPluginPublishers`, `pluginSignaturePolicy` (`off`, `warn`, `require`), `allowPrivatePluginSources`, `hooks`.
+  - Settings: `clawAI.pluginMarketplaces` (list, default empty, application scope), `clawAI.trustedPluginPublishers` (publisher id to public key, default empty, application scope), `clawAI.pluginSignaturePolicy` (`off`, `warn`, `require`; default `warn`; application scope), `clawAI.allowPrivatePluginSources` (default `false`, machine scope), `clawAI.hooks` (list, default empty, machine scope).
   - A plugin is a folder with `clawai-plugin.json`; a catalog is `clawai-marketplace.json`.
 - Acceptance criteria in the docs:
   - A plugin found in an opened repository does nothing until the user enables workspace plugins, and only in a trusted workspace ([ADR 0007](../../adr/0007-secure-by-default-plugins-hooks-network.md)).
@@ -26,12 +26,12 @@
 
 Key files:
 
-- Manifest and paths: `src/core/plugin-manifest.ts`, `plugin-manifest.schema.ts`, `plugin-manifest.constants.ts`, `plugin-path.ts`.
-- Marketplaces: `src/core/plugin-marketplace.ts`, `plugin-marketplace-policy.ts`, `plugin-git-marketplace.ts`, `src/services/plugin-marketplace-service.ts`.
-- Signatures: `src/core/plugin-signature.ts`, `plugin-signature-policy.ts`, `scripts/sign-plugin-catalog.mjs`.
-- Install and network: `src/services/plugin-store.ts`, `src/infrastructure/plugin-download.ts`, `plugin-archive.ts`, `plugin-git-clone.ts`, `plugin-git-pinning.ts`, `plugin-git-command.ts`, `plugin-network-guard.ts`, `src/core/private-address.ts`, `src/core/git-hardening.ts`.
-- Plugin contributions: `src/core/plugin-mcp.ts` (servers), `plugin-agents.ts` (sub-agent presets), `src/services/plugin-skill-source.ts`.
-- Hooks: `src/core/lifecycle-hook.ts`, `src/services/lifecycle-hook-service.ts`, `src/infrastructure/vscode-hook-runner.ts`, `src/core/plugin-hook-approval.ts`.
+- Manifest and paths: `src/core/plugin-manifest.ts`, `src/core/plugin-manifest.schema.ts`, `src/core/plugin-manifest.constants.ts`, `src/core/plugin-path.ts`.
+- Marketplaces: `src/core/plugin-marketplace.ts`, `src/core/plugin-marketplace-policy.ts`, `src/core/plugin-git-marketplace.ts`, `src/services/plugin-marketplace-service.ts`.
+- Signatures: `src/core/plugin-signature.ts`, `src/core/plugin-signature-policy.ts`, `scripts/sign-plugin-catalog.mjs`.
+- Install and network: `src/services/plugin-store.ts`, `src/infrastructure/plugin-download.ts`, `src/infrastructure/plugin-archive.ts`, `src/infrastructure/plugin-git-clone.ts`, `src/infrastructure/plugin-git-pinning.ts`, `src/infrastructure/plugin-git-command.ts`, `src/infrastructure/plugin-network-guard.ts`, `src/core/private-address.ts`, `src/core/git-hardening.ts`.
+- Plugin contributions: `src/core/plugin-mcp.ts` (servers), `src/core/plugin-agents.ts` (sub-agent presets), `src/services/plugin-skill-source.ts`.
+- Hooks: `src/core/lifecycle-hook.ts`, `src/services/lifecycle-hook-service.ts`, `src/infrastructure/vscode-hook-runner.ts`, `src/core/plugin-hook-approval.ts`, `src/services/workspace-plugins.ts` (the store for user and workspace plugins).
 - UI: `src/views/plugin-tree-provider.ts`, `src/services/register-plugin-commands.ts`.
 
 Plugin rules (from [THREAT_MODEL_RUNTIME_V2](../../THREAT_MODEL_RUNTIME_V2.md)):
@@ -50,7 +50,7 @@ Marketplace rules:
 
 Hooks:
 
-- Events: `before-tool`, `after-tool`, `approval-requested`, `interrupt`, `before-compaction`, `sub-agent-start`, `sub-agent-end`, `model-switch`. `run-start` and `run-end` are accepted by the setting but nothing fires them. Optional `toolGlob`.
+- Events (the `clawAI.hooks` enum has ten; eight fire): `before-tool`, `after-tool`, `approval-requested`, `interrupt`, `before-compaction`, `sub-agent-start`, `sub-agent-end`, `model-switch`. `run-start` and `run-end` are accepted by the setting but nothing fires them. Optional `toolGlob`.
 - `blocking` counts for `before-tool`, `approval-requested` and `sub-agent-start`. Timeout 10 s; a blocking hook that fails, hangs or cannot start refuses. Up to 50 hooks in settings.
 - `after-tool` runs once per batch of calls to the same tool, plus at most one trailing run, and only after a call that succeeded. Stop ends it. A command that fails or times out is reported to the agent in the tool result, with its exit code and the last 2,000 characters of output.
 - Configured in VS Code settings (`clawAI.hooks`), not in `.clawai`, so that cloning a repository cannot run code.
@@ -89,7 +89,7 @@ Requested by the owner (coding agent wave, 2026-12-05). Tested, 2026-12-05, on W
 - What: six new events (approval requested, interrupt, before compaction, sub-agent start and end, model switch), and one line of JSON on the hook's standard input.
 - Business why: item 13 of the [feature backlog](../../plans/2026-12-05-feature-backlog.md). Product why: people want a notification when the agent waits or stops, and a guard in front of approvals and sub-agents. Technical why: the payload and decision code existed since 2026-12-05 with no caller.
 - Before: only the tool events fired, a hook got no input, and a blocking hook that hung or crashed let the call through. After: a blocking hook that hangs or crashes refuses, for `before-tool` too. This reverses "a timeout is silence": a guard that can be passed by making it crash is not a guard.
-- Where: `src/core/lifecycle-hook-block.ts` (decision), `lifecycle-hook-input.ts` (input), `src/services/hooked-sub-agent-executor.ts`, `run-lifecycle-watch.ts` (interrupt, fallback model), `features/lifecycle-events-feature.ts` (model picker), `runtime-studio-helpers.ts` (approval), `conversation-compaction.ts`.
+- Where: `src/core/lifecycle-hook-block.ts` (decision), `src/core/lifecycle-hook-input.ts` (input), `src/services/hooked-sub-agent-executor.ts`, `src/services/run-lifecycle-watch.ts` (interrupt, fallback model), `src/services/features/lifecycle-events-feature.ts` (model picker), `src/services/runtime-studio-helpers.ts` (approval), `src/services/conversation-compaction.ts`.
 - How it fails: an informing hook that fails is written to the ClawAI output log and nothing else changes. `before-compaction` is waited for, up to 10 s a hook, then compaction goes on. A refused approval shows a warning and no card.
 - Security: hooks come from user settings or an approved plugin only, and never run in an untrusted workspace. A passing hook grants nothing; the user is still asked. Input is redacted and each text is cut at 500 characters; no prompt, command, path or task text is included.
 - Limits: approvals outside the tool policy (git commit, browser site, pull request, elevation) and agent questions do not fire `approval-requested`. A run resumed after a restart does not fire `interrupt`. A sub-agent that is retried fires its events once per attempt. The run journal records a hook's refusal of an approval as a denial by the user. `interrupt` reports `user` for every cancel, sign-out and folder change included. The CLI and SDK have no lifecycle hooks, so nothing changed there.
@@ -97,7 +97,7 @@ Requested by the owner (coding agent wave, 2026-12-05). Tested, 2026-12-05, on W
 
 ## Tests and evidence
 
-Unit tests: `plugin-manifest.test.ts`, `plugin-marketplace.test.ts`, `plugin-marketplace-service.test.ts`, `organization-marketplace-allowlist.test.ts`, `plugin-signature.test.ts`, `plugin-signature-install.test.ts`, `plugin-store.test.ts`, `plugin-commands.test.ts`, `plugin-download-failures.test.ts`, `plugin-git-clone.test.ts`, `dns-rebinding.test.ts`, `dns-rebinding-git.test.ts`, `plugin-network-guard.test.ts`, `plugin-hook-approval.test.ts`, `lifecycle-hook.test.ts`, `lifecycle-hook-service.test.ts`, `lifecycle-hook-events.test.ts`, `lifecycle-events-feature.test.ts`, `approval-requested-hook.test.ts`, `hooked-sub-agent-executor.test.ts`, `run-lifecycle-watch.test.ts`, `conversation-compaction-hook.test.ts`, `vscode-hook-runner.test.ts`, `mcp-registration-plugins.test.ts`. A fixture plugin lives in `tests/fixtures/workspace/.clawai/plugins/qa-fixture/`.
+Unit tests (all under `tests/unit/`): `plugin-manifest.test.ts`, `plugin-marketplace.test.ts`, `plugin-marketplace-service.test.ts`, `organization-marketplace-allowlist.test.ts`, `plugin-signature.test.ts`, `plugin-signature-install.test.ts`, `plugin-store.test.ts`, `plugin-commands.test.ts`, `plugin-download-failures.test.ts`, `plugin-git-clone.test.ts`, `dns-rebinding.test.ts`, `dns-rebinding-git.test.ts`, `plugin-network-guard.test.ts`, `plugin-hook-approval.test.ts`, `lifecycle-hook.test.ts`, `lifecycle-hook-service.test.ts`, `lifecycle-hook-events.test.ts`, `lifecycle-events-feature.test.ts`, `approval-requested-hook.test.ts`, `hooked-sub-agent-executor.test.ts`, `run-lifecycle-watch.test.ts`, `conversation-compaction-hook.test.ts`, `vscode-hook-runner.test.ts`, `mcp-registration-plugins.test.ts`. A fixture plugin lives in `tests/fixtures/workspace/.clawai/plugins/qa-fixture/`.
 
 Host proof: 1.79.0 records that hooks are asserted to be parsed (a valid one survives, a malformed one is refused) in the real extension host ([CHANGELOG](../../../CHANGELOG.md), 1.79.0).
 
@@ -110,10 +110,17 @@ Not proven: signature code was uncommitted when the threat model was written and
 - No revocation list or key rotation protocol; rotate by changing the trusted key.
 - No published JSON Schemas for the manifest or the catalog.
 - A private-network marketplace is refused by default; the intended escape is an organization allowlist, "decided separately" ([ADR 0007](../../adr/0007-secure-by-default-plugins-hooks-network.md)).
-- ADR 0007 is marked "in progress"; check the code for what landed.
+- [ADR 0007](../../adr/0007-secure-by-default-plugins-hooks-network.md) is now marked accepted (defaults shipped in 1.85.0); the [ROADMAP](../../ROADMAP.md) still says "in progress", which is stale.
 
 ## Open questions
 
 - _Unknown - ask the owner and record the answer._ Is there an official ClawAI marketplace and who publishes to it?
 - _Unknown - ask the owner and record the answer._ When should the default signature policy move from `warn` to `require`?
 - _Unknown - ask the owner and record the answer._ Business value of plugins for paid plans.
+
+## Review when
+
+- A plugin or hook command, a `clawAI.pluginMarketplaces` / `clawAI.trustedPluginPublishers` / `clawAI.pluginSignaturePolicy` / `clawAI.allowPrivatePluginSources` / `clawAI.hooks` setting, or a hook event is added, renamed or changes its default.
+- A limit in `src/core/plugin-manifest.constants.ts` or `src/core/lifecycle-hook.ts` changes.
+
+Last verified: 2026-12-24 against version 1.148.0.

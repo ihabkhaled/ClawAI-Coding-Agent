@@ -18,8 +18,8 @@ The text is never shown to users (logs, tests, code identifiers).
 ## Procedure
 
 1. **Source string.** Runtime: `vscode.l10n.t('Text {0}', arg)` in `src/`;
-   `scripts/generate-locales.mjs` scans `src/` for these calls. Manifest text:
-   add `"key": "English"` to `package.nls.json`.
+   `scripts/generate-locales.mjs` scans `src/` for these calls (the log line reports how many
+   runtime messages it found). Manifest text: add `"key": "English"` to `package.nls.json`.
 2. **Translations.** Add `scripts/<feature>-translations.mjs` exporting
    `<feature>Translations = { ar: {'English': '...'}, ... }` for all 12 locales
    (copy the shape of `scripts/permission-mode-translations.mjs`). Real
@@ -32,8 +32,9 @@ The text is never shown to users (logs, tests, code identifiers).
 5. **Baseline.** `l10n/untranslated-baseline.json` lists legacy strings still equal
    to English. Do not add new strings to it.
    `tests/unit/localization-coverage.test.ts` fails on new untranslated strings, on
-   baseline entries that are now translated, and on entries for removed messages.
-   Add one only when a real translation is genuinely identical (brand names).
+   baseline entries that are now translated, and on entries for removed messages. The baseline
+   may only shrink (`docs/RULES.md` rule 11). A string that is the same in every locale (a brand
+   name) is a plain constant, not a `vscode.l10n.t` call (`docs/TESTING.md`, gotchas).
 
 ## Commands
 
@@ -51,3 +52,10 @@ npx vitest run tests/unit/localization-coverage.test.ts
 ## Definition of done
 
 Real translations exist for all 12 locales, the generator is wired, `l10n:build` output is staged, and `l10n:verify` and the localization test pass.
+
+## Review when
+
+- `scripts/generate-locales.mjs` changes its `translate()` chain or its locale list, or
+  `tests/unit/localization-coverage.test.ts` changes what the baseline allows.
+
+Last verified: 2026-12-24 against version 1.148.0.

@@ -1,6 +1,25 @@
 # Platforms: observability, security and testing
 
-> 36 ready-made connections to monitoring, incident, security and testing tools. You pick one, see the address or command, and sign in.
+> 36 ready-made connections (the "quality" group, 36 of the 231 catalogue rows) to monitoring, incident, security and testing tools. You pick one, see the address or command, and sign in.
+
+## Services covered
+
+- Observability and incidents (14, `src/core/platforms/catalog/quality-platforms-observability.ts`): Sentry, Datadog, Grafana Cloud,
+  Grafana (self-managed), New Relic, Dynatrace, Honeycomb, Elastic Agent Builder, Axiom, Better Stack, Prometheus, PagerDuty,
+  incident.io, Rootly.
+- Security and sign-in providers (11, `src/core/platforms/catalog/quality-platforms-security.ts`): Snyk, Semgrep, SonarQube Cloud,
+  SonarQube Server, GitGuardian, Socket, Checkmarx One, Endor Labs, Okta, Clerk, WorkOS.
+- Testing (11, `src/core/platforms/catalog/quality-platforms-testing.ts`): Playwright, Chrome DevTools, BrowserStack, Sauce Labs,
+  TestMu AI, Cypress Cloud, Qase, Grafana k6, Applitools Eyes, Checkly, CodeRabbit (category developer tools in the code).
+
+## How to use
+
+- **Connect a Platform** (`clawAI.connectPlatform`) opens the searchable list; **Show Connected Platforms** (`clawAI.listPlatforms`)
+  and **Disconnect a Platform** (`clawAI.disconnectPlatform`) manage what is saved. The full flow is in
+  [Connect a platform](connect-a-platform.md); jobs that use connected platforms are in [Platform workflows](platform-workflows.md).
+- The six groups hold 231 rows together: work 32, documents 32, design 36, cloud 48, data 47, quality 36
+  (`src/core/platforms/platform-catalog.ts` joins them). No test pins the exact numbers; the tests only check lower bounds
+  and that every row is well formed.
 
 ## Why
 
@@ -28,6 +47,10 @@
 - HashiCorp Vault is left out: its own README says it may show secret values to the model.
 - Okta asks only for permission to read users and groups. Chrome DevTools starts with Google usage statistics off.
 
+## Tests
+
+- `tests/unit/quality-platforms.test.ts` (this group) and `tests/unit/platform-catalog-integrity.test.ts` (every group).
+
 ## Not verified
 
 - No sign-in was completed and no tool was called on any platform.
@@ -36,3 +59,9 @@
 
 - Elastic sends `Authorization: ApiKey <key>`: the row now carries the `ApiKey ` prefix (Elastic's API-key page).
 - PagerDuty has no automatic client registration: the user registers an OAuth app and gives its client ID and secret.
+
+## Review when
+
+- a row of `src/core/platforms/catalog/quality-platforms-*.ts` is added, removed or re-read, or the address rules for Grafana, SonarQube or Elastic change.
+
+Last verified: 2026-12-24 against version 1.148.0.

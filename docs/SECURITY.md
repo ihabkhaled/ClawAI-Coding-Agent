@@ -1,5 +1,10 @@
 # Threat model and controls
 
+What this page is: the threat model of the extension and the controls that exist in the code, with the file or test
+that holds each one. How to use it: read the section for the thing you change (credentials, context, edits, commands,
+network, text from outside) and open the code and tests it names. Where a control is only described by a source and
+not tested here, the page says so. Limits are stated next to each control.
+
 ## Protected assets
 
 - ClawAI access/refresh tokens and account passwords;
@@ -12,32 +17,48 @@
 
 ### Credential disclosure
 
-Passwords stay in the ClawAI web app. Browser authorization uses PKCE, exact
+In the editor, passwords stay in the ClawAI web app; the command-line client and the SDK can sign in with
+`CLAW_EMAIL` and `CLAW_PASSWORD` and end that password session right after the exchange
+([AUTHENTICATION.md](AUTHENTICATION.md#headless-sign-in)). Browser authorization uses PKCE, exact
 state validation, and a one-shot `127.0.0.1` callback. Tokens use
-origin-scoped `SecretStorage`; exchanged candidate credentials remain staged
+origin-scoped `SecretStorage` (`clawAI.session.v2.<digest of the origin>`); exchanged candidate credentials remain staged
 until profile validation and attempt-ownership checks succeed. The legacy
 origin-agnostic credential is discarded instead of attributed by guesswork.
-URLs reject embedded credentials. Non-local HTTP is rejected. Logger and
+Backend and frontend URLs reject embedded credentials, a query or a fragment, and `http` unless the host is
+`localhost`, `127.0.0.1`, `[::1]` or `claw.local` (`src/core/configuration.ts`). Logger and
 backend errors redact bearers, query parameters, secret keys, and assignment
 syntax.
 
 ### Prompt injection and context exfiltration
 
 Workspace files are labeled as untrusted data. Collection is opt-in through a
-command/context mode, bounded, and receipt-producing. `.git`, dependencies,
-outputs, `.env`, and credential-like paths are denied. User ignore rules can
-add exclusions but cannot remove built-in denials.
+command/context mode, bounded (`clawAI.maxContextFiles`, default 40; `clawAI.maxContextBytes`, default 200000), and
+receipt-producing. Two layers refuse files:
+
+- Code nobody can switch off, `isSensitiveWorkspacePath` in `src/core/workspace-path-policy.ts`: `.git`, `.ssh`,
+  `.npmrc`, `.pypirc`, `.netrc`, private-key names, `.env` and `.env.*`, names with a secret, credential, API key,
+  private key or token word, and data files named like a password store. The receipt names the reason `sensitive`.
+- The setting `clawAI.exclude`. Its shipped default also lists `node_modules`, `dist`, `build` and `coverage`, which
+  are about size, not privacy. A user value replaces the shipped list; a workspace value can only add entries
+  (`effectiveExclude`, `src/services/configuration-service.ts`).
+
+Files named in `.clawai/ignore`, `.cursorignore`, `.aiexclude`, `.codeiumignore`, `.clineignore` or `.geminiignore`
+are not opened, searched, listed, changed or sent by the agent's own file tools (since 1.147.0; a terminal command can
+still read them). See [private files](wiki/features/private-files.md).
 
 ### Untrusted attachments
 
 Composer attachments are untrusted input. The webview rejects oversized
 batches before reading their bytes, while the extension host independently
-validates the count, canonical Base64 representation, decoded size, filename,
-and MIME allowlist before any upload.
+validates the count (at most 10), canonical Base64 representation, decoded size
+(25 MiB each, 50 MiB together), filename, and MIME allowlist before any upload
+(`src/core/chat-attachment.ts`).
 
-Attachment filenames are screened against the same credential-name policy that
-denies `.env`, key material and credential-shaped names to context collection
-and to every tool. The extension host is the boundary and refuses them whatever
+Attachment filenames are screened against the same credential-name policy
+(`isSensitiveWorkspacePath`) that denies `.env`, key material and credential-shaped
+names to context collection. The agent's file tools use a slightly looser variant
+(`isSensitiveToolPath`) that lets a source or document file whose name only
+mentions `secret` or `credential` (`staged-secret-scan.ts`) be opened. The extension host is the boundary and refuses them whatever
 the webview did; the webview repeats the check only so the refusal can name the
 file instead of reporting a generic invalid request. Because the predicate is
 shared, a name that code merely implements — `password-reset.controller.ts` — is
@@ -60,7 +81,13 @@ workspace root is frozen for the reviewed batch, local targets and command
 working paths are canonicalized to reject symlink escapes, and scope changes
 cancel queued work and pending approvals. Preview reads unsaved editor content;
 apply compares the current before-state with the reviewed one and requires a new
-review after any intervening change.
+review after any intervening change. Files that can run code later or change the
+agent's own limits (editor tasks, git hooks, CI files, package scripts, ClawAI's own
+folder and the ignore files) ask in every mode; the list is in code
+(`src/core/protected-paths.constants.ts`) and the setting `clawAI.protectedPaths`
+(machine scope, the user's own value only) can only add to it
+([ADR 0019](adr/0019-approvals-show-the-real-effect-and-protected-files-always-ask.md),
+[protected files](wiki/features/protected-paths.md)).
 
 In Manual mode, approving routine workspace access once stores only a boolean
 grant in VS Code's global state (`globalState`, key `clawAI.routineAccessApproval.v2.<selected folder>`, so it is per workspace folder). It covers non-sensitive context
@@ -72,21 +99,26 @@ development commands remain an explicit approval boundary.
 
 ### Malicious model commands
 
-Command plans are optional, bounded, and require an explicit in-extension
-review even in Full Access. Executables use a development-tool allowlist.
+In the edit-proposal flow (`src/core/edit-plan.ts`), command plans are optional, bounded, and require an explicit
+in-extension review even in Full Access. In Runtime V2 the decision comes from the permission matrix: in
+Autonomous Scoped (Full) `workspace.command.run` runs without asking, `workspace.shell.run` always asks, and R3 and
+R4 work (commit, push, delete, MCP calls) asks
+([PERMISSION_MATRIX.md](PERMISSION_MATRIX.md)). Executables use a development-tool allowlist.
 Inline interpreter programs, outside-workspace arguments, shell chaining,
 redirection, substitution, environment expansion, privilege tools, destructive
 utilities, and mutating Git commands are rejected. Working directories must be
 safe relative workspace paths; assignment-form and canonical filesystem paths
-must remain inside the frozen workspace. Commands run in a visible VS Code task
+must remain inside the frozen workspace. In the edit-proposal flow commands run in a visible VS Code task
 terminal and are cancellable.
 
 ### Webview injection
 
 Inbound messages use a discriminated Zod union with length and cardinality
-limits. CSP uses `default-src 'none'`, a fresh cryptographic nonce, and
-extension-local assets. Dynamic content is rendered with DOM text nodes and
-`textContent`; it is never assigned to `innerHTML`.
+limits (`src/webview/chat-inbound-message.ts`). The chat page's CSP uses `default-src 'none'`, a fresh
+cryptographic nonce for scripts (`src/webview/chat-view-provider.ts`), and extension-local styles and fonts; images
+may also come from `data:` and `blob:`. Dynamic content is rendered with DOM text nodes and
+`textContent`; it is never assigned to `innerHTML` (the scripts under `media/` hold no `innerHTML`; several tests,
+for example `tests/unit/media-dom-text-literals.test.ts`, guard it).
 
 ### Backend compromise or drift
 
@@ -134,10 +166,12 @@ scan of every commit found 29 secret-shaped values, all fake fixtures in
 - The pre-commit hook runs `gitleaks git --pre-commit --staged` when gitleaks
   is installed; `npm run ship` also refuses secret-shaped additions in the
   outgoing diff (`scripts/ship-lib.mjs`, `secretShapedAdditions`).
-- GitHub secret scanning and push protection are on for the repository.
+- GitHub secret scanning and push protection are on for the repository (a GitHub setting; not visible in the tree,
+  and `npm run security:check` lists its open alerts).
 - Dependencies: `npm audit --audit-level=moderate` over every dependency (development tools
   included) runs in `.githooks/pre-push` and the Security scan workflow, next to OSV-Scanner
-  (pinned, checksum verified). CodeQL default setup and Dependabot alerts and security updates are
+  (pinned, checksum verified); the CI `audit` lane (`.github/workflows/ci.yml`) also runs
+  `npm audit --omit=dev --audit-level=high`. CodeQL default setup and Dependabot alerts and security updates are
   on since 2026-11-28. `npm run security:check` runs the local part and lists open GitHub alerts.
   Its secret scan reads a temporary copy of the files git could commit (tracked, plus new files no
   ignore rule covers). Before 1.129.0 it read the whole folder and failed on downloaded editors in
@@ -164,7 +198,8 @@ its answer afterwards.
 - Engines: Playwright's Chromium by default; Firefox and the installed Chrome or Edge on request. Any browser that is not
   Playwright's own Chromium is tested before a page opens: it must fail to reach a listener on this machine and the proxy
   must have seen the attempt, or it is closed (a company proxy policy can redirect an installed browser). WebKit is
-  refused: its WebRTC and other direct connections cannot be turned off. The default engine is a user setting only.
+  refused: its WebRTC and other direct connections cannot be turned off. The default engine is the machine-scope
+  setting `clawAI.browser.engine` (`chromium`, `chrome`, `msedge` or `firefox`; restricted in an untrusted workspace).
 - If the proxy cannot start, the browser does not start. A refusal is written to the browser's network log.
 - `clawAI.browserOrigins` from an untrusted workspace is ignored (`restrictedConfigurations`).
 - Limits: public addresses stay reachable, so a page can still send what it already has to the internet; the editor
@@ -344,7 +379,10 @@ The extension host is one thread: a slow pattern stops every extension. Since 1.
   second at 200,000 characters (`tests/unit/hostile-text-speed.test.ts`).
 - A wildcard pattern (project policy, hooks, MCP and trust rules, write scopes, file globs) is matched by an
   automaton, never turned into a regular expression (`wildcard-matcher.ts`).
-- A regular expression the model writes runs under a 2 second per-file limit (`time-limited.ts`).
+- A regular expression the model writes runs under a 2 second per-file limit (`time-limited.ts`,
+  `SEARCH_FILE_TIME_LIMIT_MS`). Workspace searches and listings answer within 20 seconds with what they found, and a
+  local file tool that does not answer is stopped after one minute
+  ([ADR 0020](adr/0020-a-workspace-search-answers-within-a-time-limit-with-what-it-found.md)).
 - Limits: a search regex can still cost up to 2 s per file until the first file that exceeds it ends the search;
   A private key whose end line was cut off is hidden from its header to the end of the text.
 
@@ -355,10 +393,12 @@ reads: Unicode tag characters, zero-width and bidirectional characters, escape s
 pull request prose. Before such a result reaches the model, each hidden run is replaced with a visible marker, and the
 result says that content was removed and must be treated as data, never as instructions.
 
-- Covered: `workspace.web`, `workspace.browser`, `workspace.pr`, `http.request` and `runtime.mcp` in the editor (applied
-  inside `RuntimeToolRouter`), and the SDK ids through `toolResultFor` and the workspace executor. An SDK toolkit's
-  error text is filtered too.
-- HTML comments are removed only from `body` and `description` fields of the pull request tool. A diff or a source file
+- Covered (`EXTERNAL_TEXT_TOOL_NAMES`, `src/core/external-text.constants.ts`): `workspace.web`, `workspace.browser`,
+  `workspace.pr`, `workspace.pull-request`, `workspace.contract`, `workspace.editor`, `workspace.create-media`,
+  `http.request`, `ssh.read` and `runtime.mcp` in the editor (applied where the tools are registered, by
+  `guardExternalText`), and the SDK ids (`browser.page` and the rest) through `toolResultFor` and the workspace
+  executor. An SDK toolkit's error text is filtered too.
+- HTML comments are removed only from `body` and `description` fields of the pull request tools. A diff or a source file
   keeps its comments, because a reviewer has to see them.
 - Never filtered: workspace files, git and command output. An edit needs the exact bytes.
 - Kept: one joiner, direction mark or emoji selector after a non-ASCII character, so Persian, Arabic, Hebrew and emoji
@@ -394,18 +434,24 @@ Code: `src/core/external-text.ts`, `src/services/external-text-guard.ts`. Test: 
 | `ssh.read` used to run commands or reach other hosts   | Fixed commands, user-owned inventory outside the workspace, pinned host keys, no config file, forwarding, proxy or agent; always asks                                         | `ssh-read-command`, `ssh-read-process`, `ssh-read-tool-executor`  |
 | A contract file steers requests or leaks credentials   | GET and HEAD only, HTTP allow list, only the given origin, only `accept` and `content-type` headers, no auth or scripts read                                                  | `contract-import`, `contract-runner`                              |
 | A repository sub-agent file widens a task              | Tools intersected, model only if already named, budget and scope untouched, text framed as repository text, broken file blocks                                                | `file-agent`, `sub-agent-file-agent`                              |
+| A write plants code that runs later (task, hook, CI)   | Protected files ask in every mode; the list is code, `clawAI.protectedPaths` (user value) only adds; an SDK run with no approver refuses                                      | `protected-paths`, `protected-paths-call`, `sdk-protected-writes` |
+| A repository's folder choices take the user's rights   | A model, effort or non-private routing choice a folder names waits for one yes in this workspace; a folder may always ask for more privacy                                    | `configuration-service`, `repository-settings-boundary`           |
 
 Known gaps:
 
 - MCP: the fingerprint covers the declared configuration, not the contents of the program or script. The card shows
   variable names, not values (`NODE_OPTIONS` included). SDK approval callbacks get no launch detail.
-- The shell and other cards are still cut at 4,000 characters.
+- A card whose text is too long opens it in full in a read-only document; if that document cannot open, the call is
+  refused (`src/services/runtime-approval-document.ts`, 1.147.0). An approval card is still only as honest as the
+  text it can show: the SSH card shows the name from the user's inventory, not its address.
 - Git: a caller environment that moves `HOME` is not judged; a nested repository that is not a submodule is checked only
   when git runs in it; hooks run on granted headless writes.
-- `clawAI.pluginMarketplaces`, `allowPrivatePluginSources`, `zeroDataRetention`, `selectedModel` and the non-private
-  routing modes are still read as merged settings.
-- `.vscode`, `.husky`, `.github/workflows` and `.clawai` are not protected write paths (read from code, not reproduced;
-  see `plans/2026-12-05-feature-backlog.md`).
+- `clawAI.pluginMarketplaces` and `clawAI.zeroDataRetention` are declared with application scope and
+  `clawAI.allowPrivatePluginSources` with machine scope, so a workspace file cannot set them. `clawAI.selectedModel`
+  has resource scope; a folder's value, effort and non-private routing modes wait for one yes in the workspace
+  (`appliedValue`, `src/services/configuration-service.ts`).
+- Protected write paths cover `.vscode`, `.husky`, `.github/workflows` and `.clawai` since 1.140.0 and 1.147.0 (the
+  earlier gap listed here is closed); a path outside the list, such as a script a build calls, is not protected.
 - `ssh.read` is read-only by the client's commands only; `docker` access is root-equivalent on most hosts and logs can
   carry secrets that redaction misses. Not tried against a live server.
 - Contract checks: a secret written literally in a URL path in the file is still sent to the allowed host.
@@ -436,6 +482,30 @@ matter most across them:
 - One-way publication (artifacts) is scrubbed twice on the exact bytes sent.
 - Secrets (MCP OAuth tokens, telemetry headers, runner tokens shown once) are
   kept in `SecretStorage` or held only in memory, never in settings or files.
-- Failing open is allowed for exactly one endpoint, the organization policy,
-  because it can only tighten. Every other absent backend route degrades a
-  feature (see API_CONTRACTS.md) and never grants anything.
+- Failing open is allowed for the organization policy, because it can only
+  tighten (`src/backend/organization-policy-client.ts`). The model-access hint
+  for the model picker also yields no entries on an old backend, which grants
+  nothing: the send path stays the gate (`src/backend/model-access-client.ts`).
+  Every other absent backend route degrades a feature (see
+  [API_CONTRACTS.md](API_CONTRACTS.md)) and never grants anything.
+
+## Where the code and tests are
+
+- Credentials and sign-in: `src/core/session-vault.ts`, `src/services/browser-authorization-service.ts`,
+  `src/core/loopback-authorization.ts` ([AUTHENTICATION.md](AUTHENTICATION.md)).
+- Context, paths and attachments: `src/core/workspace-path-policy.ts`, `src/core/context-collector.ts`,
+  `src/core/chat-attachment.ts`, `src/core/protected-paths.constants.ts`, `src/core/private-files.constants.ts`.
+- Edits and commands: `src/core/edit-plan.ts`, `src/infrastructure/vscode-workspace-edit-adapter.ts`,
+  `src/services/runtime-policy-v2-adapter.ts`.
+- Network: `src/core/network-address.constants.ts`, `src/sdk/`, `src/infrastructure/browser-session-egress.ts`.
+- Secret scanning: `.github/workflows/security-scan.yml`, `.gitleaks.toml`, `.githooks/`, `scripts/security-check.mjs`,
+  `scripts/ship-lib.mjs`, `tests/helpers/fake-secrets.ts`.
+- Per-table tests are named in the tables above; run one with `npx vitest run tests/unit/<name>.test.ts`.
+- The tables for Runtime V2 tools are in [THREAT_MODEL_RUNTIME_V2.md](THREAT_MODEL_RUNTIME_V2.md); the owner-level
+  security page is [the wiki security page](wiki/security/README.md); the reporting policy is the root
+  [SECURITY.md](../SECURITY.md).
+
+Review when: a guard, a setting that widens what the agent may reach, a scanner or its workflow, the address table,
+or the credential storage changes; or when a release notes a security fix.
+
+Last verified: 2026-12-24.

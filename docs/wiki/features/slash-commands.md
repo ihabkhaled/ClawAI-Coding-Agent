@@ -37,6 +37,13 @@ Panel commands (run by the editor, never sent to a model): `/clear`, `/compact`,
 `/model`, `/plan`, `/review`, `/today` (the daily report, see [daily report](daily-report.md)), `/undo`, `/usage`.
 A panel command runs only when it is alone in the box; with text after it, the message is sent as typed.
 
+The list in the box offers at most 300 commands, each description cut to 160 characters
+(`src/services/slash-command-offers.constants.ts`). Skills you or a repository add show up in the same list; the format is in
+[the .clawai folder spec](../../CLAWAI_FOLDER_SPEC.md). Panel commands run the editor commands `clawAI.openChat`,
+`clawAI.compactConversation`, `clawAI.connect`, `clawAI.exportTranscript`, `clawAI.selectModel`, `clawAI.generatePlan`,
+`clawAI.reviewMyChanges`, `clawAI.showDailyReport`, `clawAI.undoLastEdit` and `clawAI.showUsage`, in the order of the names above
+(the table is `src/core/panel-commands.constants.ts`).
+
 ## `/interview`
 
 1. Typing it turns Plan mode on first. Plan mode is enforced by the tool policy on every call, so "no edits before
@@ -58,7 +65,7 @@ If Plan mode cannot be turned on, the message is not sent.
 
 ## Repository skills cannot replace a built-in
 
-A skill file in a repository (`.clawai/skills/verify.md`) used to win over a built-in command of the same name.
+A skill file in a repository (`<workspace>/.clawai/skills/verify.md`) used to win over a built-in command of the same name.
 Opening a folder is not agreeing to a new meaning for a command you already know, so now it is offered as
 `repo-verify` (or `repo-verify-2` if that is taken). It stays visible in the list. A skill in your own profile
 may still replace a built-in, because you wrote or installed it.
@@ -82,5 +89,21 @@ may still replace a built-in, because you wrote or installed it.
 - No live run in an editor or a browser; the composer list and the Enter handling are covered by unit tests of the
   host side and not by a real panel.
 - The prompts were not tried against real models, so how well each one is followed is unmeasured.
-- Tests: `built-in-task-skills`, `panel-commands`, `slash-commands-feature`, `skill-catalog-service`,
-  `headless-slash-commands`, `interview-plan-mode`, `built-in-skill-l10n` and `mention-suggestion-service`.
+
+## Where the code and tests are
+
+- Prompts: `src/core/built-in-task-skills.constants.ts`, `src/core/built-in-skills.constants.ts` (`/security-review`),
+  `src/core/interview-command.constants.ts`.
+- Panel side: `src/core/panel-commands.constants.ts`, `src/services/features/slash-commands-feature.ts`,
+  `src/services/slash-command-offers.ts`, `src/services/skill-catalog-service.ts`, `src/services/interview-plan-mode.ts`.
+- Command line: `src/headless/headless-slash-commands.ts`.
+- Tests in `tests/unit/`: `built-in-task-skills.test.ts`, `panel-commands.test.ts`, `slash-commands-feature.test.ts`,
+  `skill-catalog-service.test.ts`, `headless-slash-commands.test.ts`, `interview-plan-mode.test.ts`,
+  `built-in-skill-l10n.test.ts` and `mention-suggestion-service.test.ts`.
+
+## Review when
+
+- A task prompt or a panel command is added, renamed or removed.
+- `src/services/skill-catalog-service.ts` changes how a repository skill meets a built-in name.
+
+Last verified: 2026-12-24 against version 1.148.0.

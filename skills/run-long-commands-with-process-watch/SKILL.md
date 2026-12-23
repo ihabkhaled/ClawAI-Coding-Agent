@@ -60,3 +60,10 @@ A job you need the result of right now and that ends: use `workspace.command` or
 ## Definition of done
 
 The process was stopped (or the run ended), the awaited line was seen, and only new output was read by cursor.
+
+## Review when
+
+- The "Watching a long process" section of `docs/HEADLESS.md`, `src/sdk/process-watch-*.ts` or the limits in
+  `src/sdk/process-watch-tool.constants.ts` change.
+
+Last verified: 2026-12-24 against version 1.148.0.

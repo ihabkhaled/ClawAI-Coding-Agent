@@ -10,13 +10,13 @@
 
 ## Product why
 
-- Commands "Create an image / an audio clip / a video with ClawAI" (`clawAI.createImage`, `clawAI.createAudio`,
+- Commands **Create an image with ClawAI**, **Create an audio clip with ClawAI** and **Create a video with ClawAI** (`clawAI.createImage`, `clawAI.createAudio`,
   `clawAI.createVideo`). You pick the model from your signed-in catalogue, describe it, pick length (video) and shape,
   pick a new path inside the workspace and confirm once. The confirmation names the model, length, shape and file and says
   it uses your plan.
 - Agent tool `workspace.create-media`: `models` lists the account's models (free); `image`, `audio` and `video`
   `{model, prompt, path, seconds?, shape?}` make one.
-- Switch for the agent tool: `clawAI.tools.mediaCreationEnabled` (user setting, machine scope, off by default). Command
+- Switch for the agent tool: `clawAI.tools.mediaCreationEnabled` (default `false`, machine scope, so only your own settings count). Command
   line: `--create-media`. SDK: `createMedia: {}`. The commands need no switch: you confirm each one yourself.
 - Video is 4 to 8 seconds. Shapes: square, portrait, landscape (no square video).
 
@@ -25,7 +25,7 @@
 - No route of its own exists for starting a generation. The extension opens an archived chat of its own, sends one message
   that names the model, and reads the stored answer. If the answer holds a generation, it reads that row until it ends
   (every 4 s, at most 6 minutes for an image or audio, 15 for a video), then downloads the file from the server's file route.
-- Code: `src/core/media-creation*.ts` (limits, names, byte checks, reply reading), `src/backend/media-creation-client.ts`
+- Code: `src/core/media-creation*.ts` (limits in `media-creation.constants.ts`, names, byte checks, reply reading), `src/backend/media-creation-client.ts`
   (the one creation), `src/infrastructure/media-creation-flow.ts` (shared by the command and the tool),
   `src/sdk/media-creation-toolkit.ts` (command line), `src/services/features/media-creation-feature.ts` (commands).
 - In the editor the file is written by the undoable transaction service and shown in the Artifacts view.
@@ -58,8 +58,21 @@
 
 ## What was NOT verified
 
-- No run against a real server or a real model. The routes and the reply shape come from reading the server source.
+- Unit tests exist (`tests/unit/media-creation*.test.ts`) but were not re-run for this page. No run against a real server or a real model. The routes and the reply shape come from reading the server source.
 - Audio: the chat route starts only image and video models by name. For audio the server's own chat model makes the clip,
   so the picked audio model is named in the message but not forced.
 - Music (Lyria) and speech models are told apart by name patterns copied from the server; a new model name may be missed.
 - No byte check was done against real files from each provider.
+
+## Where the code and tests are
+
+- Code: see How it works above, plus `src/backend/media-creation-download.ts` and `src/backend/media-creation-error.ts`.
+- Tests (in `tests/unit/`): `media-creation.test.ts`, `media-creation-client.test.ts`, `media-creation-feature.test.ts`, `media-creation-tool-executor.test.ts`, `media-creation-toolkit.test.ts`.
+- Lists of all commands and settings: [commands reference](commands-reference.md), [settings reference](settings-reference.md). Related: [file-creation](file-creation.md).
+
+## Review when
+
+- A command or setting of this feature is added, renamed or changes its default, or the `--create-media` flag changes.
+- A limit in `src/core/media-creation.constants.ts` or `src/backend/media-creation-client.constants.ts` changes.
+
+Last verified: 2026-12-24 against version 1.148.0.

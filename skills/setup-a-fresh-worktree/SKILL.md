@@ -24,10 +24,12 @@ npm ci --ignore-scripts
 ```
 
 `--ignore-scripts` also skips the `prepare` script, which sets `core.hooksPath`
-to `.githooks`, so a fresh worktree has no git hooks. Install them:
+to `.githooks`, so a fresh clone has no git hooks. (A worktree shares its repository's
+git config, so a worktree of a clone that already ran `prepare` has them; check, do not
+assume.) Install them:
 
 ```bash
-npm run prepare   # runs scripts/install-git-hooks.mjs
+npm run prepare   # runs scripts/install-git-hooks.mjs (prints "git hooks: .githooks enabled"; does nothing when CI=true)
 git config core.hooksPath   # must print .githooks
 ```
 
@@ -61,7 +63,8 @@ X [ERROR] No loader is configured for ".node" files:
 
 `<package>/lib/prebuild-loader.js` names `'../build/Release/pty.node'` in a static
 `require`, and `<package>/lib/windowsPtyAgent.js` names `conpty.node` the same way.
-`esbuild.mjs` bundles `src/extension.ts` with only `vscode` marked external and
+`esbuild.mjs` bundles `src/extension.ts` with only `vscode` marked external (and
+`playwright-core` redirected to its own `dist/playwright-runtime.js`) and
 declares no `.node` loader, so esbuild resolves those literals the moment the
 files exist and refuses them. While the directory is absent the requires stay
 unresolvable and esbuild leaves them alone.
@@ -86,6 +89,10 @@ npm run typecheck && npm run lint && npm run test:unit && npm run build
 Baseline figures for an untouched tree are in
 [`docs/parity/BASELINE_EVIDENCE.md`](../../docs/parity/BASELINE_EVIDENCE.md).
 
+`npm run test:playwright` also needs a browser: `npx playwright install chromium`. The
+extension-host and real-editor lanes need a VS Code download and a display; on a desktop they
+refuse to run (`scripts/desktop-window-guard.mjs`), so use `npm run test:host:container` or CI.
+
 ## Failure modes
 
 - Supplying a native `pty.node` build breaks `npm run build`; delete that `build/` directory.
@@ -94,3 +101,10 @@ Baseline figures for an untouched tree are in
 ## Definition of done
 
 `npm ci --ignore-scripts` finished, no `pty.node` build directory exists, and typecheck, lint, unit tests and build pass.
+
+## Review when
+
+- `package.json` `scripts.prepare`, `scripts/install-git-hooks.mjs`, `esbuild.mjs` (externals, loaders or
+  `copyNativeRuntime`) or the `@homebridge/node-pty-prebuilt-multiarch` / `node-pty` dependencies change.
+
+Last verified: 2026-12-24 against version 1.148.0.

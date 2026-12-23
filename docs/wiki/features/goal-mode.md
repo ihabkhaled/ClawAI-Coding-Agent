@@ -11,7 +11,7 @@
 ## Before and after
 
 - Before: the modules for goal mode existed, but nothing called them. The user had to write "continue" by hand.
-- After: a **Goal mode** button above the composer and the command **ClawAI: Start Goal Mode**, which opens a new conversation on the form.
+- After: a **Goal mode** button above the composer and the command **ClawAI: Work Until My Checks Pass (Goal Mode)** (`clawAI.startGoalMode`), which opens a new conversation on the form.
 
 ## How it works
 
@@ -19,7 +19,7 @@
   - **Command must succeed**: one program with its arguments, no shell. The editor runs it after every turn; exit code 0 passes.
   - **I confirm it myself**: asked only once every command passes. "Not yet" starts another turn, with an optional note.
 - A check that passed is run again after every turn, so a later turn cannot quietly break it.
-- Limits, all required: turns (1 to 100), minutes (1 to 120), US dollars (0.01 to 100). There are no defaults.
+- Limits, all required (constants in `src/core/goal-loop.constants.ts`, not settings): turns (1 to 100), minutes (1 to 120), US dollars (0.01 to 100). There are no defaults.
 - Spend is what the account reports: weighted tokens this month, or connector credit, whichever rose more. It is read after each turn and every 30 seconds.
 - One goal at a time per window. Every open panel shows it, with Stop.
 - Files: `src/services/features/goal-mode-feature.ts` (messages), `src/services/goal-mode-runner.ts` (the loop), `goal-mode-host.ts` (runs, conversation, spend), `goal-mode-check.ts` (commands), `src/core/goal-check.ts`, `src/core/goal-spend.ts`, `media/extras/goal-mode.js`.
@@ -46,4 +46,11 @@
 
 ## Not verified
 
-- Nothing here has been run yet: not the unit tests, not type checking or lint, not a real editor, and not a live backend. No screen reader or right-to-left check was made.
+- The goal unit tests (`goal-*.test.ts`, `run-goal.test.ts`) passed on 2026-12-24. Not run: type check, lint, a real editor and a live backend. No screen reader or right-to-left check was made.
+
+## Review when
+
+- A limit in `src/core/goal-loop.constants.ts` changes.
+- Goal mode starts in the command line or the SDK.
+
+Last verified: 2026-12-24 against version 1.148.0.

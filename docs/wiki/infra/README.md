@@ -8,12 +8,12 @@ kept apart and labelled.
 
 ## Which environments exist, how is it deployed and rolled back, and where are the runbooks?
 
-This repository is a VS Code extension, not a service. It has no servers of its own. "Deploy" means publishing a versioned VSIX. The environments an installed extension talks to are ClawAI backends chosen at sign-in: Local (`https://claw.local`), Cloud (`https://claw-ai.co`) or Custom ([README](../../../README.md), "System requirements"). Facts below were read from the tree on 2026-11-28 (extension version 1.116.0).
+This repository is a VS Code extension, not a service. It has no servers of its own. "Deploy" means publishing a versioned VSIX. The environments an installed extension talks to are ClawAI backends chosen at sign-in: Cloud (the default, `https://claw-ai.co`), Local (a ClawAI development stack on this machine) or Custom ([README](../../../README.md), "System requirements"). Facts below were re-read from the tree on 2026-12-24 (extension version 1.148.0).
 
 - **Build and package:** `esbuild.mjs` and `vsce` ([Build](#build), [Packaging](#packaging)).
 - **Deploy:** GitHub Actions CI, then Release ([CI](#ci), [Release](#release)).
 - **Rollback:** a published version is immutable. A fix is another delivery minor ([PUBLISHING](../../PUBLISHING.md), [land-a-release](../../../skills/land-a-release/SKILL.md)). A user can install an earlier VSIX; journals are not copied between profiles ([MIGRATION_0.40](../../MIGRATION_0.40.md)).
-- **Runbooks:** the skills in [skills/](../../../skills/), [PUBLISHING](../../PUBLISHING.md) and [CI_FAILURES](../../CI_FAILURES.md) (21 catalogued failure classes).
+- **Runbooks:** the skills in [skills/](../../../skills/), [PUBLISHING](../../PUBLISHING.md) and [CI_FAILURES](../../CI_FAILURES.md) (25 catalogued failure classes).
 
 How a bad release is withdrawn from the Marketplace or from Open VSX:
 
@@ -34,7 +34,7 @@ _Unknown - ask the owner and record the answer._
 
 - `npm run package` builds, then runs `scripts/package-extension.mjs`: `vsce package --no-dependencies --out builds/clawai-coding-agent-<version>.vsix` ([vsce page](../libraries/vscode-vsce.md)). `.vscodeignore` keeps source, tests, docs, scripts, skills and dot-config out of the VSIX. `builds/` is git-ignored. A VSIX at the repository root fails `package:audit`.
 - `npm run supply-chain` writes a CycloneDX SBOM, an SPDX SBOM and an in-toto/SLSA provenance file, each with a `.sha256`. With the VSIX that is 8 files per version. CI produces them; they are not committed ([PUBLISHING](../../PUBLISHING.md)).
-- `package` and `supply-chain` need a clean git tree ([TESTING](../../TESTING.md)).
+- `npm run supply-chain` (`scripts/generate-supply-chain.mjs`) needs a clean git tree; `npm run package` does not ([TESTING](../../TESTING.md)).
 - Marketplace publisher: `clawai`.
 
 ## CI
@@ -46,7 +46,7 @@ _Unknown - ask the owner and record the answer._
 | Version                  | `node scripts/verify-version-bump.mjs` (full git history)                                                                                               |
 | Quality                  | `npm run check:quality`                                                                                                                                 |
 | Unit and coverage        | `npm run check:unit`                                                                                                                                    |
-| Extension host           | `xvfb-run -a npm run test:host`, retried once on failure (`scripts/retry-once.mjs`)                                                                     |
+| Extension host           | `xvfb-run -a npm run test:host`. The workflow adds no retry; `scripts/run-extension-tests.mjs` retries a failed launch once                             |
 | Webview end-to-end       | Installs Chromium, then `npm run test:playwright`                                                                                                       |
 | Runtime dependency audit | `npm audit --omit=dev --audit-level=high`                                                                                                               |
 | Package VSIX             | Needs the six jobs above. Runs `npm run package` and `npm run supply-chain`, checks every `.sha256`, uploads the artifact `clawai-coding-agent-release` |
@@ -57,18 +57,16 @@ What each lane proves: [Testing](../testing/README.md). The version rule: [Stand
 
 [.github/workflows/release.yml](../../../.github/workflows/release.yml) starts when a CI run completes. It continues only for a successful CI run of a push to `main` of this repository, never a fork or a pull request. A running Release is never cancelled by a newer one.
 
-1. Check out the exact CI commit. Fail if tag `v<version>` already exists.
+1. Check out the exact CI commit. If tag `v<version>` already exists on the remote and names that same commit, resume the release; if it names another commit, fail.
 2. Download the CI artifact. Verify every checksum and that the provenance commit equals the CI commit.
 3. Build release notes from the `## <version>` section of `CHANGELOG.md`. Fail if it is missing.
-4. Create the GitHub Release with `gh release create` and attach the VSIX, SBOMs and provenance.
-5. Publish the same VSIX to the VS Code Marketplace with `vsce publish`. A missing `VSCE_PAT` fails the run.
-6. Publish to Open VSX with `ovsx publish`, only when `OVSX_PAT` is set.
+4. If a GitHub Release for the tag exists, upload the VSIX, SBOMs and provenance with `gh release upload --clobber`; otherwise `gh release create` makes the tag and the release.
+5. Publish the same VSIX to the VS Code Marketplace with `vsce publish --skip-duplicate`. A missing `VSCE_PAT` fails the run.
+6. Publish to Open VSX with `ovsx@1.4.0 publish --skip-duplicate`, only when `OVSX_PAT` is set.
 
-Observations from the file. Steps 4 to 6 run after the tag check, and `gh release create` makes the tag, so a rerun after a failed Marketplace step stops at step 1. `vsce` and `ovsx` run through `npx --yes` with no pinned version.
+Observations from the file. Re-running the Release workflow after a failed Marketplace step resumes: the tag already names the commit, the assets are re-uploaded and `--skip-duplicate` makes a repeated publish harmless. `vsce` runs through `npx --yes` with no pinned version; `ovsx` is pinned to 1.4.0.
 
-How to recover when the Marketplace step fails after the GitHub Release exists:
-
-_Unknown - ask the owner and record the answer._
+Re-run the failed Release workflow run once the cause (for example an expired `VSCE_PAT`) is fixed. Whether the owner has any other recovery step: _Unknown - ask the owner and record the answer._
 
 ## Security scan workflow
 
@@ -87,15 +85,15 @@ _Unknown - ask the owner and record the answer._
 [.githooks/](../../../.githooks/) is enabled by the `prepare` script (`scripts/install-git-hooks.mjs` sets `core.hooksPath`; it does nothing when `CI=true`).
 
 - **pre-commit:** `ensure-release-version.mjs --stage` (the version bump), `verify-version-bump.mjs --base origin/main`, then `gitleaks git --pre-commit --staged` if gitleaks is installed. Otherwise it prints a note and CI scans later.
-- **pre-push:** `npm audit --audit-level=moderate`, then gitleaks over `origin/main..HEAD` if installed.
+- **pre-push:** `npm audit --audit-level=moderate`, then gitleaks over the commits not yet on `origin/main` if installed.
 - Never `--no-verify` ([CLAUDE.md](../../../CLAUDE.md)).
 
 ## Ship
 
 `npm run ship` is the only sanctioned way to `main` ([ADR 0008](../../adr/0008-ship-gate-ci-parity.md), [ship-to-main-safely](../../../skills/ship-to-main-safely/SKILL.md)). `npm run preflight` stops before the push. In order, `scripts/ship.mjs`:
 
-1. Requires a committed tree that is not behind `origin/main`.
-2. Checks the release version: tag `v<version>` must be free on the remote.
+1. Requires a committed tree (a CRLF-only difference does not count) that is not behind `origin/main`.
+2. Checks the release version: the tag `v<version>` must be free on the remote and the version exactly one minor above the parent commit's (`releaseGateProblems` in `scripts/ship-lib.mjs`).
 3. Scans the outgoing diff for secret-shaped additions (`ship-lib.mjs`).
 4. Runs the Linux gate in Docker (`node:22-bookworm`, unprivileged `node` user, `git archive HEAD`): `l10n:build` plus a diff, `npm run check`, `npm audit --omit=dev --audit-level=high`. Docker is required.
 5. Pushes `HEAD:main` through the `gh` credential helper.
@@ -110,7 +108,7 @@ Set on 2026-11-28 and kept outside the tree. The only record in the repository i
 - **Branch protection on `main`** (read from the GitHub API on 2026-11-29): force-push and branch deletion are blocked, administrators included. `main` requires no status check and no pull-request review: the gate is `npm run ship`, which watches CI after the push.
 - **Tag ruleset "Protect release tags"** (same source): for `refs/tags/v*`, deletion, update and non-fast-forward are blocked, and nobody can bypass it.
 - **Secret scanning and push protection:** on before 2026-11-28.
-- **Dependabot alerts and security updates, private vulnerability reporting and CodeQL default setup:** turned on 2026-11-28. The tree has no `.github/dependabot.yml`, so no version-update pull requests are configured in it. CodeQL runs from GitHub's default setup, with no workflow file.
+- **Dependabot alerts and security updates, private vulnerability reporting and CodeQL default setup:** turned on 2026-11-28. The tree has no Dependabot configuration file, so no version-update pull requests are configured in it. CodeQL runs from GitHub's default setup, with no workflow file.
 - `npm run security:check` lists the open code-scanning, Dependabot and secret-scanning alerts when `gh` is signed in.
 
 ## Environments, secrets and variables
@@ -123,7 +121,7 @@ Names only. Values are never recorded here. No workflow declares a GitHub enviro
 | `OVSX_PAT`                     | Release               | Optional. Open VSX is skipped without it                        |
 | `github.token` (as `GH_TOKEN`) | Release, Publish wiki | Built in. Both workflows request `contents: write`              |
 
-Local variables (`CLAW_LIVE_*`, `CLAW_VSCODE_PATH`, `CLAW_FIXTURE_PORT` and others) are in [environment variables](environment-variables.md). Who owns `VSCE_PAT` and how it is rotated:
+Local variables (`CLAW_LIVE_*`, `CLAW_TEST_VSCODE_VERSION`, `CLAW_FIXTURE_PORT`, `CLAW_EMAIL`, `CLAW_PASSWORD`, `CLAW_STATE_DIR` and others) are in [environment variables](environment-variables.md); the files and storage keys the extension writes are listed there too. Who owns `VSCE_PAT` and how it is rotated:
 
 _Unknown - ask the owner and record the answer._
 
@@ -138,22 +136,21 @@ For users ([README](../../../README.md), "Quick start"; [installation](installat
 For developers ([CONTRIBUTING](../../../CONTRIBUTING.md), [skills/setup-a-fresh-worktree](../../../skills/setup-a-fresh-worktree/SKILL.md)):
 
 - Node 22 and VS Code 1.106 or newer. Run `npm ci --ignore-scripts`, then `npm run check` and `npm run test:host`. Press F5 for an Extension Development Host.
-- Plain `npm ci` fails on Windows with Node 24 (a native postinstall raises `EINVAL`). Never supply a native `pty.node` build: it breaks the esbuild bundle.
+- Plain `npm ci` fails on Windows with Node 24 (a native postinstall raises `EINVAL`). Never supply a native pty build: a `.node` file in the tree breaks the esbuild bundle.
 - For `npm run ship`: Docker, and `gh` signed in. A hanging Git credential manager is why the push uses the `gh` helper ([CLAUDE.md](../../../CLAUDE.md)).
 - Optional locally: gitleaks, so the hooks scan before CI does.
 
-## Contradictions found while writing this page (to resolve)
+## Contradictions found while writing this page
 
-| Found on 2026-11-28       | Documents                                                                                                                | Conflict                                                                                                      |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| Secret-scan workflow name | `.githooks/pre-commit` and `.gitleaks.toml` name `.github/workflows/secret-scan.yml`                                     | That file does not exist. The workflow is `security-scan.yml` (its concurrency group is still `secret-scan-`) |
-| Version bump              | [ADR 0008](../../adr/0008-ship-gate-ci-parity.md) says a bump is not required per push                                   | RULES 6 and 14 and `release.yml` require one. Recorded in [Drift](../drift/README.md)                         |
-| Release assets            | ADR 0008 says all 8 release assets must be tracked in HEAD                                                               | `builds/` is git-ignored and assets are CI outputs ([PUBLISHING](../../PUBLISHING.md))                        |
-| Idempotent release        | The [release feature page](../features/release-ship-ci.md) history says the release was made idempotent on existing tags | `release.yml` fails when the tag exists                                                                       |
+Rechecked on 2026-12-24. Resolved since 2026-11-28: the hooks and `.gitleaks.toml` name `security-scan.yml` (the workflow's concurrency group is still called `secret-scan-<ref>`), and the Release now resumes on an existing tag that names the same commit. Still open:
 
-How a fresh worktree gets its hooks after `npm ci --ignore-scripts` (which skips `prepare`):
+| Documents                                                                                                                                                                  | Conflict                                                                                                                      |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| [ADR 0008](../../adr/0008-ship-gate-ci-parity.md) says a bump is not required per push                                                                                     | RULES 6 and 30 and `release.yml` require one. Recorded in [Drift](../drift/README.md)                                         |
+| ADR 0008 says all 8 release assets must be tracked in HEAD                                                                                                                 | `builds/` is git-ignored and assets are CI outputs ([PUBLISHING](../../PUBLISHING.md))                                        |
+| The [release feature page](../features/release-ship-ci.md) says the host lane is retried in CI, that Release rejects an existing tag and that `package` needs a clean tree | `ci.yml` has no retry, `release.yml` resumes, and only `supply-chain` needs a clean tree (lead to fix, not this page's owner) |
 
-_Unknown - ask the owner and record the answer._
+How a fresh worktree gets its hooks after `npm ci --ignore-scripts` (which skips `prepare`): `core.hooksPath` is a repository setting shared by every worktree of the clone, so a worktree of a clone that already ran `npm run prepare` once uses `.githooks` too; a fresh clone must run `npm run prepare` once ([setup-a-fresh-worktree](../../../skills/setup-a-fresh-worktree/SKILL.md)).
 
 ## Pages
 
@@ -162,3 +159,6 @@ _Unknown - ask the owner and record the answer._
 - [Repositories](repositories.md)
 - [Tools and commands](tools-and-commands.md)
 - Related: [release, versioning, ship and CI](../features/release-ship-ci.md), [Standards](../standards/README.md), [Testing](../testing/README.md)
+
+Review when: a workflow in `.github/workflows`, `scripts/ship.mjs`, `.githooks/*` or the build outputs change.
+Last verified: 2026-12-24 against version 1.148.0.

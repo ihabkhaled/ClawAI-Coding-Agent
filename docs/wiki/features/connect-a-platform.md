@@ -11,10 +11,11 @@
 ## Before and after
 
 - Before: find the vendor page, copy an address or package name, write JSON into the settings, hope the sign-in works.
-- After: three commands. **Connect a Platform** (searchable list, grouped by category), **Connected Platforms** (status, token, documentation, disconnect) and **Disconnect a Platform**. `clawAI.connectPlatform` also takes a catalogue id, so a workflow can start the same flow; the confirmation is still always shown.
+- After: three commands. "Connect a Platform" (`clawAI.connectPlatform`, searchable list, grouped by category), "Show Connected Platforms" (`clawAI.listPlatforms`: status, token, documentation, disconnect) and "Disconnect a Platform" (`clawAI.disconnectPlatform`). There is no setting of its own; the result is one entry of `clawAI.mcpServers`. `clawAI.connectPlatform` also takes a catalogue id, so a workflow can start the same flow; the confirmation is still always shown.
 
 ## How it works
 
+- Code: `src/core/platforms/platform-server.ts` (`buildPlatformServer`), `src/services/platform-connection-service.ts`, `src/services/platform-connection-sign-in.ts`, `src/services/platform-connection-prompts.ts`, `src/services/features/platform-connections-feature.ts`. The catalogue rows are grouped in the platform pages ([platforms-cloud](platforms-cloud.md), [platforms-data](platforms-data.md), [platforms-design](platforms-design.md), [platforms-documents](platforms-documents.md), [platforms-quality](platforms-quality.md), [platforms-work](platforms-work.md)).
 - Inputs (a site name, a project) are checked against the row's anchored pattern, URL-encoded, and may never change the host, the port or the shape of the path. Nothing builds a shell string: a program is a command plus an exact argument list.
 - A fixed address on this computer (`http://127.0.0.1:<port>` or `http://localhost:<port>`, no input in the host or the port) is allowed for desktop apps.
 - Sign-in kinds: browser sign-in (reuses the MCP OAuth flow; for a vendor that needs your own app the exact redirect address and the docs link are shown first, a client secret is asked for in a password box and never written to settings), a pasted token (bearer, basic with a user name, a named header with an optional prefix, or an environment variable; kept in SecretStorage only), or none.
@@ -24,7 +25,7 @@
 ## How it fails
 
 - A server of the same name that the user wrote is never replaced: the user is told and offered the settings.
-- The 32 server limit, an unreadable `clawAI.mcpServers` setting, and the organization MCP policy each stop the connection with a clear message and write nothing.
+- The 32 server limit (`MAX_MCP_SERVERS` in `src/core/mcp/mcp.constants.ts`), an unreadable `clawAI.mcpServers` setting, and the organization MCP policy each stop the connection with a clear message and write nothing.
 - Backing out of the token box leaves the settings as they were.
 - A catalogue pattern that cannot be compiled refuses every value instead of crashing.
 
@@ -35,8 +36,19 @@
 - Tokens and client secrets never enter a settings file. Error text is redacted.
 - Catalogue integrity test: unique ids, https addresses, anchored patterns, exact package versions, real dates, every `{id}` declared, no secret-shaped text.
 
+## Tests
+
+- Unit tests in `tests/unit/`: `platform-server.test.ts`, `platform-catalog-integrity.test.ts`, `platform-connection-service.test.ts`, `platform-connections-feature.test.ts`, `platform-paths.test.ts`, `platform-previous-urls.test.ts`.
+
 ## Not verified
 
 - No platform was connected with a real account, and no sign-in was completed in a browser.
 - Catalogue summaries and input labels are English text passed through `vscode.l10n.t`; they have no translation yet. Names stay as the vendor writes them.
-- The commands appear in the palette only after the lead merges the manifest.
+- The three commands are in the manifest (`package.json`), so they are in the palette. Their listing in the [commands-reference](commands-reference.md) is the canonical one.
+
+## Review when
+
+- A connect command is added, renamed or removed, or `buildPlatformServer` changes what it may write.
+- The `clawAI.mcpServers` shape or the 32-server limit changes.
+
+Last verified: 2026-12-24 against version 1.148.0.

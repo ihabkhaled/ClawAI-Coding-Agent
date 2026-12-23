@@ -3,6 +3,106 @@
 Dated lessons: what happened, why a rule exists, what to do next time. Rules say what must be done
 (`docs/RULES.md`); skills say how (`skills/`); memory says why and what bit us. Newest first.
 
+### A search that depended on disk speed froze follow-ups (2026-12-23)
+
+**What happened.** A workspace search read files one by one with no time limit. On a slow disk or a large project a
+follow-up sat on "searching" until the run died, and narrower searches (one folder, one file) were refused.
+**Lesson.** Anything that touches the disk needs a time limit and an answer with what it found so far, and a test that
+makes the disk slow. A speed that was fine on the developer's machine is not a promise about the user's.
+**Next time.** Searches read in parallel and answer within 20 seconds; a file tool that does not answer is stopped after
+one minute (`src/infrastructure/workspace-scan.constants.ts`, [ADR 0020](../docs/adr/0020-a-workspace-search-answers-within-a-time-limit-with-what-it-found.md)).
+`tests/unit/workspace-search-slow-disk.test.ts` runs 30 follow-ups through slow files, hung reads, a cut stream and bad
+calls. The limits are constants today; whether they
+should be settings is an open owner question.
+
+### A test written with Windows paths failed on Linux (2026-12-23)
+
+**What happened.** The slow-disk search test first used Windows-only paths for its fake disk and failed on Linux (the
+lead's report of 2026-12-24; the commit message does not mention it). The code under test compares real paths for
+containment, and real path functions are not faked, so a path in one machine's style is not inside a workspace root in
+the other's.
+**Lesson.** A fake file system must use the separator and root of the machine the test runs on, because real path
+functions are not faked. The comment at the top of the test says so.
+**Next time.** Build fake paths from `process.platform` (`tests/unit/workspace-search-slow-disk.test.ts`, `disk` and
+`onDisk`), or use `node:path`. `npm run ship` runs the same Linux container as CI and shows this before the push; run it
+after writing any test that names a path. `npm run scan:paths` is for machine-local paths in the repository, not this.
+
+### Line endings in a licence text stopped a release (2026-12-23)
+
+**What happened.** One dependency ships its licence file with CRLF line endings. `THIRD_PARTY_NOTICES.txt` built on
+Windows was committed with LF, and the Linux rebuild in the supply-chain lane put CRLF back. The file "changed after the
+build", so 1.147.0 was not published ([CI_FAILURES](../docs/CI_FAILURES.md) row 25).
+**Lesson.** A generated file that CI rebuilds must come out byte-identical on every machine. Text read from a dependency
+carries that dependency's line endings.
+**Next time.** `scripts/third-party-notices.mjs` writes every licence text with LF, and
+`tests/unit/runtime-licenses.test.ts` rebuilds the file and compares. Any generator that copies outside text should
+normalize line endings and have a rebuild-and-compare test. Check with `file <name>` before committing.
+
+### The editor lanes tested the old commit, and a setting name hid inside another (2026-12-23)
+
+**What happened.** The container lanes for the editor archived `HEAD`, so before a commit they tested the previous
+version and were green. When the lanes ran on the real tree, the walkthrough test failed (six steps expected, nine
+shipped) and four more stale checks surfaced. The same run showed a setting named inside another setting
+(`suggestNextPrompt.maxPerDay`), which VS Code cannot store, so changing it did nothing. 1.146.0 reached `main` and was
+never released ([CI_FAILURES](../docs/CI_FAILURES.md) row 24).
+**Lesson.** A test that does not read the edited tree proves nothing about the edit. A setting key must not be a prefix
+of another key.
+**Next time.** `scripts/host-tests-container.mjs` archives the working tree and refuses untracked files;
+`tests/unit/contributed-commands.test.ts` refuses a setting name inside another (the setting is now
+`clawAI.suggestNextPromptMaxPerDay`). Run both editor lanes after the last edit, before `npm run ship`. Also:
+`tests/unit/activation-idle.test.ts` compares the registered commands with the manifest, so a command nothing registers
+fails the build.
+
+### The meter added up every step (2026-12-23)
+
+**What happened.** The panel summed the tokens of every step. Each step sends the whole conversation again, so a short
+run looked like 700,000 tokens and "Context full" appeared far too early.
+**Lesson.** A number shown to a user must mean one thing: what the window holds now. The total sent is a different
+number and belongs in a tooltip.
+**Next time.** [ADR 0022](../docs/adr/0022-the-context-meter-shows-what-the-window-holds-not-what-every-step-sent.md); the
+meter shows the window and the tooltip shows the total sent. When adding a counter, write down what it counts.
+
+### A parse failure let a request skip the rules (2026-12-05)
+
+**What happened.** A strict `min(1)` on a new `cwd` field made the whole path-bearing schema fail to parse on an
+otherwise harmless empty `cwd`. The policy code then fell back to "no paths and no command", which no project rule can
+match, so an autonomous-mode request fell through to an unguarded allow (commit `62bb420a`, 1.142.0).
+**Lesson.** When a guard cannot read its input, the answer is "ask or deny", never "skip the rules". A fallback value
+that matches nothing is an allow.
+**Next time.** `evaluate()` and `outrunsCommandRules()` treat a genuine parse failure as a reason to ask or deny; an empty
+`cwd` means "no path". For every new strict field ask what the guard does when this field is the one that fails.
+
+### A bounded tracker forgot a pending approval (2026-12-05)
+
+**What happened.** The tracker that remembers MCP approvals was bounded by count. A burst of approvals pushed a
+still-pending invocation out of memory, and `execute()` then treated it as never needing approval (commit `634d3587`,
+1.141.0). A process created with environment variables such as `NODE_OPTIONS`, `LD_PRELOAD` or `PATH` could also slip past
+a command glob.
+**Lesson.** A memory of what still needs approval must be bounded by age, not count, and must never forget a pending
+item. A rule that matches on the command string misses what the environment changes.
+**Next time.** The tracker is age-bound; `workspace.process` `cwd` is part of the paths a project rule can match; a
+process create that sets any environment variable always asks.
+
+### A test skipped the placeholder the editor resolves (2026-12-05)
+
+**What happened.** The manifest's walkthrough steps point at `%walkthrough.X.markdown%` placeholders that the editor
+resolves from `package.nls.*.json`. The extension-host test read `package.json` directly and checked the literal
+placeholder as a file, so it failed in CI the moment the field changed (commit `5eb90714`, 1.144.0).
+**Lesson.** A test that reads the manifest must resolve placeholders the way the editor does, or it tests something the
+user never sees.
+**Next time.** Resolve through `package.nls.json` as the test already does for `description`. When a manifest field
+becomes a placeholder, grep the tests that read it.
+
+### Pushed commits are checked against their parent, not the last push (2026-12-05)
+
+**What happened.** Eight commits stacked locally were pushed together; CI compares the head with its parent, so only the
+first carried the delivery bump and the head failed. They were squashed into one commit before the push (commit
+`c53e9716`, 1.143.0). The same trap is row 18 in [CI_FAILURES](../docs/CI_FAILURES.md), and it had already happened at
+1.122.0.
+**Lesson.** One commit per ship. A pile of local commits is a pile of release numbers that do not exist.
+**Next time.** Land one commit, push it, then start the next; `npm run ship` now compares the head with its parent and
+stops before the push. If a pile exists, squash it before pushing, never after.
+
 ### The repository could write what the guard read (2026-12-05)
 
 **What happened.** An audit found the approval mode and hooks read with `get`, process and MCP cards that hid what ran,

@@ -14,10 +14,10 @@
 ## Before and after
 
 - Before: the review modules of 2026-12-05 were tested, but nothing called them.
-- After: **ClawAI: Review My Changes** asks what to review, shows the size, the reviewers, the model and its cost class,
+- After: **Find Problems in My Git Changes** (`clawAI.reviewMyChanges`, trusted workspace only) asks what to review, shows the size, the reviewers, the model and its cost class,
   and starts only when you confirm. Cancel in the progress notification stops it.
-- Each finding has a file, a line and a severity. Its quick fix menu offers **Send this finding to a fix run** and
-  **Dismiss this finding**. **ClawAI: Clear Review Findings** removes them all. A new review replaces the old findings.
+- Each finding has a file, a line and a severity. Its quick fix menu offers **Fix This Finding with ClawAI** (`clawAI.fixReviewFinding`) and
+  **Dismiss this finding** (`clawAI.dismissReviewFinding`). **Clear Review Findings** (`clawAI.clearReviewFindings`, shown while findings exist) removes them all. A new review replaces the old findings.
 
 ## How it works
 
@@ -36,6 +36,14 @@
 - A reviewer that did not finish: the result says the review is incomplete, never that it is clean.
 - A change over 1 MiB: the dialog says only part of it is reviewed.
 
+## Limits and where it lives
+
+- A change over 1 MiB is read only in part (`REVIEW_DIFF_READ_LIMIT` in `src/core/review-diff.constants.ts`).
+- Code: `src/services/features/review-my-changes-feature.ts`, `src/services/register-review-my-changes.ts`, `src/services/review-diff-source.ts`,
+  `src/services/review-finding-code-actions.ts`, `src/core/review-repo-guidance.ts` (the `REVIEW.md` line).
+- Tests: `tests/unit/review-my-changes-feature.test.ts`, `tests/unit/review-my-changes-service.test.ts`, `tests/unit/register-review-my-changes.test.ts`,
+  `tests/unit/review-diff-source.test.ts`, `tests/unit/review-diff.test.ts`, `tests/unit/review-findings-in-problems.test.ts`.
+
 ## Security
 
 - Every reviewer is capped at risk level R0 with an empty write set. It cannot edit files or run commands.
@@ -46,7 +54,7 @@
 
 ## Not verified
 
-- No test, type check or lint was run when this was written. No real editor, backend or model has run a review.
+- The tests were not run again for this review (docs only). No real editor, backend or model has run a review.
 - Translations were not reviewed by native speakers.
 
 ## Known gaps
@@ -54,3 +62,10 @@
 - Files whose names Git has to quote (for example accented letters, by default) are counted as left out, not reviewed.
 - With `diff.noprefix` or `diff.mnemonicPrefix` set in Git, files are counted as left out for the same reason.
 - Starting an agent that uses sub-agents during a review fails, because the two share one sub-agent lane.
+
+## Review when
+
+- A command title or id of this feature, or a limit in `src/core/review-diff.constants.ts`, changes.
+- The reviewers or the sub-agent lane are changed (the last known gap depends on them).
+
+Last verified: 2026-12-24 against version 1.148.0.

@@ -1,6 +1,6 @@
 # Detailed changelog
 
-This is the full engineering log for ClawAI Coding Agent: every release with its internal notes, decisions and verification detail. The short, user-facing release notes are in [CHANGELOG.md](../../CHANGELOG.md).
+This file holds the engineering log for 1.98.0 and 1.99.0 only: internal notes, decisions and verification detail. It was not continued after 1.99.0 (checked 2026-12-24). For later releases the detail is in [`docs/changes/`](../changes/), the commit messages and the longer entries of the changelog. Why it stopped: _Unknown - ask the owner and record the answer._ The short, user-facing release notes are in [CHANGELOG.md](../../CHANGELOG.md).
 
 ## 1.98.0
 

@@ -18,13 +18,17 @@ The route already exists on every supported backend (use the existing client), o
 ## Procedure
 
 1. Client in `src/backend/<name>-client.ts`; `src/backend/` is the only HTTP layer.
-   Use the shared requester (`ResearchRequester` / `Requester`), never a bare `fetch` elsewhere.
+   Use a shared requester type (`ResearchRequester` in `research-client.ts`, `Requester` in
+   `model-catalog-client.ts`, or the narrower one a neighbouring client declares), never a bare `fetch` elsewhere.
 2. Validate every response with a zod schema (`*.schemas.ts`); types in `*.types.ts`,
    constants in `*.constants.ts`. Never trust an unvalidated body.
 3. Treat a missing route as an answer, not a crash: catch `BackendRequestError` and map
    `404/405/501` to a typed result. Model: `ROUTE_MISSING` and `route-missing` in
-   `src/backend/artifact-client.ts`; see also `usage-breakdown-client.ts`,
-   `remote-session-client.ts`. Rethrow every other error unchanged (401 refresh is central).
+   `src/backend/artifact-client.ts`. Other shapes already in the tree: `isUnsupportedRoute` and
+   `orUnsupported` in `src/backend/remote-session-fallback.ts` (404 or 501, returns `undefined`),
+   `usage-breakdown-client.ts` (404 leaves the section out, 403 hides the organization part) and
+   `model-access-client.ts` (fails open, no entries on any error). Rethrow every other error
+   unchanged (401 refresh is central).
 4. Callers show an honest, localized degraded state ("your backend does not support X yet"),
    never a silent success.
 5. Document the route and the backend version/migration it needs in `docs/API_CONTRACTS.md`.
@@ -36,15 +40,27 @@ The route already exists on every supported backend (use the existing client), o
 ## Commands
 
 ```bash
-npx vitest run tests/unit/<name>-client.test.ts
+npx vitest run tests/unit/<name>.test.ts   # for example tests/unit/usage-breakdown.test.ts
+git add <new files>                         # coverage:scope reads tracked files
 npm run coverage:scope
 ```
 
 ## Pitfalls
 
-- Hosted backends require HTTPS; do not relax it for tests.
-- A client with no caller is dormant code (rule 1): wire it before claiming it.
+- A backend URL that is not on this machine must be HTTPS (`normalizeAppUrl` in `src/core/configuration.ts`);
+  do not relax it for tests.
+- A client with no caller is dormant code (`docs/RULES.md` rule 1): wire it before claiming it.
+- The 404 set differs by file (`404/405/501` in `artifact-client.ts`, `404/501` in `remote-session-fallback.ts`):
+  pick the one your route needs and test it.
 
 ## Definition of done
 
 Client exists with schema validation, a typed route-missing fallback, a localized degraded state, tests for success/404/5xx/schema mismatch/abort, and the route documented in `docs/API_CONTRACTS.md`.
+
+## Review when
+
+- A client under `src/backend/` changes how it treats 404, 405 or 501, or `NAMED_CRITICAL_FILES` in
+  `scripts/labs/verify-coverage-scope.mjs` changes.
+- `docs/API_CONTRACTS.md` changes its route tables.
+
+Last verified: 2026-12-24 against version 1.148.0.

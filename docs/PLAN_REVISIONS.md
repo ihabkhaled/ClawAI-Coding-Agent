@@ -4,6 +4,12 @@ A plan the user cannot edit is a report, not a plan. `workspace.planning`
 exports an implementation plan to a workspace file, reads the user's edits back
 out of it, and binds later work to the revision they actually approved.
 
+`workspace.planning` is a tool of the editor's agent runtime (`src/infrastructure/planning-tool-executor.ts`); it is not in the headless
+tool catalog ([TOOLS.md](TOOLS.md)). Its operations are `validate`, `render-markdown`, `render-json`, `export`, `adopt`,
+`issue-payloads` (builds issue payloads and publishes nothing), and `set-tasks` and `list-tasks` (the run's short task list, which is run
+state and not the plan). Only `export` and `adopt` bind a revision. You do not call it yourself: you edit the exported file, and the agent
+reads it back with `adopt`.
+
 ## The round trip
 
 `export` writes the plan and records the revision it hashes to.
@@ -20,7 +26,7 @@ the part meant to be read.
 
 `adopt` takes the document back — `{ "document": "<file contents>" }` — parses
 whichever format it is in, validates it against the plan schema, and returns
-`{ plan, revision, change }`.
+`{ plan, revision, change }`, where `change` is `new` (no revision was bound yet), `unchanged` or `revised`.
 
 - Editing the **prose** around the block changes nothing: `change` is
   `unchanged`. There is no way to tell prose that restates the plan from prose
@@ -49,17 +55,20 @@ Any planning operation may name the revision it read:
   assertion is false, and acting on it would execute a plan the user has
   already replaced.
 
-Adopting a plan is still not permission to run it. Every response carries
-`executionPermissionGranted: false`, and global and project policy remain
+Adopting a plan is still not permission to run it. The `export` and `adopt`
+responses carry `executionPermissionGranted: false` (the other operations read
+or render and grant nothing either), and global and project policy remain
 authoritative regardless of what a plan document says.
 
 ## Where it lives
 
-| Concern                                 | File                                           |
-| --------------------------------------- | ---------------------------------------------- |
-| Hashing, embedding, parsing, staleness  | `src/core/plan-revision.ts`                    |
-| Plan schema and Markdown renderer       | `src/core/implementation-plan.ts`              |
-| Operation wiring and the bound revision | `src/infrastructure/planning-tool-executor.ts` |
+| Concern                                  | File                                                                         |
+| ---------------------------------------- | ---------------------------------------------------------------------------- |
+| Hashing, embedding, parsing, staleness   | `src/core/plan-revision.ts`                                                  |
+| Plan schema and Markdown renderer        | `src/core/implementation-plan.ts`                                            |
+| Operation wiring and the bound revision  | `src/infrastructure/planning-tool-executor.ts`                               |
+| Resume: mode and revision on the journal | `src/core/durable-run-journal.ts`, `src/services/runtime-journal-tracker.ts` |
+| Resume: restoring the mode               | `src/core/agent-mode.ts` (`resumeAgentMode`)                                 |
 
 ## Resuming
 
@@ -89,3 +98,15 @@ Plan mode itself is enforced by policy, not by the prompt —
 `src/core/policy-v2.ts` denies every non-read effect in `PLAN` as an immutable
 rail. The instruction exists so the model plans rather than discovering the
 mode by having each edit refused in turn.
+
+## Tests
+
+`tests/unit/plan-revision.test.ts` (hashing, the embedded block, `adopt` parsing, staleness) and
+`tests/unit/planning-tool-executor.test.ts` (the tool's operations and the bound revision).
+
+## Review when
+
+- `src/core/plan-revision.ts` or `src/infrastructure/planning-tool-executor.ts` changes the block format, the hash or the `change` values.
+- The journal fields `agentMode` or `planRevision` (`src/core/durable-run-journal.ts`) change.
+
+Last verified: 2026-12-24 against version 1.148.0.

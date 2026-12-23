@@ -50,6 +50,7 @@ its live connection closed on the next call.
 
 - Dynamic client registration (RFC 7591): `oauth.clientId` is required.
 - Protected-resource metadata discovery (RFC 9728) from the 401 `WWW-Authenticate`.
+- **Update 2026-12-24:** agent-service serves `mcpServers` since 1.83.0 (`docs/parity/AUDIT_F032_F055.md`, row F054). The sentence below was true when written.
 - The backend does not yet emit `mcpServers` in `GET agent/organizations/policy/effective`;
   the client accepts and enforces it when present.
 - MCP resources, prompts, sampling, roots and elicitation: the client advertises

@@ -2,6 +2,27 @@
 
 Research date: 2026-12-23. A proposal: nothing here is approved or scheduled.
 
+## Status on 2026-12-24 (1.148.0)
+
+The twelve first-to-build items were released in 1.147.0 and 1.148.0 under the names below (files and settings are in each feature page). Every other "we do not have" row in this report is still missing and was never approved. Names of files the briefs proposed were changed to the real ones.
+
+| Item                                        | Status | Feature page                                                                       |
+| ------------------------------------------- | ------ | ---------------------------------------------------------------------------------- |
+| 1 Commands when you type `/`                | Done   | [slash-commands](../wiki/features/slash-commands.md)                               |
+| 2 Quote part of an answer                   | Done   | [chat-navigation](../wiki/features/chat-navigation.md)                             |
+| 3 Side question that knows the conversation | Done   | [next-prompt-and-side-question](../wiki/features/next-prompt-and-side-question.md) |
+| 4 Find in conversation                      | Done   | [chat-navigation](../wiki/features/chat-navigation.md)                             |
+| 5 Specs                                     | Done   | [specs](../wiki/features/specs.md)                                                 |
+| 6 Interview me first                        | Done   | [slash-commands](../wiki/features/slash-commands.md)                               |
+| 7 Private files                             | Done   | [private-files](../wiki/features/private-files.md)                                 |
+| 8 Paused debugger                           | Done   | [editor-readers](../wiki/features/editor-readers.md)                               |
+| 9 Start from a GitHub issue                 | Done   | [specs](../wiki/features/specs.md)                                                 |
+| 10 Interactive command line                 | Done   | [cli-scripts-and-chat](../wiki/features/cli-scripts-and-chat.md)                   |
+| 11 What did I do today                      | Done   | [daily-report](../wiki/features/daily-report.md)                                   |
+| 12 Pipe text into the command line          | Done   | [cli-scripts-and-chat](../wiki/features/cli-scripts-and-chat.md)                   |
+
+Where the code is: `src/services/features/` (one `*-feature.ts` per feature, registered in `src/services/register-features.ts`). Status checked by search on 2026-12-24, not by running the editor.
+
 ## How to read it
 
 - **Sources** are official public pages, read today through a page summarizer, not word for word. Nothing was tried in
@@ -62,7 +83,7 @@ going through `SafeEditService` or the file transaction service. Text from outsi
   [Gemini](https://geminicli.com/docs/reference/commands/), [Kiro](https://kiro.dev/docs/reference/slash-commands/).
 - **Here today:** `MentionSuggestionService.commandSuggestions` offers skills only, and the one built-in skill is
   `security-review`. The other actions exist, but only in the Command Palette or buttons.
-- **Build:** a fixed table in `src/core/panel-commands.ts` (name, existing command id, argument rule). Add its rows to
+- **Build:** a fixed table in `src/core/panel-commands.constants.ts` (name, existing command id, argument rule). Add its rows to
   `src/services/mention-suggestion-service.ts`. When a message is sent, match it before `expandSkillPrompt` and run the
   command instead of sending. The list shows bare names today, so add a short translated description to each row.
 - **Accept when:** a skill with the same name still wins or the clash is shown; an unknown `/word` is sent as text, as
@@ -150,7 +171,7 @@ going through `SafeEditService` or the file transaction service. Text from outsi
   (merge conflicts, inline completion). No use of either was found in
   `src/infrastructure/vscode-filesystem-tool-executor.ts` or the SDK file tools. From reading the code, the agent can
   still open a listed file with its file tool. **Confirm this first with a failing test.**
-- **Build:** a shared `src/core/agent-ignore.ts` (gitignore-style rules, nearest file wins) used by read, list, glob,
+- **Build:** a shared `src/core/private-files.ts` (gitignore-style rules, nearest file wins) used by read, list, glob,
   search, stat, mentions, the intelligence index and the SDK file tools. Add an ignore file in the user's profile. Say
   plainly that a shell command can still read a file unless the sandbox blocks it.
 - **Accept when:** a direct read says "ignored by your settings"; search and glob leave the names out; links and letter
@@ -164,7 +185,7 @@ going through `SafeEditService` or the file transaction service. Text from outsi
 - **Source:** [VS Code 1.150](https://code.visualstudio.com/updates/v1_150).
 - **Here today:** no use of `vscode.debug` was found. Terminal output can be attached the same way.
 - **Build:** command `clawAI.attachDebugState`, also in the debug call stack menu. Use `vscode.debug.activeStackItem` and
-  the session's `stackTrace`, `scopes` and `variables` requests. Format in `src/core/debug-reference.ts`, modelled on
+  the session's `stackTrace`, `scopes` and `variables` requests. Format in `src/core/debug-probes.ts`, modelled on
   `src/core/terminal-reference.ts`, and insert with `appendToComposer`.
 - **Accept when:** a running, not paused, session gives a clear notice; depth, count and size are capped; adapters that
   do not answer time out; the user can edit the block before sending.
@@ -192,7 +213,7 @@ going through `SafeEditService` or the file transaction service. Text from outsi
   [Kiro](https://kiro.dev/docs/cli/chat/), [Gemini](https://geminicli.com/docs/reference/commands/).
 - **Here today:** `-p` is required. `--continue` and `--resume` keep a thread between separate commands.
 - **Build:** a plain line-based loop, no full-screen interface. In `src/headless/headless-main.ts`, start
-  `src/headless/interactive-session.ts` only when there are no arguments and stdin and stdout are terminals. Keep one
+  `src/headless/chat-cli.ts` only when there are no arguments and stdin and stdout are terminals. Keep one
   agent and thread, reuse `confirmOnTerminal` for approvals, and support `/exit`, `/new`, `/model`, `/usage`, `/help`.
   `runHeadlessCli` builds the agent and runs it once in one function; split that first.
 - **Accept when:** scripts and pipes behave exactly as today; the first Ctrl+C stops the run, the second leaves; one
@@ -205,7 +226,7 @@ going through `SafeEditService` or the file transaction service. Text from outsi
 - **User gets:** a short report of the last day's runs: done, unfinished, failed, files changed. Ready for a standup.
 - **Source:** [Copilot `/chronicle standup`](https://docs.github.com/en/copilot/how-tos/copilot-cli/use-copilot-cli/chronicle).
 - **Here today:** a recap of one session (`src/core/session-recap.ts`) and a run history search. No report over a period.
-- **Build:** `src/core/work-report.ts` groups `host.studio.journals.list()` by day, project and outcome, using
+- **Build:** `src/core/daily-report.ts` groups `host.studio.journals.list()` by day, project and outcome, using
   facts from `summarizeRun` (`src/core/session-recap.ts`). Open the result as a Markdown document. No model is needed, so it is free and exact.
 - **Accept when:** an empty day says so; damaged journals are skipped and counted; only the current workspace is shown
   unless the user asks for all; times are local.
@@ -270,3 +291,7 @@ Three products in this report and several in the other one have file-specific ru
 - The GitHub changelog was read as titles only. GitHub's cloud coding agent and code review were covered in November;
   only new titles were scanned here.
 - Whether each feature needs a paid plan, and how well any of them works.
+
+Review when: a listed proposal is approved or built, or a new competitor report is added.
+
+Last verified 2026-12-24 (status table only; the vendor claims were not re-read).

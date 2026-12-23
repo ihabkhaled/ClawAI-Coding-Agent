@@ -12,7 +12,7 @@
 
 - Problem: typing long prompts is slow for some users, and some cannot type easily.
 - Who: any user of the chat composer.
-- How it shows up: a microphone button labelled Dictate in the composer ([guide](../../guide/files-and-attachments.md)). Choose it, speak, words appear at the caret; choose it again to stop.
+- How it shows up: there is no command and no setting; a microphone button (`voiceButton`) labelled Dictate in the composer ([guide](../../guide/files-and-attachments.md)). Choose it, speak, words appear at the caret; choose it again to stop.
 - Acceptance found in the docs:
   - Recording stops itself after 60 seconds.
   - Capability is detected first. Where the panel has no speech recognition, no cloud speech service, no microphone or no permission, the user sees a notice with what works instead: `Win+H` on Windows, `Fn` twice on macOS, or the VS Code Speech extension.
@@ -43,18 +43,25 @@
 
 ## Tests and evidence
 
-- Unit: `tests/unit/voice-dictation.test.ts`, `dictation-fallback-command.test.ts`.
-- Playwright with a fake recognizer (`tests/playwright/fake-recognition.ts`): `composer-media.e2e.ts` covers "dictates into the composer at the caret and stops on demand" and "a denied microphone ends dictation and tells the host why"; `device-matrix-keyboard.e2e.ts` checks that "dictation unavailable is announced to the host and stays unpressed" in LTR and RTL.
+- Unit: `tests/unit/voice-dictation.test.ts`, `tests/unit/dictation-fallback-command.test.ts`.
+- Playwright with a fake recognizer (`tests/playwright/fake-recognition.ts`): `tests/playwright/composer-media.e2e.ts` covers "dictates into the composer at the caret and stops on demand" and "a denied microphone ends dictation and tells the host why"; `tests/playwright/device-matrix-keyboard.e2e.ts` checks that "dictation unavailable is announced to the host and stays unpressed" in LTR and RTL.
 - Live status: no run of real speech recognition inside a real VS Code is recorded in the docs read. A webview in some editors has no speech service, which is exactly the case the fallback handles.
 
 ## Known gaps and risks
 
 - Dictation works only where the editor's webview exposes `SpeechRecognition` and a cloud speech service; many installs will land on the fallback.
 - The webview needs microphone permission, which the editor may deny.
-- Recognition language follows the browser, not the extension locale; the docs read do not state it. _Unknown - ask the owner and record the answer._
+- Recognition language is the panel's page language (`lang` of the chat page, set from the extension's language), then the browser language, then `en-US` (`media/chat.js`).
 - A 60 second cap per take.
 
 ## Open questions
 
 - _Unknown - ask the owner and record the answer._ Is server-side transcription of the microphone wanted for editors without a speech service?
 - _Unknown - ask the owner and record the answer._ Which editors and platforms are supported targets for dictation?
+
+## Review when
+
+- The recognizer in `media/chat.js`, `src/core/voice-dictation.ts` or the fallback advice changes.
+- A command or setting for dictation is added.
+
+Last verified: 2026-12-24 against version 1.148.0.

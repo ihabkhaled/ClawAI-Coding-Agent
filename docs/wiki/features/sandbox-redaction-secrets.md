@@ -13,7 +13,10 @@
 - User problem: the agent runs commands that can read `~/.ssh` or reach the network; logs, exports and feedback reports can carry tokens.
 - Who: every user; organizations that require confinement.
 - How it shows up:
-  - Settings `clawAI.commandSandbox.mode` (`off`, `auto`, `bubblewrap`, `seatbelt`, `docker`), `commandSandbox.dockerImage`, `commandSandbox.allowNetwork` (off by default), `commandSandbox.allowedHosts`, `commandSandbox.deniedHosts`.
+  - Settings, all machine scope: `clawAI.commandSandbox.mode` (`off`, `auto`, `bubblewrap`, `seatbelt`, `docker`; default `off`), `clawAI.commandSandbox.dockerImage` (default empty),
+    `clawAI.commandSandbox.allowNetwork` (default `false`), `clawAI.commandSandbox.allowedHosts` and `clawAI.commandSandbox.deniedHosts` (both default empty).
+  - Command line: `--sandbox <mode>` ([HEADLESS](../../HEADLESS.md)); SDK: `createCommandSandbox` (`src/sdk/command-confinement.ts`).
+  - A new installation on Linux or macOS is offered the sandbox once (`src/services/command-sandbox-offer.ts`).
   - Every command result reports which `sandbox` ran it.
   - The diagnostic report says what isolation the machine can give, "including none" (1.35.0).
   - Masking in logs, transcripts, diagnostics, feedback, telemetry spans, terminal output and CLI output.
@@ -25,19 +28,20 @@
 
 Key files:
 
-- Sandbox: `src/core/command-sandbox.ts`, `command-sandbox-wrappers.ts`, `command-sandbox.constants.ts`, `src/infrastructure/command-launch-plan.ts`, `command-sandbox-host-probe.ts`, `vscode-command-sandbox.ts`, `bounded-command-runner.ts`, `sandboxed-background-launch.ts`.
+- Sandbox: `src/core/command-sandbox.ts`, `src/core/command-sandbox-wrappers.ts`, `src/core/command-sandbox.constants.ts`, `src/infrastructure/command-launch-plan.ts`, `src/infrastructure/command-sandbox-host-probe.ts`, `src/infrastructure/vscode-command-sandbox.ts`, `src/infrastructure/bounded-command-runner.ts`, `src/infrastructure/sandboxed-background-launch.ts`.
 - Redaction: `src/core/redaction.ts` (key names, bearer, Basic and Digest schemes, URL userinfo, sensitive query parameters, OAuth `code`, cookie headers, private key blocks, JWT shape, vendor key formats, `NAME_TOKEN=value` assignments).
-- Environment: `src/core/inherited-environment.ts` and its constants (an allowlist: `PATH`, `HOME`, `APPDATA`, `XDG_*` and a few more).
-- Job secrets: `src/core/job-secrets.ts` (names `^[A-Z][A-Z0-9_]{0,63}$`, up to 20, value up to 8,192 bytes, values under 4 characters are not scrubbed, names such as `PATH`, `NODE_OPTIONS` are forbidden).
+- Environment: `src/core/inherited-environment.ts` and `src/core/inherited-environment.constants.ts` (an allowlist: `PATH`, `HOME`, `APPDATA`, `XDG_*` and a few more).
+- Job secrets: `src/core/job-secrets.ts`, `src/core/job-secrets.constants.ts` (names `^[A-Z][A-Z0-9_]{0,63}$`, up to 20, value up to 8,192 bytes, values under 4 characters are not scrubbed, names such as `PATH`, `NODE_OPTIONS` are forbidden).
 - Staged secret scan: `src/core/staged-secret-scan.ts`.
-- Path and write guards: `src/core/workspace-path-policy.ts`, `src/sdk/write-scope.ts`, `git-hardening.ts`.
+- Path and write guards: `src/core/workspace-path-policy.ts`, `src/sdk/write-scope.ts`, `src/core/git-hardening.ts`.
 - Attachment name screen: shared credential-name predicate (SECURITY.md).
 
 Sandbox behaviour:
 
 - `auto` picks bubblewrap on Linux, sandbox-exec (seatbelt) on macOS, else docker if an image is set; it reports `none` when nothing exists. On Windows `auto` reports none rather than calling a job object isolation.
 - Credential directories are hidden: `.ssh`, `.aws`, `.azure`, `.gnupg`, `.kube`, `.docker`, gcloud and gh config, `.netrc`, `.npmrc`, `.pypirc`, `.git-credentials`.
-- Docker mounts the workspace at `/workspace` with a pids limit of 512.
+- Docker mounts the workspace at `/workspace` with a pids limit of 512 (`CONTAINER_PIDS_LIMIT` in `src/core/command-sandbox.constants.ts`).
+- Since 1.148.0, under bubblewrap a command with the network off can no longer reach Docker or other local sockets under `/run` (CHANGELOG 1.148.0).
 - Runner and remote-control commands go through the same launcher (1.87.0): an allowlisted environment instead of the editor's, and the sandbox setting, refused when a required sandbox is missing.
 
 Secret handling rules:
@@ -50,7 +54,7 @@ Secret handling rules:
 ## Decisions
 
 - Named mechanism or refusal, no silent downgrade. Why: a user who requires a sandbox must not get an unsandboxed run. Rejected: fall back to off. ([THREAT_MODEL_RUNTIME_V2](../../THREAT_MODEL_RUNTIME_V2.md))
-- Environment allowlist rather than denylist. Why: see above. `APPDATA` was added after `gh auth status` failed without it (code comment in `inherited-environment.constants.ts`; changelog 2026-08-15 "inherit the host config directories so gh, npm and docker work").
+- Environment allowlist rather than denylist. Why: see above. `APPDATA` was added after `gh auth status` failed without it (code comment in `src/core/inherited-environment.constants.ts`; changelog 2026-08-15 "inherit the host config directories so gh, npm and docker work").
 - Underscore counts as a boundary in assignment redaction, but `SECRETARY_NAME=Alice` is not redacted. Why: `env` output was passing unredacted; over-redaction makes logs useless (comment in `src/core/redaction.ts`).
 - Organization policy is unsigned and only narrows; failing open is allowed for that one endpoint ([SECURITY](../../SECURITY.md)).
 - Attachment screening is on the name, not the bytes; it stops accidents, not a determined user ([SECURITY](../../SECURITY.md)).
@@ -88,7 +92,7 @@ the model. Redaction stays pattern based. Requested by the owner (coding agent w
 
 ## Tests and evidence
 
-- Redaction: `redaction.test.ts`, `redaction-mutation-kills.test.ts`, `privacy-secret-corpus.test.ts`.
+- Redaction (all under `tests/unit/`): `redaction.test.ts`, `redaction-mutation-kills.test.ts`, `privacy-secret-corpus.test.ts`.
 - Secrets: `staged-secret-scan.test.ts`, `job-secrets.test.ts`, `runner-job-secrets.test.ts`, `bounded-command-runner.env.test.ts`.
 - Sandbox: `command-sandbox.test.ts`, `command-sandbox-egress.test.ts`, `command-egress-policy.test.ts`, `command-egress-gate.test.ts`, `command-confinement.test.ts`, `command-sandbox-offer.test.ts`, `headless-args-sandbox.test.ts`, `command-sandbox-wrappers.test.ts`, `command-sandbox-host-probe.test.ts`, `sandbox-capability.test.ts`, `vscode-sandbox-probe.test.ts`, `vscode-command-sandbox.test.ts`, `bounded-command-runner.sandbox.test.ts`, `structured-command-sandbox.test.ts`, `remote-command-loop.sandbox.test.ts`, `security-mcp-channel-sandbox.test.ts`.
 - Live proof, as the audit states it ([audit F051](../../parity/AUDIT_F032_F055.md)): proven live with docker on Windows; bubblewrap and seatbelt are unit-tested only. The Runtime V2 doc adds that real sandboxes are not exercised by `npm run check` ([TESTING](../../TESTING.md)).
@@ -107,3 +111,10 @@ the model. Redaction stays pattern based. Requested by the owner (coding agent w
 - _Unknown - ask the owner and record the answer._ Should the sandbox default move from `off` to `auto`?
 - _Unknown - ask the owner and record the answer._ Is a Windows-native sandbox planned? [ADR 0014](../../adr/0014-command-sandbox-domain-rules-and-windows-options.md) says which options to try first.
 - _Unknown - ask the owner and record the answer._ Enterprise-deal value of the sandbox and masking.
+
+## Review when
+
+- A sandbox mechanism, a `clawAI.commandSandbox.*` setting or its default changes.
+- `src/core/redaction.ts` gains or loses a pattern, or the inherited-environment allowlist changes.
+
+Last verified: 2026-12-24 against version 1.148.0.

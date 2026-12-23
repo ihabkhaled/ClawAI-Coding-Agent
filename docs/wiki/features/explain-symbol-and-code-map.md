@@ -13,6 +13,12 @@
 - Technical: VS Code's own language services find the definition, callers and uses, so the model is not asked to
   search. The model has no tools in either feature. It gets text we read, and we check what it says before showing it.
 
+## How to use it
+
+- **Explain This Symbol** (`clawAI.explainSymbol`): editor right-click menu on a file, or the command palette. Needs a trusted workspace.
+- **Draw a Code Map** (`clawAI.codeMap`): command palette. It asks for a question first, then makes two model requests.
+- No setting controls either feature. The full lists are in the [commands reference](commands-reference.md) and [settings reference](settings-reference.md).
+
 ## Before and after
 
 - Before: asking the agent "what does this do" started a run that could read many files and spend the user's allowance,
@@ -22,14 +28,14 @@
     reference and call-hierarchy providers. Each provider has a 15 second limit; a provider that fails or is missing
     counts as no answer.
   - Opens each place through the file guard. A place outside the selected folder, excluded, ignored by git or by
-    `.clawai/ignore`, too large, or that looks like it holds secrets is not read; the page says how many were skipped.
+    `<workspace>/.clawai/ignore`, too large, or that looks like it holds secrets is not read; the page says how many were skipped.
   - One model question. The model may only cite place ids we made (`P1`, `P2`, ...). An id it invents is removed, and a
     claim left with no place gets a "No checked place" badge.
   - Same file text and same model: the answer is reused from memory in this window, not asked again.
   - "Continue in Chat" opens an ordinary conversation with the explanation as data and no files attached.
 - After, "Draw a Code Map":
   - Two model questions. The first picks files from a ranked list of names the file guard allows (at most 1000 names,
-    12 files chosen); the second returns a strict JSON map of steps and arrows.
+    12 files chosen; the first 8 offered names if the model's choice is unusable); the second returns a strict JSON map of steps and arrows.
   - Each step names a file, a line and a copy of that line. The code compares the copy with the real file. A quote a
     few lines away fixes the number; a quote that is nowhere, or far from the named line and in several places, drops the
     step. An arrow with a dropped end is dropped too. The page shows how many steps were left out.
@@ -74,9 +80,15 @@
 
 ## Not verified
 
-- The seven test files pass (83 tests), lint and the type check are clean for these files. The two commands were not
+- The test counts written at the time are not re-checked here. The two commands were not
   run in a real editor, so the real language providers, the panel and a real model answer have not been seen end to end.
 - The provider time limit (15 seconds) is only exercised by cancelling, not by a provider that hangs.
-- Limits are constants in `symbol-explanation.constants.ts` and `code-map.constants.ts`. Rule 76 asks for registry
-  settings; that move is not done here.
+- The limits are constants in `src/core/symbol-explanation.constants.ts` and `src/core/code-map.constants.ts`, not user settings.
 - Right-to-left layout of the page and high contrast were written for but not looked at.
+
+## Review when
+
+- `clawAI.explainSymbol` or `clawAI.codeMap` is renamed, or a setting for either is added.
+- A limit in `src/core/symbol-explanation.constants.ts` or `src/core/code-map.constants.ts` changes.
+
+Last verified: 2026-12-24 against version 1.148.0.

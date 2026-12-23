@@ -61,3 +61,10 @@ stream are (`tool.result` events).
 ## Definition of done
 
 A table of case, expected status, actual status and `ok` comes from `tool.result` events, not the agent's summary.
+
+## Review when
+
+- The "The HTTP tool" section of `docs/HEADLESS.md`, `src/sdk/http-tool*.ts` or the host rules in `docs/SECURITY.md` change a limit,
+  an argument or what a listed host may reach.
+
+Last verified: 2026-12-24 against version 1.148.0.

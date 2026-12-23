@@ -41,3 +41,14 @@ npm audit --omit=dev --audit-level=high
 Describe the user outcome, security impact, backend contract impact, tests, and
 manual UAT performed. Keep commits focused and never include generated
 `coverage/`, `dist/`, `.vscode-test/`, or `.vsix` files.
+
+## Where the rules and the knowledge live
+
+- The rules every change must meet, each with the check that enforces it: [docs/RULES.md](docs/RULES.md).
+- How agents work in this repository: [AGENTS.md](AGENTS.md). Runbooks for repeated jobs are in `skills/`.
+- Docs move with the code: update the feature page in [docs/wiki/features/](docs/wiki/features/README.md), the
+  [requirements register](docs/wiki/requirements/README.md) when a capability changes state, and a dated lesson in
+  [memory/README.md](memory/README.md) when something bit you. A decision with a stated reason gets an
+  [ADR](docs/adr/README.md).
+- Maintainers land changes with `npm run ship`; every change to `main` is a release (rule 6 and rule 30).
+- To report a vulnerability, follow [SECURITY.md](SECURITY.md); do not open a public issue.

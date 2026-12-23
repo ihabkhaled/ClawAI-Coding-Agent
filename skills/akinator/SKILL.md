@@ -9,6 +9,10 @@ Vendored in the ClawAI Coding Agent from the owner's Akinator plugin
 license is kept in ./LICENSE). The in-repo copy is the source of truth for this
 repository (docs/adr/0009). Edits are allowed here; every divergence from
 upstream is listed under "Divergences from upstream".
+Compared with upstream 2.2.0 (last upstream commit 2026-10-03) on 2026-12-24: the
+scripts and references are identical apart from the divergences listed below, so
+no refresh was needed. To refresh: copy upstream `skills/everything` over this
+folder, reapply the divergences, and update this note.
 -->
 
 # Akinator
@@ -175,6 +179,8 @@ exception: say so in one line, do it, record `knowledge delta: none, because ...
   repository's real homes are in `context/akinator-station-map.md`.
 - `akinator_version.py` is read-only (versions come from the pre-commit hook).
 - `extract_operations.py` `provider_of` matches hosts by domain suffix, not substring (code scanning, 2026-11-28).
+- `akinator_coverage.py` has a local `rules-doc-citations` check: every numbered rule in `docs/RULES.md` must name its
+  enforcement mechanism with "Enforced by:" in the same line.
 - The tools skip `.vscode-test`, `.clawai-lab`, `.claude`, `coverage`, `test-results`, `playwright-report`, `builds`.
 - The plugin's `.claude-plugin`, hooks and agents are not vendored; the routers
   (`CLAUDE.md`, `AGENTS.md`, `CODEX.md`, `GEMINI.md`, `.cursor/rules/akinator.mdc`,

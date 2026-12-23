@@ -14,12 +14,12 @@
 ## Before and after
 
 - Before: the agent could ask one other model a question (`workspace.advisor`), without a budget or a decision log.
-- After: `ClawAI: Set Up Model Team` picks up to two helpers from the signed-in catalogue, shows each cost class, says
+- After: **ClawAI: Set Up Second-Opinion Models** (`clawAI.modelTeam.setUp`) picks up to two helpers from the signed-in catalogue, shows each cost class, says
   that everything uses the user's own meter, and asks once per provider before code goes there.
 
 ## How it works
 
-1. A completed runtime run that changed the working tree starts a review. `ClawAI: Review Changes with Model Team`
+1. A completed runtime run that changed the working tree starts a review. **ClawAI: Ask Other Models to Check My Git Changes** (`clawAI.modelTeam.reviewNow`)
    starts one by hand.
 2. The brief is the start of the request (160 characters), the changed paths, and the uncommitted diff with new files,
    cut at 60,000 characters. It covers everything uncommitted, including changes made before the run.
@@ -28,8 +28,10 @@
 4. The primary (the currently selected model, or AUTO) accepts, rejects or defers each finding with a reason. A finding
    with no usable decision is deferred.
 5. With two rounds allowed, helpers see the decisions once and may add only what is new.
-6. The panel shows the result. `Open decision log` holds the last 20 reviews of the workspace. Accepted fixes go into
+6. The panel shows the result. **ClawAI: Open Model Team Decision Log** (`clawAI.modelTeam.openLog`) holds the last 20 reviews of the workspace. Accepted fixes go into
    the message box; nothing is sent or edited until the user sends it.
+
+Other commands: **Turn Off Model Team** (`clawAI.modelTeam.turnOff`) and **Stop Sending Code to Second-Opinion Models** (`clawAI.modelTeam.withdrawConsent`). Switch: `clawAI.modelTeam.enabled` (default false), helpers `clawAI.modelTeam.helpers` (default none).
 
 Limits, per review, user settings only: `clawAI.modelTeam.maxCalls` (2), `maxTokens` (120,000), `maxRounds` (1, at most
 2), `maxSeconds` (300). Room is reserved before each call, with enough kept back for the primary to judge, and
@@ -60,7 +62,14 @@ Files: `src/core/model-team*.ts` (budget, brief, answers), `src/services/model-t
 
 ## Not verified, not built
 
-- Nothing has been run yet: no unit test, no editor check, no live model call.
+- The unit tests (`tests/unit/model-team-*.test.ts`, six files) passed on 2026-12-24. No editor check and no live model call has been made.
 - M-07 evaluation. Patches by helpers in separate worktrees (part of M-03). A risk-adaptive mode. Advice before or
   during a run. Reviews of legacy (non-runtime) runs start by hand only.
 - With AUTO the router may pick the same model for the primary as for a helper; the extension cannot see that.
+
+## Review when
+
+- A limit, the brief size or the withheld-file rules change.
+- The comparison of one, two and three models (M-07) is done.
+
+Last verified: 2026-12-24 against version 1.148.0.

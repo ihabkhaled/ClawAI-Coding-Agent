@@ -18,16 +18,19 @@
 
 ## Why this library
 
-_Unknown - ask the owner and record the answer._
+Type checking only: `tsc --noEmit` (`npm run typecheck`); esbuild does the emit. Why the exact pin: _Unknown - ask the owner and record the answer._
 
 ## How we use it
 
-_Unknown - ask the owner and record the answer._
+`tsconfig.json` is `strict`, target ES2022. `tsconfig.sdk-types.json` emits the SDK declarations (`scripts/emit-sdk-types.mjs`).
 
 ## Pitfalls and incidents
 
-_Unknown - ask the owner and record the answer._
+Nothing recorded.
 
 ## Upgrade and security notes
 
-_Unknown - ask the owner and record the answer._
+Dev dependency pinned at `6.0.3`. After a bump run `npm run typecheck`, `npm run lint` (typescript-eslint must support the version) and `npm run build`.
+
+Review when: the dependency is bumped, removed or its imports move.
+Last verified: 2026-12-24 against version 1.148.0.

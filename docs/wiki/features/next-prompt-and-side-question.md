@@ -6,7 +6,7 @@
 ## Why
 
 - **Business:** item 1 of the top 12 in the research notes and the side-question idea in
-  `docs/parity/competitors-2026-12-antigravity-copilot-kiro.md`. Rival agents offer both.
+  [the Antigravity, Copilot and Kiro comparison](../../parity/competitors-2026-12-antigravity-copilot-kiro.md). Rival agents offer both.
 - **Product:** the next step is often obvious ("run the tests"). A side question that cannot see the conversation
   answers "what did you just change?" with a guess.
 - **Technical:** one bounded question each, through `host.models.ask` (suggestion) and the existing side-question
@@ -15,12 +15,12 @@
 ## Suggested next message
 
 - **Before:** the user typed the follow-up every time.
-- **After:** with `clawAI.suggestNextPrompt` on, a finished run offers one line. Tab or "Use suggestion" puts it in the
+- **After:** with `clawAI.suggestNextPrompt` on (default `false`, application scope), a finished run offers one line. Tab or "Use suggestion" puts it in the
   box. Typing, Escape, "Dismiss" or switching conversation removes it. It is never sent for the user.
 - **How it works:** `src/services/features/next-prompt-feature.ts` watches the state; `src/core/next-prompt.ts` builds
   the question and checks the reply (one line, 200 characters, hidden characters removed, no leading `/` or `@`, `NONE`
   means nothing). `media/extras/next-prompt.js` only reads and writes `#prompt`.
-- **Off by default.** Each suggestion uses allowance, so only the user's own settings can switch it on (a project cannot).
+- **Off by default, 50 a day at most.** Each suggestion uses allowance, so only the user's own settings can switch it on (a project cannot).
   It does nothing in an untrusted workspace, in Plan mode, after an error, approval or question, or for an hour after a
   plan or credit refusal.
 
@@ -49,7 +49,25 @@
 
 ## Not verified and known limits
 
-- Unit tests (76 across seven files) pass; no real model, editor, screen reader or right-to-left check was made.
-- The suggestion setting is not yet in `package.json` until the manifest is merged.
+- The unit tests were not re-run for this page; no real model, editor, screen reader or right-to-left check was made.
 - The side-question answer is a document, not a panel popup; a small in-panel surface was left out to avoid touching
   `media/chat.js`.
+
+## How to use it
+
+- Suggested next message: turn on `clawAI.suggestNextPrompt`. No command.
+- Side question: **Ask a Side Question** (`clawAI.askSideQuestion`) asks for the question, then offers to include the conversation.
+- Daily cap for suggestions: `clawAI.suggestNextPromptMaxPerDay` (default 50, 1 to 1,000, application scope; `src/core/next-prompt.constants.ts`).
+- All commands and settings: [commands reference](commands-reference.md), [settings reference](settings-reference.md).
+
+## Where the code and tests are
+
+- Code: `src/services/features/next-prompt-feature.ts`, `src/core/next-prompt.ts`, `media/extras/next-prompt.js`, `src/services/side-question-command.ts`, `src/core/conversation-excerpt.ts`, `src/services/streamed-answer.ts`.
+- Tests (in `tests/unit/`): `next-prompt.test.ts`, `next-prompt-feature.test.ts`, `next-prompt-script.test.ts`, `side-question.test.ts`, `side-question-command.test.ts`, `side-question-thread.test.ts`, `conversation-excerpt.test.ts`.
+
+## Review when
+
+- `clawAI.suggestNextPrompt` or the side-question command is renamed or changes its default.
+- The excerpt limits in `src/core/conversation-excerpt.ts` change.
+
+Last verified: 2026-12-24 against version 1.148.0.

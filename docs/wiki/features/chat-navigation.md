@@ -14,15 +14,19 @@ A small row above the message box with four tools, and buttons on answers:
   the same for any conversation.
 - **Quote selection**: select text inside any message, press the button, and it lands in the message box as a `>` quote.
 - **Bookmark** on every finished answer, and a **Bookmarks** list that opens the conversation and scrolls back to that
-  answer. Only ids and times are stored, on this computer, per account and server (at most 200).
+  answer. Only ids and times are stored, on this computer, per account and server (at most 200, `MAX_CHAT_BOOKMARKS` in `src/core/chat-navigation.constants.ts`).
 - **Code in this answer (n)** under an answer that has fenced code: Copy, Insert at cursor, Apply to a file, Save as new
   file, Open in a new editor.
+
+## How to use
+
+- No setting and no command of its own except the palette command "Pin or Unpin a Conversation" (`clawAI.pinConversation`); everything else is buttons in the panel. See [commands-reference](commands-reference.md).
 
 ## Why
 
 Business: long conversations are where users give up or start over; being able to find, mark and reuse something
 keeps them in the product. Product: Claude, Codex, Cursor and Copilot all offer find, pins and code buttons
-(`docs/parity/competitors-2026-12-*.md`). Technical: one extra (`chat-navigation`) holds all of it, so `chat.js` changed
+([claude-codex-cursor](../../parity/competitors-2026-12-claude-codex-cursor.md), [antigravity-copilot-kiro](../../parity/competitors-2026-12-antigravity-copilot-kiro.md), [windsurf-cline-others](../../parity/competitors-2026-12-windsurf-cline-others.md)). Technical: one extra (`chat-navigation`) holds all of it, so `chat.js` changed
 by a single line.
 
 ## Before and after
@@ -55,6 +59,10 @@ could not be marked. After: all of the above.
 Everything shown comes from the conversation and is untrusted: titles, answer text, code fences. The panel never builds
 markup; the host validates every field and size. No new setting widens anything.
 
+## Tests
+
+- Unit tests in `tests/unit/`: `chat-navigation-feature.test.ts`, `chat-navigation-markup.test.ts`, `chat-navigation-message.test.ts`, `chat-bookmarks.test.ts`.
+
 ## Not verified (no browser or editor was run)
 
 - Ctrl/Cmd+F: whether the editor forwards the key to the panel before its own find.
@@ -63,3 +71,10 @@ markup; the host validates every field and size. No new setting widens anything.
   a conversation that is only partly loaded is only partly searched.
 - A live answer with a drawn diagram or formula may not match its saved text, so bookmarking it can say "not saved yet"
   until the conversation is reopened.
+
+## Review when
+
+- A navigation button is added or removed, or `MAX_CHAT_BOOKMARKS`, `RECENT_ANSWERS_READ` or a code-block limit in `src/core/chat-navigation.constants.ts` changes.
+- `src/services/features/chat-navigation-feature.ts` changes what the host accepts from the panel.
+
+Last verified: 2026-12-24 against version 1.148.0.

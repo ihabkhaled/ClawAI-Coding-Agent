@@ -47,7 +47,7 @@ export async function verifyReleaseParity(options) {
       version,
     ),
     check('changelog-version', changelog.includes(`## ${version}`), version),
-    check('readme-version', readme.includes(`Version \`${version}\` is current`), version),
+    check('readme-version', readme.includes(`Version ${version} delivers`), version),
     check('vsix-hash', recordedDigest === actualDigest, actualDigest),
     check(
       'vsix-manifest',

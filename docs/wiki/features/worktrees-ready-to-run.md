@@ -17,15 +17,15 @@
   - A repository may add a `.worktreeinclude` file at its top (same pattern syntax as `.gitignore`). Git itself matches the patterns, and only files that git ignores in both checkouts are considered.
   - The extension shows the list with sizes in one pick list. Nothing is copied before the user ticks and confirms. Secret-looking files (`.env`, keys, certificates, `.ssh`, credentials) are left out unless the USER setting allows them, and even then are never pre-ticked.
   - An optional set-up command (for example `npm ci`) runs inside the new worktree. It comes from the USER setting only and goes through the ordinary command approval.
-  - **ClawAI: Manage Agent Worktrees** lists the agent's worktrees, shows why one must stay, and removes a finished one after a confirmation.
+  - **ClawAI: Manage Agent Worktrees** (`clawAI.manageWorktrees`) lists the agent's worktrees, shows why one must stay, and removes a finished one after a confirmation.
 
-## Settings (all USER scope, off or empty by default)
+## Settings (all USER scope, machine scope in the manifest, off or empty by default)
 
-- `clawAI.worktree.copyIgnoredFiles` - turns the copy offer on.
-- `clawAI.worktree.copySecretFiles` - lets secret-looking files appear in the offer.
-- `clawAI.worktree.setupCommand` - program first, then one entry per argument. No shell reads it. Empty means none.
+- `clawAI.worktree.copyIgnoredFiles` (default `false`) - turns the copy offer on.
+- `clawAI.worktree.copySecretFiles` (default `false`) - lets secret-looking files appear in the offer.
+- `clawAI.worktree.setupCommand` (default empty) - program first, then one entry per argument. No shell reads it. Empty means none.
 
-A repository's own `.vscode/settings.json` can never switch any of these on (read through `inspect().globalValue`), and nothing happens in an untrusted workspace.
+A repository's own `<workspace>/.vscode/settings.json` can never switch any of these on (read through `inspect().globalValue`), and nothing happens in an untrusted workspace.
 
 ## How it works
 
@@ -52,10 +52,17 @@ A repository's own `.vscode/settings.json` can never switch any of these on (rea
 
 ## Tests
 
-`tests/unit/worktree-setup.test.ts`, `worktree-file-copier.test.ts`, `worktree-links.test.ts` (junctions at any depth, links to nothing, loops, a folder that only claims to be a worktree, locked worktrees), `agent-worktree-service.test.ts` (a linked `node_modules` is unlinked and the real folder survives), `worktree-file-setup.test.ts`, `worktree-setup-command.test.ts`, `manage-worktrees-command.test.ts`, `worktree-setup-feature.test.ts`. They use real git in throwaway folders where the behaviour depends on git.
+In `tests/unit/`: `worktree-setup.test.ts`, `worktree-file-copier.test.ts`, `worktree-links.test.ts` (junctions at any depth, links to nothing, loops, a folder that only claims to be a worktree, locked worktrees), `agent-worktree-service.test.ts` (a linked `node_modules` is unlinked and the real folder survives), `worktree-file-setup.test.ts`, `worktree-setup-command.test.ts`, `manage-worktrees-command.test.ts`, `worktree-setup-feature.test.ts`. They use real git in throwaway folders where the behaviour depends on git.
 
 ## Not verified
 
 - No run in a real editor window: the pick list, notifications and the confirmation dialog were tested with a mock of VS Code only.
 - Junction behaviour was exercised on Windows by the test run; macOS and Linux symbolic links use the same code path but were not run on this machine.
 - The `.worktreeinclude` description was read on 2026-12-23 from Roo Code's public page: `.gitignore` syntax at the repository top, and only files that match both the include file and git's ignore rules are copied. We follow that. That page lists whole folders such as `node_modules` and build output; ours is capped at 200 files and 100 MB, so a large dependency folder is left out and named (use the set-up command, for example `npm ci`, for dependencies). Negation patterns follow git's rules.
+
+## Review when
+
+- A `clawAI.worktree.*` setting or `clawAI.manageWorktrees` changes, or a limit in `src/core/worktree-setup.constants.ts` changes.
+- The clean-up rules in `src/services/agent-worktree-service.ts` change.
+
+Last verified: 2026-12-24 against version 1.148.0.

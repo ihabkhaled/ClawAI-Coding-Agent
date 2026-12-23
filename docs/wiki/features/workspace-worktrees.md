@@ -32,6 +32,7 @@
 - Worktrees: `src/core/session-worktree.ts` (slug at most 40 characters, root key `session-worktree-<slug>`, path `.clawai/worktrees/<slug>`; `hasUncommittedChanges` reads `git status --porcelain=v2 --branch`), `src/infrastructure/worktree-tool-executor.ts`, `src/services/git-agent-service.ts` (`create-worktree`, `remove-worktree`). Policy R3.
 - Sub-agent worktrees: `src/services/sub-agent-worktree-service.ts`, `src/infrastructure/vscode-sub-agent-worktree-adapter.ts`, `src/sdk/agent-team-worktree.ts` (SDK child worktree patches are audited: no renames, symbolic links, gitlinks or odd modes). Only an integrator publishes changes; leases prevent overlapping writes.
 - Runner fit: `src/core/runner-workspace-fit.ts`.
+- Setting up a new worktree (copying ignored files, a set-up command) and cleaning up old ones is [worktrees ready to run](worktrees-ready-to-run.md), with the command "Manage Agent Worktrees" (`clawAI.manageWorktrees`). The agent's `runtime.worktree` and the git tool are in [tool-git](tool-git.md).
 - Environments: [SUPPORT_MATRIX](../../SUPPORT_MATRIX.md) lists Windows 11, macOS, Ubuntu, Fedora, Debian, WSL2, Remote SSH and Dev Containers as certified targets (a build may claim certification only with matching UAT evidence); Codespaces and VS Code Web as preview; Web and virtual workspaces read-only unless the provider declares writes.
 
 ## Decisions
@@ -56,7 +57,7 @@
 
 ## Tests and evidence
 
-- Unit: `workspace-root-addressing.test.ts`, `workspace-containment.test.ts`, `workspace-mutation-gate.test.ts`, `workspace-path-policy.test.ts`, `workspace-approval-memory.test.ts`, `workspace-context-service.test.ts`, `worktree-tool-executor.test.ts`, `git-agent-service.worktrees.test.ts`, `sub-agent-worktree-service.test.ts`, `vscode-sub-agent-worktree-adapter.test.ts`, `agent-team-worktree.test.ts`, `runner-workspace-fit.test.ts`.
+- Unit (in `tests/unit/`): `workspace-root-addressing.test.ts`, `workspace-containment.test.ts`, `workspace-mutation-gate.test.ts`, `workspace-path-policy.test.ts`, `workspace-approval-memory.test.ts`, `workspace-context-service.test.ts`, `worktree-tool-executor.test.ts`, `git-agent-service.worktrees.test.ts`, `sub-agent-worktree-service.test.ts`, `vscode-sub-agent-worktree-adapter.test.ts`, `agent-team-worktree.test.ts`, `runner-workspace-fit.test.ts`.
 - Live status: real extension-host proof of session worktrees is not recorded in the docs read. The host lane proves tools answer in a real editor (1.78.0) but the worktree tool is not named in that list.
 - Environments: the support matrix says certification needs UAT evidence per release; the docs read do not record which environments the latest release exercised.
 
@@ -71,3 +72,10 @@
 - _Unknown - ask the owner and record the answer._ Should multi-root keys be stable across reordering?
 - _Unknown - ask the owner and record the answer._ Which remote environments have a recorded UAT for the latest release?
 - _Unknown - ask the owner and record the answer._ Are worktrees meant to become the default for risky runs?
+
+## Review when
+
+- `src/core/workspace-scope.ts`, `src/core/session-worktree.ts` or the sub-agent worktree services change.
+- [SUPPORT_MATRIX](../../SUPPORT_MATRIX.md) changes its certified environments.
+
+Last verified: 2026-12-24 against version 1.148.0.

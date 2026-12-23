@@ -20,9 +20,9 @@ Part of the [feature pages](README.md). See also [permission modes and approvals
 1. The policy decides first (`RuntimePolicyV2Adapter`). A denied call is denied; an allowed call runs. Only "ask" goes on.
 2. `src/core/auto-review-eligibility.ts` decides in code whether a model may be asked at all.
 3. `AutoReviewer` (`src/core/auto-review.ts`) sends the exact call to the chosen model as data and accepts one strict JSON answer.
-4. The answer is journaled as an approval receipt with `decidedBy: "reviewer"` and shown as a notice, in the status bar counter and in **Show Who Approved What**.
+4. The answer is journaled as an approval receipt with `decidedBy: "reviewer"` and shown as a notice, in the status bar counter and in **ClawAI: Show Who Approved What** (`clawAI.reviewedAutoMode.showDecisions`). **ClawAI: Stop Letting Another Model Approve** (`clawAI.reviewedAutoMode.turnOff`) turns it off. Settings: `clawAI.reviewedAutoMode.enabled` (default false), `clawAI.reviewedAutoMode.model` (default empty) and `clawAI.reviewedAutoMode.maxQuestionsPerDay` (default 200). The 45 second answer limit is the constant `AUTO_REVIEW_TIMEOUT_MS`, not a setting.
 
-To start it: **ClawAI: Turn On Reviewed Auto Mode**, choose a model, and confirm. The confirmation names the model and says each review uses your own plan and credit. Another model or another account needs a new confirmation.
+To start it: **ClawAI: Let Another Model Approve Routine Actions** (`clawAI.reviewedAutoMode.turnOn`), choose a model, and confirm. The confirmation names the model and says each review uses your own plan and credit. Another model or another account needs a new confirmation.
 
 ### What the reviewer may answer
 
@@ -60,6 +60,13 @@ To start it: **ClawAI: Turn On Reviewed Auto Mode**, choose a model, and confirm
 
 ## Not verified
 
-- Written on 2026-12-23 and not yet run: tests, type check and lint are left to the batch's final test phase.
+- The three unit test files passed on 2026-12-24. No type check or lint was run for this page.
 - No live round with a real reviewer model, so how often real models approve wrongly is unknown.
 - The headless CLI and the SDK do not have this mode.
+
+## Review when
+
+- The list of calls a reviewer may answer changes.
+- A reviewer limit or the 45 second timeout changes.
+
+Last verified: 2026-12-24 against version 1.148.0.

@@ -4,9 +4,9 @@
 
 ## Business why
 
-- `../../PRODUCT.md`: "no file changes without trust, validation, preview, and explicit approval", and users "need coding-agent edits that remain reviewable and reversible". Non-goal: "silently applying generated edits".
+- [PRODUCT](../../PRODUCT.md): "no file changes without trust, validation, preview, and explicit approval", and users "need coding-agent edits that remain reviewable and reversible". Non-goal: "silently applying generated edits".
 - This is the trust feature that lets a company allow an AI agent near its repository.
-- `../../SECURITY.md` Residual risks: "Approved generated code can still be incorrect. Users must review diffs and run their repository gates."
+- [SECURITY](../../SECURITY.md), Residual risks: "Approved generated code can still be incorrect. Users must review diffs and run their repository gates."
 - _Unknown - ask the owner and record the answer._ (No document says what the review step is worth in adoption or churn.)
 
 ## Product why
@@ -15,31 +15,31 @@
 - Users: every developer using the agent; teams that want routine edits to run without prompts (Auto Edit, Autonomous Scoped).
 - How it shows up:
   - A diff preview with a **Review changes** action; the right-hand pane is an editable draft (F056, 0.93.0) and corrections are folded back into the plan.
-  - Undo of the last applied changes (twenty deep, session scoped) and **Create Checkpoint** / **Restore Checkpoint** (1.18.0).
-  - `clawAI.autosave` with a `before-edit` choice (F058, 0.92.0).
+  - **Undo ClawAI's Last Edit (One Step)** (`clawAI.undoLastEdit`): each run takes back one applied change, up to twenty deep, session scoped. **Create Checkpoint** (`clawAI.createCheckpoint`) and **Restore a Saved Checkpoint…** (`clawAI.restoreCheckpoint`) (1.18.0). **Go Back to an Earlier Message…** (`clawAI.rewindConversation`) rewinds the conversation to an earlier message (see [Long sessions and recovery](long-sessions-recovery.md)).
+  - `clawAI.autosave` (`off` by default, or `before-edit`; resource scope) (F058, 0.92.0).
   - Notebook edits by cell (1.16.0, F018). External output folders by explicit grant (0.16).
   - Autosave, approval memory: in Manual mode the first routine prompt offers **Always allow in this workspace**.
 - Acceptance criteria: a review goes stale if the file changed after review and a new review is required; a failed code restore leaves the conversation untouched (F057).
 
 ## How it works
 
-- Pipeline (`../../ARCHITECTURE.md`, Edit workflow pipeline):
+- Pipeline ([ARCHITECTURE](../../ARCHITECTURE.md), Edit workflow pipeline):
   1. Freeze the workspace root and stage before/after previews from the live buffer without opening files.
   2. Offer **Review changes** and request approval in the workbench when required.
   3. Re-check Workspace Trust, canonical path containment and the reviewed before-state.
   4. Reject a stale review, or apply one atomic `WorkspaceEdit`.
   5. Run validated commands in a visible, cancellable task terminal.
   6. Offer a session undo up to twenty applied changes deep (`MAX_UNDO_DEPTH = 20` in `src/services/file-transaction-service.ts`).
-- Plan limits: at most 50 files and 1 MB per file; absolute paths, traversal, VCS metadata, env files and credential-like targets are rejected (`../../SECURITY.md`).
+- Plan limits: at most 50 files (`src/core/edit-plan.ts`) and 1 MB per file; absolute paths, traversal, VCS metadata, env files and credential-like targets are rejected ([SECURITY](../../SECURITY.md)).
 - Agent runs write through the file transaction: `src/core/file-transaction.ts`, `src/core/file-transaction-flat.ts`, `src/core/file-transaction-encoding.ts`, `src/services/file-transaction-service.ts`, `src/infrastructure/vscode-file-transaction-adapter.ts`, `src/infrastructure/vscode-workspace-edit-adapter.ts`.
 - Older edit-plan flow: `src/core/edit-plan.ts`, `src/services/safe-edit-service.ts`, `src/services/safe-edit-confirmation.ts`, `src/core/preview-edits.ts`, `src/views/diff-preview-provider.ts`, `src/views/preview-draft-file-system.ts`.
 - Checkpoints: `src/core/checkpoint.ts`, `src/services/checkpoint-store.ts`, `src/services/workspace-checkpoints.ts`. A checkpoint records the newest message; restore offers code, conversation or both, code first.
 - Autosave only saves files the transaction already names, and only before the preview snapshot (F058).
-- External output folders allow create and update only: no model context, no host commands, no delete, no automatic undo, and every external diff needs explicit approval, even in Full Access (`../../SECURITY.md`).
+- External output folders allow create and update only: no model context, no host commands, no delete, no automatic undo, and every external diff needs explicit approval, even in Full Access ([SECURITY](../../SECURITY.md)).
 - Write scope (headless, 1.92.0): covers `.git`, Windows alternate data streams and whole-folder renames, and checks for stray files in `.git` and beside the workspace after commands.
 - Editor entry points: "Explain", "Generate tests" and "Document" are offered as code actions on any file
   (`src/services/register-code-actions.ts`) and, off by default, as CodeLens above the first line
-  (`src/services/register-code-lens.ts`, `clawAI.codeLensEnabled`). Both only ever dispatch to the already-contributed
+  (`src/services/register-code-lens.ts`, setting `clawAI.codeLensEnabled`, default `false`). Both only ever dispatch to the already-contributed
   `clawAI.askSelection` / `clawAI.generateTests` / `clawAI.generateDocs` commands, so they add no new approval
   surface of their own — the run they start goes through the same edit pipeline as the command palette entry.
 
@@ -53,7 +53,7 @@
 - Line endings: a proposal takes its file's own endings before review. An LF proposal for a CRLF file used to differ on every line, and its undo was refused.
 - The model is told: the note goes in front of the next message of the same thread, with the path, line and the model's own proposed lines, never the file's original text.
 - How it fails: a file that changed since the proposal is refused and nothing is written (this now also covers edits corrected by hand, which used to be re-read and written over). If you corrected by hand the very change you rejected, nothing is written and you are asked to review again. All rejected means nothing is written and the plan's commands do not run.
-- Limits: a file with more than 100 separate changes, or over 1,000 differing lines in one region, is one change; a review lists at most 300. The card shows 24 lines a change, the diff shows all.
+- Limits (`src/core/edit-hunks.constants.ts`): a file with more than 100 separate changes, or over 1,000 differing lines in one region, is one change; a review lists at most 300; a rename needs at least half of the lines shared. The card shows 24 lines a change (`src/services/features/hunk-review-messages.constants.ts`), the diff shows all.
 - Security: the list writes nothing and approves nothing; messages are checked with zod; paths and file text are added as text only; decisions for a finished review are ignored.
 - Not covered: tool calls of an agent run (Runtime V2) are approved through the effect policy, not through this confirmation, so they have no change list. When the mode applies edits without asking, there is no card and no list.
 - Not verified: nothing was run when this was written, neither the tests nor a real editor.
@@ -66,11 +66,11 @@
 - Notebook edits go through the same transaction so they get the same preview, approval and undo (F018).
 - Patch hunks are matched against the document's own line endings (2026-08-09).
 - Edits are saved as part of the change, after a release where the file on disk stayed unchanged while the editor showed new text (1.72.0).
-- `.gitattributes` forces `eol=lf`; mass-rewriting CRLF is not allowed (`../../TESTING.md`).
+- `.gitattributes` forces `eol=lf`; mass-rewriting CRLF is not allowed ([TESTING](../../TESTING.md)).
 
 ## History
 
-- 2026-07-27: reviewed atomic edit workflows with undo shipped in 0.1 (`../../ROADMAP.md`).
+- 2026-07-27: reviewed atomic edit workflows with undo shipped in 0.1 ([ROADMAP](../../ROADMAP.md)).
 - 2026-07-28: edit plans repaired when malformed; files created with atomic contents; execute coding prompts as approved workspace edits (0.3.0).
 - 2026-08-01: grant reviewed external output folders (0.16).
 - 2026-08-09: patch hunks match the document's line endings; file operations documented in the tool catalog.
@@ -85,12 +85,13 @@
 
 ## Tests and evidence
 
-- `tests/unit/edit-plan.test.ts`, `preview-edits`, `safe-edit-service`, `safe-edit-confirmation`: plan validation, preview, confirmation.
+- `tests/unit/edit-plan.test.ts`, `preview-edits.test.ts`, `safe-edit-service.test.ts`, `safe-edit-confirmation.test.ts`: plan validation, preview, confirmation.
 - `tests/unit/file-transaction-*.test.ts` (encoding, flat, line endings, undo stack), `vscode-file-transaction-adapter-*`, `vscode-workspace-edit-adapter*` (commands, undo): transaction and undo behaviour.
-- `tests/unit/checkpoint.test.ts`, `checkpoint-store`, `autosave-policy`, `external-output-*`, `notebook-*`, `workspace-approval-memory`, `workspace-mutation-gate`.
+- `tests/unit/checkpoint.test.ts`, `checkpoint-store.test.ts`, `autosave-policy.test.ts`, `external-output-*.test.ts`, `notebook-*.test.ts`, `workspace-approval-memory.test.ts`, `workspace-mutation-gate.test.ts`.
+- `tests/unit/edit-hunks.test.ts`, `edit-review.test.ts`, `hunk-review-board.test.ts`, `hunk-review-feature.test.ts`, `safe-edit-service-hunks.test.ts`: the per-change list.
 - `tests/unit/write-scope-*.test.ts`: scope, glob, hardening, command and tools.
-- Playwright: `rewind.e2e.ts`, `queued-approval.e2e.ts`. Real VS Code: `tests/extension-host/real-tools.cjs` ("run the coding tools for real in VS Code", 2026-09-19).
-- Live proof: `npm run check:live` is "the only lane proving the agent codes" (`../../TESTING.md`). Notebook cell execution is "unit-tested against a mocked host only" (F019).
+- Playwright: `tests/playwright/rewind.e2e.ts`, `tests/playwright/queued-approval.e2e.ts`. Real VS Code: `tests/extension-host/real-tools.cjs` ("run the coding tools for real in VS Code", 2026-09-19).
+- Live proof: `npm run check:live` is "the only lane proving the agent codes" ([TESTING](../../TESTING.md)). Notebook cell execution is "unit-tested against a mocked host only" (F019).
 
 ## Known gaps and risks
 
@@ -100,7 +101,16 @@
 
 ## Open questions
 
-- GAP: Why is the undo depth 20?
+- Why is the undo depth 20? The source only says the stack is bounded because each entry holds the bytes it would restore (`src/services/file-transaction-service.ts`). _Unknown - ask the owner and record the answer._ (why twenty and not another number.)
 - GAP: Are undo and checkpoints expected to survive an editor restart?
 - GAP: Who requested editable diffs, and was a read-only diff considered?
 - GAP: Is there a retention rule for checkpoints?
+
+Commands and settings of this feature are listed in the [commands reference](commands-reference.md) and [settings reference](settings-reference.md).
+
+## Review when
+
+- A command or setting of this feature (`clawAI.autosave`, `clawAI.codeLensEnabled`, the undo and checkpoint commands) is added, renamed or changes its default.
+- `MAX_UNDO_DEPTH` or a limit in `src/core/edit-hunks.constants.ts` changes.
+
+Last verified: 2026-12-24 against version 1.148.0.

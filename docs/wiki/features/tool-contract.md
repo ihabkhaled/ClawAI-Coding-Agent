@@ -9,13 +9,13 @@
 
 ## Product why
 
-- Switch: `clawAI.tools.contractChecksEnabled` (user setting, machine scope) plus `clawAI.tools.httpAllowHosts`.
+- Switch: `clawAI.tools.contractChecksEnabled` (default `false`, machine scope) plus `clawAI.tools.httpAllowHosts` (default empty). Command line: `--contract-checks` with `--http-allow-host`; SDK: `contractChecks`. Tool name `workspace.contract`, category `contract`.
 - `list {path}` sends nothing; `check {path, url}` runs the safe requests.
 
 ## How it works
 
 - OpenAPI 3 or Postman v2 JSON inside the workspace, 1 MiB, 200 operations.
-- GET and HEAD only, one at a time, no redirects, only to the origin of `url`; 25 requests by default, 10 s each.
+- GET and HEAD only, one at a time, no redirects, only to the origin of `url`; 25 requests by default (50 at most), 10 s each, 60 s in all by default (180 s at most).
 - Only `accept` and `content-type` headers come from the file; auth blocks and scripts are never read; credential-named query values are dropped.
 - Checks status, content type (OpenAPI), required top-level keys and the JSON types of top-level properties. `ok` is false when operations were not run.
 
@@ -34,6 +34,11 @@
   was counted nowhere). Property types and required keys are compared only when the answer has the documented status.
   Not verified: no check was run by the author, no live API.
 
+## Where the code is
+
+- `src/sdk/contract-tool.ts`, `contract-toolkit.ts`, `contract-runner.ts`, `contract-import.ts`, `contract-openapi.ts`, `contract-postman.ts`, `contract-tool.constants.ts`; editor side `src/infrastructure/contract-tool-executor.ts`.
+- `clawai orchestrate` does not offer it (`src/headless/orchestrate-args.ts`).
+
 ## Tests and evidence
 
 - `tests/unit/sdk-opt-in-tools.test.ts`, `headless-args-opt-in.test.ts` (2026-12-23).
@@ -48,3 +53,10 @@
 ## Open questions
 
 - GAP: Should authenticated checks use the HTTP tool token vault?
+
+## Review when
+
+- A limit in `src/sdk/contract-tool.constants.ts` or the setting `clawAI.tools.contractChecksEnabled` changes.
+- The tool starts to send methods other than GET and HEAD, or reads YAML.
+
+Last verified: 2026-12-24 against version 1.148.0.

@@ -1,5 +1,7 @@
 # Wave 1 Release Evidence
 
+> Historical record, captured 2026-08-26 for the 0.64.x line. Today's counts: version 1.148.0, 1009 unit and 17 integration test files, 150 files in the coverage scope; see `docs/TESTING.md`.
+
 Evidence captured on 2026-08-26 in the main worktree on Windows x64. This is
 candidate evidence, not proof of publication or production deployment.
 
@@ -59,3 +61,6 @@ detects the mismatch. Provenance binds the artifact to source commit
 Mutation, large-scale, self-hosting, and live-provider lanes remain open and earn
 no points. Public push, tag, GitHub release, Marketplace publication, and
 production deployment remain approval gates.
+
+Review when: `vitest.config.ts` coverage include, `scripts/labs/*` or `docs/labs/READINESS_INPUT.json` changes, or a new lab evidence round is recorded.
+Last verified: 2026-12-24 against version 1.148.0 (the numbers above are the 2026-08-26 record, not today's).

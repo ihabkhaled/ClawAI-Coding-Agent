@@ -18,12 +18,12 @@
 ## How it works
 
 - Operations (`docs/TOOLS.md`): `status`, `diff`, `log`, `show`, `remote`, `branch`, `add`, `unstage`, `commit`, `fetch`, `pull`, `push`, `switch`, `restore`, `merge`, `rebase`, `stash`, `tag`.
-- Arguments are fixed per operation: no `--no-verify`, `--force` or `--delete` can be passed; push sends no tags; `add` takes named files, never `.` or a wildcard; commit message is one line of at most 100 characters; `pull` is a rebase pull and a conflict is reported and the rebase aborted; `switch` never discards changes; `merge` and `rebase` report a conflict and abort so the tree stays clean; `stash push` includes untracked files, never drops anything (1.111.0); a tag is annotated and local, never replaced, deleted or pushed.
-- Hooks run for real. Commit, fetch, pull and push wait 30 minutes (`timeoutSeconds` up to 3,600).
+- Arguments are fixed per operation: no `--no-verify`, `--force` or `--delete` can be passed; push sends no tags; `add` takes named files, never `.` or a wildcard; commit message is one line of at most 100 characters (an optional body of 20,000 characters and up to 10 `Co-Authored-By` trailers); `pull` is a rebase pull and a conflict is reported and the rebase aborted; `switch` never discards changes; `merge` and `rebase` report a conflict and abort so the tree stays clean; `stash push` includes untracked files, never drops anything (1.111.0); a tag is annotated and local, never replaced, deleted or pushed.
+- Hooks run for real in the command line and SDK. In the editor they are off unless the user setting `clawAI.git.runRepositoryHooks` (default `false`, machine scope, trusted workspace only) is on. Commit, fetch, pull and push wait 30 minutes by default (`timeoutSeconds` up to 3,600; `src/sdk/git-tools.constants.ts`).
 - With `--write-scope`, a commit that holds a path outside the scope is refused.
 - Hardening: git options that run other programs or write outside the workspace are refused (1.92.0); repository settings cannot execute hidden code (1.85.0, `src/core/git-hardening.ts`); after a command or git action the agent removes new files in `.git` (hooks, config) and directly beside the workspace.
 - Staged-secret scan: a commit that contains a key is refused (`src/core/staged-secret-scan*`).
-- Key files: `src/infrastructure/git-tool-executor.ts`, `src/core/git-operation.ts`, `src/core/git-hardening.ts`, `src/services/git-agent-service.ts`, `src/infrastructure/workspace-git-facts.ts`, `src/sdk/git-tools*.ts`, `src/core/session-worktree.ts`, `src/infrastructure/worktree-tool-executor.ts`.
+- Key files: `src/infrastructure/git-tool-executor.ts`, `src/core/git-operation.ts`, `src/core/git-hardening.ts`, `src/services/git-agent-service.ts`, `src/infrastructure/workspace-git-facts.ts`, `src/sdk/git-tools*.ts`, `src/core/staged-secret-scan.ts`, `src/core/session-worktree.ts`, `src/infrastructure/worktree-tool-executor.ts`.
 - Permission: reads run; writes are asked in most modes and run under Auto Edit only where the matrix says so (see `docs/TOOLS.md` table). `runtime.worktree` is policy R3.
 
 ## Decisions
@@ -58,7 +58,7 @@
   Needs git 2.26. Hooks still run on granted writes.
 - Cost: about three more short git calls per git call, plus about three per submodule; the total was not measured.
 - Rejected: extending the parser.
-- Tests: `git-hardening`, `git-hardening-config`.
+- Tests: `git-hardening.test.ts`, `git-hardening-config.test.ts`.
 - Requested by the owner (coding agent wave, 2026-12-05). Tested, 2026-12-05, on Windows, mocked or on temporary repositories: type check, the unit suite (9107 passed, 8 skipped) and the build. Not run: a real editor window, the extension-host and click-through lanes, a live ClawAI backend or model, a live SSH server, a live API for the contract checks, the Linux gate, macOS.
 
 ## Change 2026-12-23: root causes, no bypass, and a first push that is believed
@@ -82,12 +82,12 @@
   receipt of an operation that can trigger a hook now carries `hooksEnabled`. A pre-commit hook that rewrites staged
   files changes what is committed after the staged diff was approved.
 - Not verified: written without running the tests, a real editor, macOS, or a git with translated messages.
-- Tests: `git-failure`, `git-bypass`, `write-scope-guard-upstream`, `git-agent-service.failures`.
+- Tests: `git-failure.test.ts`, `git-bypass.test.ts`, `write-scope-guard-upstream.test.ts`, `git-agent-service.failures.test.ts`.
 
 ## Tests and evidence
 
-- `tests/unit/git-tool-executor.test.ts`, `git-agent-service.fresh-repository`, `git-agent-service.worktrees`, `git-hardening`, `git-outcome-ok`: operations, fresh-repository and worktree cases, outcome handling.
-- `tests/unit/sdk-git-tools*.test.ts` (local, permissions, remote), `staged-secret-scan`, `worktree-tool-executor`, `sub-agent-worktree-service`, `vscode-sub-agent-worktree-adapter`.
+- In `tests/unit/`: `git-tool-executor.test.ts`, `git-agent-service.fresh-repository.test.ts`, `git-agent-service.worktrees.test.ts`, `git-hardening.test.ts`, `git-outcome-ok.test.ts`: operations, fresh-repository and worktree cases, outcome handling.
+- `tests/unit/sdk-git-tools*.test.ts` (local, permissions, remote), `staged-secret-scan.test.ts`, `worktree-tool-executor.test.ts`, `sub-agent-worktree-service.test.ts`, `vscode-sub-agent-worktree-adapter.test.ts`.
 - `tests/unit/write-scope-*.test.ts`: scope on commits.
 - Live proof: not stated for the new 1.106.0 operations. 1.106.0 says testing "found" the stash untracked problem, which implies a run, but the changelog does not name a live lane. `docs/LIVE_TOOL_SCENARIOS.md` may list scenarios; this page did not confirm git is among them.
 
@@ -103,3 +103,10 @@
 - GAP: Why 100 characters for the commit message line?
 - GAP: Is a push of tags ever wanted for releases?
 - GAP: Does `git-write` map to a distinct approval wording in the panel?
+
+## Review when
+
+- An operation or limit in `src/sdk/git-tools.constants.ts` changes, or `clawAI.git.runRepositoryHooks` changes its default.
+- `src/core/git-hardening.ts` or the failure kinds in `src/sdk/git-tools-failure.ts` change.
+
+Last verified: 2026-12-24 against version 1.148.0.

@@ -16,16 +16,19 @@
 
 ## Why this library
 
-_Unknown - ask the owner and record the answer._
+_Unknown - ask the owner and record the answer._ No file in `src` or `scripts` imports it, no other package in the lockfile depends on it, and `playwright-core` declares no dependencies. No file in `src` or `scripts` imports it, no other package in the lockfile depends on it, and `playwright-core` declares no dependencies.
 
 ## How we use it
 
-_Unknown - ask the owner and record the answer._
+It is not imported anywhere. `scripts/package-audit.mjs` lists it explicitly as an allowed production dependency, and it appears in the SBOMs.
 
 ## Pitfalls and incidents
 
-_Unknown - ask the owner and record the answer._
+Nothing recorded.
 
 ## Upgrade and security notes
 
-_Unknown - ask the owner and record the answer._
+Runtime dependency pinned exactly at `0.4.33`; why it is pinned: _Unknown - ask the owner and record the answer._ Removing it means editing the allowed list in `scripts/package-audit.mjs` on purpose.
+
+Review when: the dependency is bumped, removed or its imports move.
+Last verified: 2026-12-24 against version 1.148.0.
