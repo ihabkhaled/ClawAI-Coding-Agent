@@ -272,6 +272,79 @@ export function cancelQueued(launch: ChildLaunch): void {
   );
 }
 
+/** One run of the child on a configuration: what it returned, or why it crashed. */
+async function runOnce(
+  launch: ChildLaunch,
+  config: AgentConfig,
+  maxDurationMs: number | undefined,
+): Promise<{ result: AgentResult | undefined; crash: string | undefined }> {
+  const { child } = launch;
+  try {
+    const result = await launch.factory(config).run(launch.prompt, {
+      title: `Sub-agent ${child.name}`,
+      maxToolCalls: launch.maxToolCalls,
+      maxDurationMs,
+      budgetProfile: 'long',
+      autoContinue: TEAM_CHILD_AUTO_CONTINUE,
+      signal: child.abort.signal,
+      onEvent: (event) => {
+        watch(launch, event);
+      },
+    });
+    return { result, crash: undefined };
+  } catch (error) {
+    return {
+      result: undefined,
+      crash: error instanceof Error ? error.message : 'The child crashed.',
+    };
+  }
+}
+
+/** The time a child's limit leaves, or undefined when it has no limit. */
+function timeLeft(child: TeamChild): number | undefined {
+  if (child.maxDurationMs === undefined) return undefined;
+  return child.maxDurationMs - (Date.now() - (child.startedAt ?? Date.now()));
+}
+
+/** Whether the child's own model was refused before it did anything, so the parent's may be tried. */
+function modelWasRefused(
+  launch: ChildLaunch,
+  first: { result: AgentResult | undefined; crash: string | undefined },
+): boolean {
+  if (launch.fallbackConfig === undefined || launch.config.model === undefined) return false;
+  if (launch.child.abort.signal.aborted || launch.child.toolCalls > 0) return false;
+  return (
+    refusedUntouched(first.result) && refusalOf(first)?.startsWith('MODEL_NOT_EXPOSED') === true
+  );
+}
+
+/** Whether a try ended badly without a single tool call. */
+function refusedUntouched(result: AgentResult | undefined): boolean {
+  if (result?.outcome === 'cancelled' || result?.outcome === 'completed') return false;
+  return (result?.toolCalls ?? 0) === 0;
+}
+
+/** Why a try ended badly: its crash, else its error. */
+function refusalOf(first: {
+  result: AgentResult | undefined;
+  crash: string | undefined;
+}): string | undefined {
+  return first.crash ?? first.result?.error;
+}
+
+/** Runs the child; once more on the parent's model when its own was refused. */
+async function runChild(
+  launch: ChildLaunch,
+): Promise<{ result: AgentResult | undefined; crash: string | undefined }> {
+  const { child, fallbackConfig } = launch;
+  const first = await runOnce(launch, launch.config, child.maxDurationMs);
+  if (fallbackConfig === undefined || !modelWasRefused(launch, first)) return first;
+  const left = timeLeft(child);
+  if (left !== undefined && left <= 0) return first;
+  if (launch.config.model !== undefined) child.modelRefused = launch.config.model;
+  return runOnce(launch, fallbackConfig, left);
+}
+
 async function execute(launch: ChildLaunch): Promise<void> {
   const { child, hub } = launch;
   if (child.state !== 'queued') {
@@ -286,23 +359,7 @@ async function execute(launch: ChildLaunch): Promise<void> {
     finish(launch, undefined, 'The child did not stop after its time ran out.');
   }, limit + WATCHDOG_GRACE_MS);
   watchdog.unref();
-  let result: AgentResult | undefined;
-  let crash: string | undefined;
-  try {
-    result = await launch.factory(launch.config).run(launch.prompt, {
-      title: `Sub-agent ${child.name}`,
-      maxToolCalls: launch.maxToolCalls,
-      maxDurationMs: child.maxDurationMs,
-      budgetProfile: 'long',
-      autoContinue: TEAM_CHILD_AUTO_CONTINUE,
-      signal: child.abort.signal,
-      onEvent: (event) => {
-        watch(launch, event);
-      },
-    });
-  } catch (error) {
-    crash = error instanceof Error ? error.message : 'The child crashed.';
-  }
+  const { result, crash } = await runChild(launch);
   clearTimeout(watchdog);
   finish(launch, result, crash);
 }

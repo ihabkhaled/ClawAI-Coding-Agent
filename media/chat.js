@@ -2381,6 +2381,11 @@ function syncRadio(name, value, root = document) {
 }
 
 function syncConnectionControls(state, authorizing) {
+  // Unlocked first: a disabled radio cannot be checked, so syncing while the form is still locked from
+  // the previous state left "Cloud" selected over a saved custom server until the next state arrived.
+  for (const control of elements.connectionForm.querySelectorAll('input')) {
+    control.disabled = authorizing;
+  }
   if (!elements.connectionForm.contains(document.activeElement) && !authorizing) {
     syncRadio('backendEnvironment', state.backendEnvironment ?? 'LOCAL');
     syncRadio('frontendEnvironment', state.frontendEnvironment ?? 'LOCAL');
@@ -2389,9 +2394,6 @@ function syncConnectionControls(state, authorizing) {
   }
   toggleCustomEndpoint('backendEnvironment', elements.backendUrlInput);
   toggleCustomEndpoint('frontendEnvironment', elements.frontendUrlInput);
-  for (const control of elements.connectionForm.querySelectorAll('input')) {
-    control.disabled = authorizing;
-  }
 }
 
 function connectionFocusTarget() {

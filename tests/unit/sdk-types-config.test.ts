@@ -103,5 +103,6 @@ describe('SDK declaration emit', () => {
     expect(
       sourceFiles.filter((path) => !HOST_FREE_ROOTS.some((root) => path.startsWith(root))),
     ).toEqual([]);
-  }, 60_000);
+    // It type-checks the whole public surface: about 10 s alone, over a minute on a busy machine (2026-12-24).
+  }, 180_000);
 });

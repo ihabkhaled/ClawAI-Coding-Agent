@@ -24,6 +24,13 @@ export function launchArguments(
   environment: Readonly<Record<string, string | undefined>>,
 ): string[] {
   return environment.CLAW_EDITOR_NO_SANDBOX === '1'
-    ? [...VSCODE_LAUNCH_ARGUMENTS, '--no-sandbox', '--disable-gpu-sandbox']
+    ? // No keyring or D-Bus either: without a plain-file password store the extension cannot save its
+      // signed-in session and the panel stays on "Opening authorization...".
+      [
+        ...VSCODE_LAUNCH_ARGUMENTS,
+        '--no-sandbox',
+        '--disable-gpu-sandbox',
+        '--password-store=basic',
+      ]
     : [...VSCODE_LAUNCH_ARGUMENTS];
 }

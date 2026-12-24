@@ -8,6 +8,7 @@ import { checkedLimits } from './headless-args-limits';
 import { checkedBudgets, loginFrom } from './headless-args-mcp';
 import { checkedOptIn } from './headless-args-opt-in';
 import { outputFlags } from './headless-args-output';
+import { lastWithPromptFile } from './headless-args-prompt-file';
 import { checkedSandbox } from './headless-args-sandbox';
 import { checkedShell } from './headless-args-shell';
 import {
@@ -20,6 +21,7 @@ import { privateExcludeFor } from './headless-private-exclude';
 
 import type { AgentAuth } from '../sdk/create-agent.types';
 import type { AgentToolCategory } from '../sdk/workspace-toolkit.types';
+import type { PromptFileReaders } from './headless-args-prompt-file.types';
 import type {
   HeadlessEnvironment,
   HeadlessInvocation,
@@ -33,12 +35,15 @@ import type {
  * A headless runner that invents a default for a missing prompt does the wrong
  * work silently, so every problem here is a `usage` result — exit 2 — before a
  * single request is made. `--json` is kept as the older spelling of
- * `--output-format json`, and `--prompt` of `-p`.
+ * `--output-format json`, and `--prompt` of `-p`. `--prompt-file` reads the task from a
+ * file (or standard input) for one too long to pass as an argument; `readers` replaces
+ * the real file and standard input reads in tests.
  */
 export function parseHeadlessArgs(
   argv: readonly string[],
   environment: HeadlessEnvironment,
   cwd: string,
+  readers?: PromptFileReaders,
 ): HeadlessParse {
   const values = new Map<string, string[]>();
   const flags = new Set<string>();
@@ -60,7 +65,9 @@ export function parseHeadlessArgs(
     index += 1;
   }
   if (flags.has('-h') || flags.has('--help')) return { kind: 'help' };
-  return sideCommandFrom(values, flags, cwd) ?? invocationFrom(values, flags, environment, cwd);
+  return (
+    sideCommandFrom(values, flags, cwd) ?? invocationFrom(values, flags, environment, cwd, readers)
+  );
 }
 
 /** `--list-models` and `--mcp-login` need no prompt; undefined means an ordinary run. */
@@ -75,19 +82,22 @@ function sideCommandFrom(
   return values.has('mcpLogin') ? loginFrom(values, cwd) : undefined;
 }
 
-/** The output flags and the tool limits, or the first message about a bad one. */
+/** The sandbox, the output flags and the tool limits, or the first message about a bad one. */
 function checkedOutput(
   values: ReadonlyMap<string, readonly string[]>,
   flags: ReadonlySet<string>,
   cwd: string,
 ):
-  | (Exclude<ReturnType<typeof outputFlags>, string> &
+  | (Exclude<ReturnType<typeof checkedSandbox>, string> &
+      Exclude<ReturnType<typeof outputFlags>, string> &
       Exclude<ReturnType<typeof checkedLimits>, string>)
   | string {
+  const sandbox = checkedSandbox(values, flags);
+  if (typeof sandbox === 'string') return sandbox;
   const output = outputFlags(values, flags, cwd);
   if (typeof output === 'string') return output;
   const limits = checkedLimits(values);
-  return typeof limits === 'string' ? limits : { ...output, ...limits };
+  return typeof limits === 'string' ? limits : { ...sandbox, ...output, ...limits };
 }
 
 function invocationFrom(
@@ -95,8 +105,10 @@ function invocationFrom(
   flags: ReadonlySet<string>,
   environment: HeadlessEnvironment,
   cwd: string,
+  readers?: PromptFileReaders,
 ): HeadlessParse {
-  const last = (field: string): string | undefined => values.get(field)?.at(-1);
+  const last = lastWithPromptFile(values, cwd, readers);
+  if (typeof last === 'string') return { kind: 'usage', message: last };
   const checked = checkedFields(last, flags);
   if (typeof checked === 'string') return { kind: 'usage', message: checked };
   const extras = checkedExtras(values, flags, cwd);
@@ -110,8 +122,6 @@ function invocationFrom(
   if (typeof shell === 'string') return { kind: 'usage', message: shell };
   const optIn = checkedOptIn({ values, flags, mode: extras.permissionMode }, shell.allowTools);
   if (typeof optIn === 'string') return { kind: 'usage', message: optIn };
-  const sandbox = checkedSandbox(values, flags);
-  if (typeof sandbox === 'string') return { kind: 'usage', message: sandbox };
   const output = checkedOutput(values, flags, cwd);
   if (typeof output === 'string') return { kind: 'usage', message: output };
   return {
@@ -121,7 +131,6 @@ function invocationFrom(
       ...extras,
       ...shell,
       ...optIn,
-      ...sandbox,
       ...budgets,
       ...output,
       ...(exclude === undefined ? {} : { privateExclude: exclude }),
@@ -158,7 +167,7 @@ function checkedFields(
 ): Pick<HeadlessInvocation, 'prompt' | 'outputFormat' | 'allowTools' | 'maxTurns'> | string {
   const prompt = last('prompt');
   if (prompt === undefined || prompt.trim().length === 0) {
-    return 'A prompt is required: -p "<task>".';
+    return 'A prompt is required: -p "<task>" or --prompt-file <file>.';
   }
   const outputFormat = last('outputFormat') ?? (flags.has('--json') ? 'json' : 'text');
   if (!isOutputFormat(outputFormat)) {

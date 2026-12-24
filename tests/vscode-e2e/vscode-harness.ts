@@ -1,5 +1,15 @@
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+  mkdirSync,
+} from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -10,10 +20,12 @@ import { chromium } from 'playwright';
 
 import { assertNoDesktopWindow } from '../../scripts/desktop-window-guard.mjs';
 
+import { completeSignIn } from './fake-backend';
 import { launchArguments } from './vscode-harness.constants';
 
+import type { FakeBackend } from './fake-backend';
 import type { ChildProcess } from 'node:child_process';
-import type { Browser, Page } from 'playwright';
+import type { Browser, Frame, Page } from 'playwright';
 
 /**
  * Launches the real VS Code with the real packaged extension.
@@ -35,6 +47,8 @@ export interface VscodeSession {
   readonly workspace: string;
   /** What the editor printed, so a dead window can explain itself. */
   readonly diagnostics: () => string;
+  /** Adds a timed line to `diagnostics`, so a failure shows the steps that led to it. */
+  readonly note: (line: string) => void;
   /**
    * The workbench window again, after a reload replaced it.
    *
@@ -112,10 +126,29 @@ export async function installExtension(vsix: string, extensionsDirectory: string
  * window. The launch appears to work and nothing is under test, which is the
  * worst way for a harness to fail.
  */
-function editorEnvironment(): NodeJS.ProcessEnv {
+function editorEnvironment(browserStubDirectory?: string): NodeJS.ProcessEnv {
   const inherited = { ...env };
   delete inherited.ELECTRON_RUN_AS_NODE;
+  if (browserStubDirectory !== undefined) {
+    inherited.PATH = `${browserStubDirectory}${path.delimiter}${inherited.PATH ?? ''}`;
+  }
   return inherited;
+}
+
+/**
+ * A directory holding an `xdg-open` that does nothing, for the sign-in test.
+ *
+ * Connecting makes the editor open the authorization page in a browser, and a
+ * container has none: the open then fails and the extension abandons the sign-in
+ * before the test can send the callback. The stub makes "open the browser" succeed
+ * without opening anything, and nothing real is reached (Linux container only).
+ */
+function stubBrowserDirectory(): string {
+  const directory = mkdtempSync(path.join(tmpdir(), 'claw-e2e-browser-'));
+  const script = path.join(directory, 'xdg-open');
+  writeFileSync(script, '#!/bin/sh\nexit 0\n', 'utf8');
+  chmodSync(script, 0o755);
+  return directory;
 }
 
 /** A scratch project with enough in it for the agent to have something to read. */
@@ -140,6 +173,8 @@ export async function launchVscode(options: {
   readonly workspace: string;
   /** User settings written before the editor starts, e.g. a backend address. */
   readonly settings?: Readonly<Record<string, unknown>>;
+  /** Puts a do-nothing `xdg-open` first on PATH so "open the browser" succeeds (see `stubBrowserDirectory`). */
+  readonly stubBrowser?: boolean;
 }): Promise<VscodeSession> {
   assertNoDesktopWindow('real-editor lane');
   const userData = mkdtempSync(path.join(tmpdir(), 'claw-e2e-user-'));
@@ -165,7 +200,11 @@ export async function launchVscode(options: {
       `--user-data-dir=${userData}`,
       options.workspace,
     ],
-    { stdio: ['ignore', 'pipe', 'pipe'], detached: false, env: editorEnvironment() },
+    {
+      stdio: ['ignore', 'pipe', 'pipe'],
+      detached: false,
+      env: editorEnvironment(options.stubBrowser === true ? stubBrowserDirectory() : undefined),
+    },
   );
 
   // Kept so a window that dies can say why. Without this the harness reports
@@ -181,13 +220,32 @@ export async function launchVscode(options: {
 
   const browser = await connectWhenReady(port);
   const window = await workbenchPage(browser);
+  // What happened to the window and its frames, with a time, so a dead page can say when and why.
+  const started = Date.now();
+  const note = (line: string): void => {
+    diagnostics.push(`[+${String(Date.now() - started)}ms] ${line}\n`);
+  };
+  window.on('close', () => {
+    note('PAGE CLOSED');
+  });
+  window.on('crash', () => {
+    note('PAGE CRASHED');
+  });
+  window.on('framedetached', (frame) => {
+    if (frame.url().includes('vscode-webview'))
+      note(`webview frame detached ${frame.url().slice(0, 60)}`);
+  });
+  window.on('frameattached', (frame) => {
+    note(`frame attached ${frame.url().slice(0, 60)}`);
+  });
 
   return {
     browser,
     process: child,
     window,
     workspace: options.workspace,
-    diagnostics: () => diagnostics.join('').slice(-4_000),
+    diagnostics: () => diagnostics.join('').slice(-6_000),
+    note,
     reacquire: () => workbenchPage(browser),
     close: async () => {
       await browser.close().catch(() => undefined);
@@ -329,4 +387,158 @@ export async function paletteOffers(window: Page, title: string): Promise<boolea
   }
   await window.keyboard.press('Escape');
   return offered;
+}
+
+/**
+ * The chat panel's document: the webview frame whose text contains `text`.
+ *
+ * The panel is a webview inside a webview, so the visible document is a child
+ * frame. Waiting for the text, not the frame, is what avoids reading a page that
+ * has not rendered yet.
+ */
+export async function chatFrame(window: Page, text = 'ClawAI', timeoutMs = 60_000): Promise<Frame> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    for (const frame of window.frames()) {
+      if (!frame.url().includes('vscode-webview')) continue;
+      for (const child of frame.childFrames()) {
+        const body = await child
+          .locator('body')
+          .innerText()
+          .catch(() => '');
+        if (body.includes(text)) return child;
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+  }
+  throw new Error(`The chat webview never showed "${text}"`);
+}
+
+/**
+ * Signs the launched editor in to a fake backend, the way a user does: Connect,
+ * the browser step (played by `completeSignIn`), then the chat input is usable.
+ * Launch with `fakeBackendSettings(backend)` and `stubBrowser: true` first.
+ */
+export async function signInToFakeBackend(
+  session: VscodeSession,
+  backend: FakeBackend,
+): Promise<Frame> {
+  await session.window.waitForTimeout(3_000);
+  await runCommandFromPalette(session.window, 'ClawAI: Connect');
+  session.note('palette: ClawAI: Connect sent');
+  const connectFrame = await frameShowingFakeBackend(session, backend);
+  await connectFrame
+    .locator('button', { hasText: 'Connect to ClawAI' })
+    .last()
+    .click({ timeout: 15_000 });
+  session.note('clicked Connect');
+  const deadline = Date.now() + 30_000;
+  while (backend.state.init === undefined && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  if (backend.state.init === undefined) {
+    const seen = backend.requests.map((request) => `${request.method} ${request.path}`).join(', ');
+    throw new Error(
+      `The extension never called authorize/init. The fake backend saw: [${seen}]. Editor said: ${session.diagnostics()}\nExtension log: ${extensionLogTail()}`,
+    );
+  }
+  await completeSignIn(backend);
+  const chat = await chatFrame(session.window, 'What should we build?', 90_000).catch(
+    async (error: unknown) => {
+      const panel = await chatFrame(session.window, 'ClawAI', 5_000)
+        .then((frame) => frame.locator('body').innerText())
+        .catch(() => '(no panel)');
+      const seen = backend.requests
+        .map((request) => `${request.method} ${request.path}`)
+        .join(', ');
+      throw new Error(
+        `${String(error)}\nPanel says: ${panel.slice(0, 1_500)}\nBackend saw: [${seen}]\nEditor said: ${session.diagnostics()}\nExtension log: ${extensionLogTail()}`,
+        { cause: error },
+      );
+    },
+  );
+  await chat.locator('#prompt').waitFor({ state: 'visible', timeout: 60_000 });
+  return chat;
+}
+
+interface ConnectForm {
+  readonly backend: string;
+  readonly address: string;
+  readonly disabled: boolean;
+  readonly label: string;
+}
+
+/** What the Connect form shows right now: which backend is picked, its address, and whether the button works. */
+async function readConnectForm(frame: Frame): Promise<ConnectForm | undefined> {
+  return frame
+    .evaluate((): ConnectForm => {
+      const picked = document.querySelector<HTMLInputElement>(
+        'input[name="backendEnvironment"]:checked',
+      );
+      const button = document.querySelector<HTMLButtonElement>('#connectButton');
+      return {
+        backend: picked?.value ?? '(none)',
+        address: document.querySelector<HTMLInputElement>('#backendUrlInput')?.value ?? '',
+        disabled: button?.disabled ?? true,
+        label: button?.textContent.trim() ?? '',
+      };
+    })
+    .catch(() => undefined);
+}
+
+/**
+ * The Connect form, once it shows the fake backend as the picked server and its button works.
+ *
+ * Never clicked before that: a form that still shows the Cloud default would sign in to the real
+ * Cloud site and overwrite the saved server, and the fake backend would see nothing (2026-12-24: the
+ * cause of "init never called" in this lane; the panel left Cloud selected after its start-up check).
+ */
+async function frameShowingFakeBackend(
+  session: VscodeSession,
+  backend: FakeBackend,
+): Promise<Frame> {
+  const deadline = Date.now() + 60_000;
+  let last = '(no Connect form found)';
+  while (Date.now() < deadline) {
+    const frame = await chatFrame(session.window, 'Connect to ClawAI', 5_000).catch(
+      () => undefined,
+    );
+    const form = frame === undefined ? undefined : await readConnectForm(frame);
+    if (frame !== undefined && form !== undefined) {
+      last = `backend=${form.backend} address=${form.address} disabled=${String(form.disabled)} label=${form.label}`;
+      if (form.backend === 'CUSTOM' && form.address === backend.url && !form.disabled) {
+        session.note(`Connect form ready: ${last}`);
+        return frame;
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  throw new Error(
+    `The Connect form never showed the fake backend ${backend.url}; it showed: ${last}. Editor said: ${session.diagnostics()}`,
+  );
+}
+
+/** The extension host's own ClawAI log lines from the newest throwaway profile, for a failure message. */
+export function extensionLogTail(): string {
+  const roots = readdirSync(tmpdir())
+    .filter((name) => name.startsWith('claw-e2e-user-'))
+    .map((name) => path.join(tmpdir(), name))
+    .sort((left, right) => statSync(right).mtimeMs - statSync(left).mtimeMs);
+  const lines: string[] = [];
+  const walk = (directory: string): void => {
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      const full = path.join(directory, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.name.endsWith('.log') && /clawai|exthost/iu.test(full)) {
+        const matching = readFileSync(full, 'utf8')
+          .split('\n')
+          .filter((line) => /claw|error|warn/iu.test(line));
+        lines.push(...matching.slice(-25));
+      }
+    }
+  };
+  const newest = roots[0];
+  if (newest !== undefined && existsSync(path.join(newest, 'logs')))
+    walk(path.join(newest, 'logs'));
+  return lines.slice(-40).join('\n');
 }

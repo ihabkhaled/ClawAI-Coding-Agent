@@ -18,8 +18,20 @@ export interface ScriptApi {
   say(text: string): void;
 }
 
+/** Thrown by a script to end its run the way the backend ends a run on a model it does not expose (after whatever the script did first). */
+export class ModelRefused extends Error {
+  constructor() {
+    super('model is not exposed');
+  }
+}
+
 /** A model's behaviour for one run, written as straight-line code. Throwing fails the run. */
 export type Script = (api: ScriptApi) => Promise<void>;
+
+export interface TeamTransportOptions {
+  /** Models the backend does not expose: a run asking for one ends at once with run.failed MODEL_NOT_EXPOSED, and no script runs. */
+  readonly refuseModels?: readonly string[];
+}
 
 export interface TeamTransport {
   readonly transport: RuntimeTransportPort;
@@ -54,7 +66,10 @@ function outcomeOf(result: unknown): CallOutcome {
  * a lead and several children can run at once without their scripts being
  * matched by the order they happen to start in.
  */
-export function teamTransport(choose: (prompt: string) => Script): TeamTransport {
+export function teamTransport(
+  choose: (prompt: string) => Script,
+  options: TeamTransportOptions = {},
+): TeamTransport {
   const starts: HeadlessRunRequest[] = [];
   const errors: string[] = [];
   const sessions = new Map<string, Session>();
@@ -83,6 +98,14 @@ export function teamTransport(choose: (prompt: string) => Script): TeamTransport
           abort: new AbortController(),
         };
         sessions.set(runId, session);
+        if (options.refuseModels?.includes(request.model) === true) {
+          push(session, {
+            type: 'run.failed',
+            payload: { reason: { code: 'MODEL_NOT_EXPOSED', message: 'model is not exposed' } },
+          });
+          push(session, 'end');
+          return Promise.resolve({ runId, generation: 'gen-1' });
+        }
         const api: ScriptApi = {
           prompt: request.prompt,
           request,
@@ -110,6 +133,14 @@ export function teamTransport(choose: (prompt: string) => Script): TeamTransport
             push(session, 'end');
           },
           (error: unknown) => {
+            if (error instanceof ModelRefused) {
+              push(session, {
+                type: 'run.failed',
+                payload: { reason: { code: 'MODEL_NOT_EXPOSED', message: error.message } },
+              });
+              push(session, 'end');
+              return;
+            }
             errors.push(error instanceof Error ? error.message : String(error));
             push(session, {
               type: 'run.failed',

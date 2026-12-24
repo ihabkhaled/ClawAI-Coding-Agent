@@ -15,16 +15,18 @@ What this answers: what changed in the product, release by release, and where th
 
 ## Change records
 
-| Date       | Record                                                                                                             | What                                                                           |
-| ---------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| 2026-12-05 | [security and opt-in tools](../../changes/2026-12-05-security-and-opt-in-tools.md)                                 | Repositories only narrow; spending and watching tools off by default           |
-| 2026-12-05 | [feature backlog wiring](../../changes/2026-12-05-feature-backlog-wiring.md)                                       | Which backlog items were built and which were left unwired                     |
-| 2026-12-22 | [licence and copyright notice](../../changes/2026-12-22-licence-and-copyright-notice.md)                           | Apache 2.0 with the Commons Clause, visible notice                             |
-| 2026-12-23 | [bulk feature release](../../changes/2026-12-23-bulk-feature-release.md)                                           | The backlog and the competitor items released together                         |
-| 2026-12-24 | [safer defaults and parallel conversations](../../changes/2026-12-24-safer-defaults-and-parallel-conversations.md) | Sandbox on by default, private files everywhere, several conversations at once |
+| Date       | Record                                                                                                             | What                                                                             |
+| ---------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| 2026-12-05 | [security and opt-in tools](../../changes/2026-12-05-security-and-opt-in-tools.md)                                 | Repositories only narrow; spending and watching tools off by default             |
+| 2026-12-05 | [feature backlog wiring](../../changes/2026-12-05-feature-backlog-wiring.md)                                       | Which backlog items were built and which were left unwired                       |
+| 2026-12-22 | [licence and copyright notice](../../changes/2026-12-22-licence-and-copyright-notice.md)                           | Apache 2.0 with the Commons Clause, visible notice                               |
+| 2026-12-23 | [bulk feature release](../../changes/2026-12-23-bulk-feature-release.md)                                           | The backlog and the competitor items released together                           |
+| 2026-12-24 | [safer defaults and parallel conversations](../../changes/2026-12-24-safer-defaults-and-parallel-conversations.md) | Sandbox on by default, private files everywhere, several conversations at once   |
+| 2026-12-24 | [a fake backend for the editor tests](../../changes/2026-12-24-fake-backend-for-the-editor-lane.md)                | The editor tests sign in with no account; they found the wrong server at sign-in |
 
 ## Latest releases
 
+- **1.151.0 (2026-12-24):** the sign-in form shows the saved server; a helper agent falls back to another model; `--prompt-file`; a commit that changes code without a document is refused.
 - **1.148.0 (2026-12-23):** the context meter shows what the window holds, not every step's total; a workspace search answers within a time limit ([ADR 0020](../../adr/0020-a-workspace-search-answers-within-a-time-limit-with-what-it-found.md), [ADR 0022](../../adr/0022-the-context-meter-shows-what-the-window-holds-not-what-every-step-sent.md)).
 - **1.147.0 and 1.146.0:** never published. 1.147.0 stopped at the notices check ([lesson](../../../memory/README.md)).
 - **1.145.0 (2026-12-22):** the licence change.

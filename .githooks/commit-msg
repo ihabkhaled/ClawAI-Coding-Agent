@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+
+# Documents move with code (docs/RULES.md rule 17).
+node scripts/docs-with-code.mjs --message "$1"

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { HeadlessTransport } from '../../src/headless/headless-transport';
 import { RuntimeHttpError } from '../../src/headless/runtime-http-error';
+import { RuntimeRateLimitedError } from '../../src/headless/runtime-rate-limited-error';
 import { createAgent } from '../../src/sdk/create-agent';
 import { adoptRefreshableSession } from '../../src/sdk/session-credentials';
 import { COMPLETED } from '../helpers/scripted-runs';
@@ -266,5 +267,104 @@ describe('the headless heartbeat request', () => {
     expect(seen[0]?.init.method).toBe('POST');
     expect(seen[0]?.init.body).toBeUndefined();
     expect(new Headers(seen[0]?.init.headers).get('authorization')).toBe('Bearer access');
+  });
+});
+
+describe('the CLI sign-in under rate limits', () => {
+  /** A login that answers `limited` times with 429, then lets the whole flow through. */
+  function limitedLogin(limited: number, retryAfter?: string) {
+    let logins = 0;
+    const json = (value: unknown, status = 200, headers: Record<string, string> = {}): Response =>
+      new Response(JSON.stringify(value), { status, headers });
+    const fetcher = vi.fn((url: string) => {
+      const path = new URL(url).pathname.replace('/api/v1', '');
+      if (path === '/auth/login') {
+        logins += 1;
+        if (logins <= limited) {
+          return Promise.resolve(
+            json(
+              { message: 'slow down' },
+              429,
+              retryAfter === undefined ? {} : { 'retry-after': retryAfter },
+            ),
+          );
+        }
+        return Promise.resolve(json({ tokens: { accessToken: 'bootstrap' } }));
+      }
+      if (path === '/auth/vscode/authorize/init') return Promise.resolve(json({ requestId: 'r' }));
+      if (path === '/auth/vscode/authorize/approve') {
+        return Promise.resolve(json({ redirectUri: 'vscode://x/auth/callback?code=c&state=s' }));
+      }
+      if (path === '/auth/vscode/authorize/exchange') {
+        return Promise.resolve(
+          json({ tokens: { accessToken: 'agent-access', refreshToken: 'r' } }),
+        );
+      }
+      return Promise.resolve(new Response(null, { status: 204 }));
+    });
+    vi.stubGlobal('fetch', fetcher);
+    return { logins: () => logins };
+  }
+
+  function waits() {
+    const slept: number[] = [];
+    return {
+      slept,
+      retry: {
+        sleep: (ms: number) => {
+          slept.push(ms);
+          return Promise.resolve();
+        },
+        random: () => 0.5,
+      },
+    };
+  }
+
+  it('waits the Retry-After the server names, then signs in', async () => {
+    const login = limitedLogin(2, '7');
+    const { slept, retry } = waits();
+
+    await expect(new HeadlessTransport(BASE, retry).signIn(credentials())).resolves.toBe(
+      'agent-access',
+    );
+
+    expect(slept).toEqual([7000, 7000]);
+    expect(login.logins()).toBe(3);
+  });
+
+  it('grows the wait without a Retry-After and gives up after four 429s in a row', async () => {
+    const login = limitedLogin(99);
+    const { slept, retry } = waits();
+
+    await expect(new HeadlessTransport(BASE, retry).signIn(credentials())).rejects.toBeInstanceOf(
+      RuntimeRateLimitedError,
+    );
+
+    expect(login.logins()).toBe(4);
+    expect(slept).toEqual([1000, 2000, 4000]);
+  });
+
+  it('never waits longer than the cap for a huge Retry-After', async () => {
+    limitedLogin(1, '3600');
+    const { slept, retry } = waits();
+
+    await new HeadlessTransport(BASE, retry).signIn(credentials());
+
+    expect(slept).toEqual([30_000]);
+  });
+
+  it.each([401, 403])('stops at once on %i, with no wait and no second try', async (status) => {
+    const fetcher = vi.fn(() =>
+      Promise.resolve(new Response('{"code":"INVALID_CREDENTIALS"}', { status })),
+    );
+    vi.stubGlobal('fetch', fetcher);
+    const { slept, retry } = waits();
+
+    await expect(new HeadlessTransport(BASE, retry).signIn(credentials())).rejects.toBeInstanceOf(
+      RuntimeHttpError,
+    );
+
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(slept).toEqual([]);
   });
 });

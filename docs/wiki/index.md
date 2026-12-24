@@ -46,7 +46,7 @@ parallel one.
 | Project | milestones, status, delivery | [docs/wiki/project/](project/) | 1 | 0 |
 | Risks | open risks, owner, mitigation | [docs/wiki/risks/](risks/) | 1 | 0 |
 | Decisions | the decision log - business and technical decisions, the ADR index | [docs/adr/](../adr/) (adopted); also [docs/wiki/decisions/](decisions/) | 26 | 0 |
-| Changes | one change record per meaningful change - before, change, now, why | [docs/changes/](../changes/) (adopted); also [CHANGELOG.md](../../CHANGELOG.md), [docs/wiki/changes/](changes/) | 7 | 0 |
+| Changes | one change record per meaningful change - before, change, now, why | [docs/changes/](../changes/) (adopted); also [CHANGELOG.md](../../CHANGELOG.md), [docs/wiki/changes/](changes/) | 8 | 0 |
 | History | every version and revision, what shipped when | [docs/releases/](../releases/) (adopted); also [docs/wiki/history/](history/) | 5 | 8 |
 | Glossary | terms - the domain words a newcomer meets, and what each means here | [docs/wiki/glossary.md](glossary.md) | 1 | 1 |
 | Onboarding | how a newcomer, or a fresh agent, gets productive | [README.md (section: Quick start)](../../README.md#quick-start) (adopted) | 1 | 0 |

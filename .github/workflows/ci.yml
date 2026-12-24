@@ -30,6 +30,12 @@ jobs:
       - name: Verify delivery version bump
         run: node scripts/verify-version-bump.mjs
 
+      - name: Documents move with code
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node scripts/docs-with-code.mjs --range "$BASE..$HEAD_SHA"
+
   quality:
     name: Quality
     runs-on: ubuntu-latest

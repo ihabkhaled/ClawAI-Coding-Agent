@@ -38,7 +38,7 @@ The model pays for every offered definition on every turn, so tools stay off unt
 | `workspace.pr`       | 9          | 1108       | 277          |
 | `ssh.read`           | 10         | 996        | 249          |
 | `workspace.contract` | 2          | 911        | 228          |
-| `agent.team`         | 7          | 2031       | 508          |
+| `agent.team`         | 7          | 2042       | 511          |
 | `workspace.web`      | 4          | 1484       | 371          |
 | `runtime.mcp`        | 3          | 1053       | 263          |
 
@@ -1031,7 +1031,7 @@ createAgent({ auth: { token }, workspaceRoot: dir, vision: { model: 'provider/mo
 Run other agents in parallel on separate parts of one job, each with less power than the lead.
 
 - **Turn it on:** `--allow-tools agents` (`--max-agents N`, 1 to 8, default 4). Never a default.
-- **Cost:** the definition is 2031 characters (about 508 tokens), sent on every turn the tool is offered.
+- **Cost:** the definition is 2042 characters (about 511 tokens), sent on every turn the tool is offered.
 
 **Operations**
 

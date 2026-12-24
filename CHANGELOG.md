@@ -2,6 +2,16 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.151.0
+
+Signing in to your own server is safer, and a helper agent no longer stops when its model is unavailable.
+
+- **Fixed: the sign-in form could show Cloud although your own server was saved.** Right after the editor started, the form kept the Cloud choice, so pressing Connect could sign you in to the wrong place. It now shows the saved server.
+- **A helper agent falls back to another model.** If the model chosen for it cannot be used, it continues on the main agent's model and says so.
+- **Command line: `--prompt-file`** reads a long request from a file.
+- **For contributors:** a commit that changes code must change a document too, or say why not. The commit hook and CI check it.
+- **Too many sign-in tries** now has its own explanation in the sign-in guide, with how long to wait.
+
 ## 1.150.0
 
 Commands are safer by default, private files stay private in every way of running the agent, and several conversations can work at once.

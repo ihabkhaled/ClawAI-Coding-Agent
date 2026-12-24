@@ -182,3 +182,38 @@ test('updates separate app connections from the authenticated settings dialog', 
     });
   await expect(page.locator('#connectionSettingsPanel')).toBeHidden();
 });
+
+test('shows the saved custom server after a start-up check, never the Cloud default', async ({
+  page,
+}) => {
+  // At start-up the host runs a session check, so the first state the panel gets says "loading" and
+  // the form is locked. The state that follows must still pick the saved server: a Connect pressed
+  // on a form that wrongly shows Cloud would sign the user in to the Cloud and overwrite their setting.
+  const saved = {
+    backendCustomUrl: 'http://127.0.0.1:4000',
+    backendEnvironment: 'CUSTOM',
+    connected: false,
+    frontendCustomUrl: 'http://127.0.0.1:4000',
+    frontendEnvironment: 'CUSTOM',
+  };
+  await page.goto('/');
+  await sendState(page, { ...saved, backendStatus: 'loading' });
+  await expect(page.locator('#connectButton')).toBeDisabled();
+  await sendState(page, { ...saved, backendStatus: 'disconnected' });
+
+  await expect(page.locator('#connectButton')).toBeEnabled();
+  await expect(page.locator('#backendEnvironmentCustom')).toBeChecked();
+  await expect(page.locator('#frontendEnvironmentCustom')).toBeChecked();
+  await expect(page.locator('#backendUrlInput')).toHaveValue('http://127.0.0.1:4000');
+
+  await page.locator('#connectButton').click();
+  await expect
+    .poll(() => page.evaluate(() => window.__clawMock.messages.at(-1)))
+    .toEqual({
+      type: 'connect',
+      backendCustomUrl: 'http://127.0.0.1:4000',
+      backendEnvironment: 'CUSTOM',
+      frontendCustomUrl: 'http://127.0.0.1:4000',
+      frontendEnvironment: 'CUSTOM',
+    });
+});

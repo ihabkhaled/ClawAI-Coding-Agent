@@ -274,24 +274,26 @@ export function spawnChild(context: TeamContext, args: Args): Record<string, unk
     context.binding?.emit(event);
   };
   emit(spawnedEvent(child, made));
+  const own = childConfig({
+    parent: config,
+    link: {
+      hub,
+      name: child.name,
+      depth: child.depth,
+      tools: made.tools,
+      roots: [...(config.teamLink?.roots ?? []), config.workspaceRoot],
+    },
+    grant,
+    request,
+    root: placed.root,
+    token: binding?.token(),
+  });
   const launch: ChildLaunch = {
     hub,
     child,
     factory: context.factory,
-    config: childConfig({
-      parent: config,
-      link: {
-        hub,
-        name: child.name,
-        depth: child.depth,
-        tools: made.tools,
-        roots: [...(config.teamLink?.roots ?? []), config.workspaceRoot],
-      },
-      grant,
-      request,
-      root: placed.root,
-      token: binding?.token(),
-    }),
+    config: own,
+    ...(request.model === undefined ? {} : { fallbackConfig: { ...own, model: config.model } }),
     prompt: childPrompt({
       name: child.name,
       parent: context.self,

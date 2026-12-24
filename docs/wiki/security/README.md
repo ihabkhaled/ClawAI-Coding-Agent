@@ -144,7 +144,7 @@ This page holds no values. The generated register is [Sensitive data](sensitive-
 
 Who rotates each secret and who to tell after an exposure are tracked in [Sensitive data](sensitive-data.md).
 
-## Planned: Wolverine controls (planned, nothing built)
+## Wolverine controls (being built; nothing released)
 
 Wolverine is the planned loop from opt-in failure reports to tested fixes and releases. Sources are in the ClawAI platform repository and are not linked here, because this repository builds alone: `<clawai>/docs/13-adr/adr-229-wolverine-planes-and-incident-intake.md` and `<clawai>/docs/03-architecture/agent-incident-threat-model.md`. The threat model is a draft for batch B1 (2026-11-28) and ADR-229 is "accepted in part". Only the extension side is in this tree (see the last bullet); the server controls below are not built here.
 

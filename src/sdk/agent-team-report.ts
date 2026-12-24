@@ -33,6 +33,14 @@ export function childView(child: TeamChild, full: boolean, now = Date.now()): Vi
       ? { report: cut(child.report, full ? TEAM_REPORT_FULL_CHARS : TEAM_REPORT_SUMMARY_CHARS) }
       : {}),
     ...(child.error === undefined ? {} : { error: child.error }),
+    ...endingView(child),
+  };
+}
+
+/** What a child adds once it has a refused model, a checkout or a merge to tell about. */
+function endingView(child: TeamChild): View {
+  return {
+    ...(child.modelRefused === undefined ? {} : { modelRefused: child.modelRefused }),
     ...(child.worktree === undefined ? {} : { worktree: child.worktree.directory }),
     ...(child.merge === undefined ? {} : { merge: child.merge }),
   };

@@ -104,6 +104,8 @@ export interface TeamChild {
   finishedAt: number | undefined;
   /** The child's conversation, known once its run has started. */
   threadId: string | undefined;
+  /** The model id the child asked for and the service refused, when it then ran on its parent's. */
+  modelRefused?: string;
   worktree: TeamWorktree | undefined;
   merge: TeamMergeReport | undefined;
   /** Settles when the child is over, whatever way it ended; it never rejects. */
@@ -182,6 +184,8 @@ export interface ChildLaunch {
   readonly child: TeamChild;
   readonly factory: AgentFactory;
   readonly config: AgentConfig;
+  /** The same configuration on the parent's model; only set when the child asked for its own. */
+  readonly fallbackConfig?: AgentConfig | undefined;
   readonly prompt: string;
   readonly maxToolCalls: number;
   /** Tells the team's agent about an event, whichever run it is in. */

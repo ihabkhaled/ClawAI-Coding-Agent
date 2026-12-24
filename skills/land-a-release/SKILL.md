@@ -45,7 +45,8 @@ immutable once published; a fix is another delivery minor.
 
 If Release fails partway (a store or network error after the tag exists), re-run the
 failed Release run on GitHub. It resumes only when the tag `v<version>` already names the
-same commit; a tag on another commit stops it (`docs/PUBLISHING.md`, "When publishing fails partway").
+same commit; a tag on another commit stops it (`docs/PUBLISHING.md`, "When publishing fails partway"). 8. Install the published VSIX in the everyday editor and ask for a window reload (docs/RULES.md rule 34). Before step 3, one
+signed-in run in the real editor lane has passed (rule 35).
 
 ## Failure modes
 

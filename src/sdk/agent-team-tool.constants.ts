@@ -105,7 +105,7 @@ export const AGENT_TEAM_TOOL_DESCRIPTION =
   'Do shared setup and interfaces first, then delegate, then integrate and verify yourself ' +
   '(a child saying "done" is not proof). ' +
   'spawn {name (a-z0-9-), task, tools? [read,write,command,git], writeScope? [globs], budget? {maxToolCalls,maxDurationSec}, ' +
-  'workspaceSubdir?, isolation? "worktree", model?} starts a child at once. It cannot see this conversation: ' +
+  'workspaceSubdir?, isolation? "worktree", model?} starts a child at once (exact id). It cannot see this conversation: ' +
   'the task states goal, exact paths, interfaces, how to verify, what to report. Give each child its own ' +
   'writeScope (["a/**"]) or workspaceSubdir; overlaps are refused unless isolation "worktree" (own checkout, merged back). ' +
   'Spawn all independent children first, then wait {names?, timeoutMs?} (returns when all are over, a message arrives, or at the ' +

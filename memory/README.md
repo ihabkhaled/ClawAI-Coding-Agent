@@ -221,3 +221,10 @@ GitHub keeps `refs/pull/*` of closed pull requests: only GitHub Support can purg
 - Untracked log files in the tree fail `package:audit` locally; keep logs outside the repository.
 - eslint-plugin-import-x 4.18 changed type-import ordering (347 auto-fixable errors); typescript-eslint 8.74 added rules
   that found 38 real issues. Upgrade linters in their own reviewed change.
+- `sdk-types-config.test.ts` type-checks the whole public surface: about 10 s alone, over 60 s on a busy machine. It failed the 1.151.0
+  gate as a timeout, not as a defect (2026-12-24). Do not run other heavy jobs during `npm run ship`.
+- vitest writes its cache into the parent repository. An ENOENT on a cache file while two sessions test is not a failure; run it again once.
+- A longer tool description can break the catalog size test (`tool-catalog-size`). Shorten the wording, not the limit.
+- A driven editor run waits on Approve inside the ClawAI panel while the card says Running: click it on each poll; a commit asks twice.
+- Long inline scripts with quotes or backslashes get mangled by the Windows shells. Write the script to a file, run it, check the result.
+- The largest gap an audit found (2026-12-24): owner orders were kept in private notes and never written here. Rule 17 now says where.

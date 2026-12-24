@@ -41,6 +41,8 @@ export interface TeamRunOptions {
   readonly maxToolCalls?: number;
   readonly maxDurationMs?: number;
   readonly signal?: AbortSignal;
+  /** Models the backend refuses with run.failed MODEL_NOT_EXPOSED. */
+  readonly refuseModels?: readonly string[];
 }
 
 /** The structured result of a call that must have worked. */
@@ -62,16 +64,19 @@ export async function runTeam(options: TeamRunOptions): Promise<TeamRun> {
   const state = scratch('claw-team-state-');
   vi.stubEnv('CLAW_STATE_DIR', state);
   const workspace = options.workspace ?? scratch('claw-team-ws-');
-  const { transport, starts, errors } = teamTransport((prompt) => {
-    const name = childName(prompt);
-    if (name === undefined) return options.lead;
-    return (
-      options.children?.[name] ??
-      (async (api: ScriptApi) => {
-        api.say(`no script for ${name}`);
-      })
-    );
-  });
+  const { transport, starts, errors } = teamTransport(
+    (prompt) => {
+      const name = childName(prompt);
+      if (name === undefined) return options.lead;
+      return (
+        options.children?.[name] ??
+        (async (api: ScriptApi) => {
+          api.say(`no script for ${name}`);
+        })
+      );
+    },
+    options.refuseModels === undefined ? {} : { refuseModels: options.refuseModels },
+  );
   const events: AgentEvent[] = [];
   const agent = createAgent({
     auth: { token: 't' },

@@ -139,6 +139,17 @@ Source: `docs/plans/2026-11-29-legacy-chat-retirement-checklist.md`, owner decis
 - The December reports said "not found" after a text search; I re-searched a sample only. A row marked missing may exist under another name. Search again before building.
 - Backend items depend on the ClawAI platform, whose requirement ledger is outside this repository (`<monorepo>/docs/implementation/self-healing-coding-agent-ledger.md`).
 
+## Owner requests recorded late (audit of 2026-12-24)
+
+| Asked      | Request                                                                                                                    | State                                                                               |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| 2026-09-20 | The agent knows the whole conversation, the user's other chats and account memory, like the web chat                       | Partly: memory is off for new command-line threads; not confirmed complete          |
+| 2026-12-23 | Match most features of the leading coding agents (about ten), from public documentation                                    | In progress; see `docs/parity/`                                                     |
+| 2026-12-23 | Connect 100+ software platforms: code hosts, trackers, documents, design, diagrams. Entries are data checked at the vendor | The list exists (ADR 0023); sign-in is proven for a few only                        |
+| 2026-12-23 | Create every kind of file, image and video                                                                                 | Files built; media depends on the platform's tools                                  |
+| 2026-12-24 | A follow-up never gets stuck; the agent unblocks itself and continues                                                      | Fixed in 1.149 and 1.150; a long follow-up test is still to be run on a cheap model |
+| 2026-12-24 | Every detail is documented in every repository, with no command typed                                                      | Rule 17, the commit check, and this audit                                           |
+
 ## Where the code and tests are
 
 `package.json`, `src/services/register-features.ts`, `src/services/features/`, `schemas/`, `tests/unit/` (feature tests named like the feature), `docs/parity/SURFACE_INVENTORY.md`.

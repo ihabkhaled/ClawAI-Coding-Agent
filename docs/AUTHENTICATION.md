@@ -108,6 +108,10 @@ client signs in once to approve the same authorization flow without a browser
 as the exchange finishes, also when it fails. Values are never printed. The
 options and exit codes are in [HEADLESS.md](HEADLESS.md).
 
+A rate-limited sign-in (`429`) honours `Retry-After`, otherwise waits with growing random delays, and stops after four
+tries; `401` and `403` stop at once. Processes do not share a token: there is no secure store in the host-free runtime,
+so none is written to disk ([HEADLESS.md](HEADLESS.md)).
+
 ## Where the code and tests are
 
 - Flow: `src/services/browser-authorization-service.ts`,
