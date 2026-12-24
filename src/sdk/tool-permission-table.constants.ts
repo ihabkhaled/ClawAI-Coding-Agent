@@ -1,5 +1,7 @@
 import { SSH_READ_HOSTS_OPERATION, SSH_REMOTE_COMMANDS } from '../core/ssh-read.constants';
 
+import { NOTES_TOOL_OPERATIONS } from './notes-tool.constants';
+
 import type { OperationClassification } from '../core/runtime/runtime-operation-classification';
 import type {
   EditorModeNames,
@@ -133,6 +135,8 @@ export const TOOL_PERMISSION_ROWS: readonly ToolPermissionRow[] = [
     ask: 'READ_NEVER_ASKED',
     'accept-edits': 'READ_NEVER_ASKED',
   }),
+  // The agent's own notes live outside the workspace and are a `read` in every mode (see notes-tool.constants.ts).
+  ...rows('workspace.notes', 'read', Object.keys(NOTES_TOOL_OPERATIONS), FREE, READ_R0_DIFFERS),
   ...rows('workspace.diagram', 'read', ['formats', 'render'], FREE, READ_R0_DIFFERS),
   ...rows('workspace.diagram', 'write', ['create'], EDITS_FILES, NONE),
   ...rows('workspace.command', 'command', ['run'], RUNS_LOCAL, NONE),
@@ -213,8 +217,4 @@ export const TOOL_PERMISSION_ROWS: readonly ToolPermissionRow[] = [
  * Tools older than the table, covered by `tests/unit/sdk-permission-policy-modes.test.ts`
  * and `tests/unit/sdk-git-tools-permissions.test.ts` rather than by a row.
  */
-export const TOOLS_COVERED_ELSEWHERE: readonly string[] = [
-  'workspace.file',
-  'workspace.git',
-  'workspace.notes',
-];
+export const TOOLS_COVERED_ELSEWHERE: readonly string[] = ['workspace.file', 'workspace.git'];

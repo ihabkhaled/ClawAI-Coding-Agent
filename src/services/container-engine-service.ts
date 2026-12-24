@@ -127,7 +127,15 @@ export class ContainerEngineService {
     if (receipt.ownerId !== this.ownerId() || receipt.runId !== this.runId())
       throw new Error('Container ownership receipt is stale');
     const resourceId = desktopContainerIdSchema.parse(receipt.resourceId);
-    await this.command('docker', ['rm', '--force', resourceId], cwd);
+    try {
+      await this.command('docker', ['rm', '--force', resourceId], cwd);
+    } catch (error: unknown) {
+      // The driver ends its container when it is cut off, so it may be gone already: that is the goal.
+      if (
+        !/no such container|already in progress/iu.test(error instanceof Error ? error.message : '')
+      )
+        throw error;
+    }
   }
 
   private async engine(

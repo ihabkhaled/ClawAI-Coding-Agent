@@ -73,7 +73,14 @@ function dispatchWorkspaceTool(
     return guardedGit(call.operation, args, limits, signal);
   }
   if (call.toolName === 'workspace.file')
-    return runFileTool(call.operation, args, limits.workspace, signal, extras.documents);
+    return runFileTool(
+      call.operation,
+      args,
+      limits.workspace,
+      signal,
+      extras.documents,
+      limits.toolLimits,
+    );
   throw new Error(`Unsupported tool ${call.toolName}`);
 }
 

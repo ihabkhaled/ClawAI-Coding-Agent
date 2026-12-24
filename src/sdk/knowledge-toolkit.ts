@@ -21,7 +21,10 @@ export function knowledgeToolkit(
   permissions: AgentPermissions,
 ): AgentToolkit | undefined {
   if (!permissions.allow.includes('read')) return undefined;
-  const tool = createKnowledgeTool(workspaceRoot);
+  const tool = createKnowledgeTool(workspaceRoot, undefined, {
+    exclude: permissions.privateExclude,
+    above: permissions.privateAbove,
+  });
   return {
     definitions: [
       {

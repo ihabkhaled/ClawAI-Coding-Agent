@@ -15,12 +15,13 @@ What this answers: what changed in the product, release by release, and where th
 
 ## Change records
 
-| Date       | Record                                                                                   | What                                                                 |
-| ---------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| 2026-12-05 | [security and opt-in tools](../../changes/2026-12-05-security-and-opt-in-tools.md)       | Repositories only narrow; spending and watching tools off by default |
-| 2026-12-05 | [feature backlog wiring](../../changes/2026-12-05-feature-backlog-wiring.md)             | Which backlog items were built and which were left unwired           |
-| 2026-12-22 | [licence and copyright notice](../../changes/2026-12-22-licence-and-copyright-notice.md) | Apache 2.0 with the Commons Clause, visible notice                   |
-| 2026-12-23 | [bulk feature release](../../changes/2026-12-23-bulk-feature-release.md)                 | The backlog and the competitor items released together               |
+| Date       | Record                                                                                                             | What                                                                           |
+| ---------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| 2026-12-05 | [security and opt-in tools](../../changes/2026-12-05-security-and-opt-in-tools.md)                                 | Repositories only narrow; spending and watching tools off by default           |
+| 2026-12-05 | [feature backlog wiring](../../changes/2026-12-05-feature-backlog-wiring.md)                                       | Which backlog items were built and which were left unwired                     |
+| 2026-12-22 | [licence and copyright notice](../../changes/2026-12-22-licence-and-copyright-notice.md)                           | Apache 2.0 with the Commons Clause, visible notice                             |
+| 2026-12-23 | [bulk feature release](../../changes/2026-12-23-bulk-feature-release.md)                                           | The backlog and the competitor items released together                         |
+| 2026-12-24 | [safer defaults and parallel conversations](../../changes/2026-12-24-safer-defaults-and-parallel-conversations.md) | Sandbox on by default, private files everywhere, several conversations at once |
 
 ## Latest releases
 

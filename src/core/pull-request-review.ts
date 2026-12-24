@@ -121,10 +121,14 @@ export function selectPullRequests(input: {
   };
 }
 
-/** The wait before the next check: the interval, doubled for each failure in a row, bounded. */
+/**
+ * The wait before the next check: the interval, doubled for each failure in a row, bounded.
+ * The bound never cuts the interval the user chose (the setting allows up to 240 minutes).
+ */
 export function reviewPollDelay(intervalMs: number, consecutiveErrors: number): number {
   const factor = 2 ** Math.min(Math.max(consecutiveErrors, 0), 10);
-  return Math.min(intervalMs * factor, PULL_REQUEST_REVIEW_POLICY.maxDelayMs);
+  // The cap bounds the back-off only: an interval the user chose is never shortened by it.
+  return Math.min(intervalMs * factor, Math.max(PULL_REQUEST_REVIEW_POLICY.maxDelayMs, intervalMs));
 }
 
 /** The one question a review is: no tools, no files, only the text below. */

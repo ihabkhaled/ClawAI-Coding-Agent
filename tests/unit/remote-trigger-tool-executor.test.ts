@@ -204,6 +204,9 @@ describe('runtime.remote policy classification', () => {
     expect(approve).toHaveBeenCalledWith(
       expect.objectContaining({ risk: 'R3', effect: 'network-write' }),
       undefined,
+      undefined,
+      undefined,
+      expect.any(String),
     );
   });
 });

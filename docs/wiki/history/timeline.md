@@ -297,6 +297,11 @@ All on 2026-12-23. Change record: [the bulk feature release](../../changes/2026-
 - **1.147.0** (not released). The daily limit for suggested next messages was stored under a name VS Code cannot store; the container editor lanes now test the edited tree, not the previous commit, and five stale checks they had hidden were corrected ([CI failures](../../CI_FAILURES.md) row 24).
 - **1.148.0** (published, with 1.146.0 and 1.147.0). A follow-up no longer hangs on "searching the workspace" on a slow disk ([ADR 0020](../../adr/0020-a-workspace-search-answers-within-a-time-limit-with-what-it-found.md)); the panel shows what the window holds, not a sum of steps ([ADR 0022](../../adr/0022-the-context-meter-shows-what-the-window-holds-not-what-every-step-sent.md)); database reads are read-only on the server ([ADR 0021](../../adr/0021-database-reads-run-in-a-read-only-session-on-the-server.md)); a tighter sandbox; licence texts written with LF (CI failures row 25). Feature: [context-meter](../features/context-meter.md).
 
+## 19. The documentation pass and safer defaults, 1.149 to 1.150
+
+- **1.149.0** - 2026-12-24. Every command, setting and agent tool is documented and checked against the code.
+- **1.150.0** - 2026-12-24. The command sandbox is on by default, private files stay private in every way of running, and several conversations run in one window. Change record: [safer defaults and parallel conversations](../../changes/2026-12-24-safer-defaults-and-parallel-conversations.md).
+
 ## Decisions on the way
 
 - 2026-09-09 [ADR 0001](../../adr/0001-uri-handler-navigation-only.md): the `vscode://` handler is for navigation only.

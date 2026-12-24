@@ -132,9 +132,11 @@ import {
 } from '../infrastructure/worktree-tool-executor';
 
 import { userProtectedPaths } from './feature-settings';
+import { folderToolGuard } from './runtime-private-guard';
 import { knowledgeToolRegistration } from './runtime-studio-knowledge';
 import { mediaToolRegistrations } from './runtime-studio-media';
 import { optInToolRegistrations } from './runtime-studio-opt-in-tools';
+import { currentToolLimits } from './tool-limit-settings';
 
 import type {
   RuntimeStudioAdvancedTools,
@@ -298,6 +300,8 @@ export function workspaceToolRegistrations(
         parts.transactions,
         parts.artifacts,
         parts.pdfText,
+        currentToolLimits,
+        parts.leases,
       ),
     },
     {
@@ -312,7 +316,7 @@ export function workspaceToolRegistrations(
       definition: processSupervisorToolDefinition,
       executor: new ProcessSupervisorToolExecutor(parts.processes, parts.accountId, parts.files),
     },
-    knowledgeToolRegistration(parts.workspaceRoot),
+    knowledgeToolRegistration(parts.workspaceRoot, folderToolGuard),
     // Off until the user's own settings switch them on; see the module.
     ...optInToolRegistrations(parts.files),
     ...mediaToolRegistrations(parts),

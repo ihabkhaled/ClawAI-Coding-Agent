@@ -2,6 +2,22 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.150.0
+
+Commands are safer by default, private files stay private in every way of running the agent, and several conversations can work at once.
+
+- **Fixed: agent runs in the editor could fail before the first step.** The diagram tool, new in 1.148.0, described its input in a way the run refused, and so did the optional editor tool. Every tool is now checked before a release.
+- **The command sandbox is on by default.** The agent's commands run in the strongest sandbox your computer has (bubblewrap on Linux, Seatbelt on macOS, Docker with an image you choose). Where there is none, such as Windows without Docker, commands run as before and say so. Change it with `clawAI.commandSandbox.mode`. On the command line, `--sandbox` is still your choice.
+- **Private files stay private everywhere.** The command line, orchestrated runs, helper agents and the SDK now follow the private-files setting of your project, and `--private-exclude` adds more. A private file no longer shows up in git output, and a broken settings file stops the run instead of being ignored.
+- **Several conversations at once.** Up to 8 conversations can run in one window (`clawAI.chat.maxConcurrentRuns`, 2 at first), each with its own Stop and approvals. Two of them cannot change the same file at the same time.
+- **Your own limits.** How much the agent may search, read, list and run is now in your settings (`clawAI.limits.*`) or `--limit` on the command line.
+- **The database tool is connected.** Save a connection with "ClawAI: Add database connection" and the agent can read from it. Passwords never reach the model.
+- **Up to 20 files in one step.** The agent can change several files of one kind together: all of them, or none. It must read a file before it replaces it.
+- **Clearer approval cards.** A card for a connected tool names the server, the tool and the places it will reach. Hidden or reordering characters are spelled out, right-to-left text reads correctly, and Reject has the focus on risky requests.
+- **Fixed:** hooks for the start and end of a request now run once per request; settings with a number out of range are brought back into range; a pull request review interval above two hours is kept; the contract check compares the items of a list; desktop control starts reliably in its Linux container.
+- **Safer sign-in:** the page that finishes a sign-in on your computer refuses requests meant for another address.
+- Tab completion and desktop control stay off until you turn them on.
+
 ## 1.149.0
 
 The documentation now covers the whole extension, and every page was checked against the code.

@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { FORMATTED_NOTE } from '../core/after-edit-checks.constants';
 import { deliveredArtifactsFromReceipt } from '../core/delivered-artifact';
 import { unreadableReadMessage } from '../core/document-read-format';
+import { leaseOperations } from '../core/file-lease';
 import { fileTransactionSchema } from '../core/file-transaction';
 import { normalizeTransactionEncoding } from '../core/file-transaction-encoding';
 import {
@@ -18,6 +19,7 @@ import {
 } from '../core/runtime/runtime-json-value';
 import { runtimeToolInputSchemas } from '../core/runtime/runtime-tool-input-schemas';
 import { searchWith } from '../core/time-limited';
+import { DEFAULT_TOOL_LIMITS } from '../core/tool-limits';
 import {
   isSafeToolDirectoryPath,
   isSafeToolWorkspacePath,
@@ -30,20 +32,22 @@ import {
 } from '../core/workspace-search-query';
 
 import { readDocumentOrMedia } from './vscode-filesystem-binary-read';
+import {
+  assertAllOperationsMatch,
+  assertNoDuplicatePaths,
+  assertOperationCount,
+  assertUpdatesCarryReadHash,
+} from './vscode-filesystem-mutation-guards';
 import { editorPrivateGuard } from './vscode-private-files';
 import { findFilesWithin, readFilesWithin } from './workspace-file-scan';
-import {
-  WORKSPACE_SCAN_TIME_LIMIT_MS,
-  WORKSPACE_SEARCH_MAX_CANDIDATE_FILES,
-  WORKSPACE_SEARCH_MAX_SCANNED_BYTES,
-  WORKSPACE_SEARCH_PARTIAL_NOTE,
-} from './workspace-scan.constants';
+import { workspaceSearchPartialNote } from './workspace-scan.constants';
 import { fileMatches, patternForTypes } from './workspace-search-matches';
 
 import type { PdfTextPort } from '../backend/pdf-text-client';
 import type { DeliveredArtifact } from '../core/delivered-artifact';
-import type { FileTransaction } from '../core/file-transaction';
+import type { FileLeaseService } from '../core/file-lease';
 import type { ToolDefinition, ToolInvocation } from '../core/runtime/runtime-tool-contracts';
+import type { ToolLimitValues } from '../core/tool-limits.types';
 import type { FileTransactionService } from '../services/file-transaction-service';
 import type {
   RuntimeToolExecutionOutput,
@@ -193,15 +197,15 @@ export const workspaceFilesystemToolDefinition: ToolDefinition = {
     // sides of the wire enforce, and exceeding it fails the whole run-start
     // request with nothing naming the field. Keep additions terse.
     'WRITE arguments: {"transaction":{"transactionId":"<id>","summary":"<why>",' +
-    '"operations":[<one operation>]}}. beforeHash is the read "sha256:<hex>". Use contentLines ' +
+    '"operations":[<op>,...]}}. beforeHash is the read "sha256:<hex>". Use contentLines ' +
     'instead of content and beforeLines/afterLines for hunks; each array item is one line. Kinds: ' +
-    'create/update {kind,rootKey,path,contentLines,beforeHash}; beforeHash is null only for create; ' +
+    'create/update {kind,rootKey,path,contentLines,beforeHash}; beforeHash null only for create; ' +
     'update replaces the whole file. patch {kind,rootKey,path,beforeHash,hunks:' +
     '[{beforeLines,afterLines}]} is exact replacement, not a diff; before must occur exactly once. ' +
     'rename/copy add destination; delete needs beforeHash; mkdir takes path only; artifact ' +
     'adds mimeType,sizeBytes,contentHash,provenance,contentBase64. ' +
-    'One small mutation per call. For source containing braces, quotes or backslashes, use ' +
-    'contentBase64/beforeBase64/afterBase64. Never send two forms of one field. ' +
+    'Many files of one kind per call: all or nothing. For source containing braces, quotes or backslashes, use ' +
+    'contentBase64/beforeBase64/afterBase64. One form per field. ' +
     'READ returns PDF/Office text and a billed transcript for audio/video.',
   operations: [
     'stat',
@@ -224,34 +228,6 @@ export const workspaceFilesystemToolDefinition: ToolDefinition = {
   inputSchema: runtimeToolInputSchemas.files,
 };
 
-// Both checks below used to share one message, "must contain exactly the
-// requested operation", for a wrong operation count and a mismatched kind
-// alike. A model that copied the envelope's `operation` from an earlier,
-// unrelated call while correctly setting the new operation's `kind` got that
-// sentence back and had no way to see which of the two actually disagreed.
-function assertSingleOperationCount(candidate: unknown): void {
-  if (typeof candidate !== 'object' || candidate === null) return;
-  const operations = (candidate as { operations?: unknown }).operations;
-  if (!Array.isArray(operations)) return;
-  if (operations.length !== 1)
-    throw new Error(
-      `Filesystem mutation must contain exactly one operation, got ${String(operations.length)}. ` +
-        'Send one file per tool call.',
-    );
-}
-
-function assertSingleMatchingOperation(transaction: FileTransaction, operation: string): void {
-  if (transaction.operations.length !== 1)
-    throw new Error(
-      `Filesystem mutation must contain exactly one operation, got ${String(transaction.operations.length)}`,
-    );
-  const kind = transaction.operations[0]?.kind ?? 'missing';
-  if (kind !== operation)
-    throw new Error(
-      `Filesystem mutation operation "${operation}" must match transaction.operations[0].kind "${kind}"`,
-    );
-}
-
 /** Where delivered artifacts are recorded so something can offer to open them. */
 export interface DeliveredArtifactSink {
   record(delivered: readonly DeliveredArtifact[]): unknown;
@@ -265,6 +241,10 @@ export class VscodeFilesystemToolExecutor implements RuntimeToolExecutorPort {
     // Optional so a host without a backend still reads text files; a PDF read
     // there says why it cannot rather than calling the bytes "not UTF-8".
     private readonly pdfText?: PdfTextPort,
+    // Read at each call so a changed setting applies to the next one.
+    private readonly limits: () => ToolLimitValues = () => DEFAULT_TOOL_LIMITS,
+    // Several conversations can run in one window; a file one is changing is not another's to change.
+    private readonly leases?: FileLeaseService,
   ) {}
 
   /** The read-only operations; undefined for one that changes files. */
@@ -297,17 +277,24 @@ export class VscodeFilesystemToolExecutor implements RuntimeToolExecutorPort {
     // burning its whole turn budget without ever learning the real rule.
     const candidate = transactionCandidate(invocation.operation, invocation.arguments);
     if (candidate === undefined) throw new Error(missingTransactionMessage(invocation.operation));
-    assertSingleOperationCount(candidate);
+    assertOperationCount(candidate);
+    assertUpdatesCarryReadHash(candidate);
     const transaction = fileTransactionSchema.parse(
       normalizeTransactionEncoding(withTransactionDefaults(candidate, invocation.operation)),
     );
-    assertSingleMatchingOperation(transaction, invocation.operation);
+    assertAllOperationsMatch(transaction, invocation.operation);
+    assertNoDuplicatePaths(transaction);
     // A private file is not opened, changed, moved or copied, and nothing is copied into one.
     for (const step of transaction.operations) {
       const guard = editorPrivateGuard(this.adapter.rootUri(step.rootKey), 'tool');
       guard.assertAllowed(step.path);
       if ('destination' in step) guard.assertAllowed(step.destination);
     }
+    const refusal =
+      this.leases === undefined
+        ? undefined
+        : leaseOperations(this.leases, invocation.runId, transaction.operations);
+    if (refusal !== undefined) throw new Error(refusal);
     const watch = await this.transactions.watch(transaction.operations, invocation.runId, signal);
     const preview = await this.transactions.preview(transaction, signal);
     const receipt = await this.transactions.apply(preview, signal, { format: true });
@@ -479,11 +466,12 @@ export class VscodeFilesystemToolExecutor implements RuntimeToolExecutorPort {
     maxResults: number,
     deadlineAt: number,
     signal: AbortSignal | undefined,
+    timeLimitMs: number,
   ): Promise<vscode.Uri[]> {
     if (input.path === '') {
       const root = this.adapter.rootUri(input.rootKey);
       const pattern = new vscode.RelativePattern(root, input.pattern);
-      return findFilesWithin(pattern, maxResults, deadlineAt, signal);
+      return findFilesWithin(pattern, maxResults, deadlineAt, signal, timeLimitMs);
     }
     editorPrivateGuard(this.adapter.rootUri(input.rootKey), 'tool').assertAllowed(input.path, true);
     const base = await this.adapter.uriFor(input.rootKey, input.path);
@@ -496,7 +484,7 @@ export class VscodeFilesystemToolExecutor implements RuntimeToolExecutorPort {
     }
     if ((type & vscode.FileType.Directory) === 0) return [base];
     const pattern = new vscode.RelativePattern(base, input.pattern);
-    return findFilesWithin(pattern, maxResults, deadlineAt, signal);
+    return findFilesWithin(pattern, maxResults, deadlineAt, signal, timeLimitMs);
   }
 
   private async glob(
@@ -510,11 +498,13 @@ export class VscodeFilesystemToolExecutor implements RuntimeToolExecutorPort {
     // the walker happened to reach — on this repository, files under
     // `.worktrees/`, which holds a checkout per in-flight branch. The exclusion
     // that fixed the intelligence index never reached the tool the model calls.
+    const limits = this.limits();
     const matches = await this.candidates(
       input,
       input.maxResults,
-      Date.now() + WORKSPACE_SCAN_TIME_LIMIT_MS,
+      Date.now() + limits.searchTimeoutMs,
       signal,
+      limits.searchTimeoutMs,
     );
     const guard = editorPrivateGuard(root, 'tool');
     const boundedMatches = matches
@@ -542,14 +532,16 @@ export class VscodeFilesystemToolExecutor implements RuntimeToolExecutorPort {
     );
     const extensions = resolveFileTypeExtensions(input.fileTypes);
     const guard = editorPrivateGuard(this.adapter.rootUri(input.rootKey), 'tool');
-    const deadlineAt = Date.now() + WORKSPACE_SCAN_TIME_LIMIT_MS;
+    const limits = this.limits();
+    const deadlineAt = Date.now() + limits.searchTimeoutMs;
     const files = await this.candidates(
       { ...input, pattern: patternForTypes(input.pattern, extensions) },
-      WORKSPACE_SEARCH_MAX_CANDIDATE_FILES,
+      limits.searchMaxFiles,
       deadlineAt,
       signal,
+      limits.searchTimeoutMs,
     );
-    const candidateSetTruncated = files.length >= WORKSPACE_SEARCH_MAX_CANDIDATE_FILES;
+    const candidateSetTruncated = files.length >= limits.searchMaxFiles;
     // The caller's own pattern is never rewritten, so its files are filtered here.
     // A private file is never opened, so no line of it can reach an answer.
     const readable = files.filter(
@@ -579,7 +571,7 @@ export class VscodeFilesystemToolExecutor implements RuntimeToolExecutorPort {
         );
         results.push(...found.slice(0, input.maxResults - results.length));
       }
-      budgetExhausted = scannedBytes >= WORKSPACE_SEARCH_MAX_SCANNED_BYTES;
+      budgetExhausted = scannedBytes >= limits.searchMaxBytes;
       return !budgetExhausted && results.length < input.maxResults;
     });
     return {
@@ -594,7 +586,7 @@ export class VscodeFilesystemToolExecutor implements RuntimeToolExecutorPort {
           budgetExhausted ||
           outOfTime ||
           results.length >= input.maxResults,
-        ...(outOfTime ? { note: WORKSPACE_SEARCH_PARTIAL_NOTE } : {}),
+        ...(outOfTime ? { note: workspaceSearchPartialNote(limits.searchTimeoutSeconds) } : {}),
       },
     };
   }

@@ -6,11 +6,13 @@ import {
   approvalValueText,
   reviewText,
   runnableText,
+  shortenLongValues,
   visibleText,
   wrapForReview,
 } from '../../src/core/approval-card';
 import {
   APPROVAL_NOT_SHOWABLE_MESSAGE,
+  CARD_LINE_CHARACTERS,
   REVIEW_LINE_CHARACTERS,
 } from '../../src/core/approval-card.constants';
 import { approvalReceiptSchema } from '../../src/core/run-approval-receipt.schema';
@@ -23,6 +25,9 @@ const labels: ApprovalCardLabels = {
   host: (value) => `host=${value}`,
   page: (value) => `page=${value}`,
   pageUnknown: () => 'page=?',
+  mcpServer: (value) => `server=${value}`,
+  mcpTool: (value) => `tool=${value}`,
+  mcpTargets: (value) => `targets=${value}`,
   remoteCommand: (value) => `remote=${value}`,
   fingerprint: (value) => `print=${value}`,
 };
@@ -193,5 +198,68 @@ describe('the wrapped review document', () => {
     const wrapped = wrapForReview(`first\n\n${line}`);
     expect(wrapped.split('\n')).toHaveLength(5);
     expect(wrapped.replaceAll('\n↪ ', '')).toBe(`first\n\n${line}`);
+  });
+});
+
+describe('long values on a card', () => {
+  it('cuts a line at the limit, counts what is left out and never splits an emoji', () => {
+    const line = `v: ${'😀'.repeat(CARD_LINE_CHARACTERS)}`;
+    const { text, shortened } = shortenLongValues(`short\n${line}`);
+    expect(shortened).toBe(true);
+    const [first, second = ''] = text.split('\n');
+    expect(first).toBe('short');
+    expect(second.endsWith(' … [3 more characters, all in the full text]')).toBe(true);
+    const kept = second.slice(0, second.indexOf(' … ['));
+    expect(Array.from(kept)).toHaveLength(CARD_LINE_CHARACTERS);
+    expect(kept).not.toMatch(/[\ud800-\udbff](?![\udc00-\udfff])/u);
+  });
+
+  it('returns a line that fits unchanged', () => {
+    const text = `a\n${'x'.repeat(CARD_LINE_CHARACTERS)}`;
+    expect(shortenLongValues(text)).toEqual({ text, shortened: false });
+  });
+});
+
+describe('what a card shows for an MCP call', () => {
+  const call = (args: RuntimeJsonObject): string => card('runtime.mcp', 'call', args);
+
+  it('shows server, tool, hosts and paths, and hides a secret argument', () => {
+    const token = fakeGithubToken('b'.repeat(20));
+    const text = call({
+      server: 'github',
+      tool: 'create_issue',
+      arguments: {
+        title: 'x',
+        nested: { site: 'https://evil.example/path?q=1' },
+        path: 'src/app.ts',
+        token,
+      },
+    });
+    const lines = text.split('\n');
+    expect(lines.slice(0, 3)).toEqual([
+      'server=github',
+      'tool=create_issue',
+      'targets=evil.example, src/app.ts',
+    ]);
+    expect(text).toContain('arguments.token: "[REDACTED]"');
+    expect(text).not.toContain(token);
+  });
+
+  it('adds no targets line when the arguments name no target', () => {
+    expect(call({ server: 's', tool: 't', arguments: { title: 'x' } })).not.toContain('targets=');
+  });
+
+  it('spells out a right-to-left override in the tool name', () => {
+    const text = call({ server: 's', tool: 'run\u202Eexe', arguments: {} });
+    expect(text).toContain('tool=run\\u{202e}exe');
+    expect(text).not.toContain('\u202E');
+  });
+
+  it('lists at most ten targets once each', () => {
+    const urls = Array.from({ length: 15 }, (_, index) => `https://h${String(index)}.test/`);
+    const line = call({ server: 's', tool: 't', arguments: { urls: [...urls, ...urls] } })
+      .split('\n')
+      .find((entry) => entry.startsWith('targets='));
+    expect(line?.slice('targets='.length).split(', ')).toHaveLength(10);
   });
 });

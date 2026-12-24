@@ -52,7 +52,14 @@ export function sandboxedRunnerExecutor(
       stderr: result.stderr,
       ...(result.sandbox === undefined
         ? {}
-        : { sandbox: `${result.sandbox.sandbox}: ${result.sandbox.detail}` }),
+        : {
+            sandbox: [
+              `${result.sandbox.sandbox}: ${result.sandbox.detail}`,
+              result.sandbox.blocked?.note,
+            ]
+              .filter((part) => part !== undefined)
+              .join(' '),
+          }),
     };
   };
 }

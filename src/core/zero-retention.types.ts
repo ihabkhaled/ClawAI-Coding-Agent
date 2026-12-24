@@ -15,7 +15,7 @@ export interface ZeroRetentionInput {
 
 /** A feature that only works by storing content on the server. */
 export type ZeroRetentionBlockedFeature =
-  'upload' | 'artifact-publish' | 'share' | 'compare' | 'file-creation' | 'branch';
+  'upload' | 'artifact-publish' | 'compare' | 'file-creation' | 'branch';
 
 export type ZeroRetentionMethod = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 

@@ -11,6 +11,7 @@ import {
   COMMAND_MAX_TIMEOUT_MS,
 } from './command-tool.constants';
 
+import type { ToolLimitValues } from '../core/tool-limits.types';
 import type { CommandRequest } from './command-tool.types';
 
 type ToolArguments = Readonly<Record<string, unknown>>;
@@ -28,7 +29,11 @@ export function clampedInteger(
  * Validates `workspace.command.run` arguments. Every problem is named, because
  * the model reads the message and corrects itself on the next turn.
  */
-export function parseRunRequest(args: ToolArguments, workspace: string): CommandRequest {
+export function parseRunRequest(
+  args: ToolArguments,
+  workspace: string,
+  toolLimits?: ToolLimitValues,
+): CommandRequest {
   const executable = typeof args.executable === 'string' ? args.executable.trim() : '';
   if (executable.length === 0) {
     throw new Error('workspace.command run requires an "executable" argument.');
@@ -39,13 +44,13 @@ export function parseRunRequest(args: ToolArguments, workspace: string): Command
     cwd: commandDirectory(args.cwd, workspace),
     timeoutMs: clampedInteger(args.timeoutMs, {
       min: 1,
-      max: COMMAND_MAX_TIMEOUT_MS,
-      fallback: COMMAND_DEFAULT_TIMEOUT_MS,
+      max: toolLimits?.commandMaxTimeoutMs ?? COMMAND_MAX_TIMEOUT_MS,
+      fallback: toolLimits?.commandTimeoutMs ?? COMMAND_DEFAULT_TIMEOUT_MS,
     }),
     maxOutputChars: clampedInteger(args.maxOutputChars, {
       min: 200,
       max: COMMAND_MAX_OUTPUT_CHARS,
-      fallback: COMMAND_DEFAULT_OUTPUT_CHARS,
+      fallback: toolLimits?.commandOutputChars ?? COMMAND_DEFAULT_OUTPUT_CHARS,
     }),
     background: args.background === true,
   };

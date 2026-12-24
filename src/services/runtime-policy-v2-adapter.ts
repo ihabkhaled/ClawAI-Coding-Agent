@@ -68,12 +68,20 @@ interface RuntimePolicyContext extends RuntimeProtectedPathContext {
   /** Extra text for the card only, such as what an MCP server would start. Rules never see it. */
   readonly describeApproval?: (invocation: ToolInvocation) => Promise<string | undefined>;
   /** True when a user hook refuses this approval; asked before a reviewer so its refusal is final. */
-  readonly hookRefuses?: (request: PolicyRequest, signal?: AbortSignal) => Promise<boolean>;
+  readonly hookRefuses?: (
+    request: PolicyRequest,
+    signal?: AbortSignal,
+    runId?: string,
+  ) => Promise<boolean>;
+  /** The conversation's run id behind a helper agent's own; absent, every id is its own. */
+  readonly ownerRun?: (runId: string) => string;
+  /** `runId` is the run that asked, so several runs in one window each get their own card. */
   readonly approve: (
     request: PolicyRequest,
     signal?: AbortSignal,
     detail?: string,
     hookChecked?: true,
+    runId?: string,
   ) => Promise<boolean>;
 }
 
@@ -301,9 +309,12 @@ export class RuntimePolicyV2Adapter implements RuntimeToolPolicyPort {
   /** Reviewed auto mode attaches here; empty, every question goes to the person. */
   readonly autoReview = new RuntimeAutoReviewGate();
 
-  private receipts:
-    | { readonly sink: ApprovalReceiptSink; readonly onFailure: ApprovalReceiptFailureReporter }
-    | undefined;
+  /** Where each run's decisions go; the entry without a run id serves any run. */
+  private readonly receipts = new Set<{
+    readonly sink: ApprovalReceiptSink;
+    readonly onFailure: ApprovalReceiptFailureReporter;
+    readonly runId: string | undefined;
+  }>();
 
   constructor(
     private readonly context: RuntimePolicyContext,
@@ -317,11 +328,16 @@ export class RuntimePolicyV2Adapter implements RuntimeToolPolicyPort {
   recordApprovalsIn(
     sink: ApprovalReceiptSink,
     onFailure: ApprovalReceiptFailureReporter,
+    runId?: string,
   ): () => void {
-    const attached = { sink, onFailure };
-    this.receipts = attached;
+    const attached = { sink, onFailure, runId };
+    // Without a run id this is the one journal in the window, as before.
+    if (runId === undefined) {
+      for (const old of this.receipts) if (old.runId === undefined) this.receipts.delete(old);
+    }
+    this.receipts.add(attached);
     return () => {
-      if (this.receipts === attached) this.receipts = undefined;
+      this.receipts.delete(attached);
     };
   }
 
@@ -436,12 +452,14 @@ export class RuntimePolicyV2Adapter implements RuntimeToolPolicyPort {
           personRequired || (detail !== undefined && invocation.toolName === MCP_TOOL_NAME),
       },
       {
-        refusedByHook: () => this.context.hookRefuses?.(card, signal) ?? Promise.resolve(false),
+        refusedByHook: () =>
+          this.context.hookRefuses?.(card, signal, invocation.runId) ?? Promise.resolve(false),
         askPerson: (hookChecked) => {
-          if (hookChecked === true) return this.context.approve(card, signal, detail, true);
-          return detail === undefined
-            ? this.context.approve(card, signal)
-            : this.context.approve(card, signal, detail);
+          const runId = invocation.runId;
+          if (hookChecked === true) {
+            return this.context.approve(card, signal, detail, true, runId);
+          }
+          return this.context.approve(card, signal, detail, undefined, runId);
         },
         leftToPerson: () =>
           this.recordReceipt(receiptFor(invocation, request, 'deferred', Date.now())),
@@ -484,7 +502,11 @@ export class RuntimePolicyV2Adapter implements RuntimeToolPolicyPort {
   }
 
   private async recordReceipt(receipt: ApprovalReceipt): Promise<void> {
-    const target = this.receipts;
+    const all = [...this.receipts];
+    // A helper agent's answers belong to its conversation's journal.
+    const owner = this.context.ownerRun?.(receipt.invocationRunId) ?? receipt.invocationRunId;
+    const target =
+      all.find((one) => one.runId === owner) ?? all.find((one) => one.runId === undefined);
     if (target === undefined) return;
     const { invocationRunId, invocationId, decision } = receipt;
     await Promise.resolve()

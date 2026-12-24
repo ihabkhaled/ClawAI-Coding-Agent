@@ -4,6 +4,7 @@ import { parseFallbackModels } from '../core/fallback-model-list';
 import { AGENT_ALL_TOOL_CATEGORIES } from '../sdk/permission-modes.constants';
 
 import { checkedExtras } from './headless-args-extras';
+import { checkedLimits } from './headless-args-limits';
 import { checkedBudgets, loginFrom } from './headless-args-mcp';
 import { checkedOptIn } from './headless-args-opt-in';
 import { outputFlags } from './headless-args-output';
@@ -15,6 +16,7 @@ import {
   HEADLESS_TOOL_CATEGORIES,
   HEADLESS_VALUE_FLAGS,
 } from './headless-args.constants';
+import { privateExcludeFor } from './headless-private-exclude';
 
 import type { AgentAuth } from '../sdk/create-agent.types';
 import type { AgentToolCategory } from '../sdk/workspace-toolkit.types';
@@ -73,6 +75,21 @@ function sideCommandFrom(
   return values.has('mcpLogin') ? loginFrom(values, cwd) : undefined;
 }
 
+/** The output flags and the tool limits, or the first message about a bad one. */
+function checkedOutput(
+  values: ReadonlyMap<string, readonly string[]>,
+  flags: ReadonlySet<string>,
+  cwd: string,
+):
+  | (Exclude<ReturnType<typeof outputFlags>, string> &
+      Exclude<ReturnType<typeof checkedLimits>, string>)
+  | string {
+  const output = outputFlags(values, flags, cwd);
+  if (typeof output === 'string') return output;
+  const limits = checkedLimits(values);
+  return typeof limits === 'string' ? limits : { ...output, ...limits };
+}
+
 function invocationFrom(
   values: ReadonlyMap<string, readonly string[]>,
   flags: ReadonlySet<string>,
@@ -84,6 +101,9 @@ function invocationFrom(
   if (typeof checked === 'string') return { kind: 'usage', message: checked };
   const extras = checkedExtras(values, flags, cwd);
   if (typeof extras === 'string') return { kind: 'usage', message: extras };
+  const workspace = path.resolve(cwd, last('workspace') ?? '.');
+  const exclude = privateExcludeFor(workspace, extras.privateExclude);
+  if (typeof exclude === 'string') return { kind: 'usage', message: exclude };
   const budgets = checkedBudgets(values, cwd);
   if (typeof budgets === 'string') return { kind: 'usage', message: budgets };
   const shell = checkedShell(values, flags, checked.allowTools, extras.permissionMode);
@@ -92,7 +112,7 @@ function invocationFrom(
   if (typeof optIn === 'string') return { kind: 'usage', message: optIn };
   const sandbox = checkedSandbox(values, flags);
   if (typeof sandbox === 'string') return { kind: 'usage', message: sandbox };
-  const output = outputFlags(values, flags, cwd);
+  const output = checkedOutput(values, flags, cwd);
   if (typeof output === 'string') return { kind: 'usage', message: output };
   return {
     kind: 'run',
@@ -104,7 +124,8 @@ function invocationFrom(
       ...sandbox,
       ...budgets,
       ...output,
-      workspace: path.resolve(cwd, last('workspace') ?? '.'),
+      ...(exclude === undefined ? {} : { privateExclude: exclude }),
+      workspace,
       ...connectionFrom(values, last, environment),
       allowCommands: values.get('allowCommand') ?? [],
     },

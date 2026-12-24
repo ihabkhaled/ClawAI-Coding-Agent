@@ -22,6 +22,8 @@ export async function runStudioRequest(
       : await parts.acquireAttachments(attachments, signal, requestId);
   const watch = new RunLifecycleWatch(parts.studio.hooks, signal);
   const projector = new RuntimeUiProjector(parts.view, parts.logger, requestId);
+  // Every exit below calls `finished` exactly once, so a run-end follows this.
+  watch.started();
   try {
     signal.throwIfAborted();
     const threadId = await parts.thread();

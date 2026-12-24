@@ -16,12 +16,13 @@ Nothing detected.
 
 ## Change records
 
-| Date       | Change                                                              | Path                                                      |
-| ---------- | ------------------------------------------------------------------- | --------------------------------------------------------- |
-| 2026-12-23 | 2026-12-23: the bulk feature release (1.148.0)                      | `docs/changes/2026-12-23-bulk-feature-release.md`         |
-| 2026-12-22 | 2026-12-22: source-available licence and a visible copyright notice | `docs/changes/2026-12-22-licence-and-copyright-notice.md` |
-| 2026-12-05 | 2026-12-05: security findings fixed, three opt-in capabilities      | `docs/changes/2026-12-05-security-and-opt-in-tools.md`    |
-| 2026-12-05 | 2026-12-05: wiring pass over the feature-backlog wave B files       | `docs/changes/2026-12-05-feature-backlog-wiring.md`       |
+| Date       | Change                                                                 | Path                                                                   |
+| ---------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| 2026-12-23 | 2026-12-23: the bulk feature release (1.148.0)                         | `docs/changes/2026-12-23-bulk-feature-release.md`                      |
+| 2026-12-24 | 2026-12-24: safer defaults and several conversations at once (1.150.0) | `docs/changes/2026-12-24-safer-defaults-and-parallel-conversations.md` |
+| 2026-12-22 | 2026-12-22: source-available licence and a visible copyright notice    | `docs/changes/2026-12-22-licence-and-copyright-notice.md`              |
+| 2026-12-05 | 2026-12-05: security findings fixed, three opt-in capabilities         | `docs/changes/2026-12-05-security-and-opt-in-tools.md`                 |
+| 2026-12-05 | 2026-12-05: wiring pass over the feature-backlog wave B files          | `docs/changes/2026-12-05-feature-backlog-wiring.md`                    |
 
 ## Decisions
 

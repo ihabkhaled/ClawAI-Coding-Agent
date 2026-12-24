@@ -5,12 +5,12 @@ import { registerBrowserEvidence } from './features/browser-evidence-feature';
 import { registerChatNavigation } from './features/chat-navigation-feature';
 import { registerCiWatch } from './features/ci-watch-feature';
 import { registerCodeMap } from './features/code-map-feature';
-import { registerCommandSandboxOffer } from './features/command-sandbox-offer-feature';
 import { registerCommentRequests } from './features/comment-requests-feature';
 import { registerCommitMessage } from './features/commit-message-feature';
 import { registerContextMeter } from './features/context-meter-feature';
 import { registerConversationBranch } from './features/conversation-branch-feature';
 import { registerDailyReport } from './features/daily-report-feature';
+import { registerDatabaseProfiles } from './features/database-profiles-feature';
 import { registerDebugMode } from './features/debug-mode-feature';
 import { registerDesktopScreen } from './features/desktop-screen-feature';
 import { registerDiagnosticReports } from './features/diagnostic-reports-feature';
@@ -50,7 +50,6 @@ import { createModelHelper } from './model-helper';
 import type { FeatureDisposable, FeatureHost, RegisterFeature } from './feature-host.types';
 
 const FEATURES: readonly RegisterFeature[] = [
-  registerCommandSandboxOffer,
   registerAfterEditChecks,
   registerAgentsOverview,
   registerAnswerRich,
@@ -63,6 +62,7 @@ const FEATURES: readonly RegisterFeature[] = [
   registerContextMeter,
   registerConversationBranch,
   registerDailyReport,
+  registerDatabaseProfiles,
   registerDebugMode,
   registerDesktopScreen,
   registerDiagnosticReports,

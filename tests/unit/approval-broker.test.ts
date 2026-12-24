@@ -222,3 +222,44 @@ describe('ApprovalBroker questions', () => {
     await expect(queued).resolves.toEqual({ kind: 'dismissed' });
   });
 });
+
+describe('ApprovalBroker card text', () => {
+  const effect = {
+    purpose: 'Run',
+    target: 'file\u202Etxt\u200Bx',
+    risk: 'R3' as const,
+    sideEffects: ['a\u202Eb'],
+    reversibility: 'irreversible' as const,
+  };
+
+  it('spells out reordering and zero width characters in the effect and details', () => {
+    const broker = new ApprovalBroker({ update: () => undefined });
+    void broker.request({
+      kind: 'runtimeEffect',
+      message: 'm',
+      title: 't',
+      details: ['d\u202Ee'],
+      effect,
+    });
+    const shown = broker.current;
+    expect(shown?.effect?.target).toBe('file\\u{202e}txt\\u{200b}x');
+    expect(shown?.effect?.sideEffects).toEqual(['a\\u{202e}b']);
+    expect(shown?.details).toEqual(['d\\u{202e}e']);
+    broker.cancelAll();
+  });
+
+  it('cuts a long preview with a visible marker, not silently', () => {
+    const broker = new ApprovalBroker({ update: () => undefined });
+    void broker.request({
+      kind: 'runtimeEffect',
+      message: 'm',
+      title: 't',
+      effect: { ...effect, sanitizedPreview: '😀'.repeat(5_000) },
+    });
+    const preview = broker.current?.effect?.sanitizedPreview ?? '';
+    expect(preview.endsWith('\n… [cut, the full text is in the editor]')).toBe(true);
+    expect(Array.from(preview.split('\n')[0] ?? '')).toHaveLength(4_095);
+    expect(broker.current?.effect?.truncated).toBe(true);
+    broker.cancelAll();
+  });
+});

@@ -19,6 +19,7 @@ const editor = vi.hoisted(() => ({
   commands: new Map<string, () => Promise<void>>(),
   trusted: true,
   setting: { value: undefined as string | undefined },
+  repository: { value: undefined as string | undefined },
   activeFile: undefined as string | undefined,
   info: vi.fn(),
   warning: vi.fn(),
@@ -54,7 +55,12 @@ vi.mock('vscode', () => ({
       return editor.trusted;
     },
     workspaceFolders: undefined,
-    getConfiguration: () => ({ inspect: () => ({ globalValue: editor.setting.value }) }),
+    getConfiguration: () => ({
+      inspect: () => ({
+        globalValue: editor.setting.value,
+        workspaceValue: editor.repository.value,
+      }),
+    }),
   },
 }));
 
@@ -106,6 +112,7 @@ beforeEach(() => {
   loadKnowledge = true;
   editor.trusted = true;
   editor.setting.value = undefined;
+  editor.repository.value = undefined;
   editor.activeFile = 'docs/a.md';
   for (const mock of [editor.info, editor.warning, editor.pick, editor.showDocument]) {
     mock.mockReset().mockResolvedValue(undefined);
@@ -150,6 +157,32 @@ describe('scoped rules feature: what a run reads', () => {
     editor.setting.value = undefined;
     loadKnowledge = false;
     expect(scopedRulesFor(root, 'hello')).not.toContain('Cursor rule');
+  });
+
+  it('"all" is the default: other agents files are read when nothing is set', () => {
+    put('.cursor/rules/c.mdc', '---\nalwaysApply: true\n---\nCursor rule');
+    start();
+    expect(scopedRulesFor(root, 'hello')).toContain('Cursor rule');
+  });
+
+  it('a repository cannot turn the rules off or narrow them, only the user can', () => {
+    put('.cursor/rules/c.mdc', '---\nalwaysApply: true\n---\nCursor rule');
+    start();
+    editor.repository.value = 'off';
+    expect(scopedRulesFor(root, 'hello')).toContain('Everywhere rule');
+    editor.repository.value = 'clawai';
+    expect(scopedRulesFor(root, 'hello')).toContain('Cursor rule');
+  });
+
+  it('turning the setting back from off brings the rules back, and dispose ends the source', () => {
+    start();
+    editor.setting.value = 'off';
+    expect(scopedRulesFor(root, 'hello')).toBe('');
+    editor.setting.value = 'all';
+    expect(scopedRulesFor(root, 'hello')).toContain('Everywhere rule');
+    for (const entry of disposables) entry.dispose();
+    disposables = [];
+    expect(scopedRulesFor(root, 'hello')).toBe('');
   });
 
   it('ignores a setting that is not one of the three choices', () => {

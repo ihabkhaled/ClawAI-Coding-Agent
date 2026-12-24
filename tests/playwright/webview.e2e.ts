@@ -106,6 +106,43 @@ test('handles Autonomous Scoped and file approvals inside the workbench', async 
   await expect(page.locator('#approvalReview')).toBeVisible();
 });
 
+test('shows untrusted approval text literally, right to left, and focuses Reject for R4', async ({
+  page,
+}) => {
+  const hostile = '<img src=x onerror=alert(1)>';
+  const arabic = 'مرحبا بالعالم';
+  await sendState(page, {
+    approvalRequest: {
+      id: '5b0f2c1e-3a64-4f0e-9c1d-2d7f8a9b0c11',
+      kind: 'toolCall',
+      title: 'Run a tool',
+      message: 'This tool wants to run.',
+      details: [arabic],
+      effect: {
+        risk: 'R4',
+        purpose: 'Send data',
+        target: 'server.tool',
+        reversibility: 'Cannot be undone',
+        sideEffects: [],
+        sanitizedPreview: `${hostile}\n${arabic}\n${'x'.repeat(5000)}`,
+      },
+    },
+  });
+
+  const details = page.locator('#approvalDetails');
+  await expect(details.locator('img')).toHaveCount(0);
+  await expect(details).toContainText(hostile);
+  await expect(details.locator('li').first()).toHaveAttribute('dir', 'auto');
+  await expect(details.locator('.approval-preview')).toHaveAttribute('dir', 'auto');
+  await expect(details).toHaveAttribute('role', 'region');
+  await expect(details).toHaveAttribute('tabindex', '0');
+  await expect(page.locator('#approvalPanel')).toHaveAttribute(
+    'aria-describedby',
+    'approvalMessage',
+  );
+  await expect(page.locator('#approvalReject')).toBeFocused();
+});
+
 test('labels routine workspace consent as a persistent workspace decision', async ({ page }) => {
   await sendState(page, {
     approvalRequest: {

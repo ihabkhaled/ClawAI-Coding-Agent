@@ -6,6 +6,7 @@ import { containedPath } from '../core/workspace-containment';
 
 import { isMarkdownName, parseHeadings, sectionChunks } from './knowledge-chunks';
 import { knowledgeKind, posixPath } from './knowledge-files';
+import { knowledgeGuard } from './knowledge-guard';
 import { integerArgument, withoutHidden } from './knowledge-sanitize';
 import {
   KNOWLEDGE_OUTLINE_MAX_ENTRIES,
@@ -13,14 +14,18 @@ import {
   KNOWLEDGE_READ_MAX_CHARS,
   KNOWLEDGE_READ_MAX_FILE_BYTES,
 } from './knowledge-tool.constants';
-import { workspacePrivateGuard } from './private-files-workspace';
 
+import type { KnowledgePrivacy } from './knowledge-privacy.types';
 import type { KnowledgeChunk } from './knowledge-tool.types';
 
 type Args = Readonly<Record<string, unknown>>;
 
 /** A path argument, resolved to a workspace-relative knowledge path or an error the model can act on. */
-export function resolveKnowledgePath(workspace: string, raw: unknown): string {
+export function resolveKnowledgePath(
+  workspace: string,
+  raw: unknown,
+  privacy: KnowledgePrivacy = {},
+): string {
   if (typeof raw !== 'string' || raw.trim().length === 0) {
     throw new Error(
       'knowledge.context read needs "path": a workspace-relative file such as "CLAUDE.md".',
@@ -40,7 +45,7 @@ export function resolveKnowledgePath(workspace: string, raw: unknown): string {
   // Rejects a symbolic link and any path whose real location leaves the workspace.
   containedPath(workspace, relative);
   // A file the user keeps private is not a knowledge file either.
-  workspacePrivateGuard(workspace).assertAllowed(relative);
+  knowledgeGuard(workspace, privacy).assertAllowed(relative);
   return relative;
 }
 
@@ -152,8 +157,12 @@ function redactHidden(text: string): string {
 }
 
 /** `read`: a bounded slice of one knowledge file, or its outline when it is too large to return whole. */
-export function readKnowledge(workspace: string, args: Args): string {
-  const relative = resolveKnowledgePath(workspace, args.path);
+export function readKnowledge(
+  workspace: string,
+  args: Args,
+  privacy: KnowledgePrivacy = {},
+): string {
+  const relative = resolveKnowledgePath(workspace, args.path, privacy);
   const absolute = path.join(workspace, relative);
   const bytes = sizeOfFile(absolute, relative);
   const lines = readFileSync(absolute, 'utf8').split(/\r?\n/u);

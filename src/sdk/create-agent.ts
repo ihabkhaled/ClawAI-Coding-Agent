@@ -22,7 +22,7 @@ import { sandboxedCommandRuntime } from './command-tool';
 import { contextualized } from './create-agent-context';
 import { failedResult, redactedFailure, withDenials } from './create-agent-failure';
 import { doneCheckRunner, doneChecksProblem } from './done-checks';
-import { promptWithKnowledge } from './knowledge-preamble';
+import { knowledgePrivacyOf, promptWithKnowledge } from './knowledge-preamble';
 import { limitFailureOfEvent } from './limit-failure';
 import { createNotesStore } from './notes-store';
 import { promptWithNotes } from './notes-tool';
@@ -121,7 +121,7 @@ export function createAgent(config: AgentConfig): Agent {
     const ruled = promptWithScopedRules(rules, prompt, built);
     const known =
       config.loadKnowledge === true && session.threadId === undefined
-        ? promptWithKnowledge(config.workspaceRoot, ruled)
+        ? promptWithKnowledge(config.workspaceRoot, ruled, knowledgePrivacyOf(config))
         : ruled;
     const noted = resumed ? promptWithNotes(known, notes) : known;
     const first = resumed || preloaded ? promptWithPlan(noted, plan) : noted;

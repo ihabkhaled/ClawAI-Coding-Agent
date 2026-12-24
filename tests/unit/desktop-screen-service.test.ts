@@ -278,6 +278,18 @@ describe('the kill switch', () => {
     expect(h.containers.start).toHaveBeenCalledOnce();
   });
 
+  it('a driver that reports itself lost while it is closed does not stop the session twice', async () => {
+    await h.call('windows');
+    h.driver.close.mockImplementation(() => {
+      h.lose(); // the real channel does this, in the same tick
+    });
+    await h.service.stop('user');
+    expect(h.driver.close).toHaveBeenCalledOnce();
+    expect(h.containers.discard).toHaveBeenCalledOnce();
+    expect(h.onEnded).toHaveBeenCalledOnce();
+    expect(h.onEnded).toHaveBeenCalledWith(expect.objectContaining({ reason: 'user' }));
+  });
+
   it('withdraws an open question, and a late yes does nothing', async () => {
     await h.call('windows');
     h.approvals.action.mockImplementationOnce(

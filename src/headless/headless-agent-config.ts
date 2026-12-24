@@ -32,6 +32,7 @@ function extraTools(invocation: HeadlessInvocation): Partial<AgentConfig> {
     ...(invocation.images === undefined ? {} : { images: invocation.images }),
     ...(invocation.vision === true ? { vision: { model: invocation.visionModel } } : {}),
     maxAgents: invocation.maxAgents,
+    ...(invocation.toolLimits === undefined ? {} : { toolLimits: invocation.toolLimits }),
     toolsProfile: invocation.toolsProfile,
     deferTools: invocation.deferTools,
   };
@@ -50,6 +51,7 @@ function permissionsOf(
     ...(sandbox === undefined ? {} : { sandbox }),
     writeScope: invocation.writeScope,
     writeDeny: invocation.writeDeny,
+    privateExclude: invocation.privateExclude,
     httpAllowHosts: invocation.httpAllowHosts,
     ...(invocation.permissionMode === undefined ? {} : { approve: approvalFrom(io) }),
   };

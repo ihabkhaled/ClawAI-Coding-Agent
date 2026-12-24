@@ -249,14 +249,14 @@ export function renderChatMarkup(input: ChatMarkupInput): string {
       <p class="copyright-line">${copyrightMarkup(translated('All rights reserved.'))}</p>
     </form>
   </section>
-  <section id="approvalPanel" class="approval-panel" role="dialog" aria-modal="true" aria-labelledby="approvalTitle" hidden>
+  <section id="approvalPanel" class="approval-panel" role="dialog" aria-modal="true" aria-labelledby="approvalTitle" aria-describedby="approvalMessage" hidden>
     <div class="approval-card">
       <header>
         <span id="approvalKind" class="badge accent-badge">${translated('Approval required')}</span>
         <strong id="approvalTitle">${translated('Approval required')}</strong>
       </header>
       <p id="approvalMessage"></p>
-      <ul id="approvalDetails" class="approval-details"></ul>
+      <ul id="approvalDetails" class="approval-details" tabindex="0" role="region" aria-label="${translated('What this will do')}"></ul>
       <div class="approval-actions">
         <button id="approvalReject" class="quiet-button" type="button">${translated('Reject')}</button>
         <button id="approvalReview" class="quiet-button" type="button" hidden>${translated('Review changes')}</button>

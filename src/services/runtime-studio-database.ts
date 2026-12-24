@@ -3,7 +3,7 @@ import {
   databaseToolDefinition,
 } from '../infrastructure/database-tool-executor';
 
-import { DatabaseProfileVault } from './database-profile-vault';
+import { databaseProfileVault } from './database-profile-vault';
 import {
   DatabaseWorkbenchService,
   DocumentCliDatabaseAdapter,
@@ -22,7 +22,7 @@ export function databaseToolRegistration(
   files: VscodeFileTransactionAdapter,
   approvals: ApprovalBroker,
 ): RuntimeToolRegistration {
-  const profiles = new DatabaseProfileVault(context.secrets, context.workspaceState);
+  const profiles = databaseProfileVault(context);
   const databases = new DatabaseWorkbenchService(
     profiles,
     [new SqlCliDatabaseAdapter(), new DocumentCliDatabaseAdapter()],

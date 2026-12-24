@@ -9,7 +9,8 @@ import * as vscode from 'vscode';
 
 import {
   WORKSPACE_SCAN_EXCLUDE_GLOB,
-  WORKSPACE_SCAN_TOO_SLOW_MESSAGE,
+  WORKSPACE_SCAN_TIME_LIMIT_MS,
+  workspaceScanTooSlowMessage,
   WORKSPACE_SEARCH_READ_CONCURRENCY,
 } from './workspace-scan.constants';
 
@@ -52,6 +53,7 @@ export async function findFilesWithin(
   maxResults: number,
   deadlineAt: number,
   signal?: AbortSignal,
+  timeLimitMs: number = WORKSPACE_SCAN_TIME_LIMIT_MS,
 ): Promise<vscode.Uri[]> {
   const cancellation = new vscode.CancellationTokenSource();
   try {
@@ -65,7 +67,7 @@ export async function findFilesWithin(
       deadlineAt,
       signal,
     );
-    if (found === EXPIRED) throw new Error(WORKSPACE_SCAN_TOO_SLOW_MESSAGE);
+    if (found === EXPIRED) throw new Error(workspaceScanTooSlowMessage(timeLimitMs / 1_000));
     return found;
   } finally {
     cancellation.cancel();

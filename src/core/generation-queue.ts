@@ -57,7 +57,16 @@ export class GenerationQueue {
     private readonly onChange: (snapshot: GenerationQueueSnapshot) => void,
     private readonly onDropped: (requestId: string) => void = () => undefined,
     private readonly clock: () => number = Date.now,
+    private readonly capacity: () => number = () => MAX_ACTIVE_GENERATIONS,
   ) {}
+
+  /**
+   * Re-reads the capacity. A lowered limit never aborts a running job, it only
+   * stops new starts; a raised one starts waiting jobs now.
+   */
+  refresh(): void {
+    this.pump();
+  }
 
   get snapshot(): GenerationQueueSnapshot {
     return {
@@ -65,7 +74,7 @@ export class GenerationQueue {
         ...summary(job),
         startedAt,
       })),
-      capacity: MAX_ACTIVE_GENERATIONS,
+      capacity: this.currentCapacity(),
       pending: this.pending.map((job) => summary(job)),
     };
   }
@@ -169,7 +178,7 @@ export class GenerationQueue {
       return;
     }
     let index = this.nextRunnableIndex();
-    while (this.active.size < MAX_ACTIVE_GENERATIONS && index >= 0) {
+    while (this.active.size < this.currentCapacity() && index >= 0) {
       const [job] = this.pending.splice(index, 1);
       if (job !== undefined) {
         this.start(job);
@@ -179,8 +188,13 @@ export class GenerationQueue {
     this.publish();
   }
 
+  private currentCapacity(): number {
+    const value = this.capacity();
+    return Number.isFinite(value) ? Math.max(1, Math.floor(value)) : MAX_ACTIVE_GENERATIONS;
+  }
+
   private nextRunnableIndex(): number {
-    if (this.active.size >= MAX_ACTIVE_GENERATIONS) {
+    if (this.active.size >= this.currentCapacity()) {
       return -1;
     }
     const activeKeys = new Set([...this.active.values()].map(({ job }) => job.concurrencyKey));

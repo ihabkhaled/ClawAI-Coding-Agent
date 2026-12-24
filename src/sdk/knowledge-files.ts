@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import { isSensitiveWorkspacePath } from '../core/workspace-path-policy';
 
+import { knowledgeGuard } from './knowledge-guard';
 import { createIgnoreStack } from './knowledge-ignore';
 import {
   KNOWLEDGE_DIRECTORY_EXTENSIONS,
@@ -14,9 +15,9 @@ import {
   KNOWLEDGE_WALK_MAX_ENTRIES,
   KNOWLEDGE_WALK_MAX_FILES,
 } from './knowledge-tool.constants';
-import { workspacePrivateGuard } from './private-files-workspace';
 
 import type { IgnoreStack } from './knowledge-ignore';
+import type { KnowledgePrivacy } from './knowledge-privacy.types';
 import type { KnowledgeFile, KnowledgeKind, KnowledgeListing } from './knowledge-tool.types';
 import type { Dirent } from 'node:fs';
 
@@ -160,8 +161,12 @@ function visit(state: WalkState, from: Pending, entry: Dirent): void {
  * way, never enters node_modules, dist, .git and the like, never follows a
  * symbolic link and never reads a file.
  */
-export function listKnowledgeFiles(workspace: string, signal?: AbortSignal): KnowledgeListing {
-  const guard = workspacePrivateGuard(workspace);
+export function listKnowledgeFiles(
+  workspace: string,
+  signal?: AbortSignal,
+  privacy: KnowledgePrivacy = {},
+): KnowledgeListing {
+  const guard = knowledgeGuard(workspace, privacy);
   const state: WalkState = {
     workspace,
     ignore: createIgnoreStack(),

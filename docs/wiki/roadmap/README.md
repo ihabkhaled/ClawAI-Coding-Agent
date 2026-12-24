@@ -16,7 +16,7 @@ What this answers: what is open, what is planned and what is not approved, as of
 2. Eight parity rows wait on the ClawAI backend or a product decision: F093, F095, F097, F098, F099, F100, F101, F108.
 3. Features built in the bulk release were unit tested but not all run live: [risks](../risks/README.md).
 4. The old chat engine stays until Runtime V2 covers every case; no case is fully closed.
-5. Inline Tab completion, CodeLens and the sandbox exist but default to off.
+5. Inline Tab completion, CodeLens and desktop control exist but default to off; the command sandbox is on by default since 1.150.0.
 
 _Unknown - ask the owner and record the answer._ (Dates for any of the above; none are promised.)
 

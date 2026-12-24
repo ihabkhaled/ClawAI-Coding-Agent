@@ -10,6 +10,7 @@ import {
   KNOWLEDGE_FILE_MAX_BYTES,
 } from './knowledge-tool.constants';
 
+import type { KnowledgePrivacy } from './knowledge-privacy.types';
 import type {
   KnowledgeCorpus,
   KnowledgeDocument,
@@ -81,6 +82,7 @@ export interface KnowledgeSource {
 export function createKnowledgeSource(
   workspace: string,
   now: () => number = Date.now,
+  privacy: KnowledgePrivacy = {},
 ): KnowledgeSource {
   let listed: { at: number; value: KnowledgeListing } | undefined;
   let built: { at: number; value: KnowledgeCorpus } | undefined;
@@ -88,7 +90,7 @@ export function createKnowledgeSource(
     at !== undefined && now() - at < KNOWLEDGE_CACHE_TTL_MS;
   const listing = (signal?: AbortSignal): KnowledgeListing => {
     if (listed !== undefined && fresh(listed.at)) return listed.value;
-    const value = listKnowledgeFiles(workspace, signal);
+    const value = listKnowledgeFiles(workspace, signal, privacy);
     listed = { at: now(), value };
     return value;
   };

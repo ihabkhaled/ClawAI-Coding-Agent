@@ -4,6 +4,7 @@ import { MAX_PENDING_GENERATION_BYTES } from '../../src/core/generation-queue';
 import {
   GenerationScheduler,
   generationConcurrencyKey,
+  runtimeConcurrencyKey,
 } from '../../src/services/generation-scheduler';
 
 function harness() {
@@ -23,6 +24,50 @@ describe('GenerationScheduler', () => {
     expect(generationConcurrencyKey('tab-a', 'thread-1')).toBe('thread:thread-1');
     expect(generationConcurrencyKey('tab-b', 'thread-1')).toBe('thread:thread-1');
     expect(generationConcurrencyKey('tab-a')).toBe('session:tab-a');
+  });
+
+  it('keys Runtime V2 runs per conversation', () => {
+    expect(runtimeConcurrencyKey('thread-1')).toBe(runtimeConcurrencyKey('thread-1'));
+    expect(runtimeConcurrencyKey('thread-1')).not.toBe(runtimeConcurrencyKey('thread-2'));
+  });
+
+  it('passes its capacity function to the queue and re-reads it on refresh', async () => {
+    const hooks = {
+      after: vi.fn(async () => undefined),
+      before: vi.fn(async () => undefined),
+      failed: vi.fn(async () => undefined),
+      queueChanged: vi.fn(),
+      settled: vi.fn(),
+    };
+    let capacity = 1;
+    const scheduler = new GenerationScheduler({ ...hooks, capacity: () => capacity });
+    const started: string[] = [];
+    const releases: (() => void)[] = [];
+    const run = (id: string) =>
+      scheduler.enqueue(
+        id,
+        'chat',
+        id,
+        async () => {
+          started.push(id);
+          await new Promise<void>((resolve) => releases.push(resolve));
+        },
+        { concurrencyKey: runtimeConcurrencyKey(id), modelLabel: 'm' },
+      );
+    const first = run('a');
+    const second = run('b');
+    await vi.waitFor(() => {
+      expect(started).toEqual(['a']);
+    });
+    capacity = 2;
+    scheduler.refreshCapacity();
+    await vi.waitFor(() => {
+      expect(started).toEqual(['a', 'b']);
+    });
+    for (const release of releases) {
+      release();
+    }
+    await Promise.all([first, second]);
   });
 
   it('runs two independent conversation keys concurrently', async () => {

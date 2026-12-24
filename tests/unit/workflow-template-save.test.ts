@@ -197,6 +197,9 @@ describe('save-template permission gate', () => {
     expect(approve).toHaveBeenCalledWith(
       expect.objectContaining({ risk: 'R2', effect: 'local-mutation', reversible: false }),
       undefined,
+      undefined,
+      undefined,
+      expect.any(String),
     );
   });
 

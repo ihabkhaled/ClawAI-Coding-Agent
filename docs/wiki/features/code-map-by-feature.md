@@ -468,7 +468,7 @@
 [sandbox-redaction-secrets](sandbox-redaction-secrets.md) - 52 files
 
 - **core**: `command-sandbox-wrappers`, `elevation-contract`, `executable-candidates`, `executable-lookup-*`, `external-text`, `inherited-environment`, `job-secrets`, `network-address`, `private-address`, `redaction`, `redaction-linear`, `runtime/runtime-executable-tools`, `sandbox-capability`, `secret-key-formats`, `staged-secret-scan`, `wildcard-matcher`
-- **services**: `command-sandbox-offer`, `elevation-broker-service`, `external-text-guard`, `features/command-sandbox-offer-feature`, `runtime-studio-elevation`
+- **services**: `elevation-broker-service`, `external-text-guard`, `runtime-studio-elevation`
 - **infrastructure**: `command-sandbox-*`, `elevation-tool-executor`, `hardened-git`, `native-elevation-adapter`, `safe-runtime-fixture-executor`, `sandboxed-background-launch`, `vscode-command-sandbox`, `vscode-sandbox-probe`, `windows-elevation-script`
 - **sdk**: `command-tool-secrets`
 - **headless**: `headless-args-sandbox`, `headless-sandbox`

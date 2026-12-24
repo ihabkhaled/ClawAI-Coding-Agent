@@ -17,7 +17,9 @@ import type {
 
 const PARTICIPANT_PATTERN = /^(?:participant|actor)[ \t]+(\S.*)$/u;
 const NAME_PATTERN = /^[\p{L}\p{N}_][\p{L}\p{N}_ .-]*$/u;
-const MESSAGE_ARROW_PATTERN = /-->>|->>|--x(?![\p{L}\p{N}_])|-x(?![\p{L}\p{N}_])|--\)|-\)|-->|->/u;
+/** Message arrows in the order they win at one position; an x arrow also needs no word character after it. */
+const MESSAGE_ARROWS: readonly string[] = ['-->>', '->>', '--x', '-x', '--)', '-)', '-->', '->'];
+const WORD_START_PATTERN = /^[\p{L}\p{N}_]/u;
 const TIGHT_CROSS_PATTERN = /--?x/u;
 const NOTE_PATTERN = /^note[ \t]+(over|left of|right of)[ \t]+([^:]+):(.*)$/iu;
 const ACTIVATION_PATTERN = /^(?:de)?activate[ \t]+\S/u;
@@ -30,6 +32,21 @@ const ARROW_HEADS: Readonly<Record<string, SequenceHead>> = {
   '>>': 'arrow',
   x: 'cross',
 };
+
+function matchesArrowAt(route: string, index: number, arrow: string): boolean {
+  if (!route.startsWith(arrow, index)) return false;
+  return !arrow.endsWith('x') || !WORD_START_PATTERN.test(route.slice(index + arrow.length));
+}
+
+/** The leftmost message arrow as its text and position; the tight cross is the last resort. */
+function findMessageArrow(route: string): readonly [string, number] | null {
+  for (let index = 0; index < route.length; index += 1) {
+    const mark = MESSAGE_ARROWS.find((arrow) => matchesArrowAt(route, index, arrow));
+    if (mark !== undefined) return [mark, index];
+  }
+  const tight = TIGHT_CROSS_PATTERN.exec(route);
+  return tight === null ? null : [tight[0], tight.index];
+}
 
 /** Reads the supported subset of a Mermaid sequence diagram, or `null` when anything is outside it. */
 export function parseSequenceDiagram(source: string): SequenceDiagram | null {
@@ -145,11 +162,11 @@ class SequenceReader {
     const colon = statement.indexOf(':');
     if (colon < 0) return false;
     const route = statement.slice(0, colon);
-    const arrow = MESSAGE_ARROW_PATTERN.exec(route) ?? TIGHT_CROSS_PATTERN.exec(route);
+    const arrow = findMessageArrow(route);
     if (arrow === null) return false;
-    const mark = arrow[0];
-    const from = this.column(route.slice(0, arrow.index));
-    const to = this.column(route.slice(arrow.index + mark.length).replace(/^[ \t]*[+-]/u, ''));
+    const [mark, markIndex] = arrow;
+    const from = this.column(route.slice(0, markIndex));
+    const to = this.column(route.slice(markIndex + mark.length).replace(/^[ \t]*[+-]/u, ''));
     this.messageNumber += 1;
     const text = statement.slice(colon + 1).trim();
     const lines = wrapLabel(this.numbered ? `${String(this.messageNumber)}. ${text}` : text);

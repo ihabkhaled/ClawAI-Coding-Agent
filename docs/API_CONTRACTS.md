@@ -203,14 +203,13 @@ locally with a non-retryable 403 (`ZeroRetentionRefusedError`) before anything i
 (`ZERO_RETENTION_BLOCKED_ROUTES` in `src/core/zero-retention.constants.ts`, checked by
 `retentionRequestHeaders` in `src/backend/zero-retention-guard.ts`):
 
-| Refused                                    | Why                                                                                         |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| `POST /files/upload`                       | The file would be stored.                                                                   |
-| `POST /artifacts`                          | A published artifact is stored.                                                             |
-| `POST` and `PATCH /chat-threads/:id/share` | A share is stored. No client in this tree calls it; the guard is there for a future caller. |
-| `POST /chat-messages/parallel` (Compare)   | The parallel route is not redacted: every model's answer is stored.                         |
-| `POST /chat-threads/:id/branch`            | A branch is a second stored copy of the conversation.                                       |
-| `POST /file-generations/export`            | The text of a created file stays in the user's file history.                                |
+| Refused                                  | Why                                                                 |
+| ---------------------------------------- | ------------------------------------------------------------------- |
+| `POST /files/upload`                     | The file would be stored.                                           |
+| `POST /artifacts`                        | A published artifact is stored.                                     |
+| `POST /chat-messages/parallel` (Compare) | The parallel route is not redacted: every model's answer is stored. |
+| `POST /chat-threads/:id/branch`          | A branch is a second stored copy of the conversation.               |
+| `POST /file-generations/export`          | The text of a created file stays in the user's file history.        |
 
 The backend redacts content after the turn or run ends; that half cannot be verified from this repository.
 The background incident calls (`src/backend/incident-client.ts`) read the posture last and stop with status 0

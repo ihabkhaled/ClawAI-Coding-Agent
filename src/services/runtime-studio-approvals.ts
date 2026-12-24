@@ -133,25 +133,34 @@ export function pullRequestApproval(
 }
 
 /** The approval a database write needs, with the statement; production raises the risk to R4. */
-export function databaseWriteApproval(
-  approvals: ApprovalBroker,
-): (
+export function databaseWriteApproval(approvals: ApprovalBroker): (
   profile: DatabaseProfileMetadata,
   classification: DatabaseStatementClass,
   statementHash: string,
   backupAcknowledged: boolean,
   signal: AbortSignal | undefined,
-  request: { readonly operation: string; readonly statement: string },
+  request: {
+    readonly operation: string;
+    readonly statement: string;
+    /** Present when the statement only reads, but the engine has no read-only mode to prove it. */
+    readonly reason?: string;
+  },
 ) => Promise<boolean> {
   return async (profile, classification, statementHash, backupAcknowledged, signal, request) =>
     askEffect(
       approvals,
       {
         title: vscode.l10n.t('Approve database change'),
-        message: vscode.l10n.t('Review this database effect before execution.'),
+        message:
+          request.reason === undefined
+            ? vscode.l10n.t('Review this database effect before execution.')
+            : vscode.l10n.t('This database has no read-only mode, so every statement is asked.'),
         text: `${request.operation}\n${runnableText(request.statement)}\n${statementHash}`,
         effect: {
-          purpose: vscode.l10n.t('Change a database: {0}', classification),
+          purpose:
+            request.reason === undefined
+              ? vscode.l10n.t('Change a database: {0}', classification)
+              : vscode.l10n.t('Run a statement on a database with no read-only mode'),
           target: `${profile.label} · ${profile.environment}`,
           risk: profile.environment === 'production' ? 'R4' : 'R3',
           sideEffects: [

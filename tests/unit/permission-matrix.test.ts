@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -16,7 +16,10 @@ import {
   type MatrixScenario,
   type Verdict,
 } from '../helpers/permission-matrix';
-import { discoverToolOperations } from '../helpers/permission-matrix-discovery';
+import {
+  discoverToolOperations,
+  scannedDefinitionFiles,
+} from '../helpers/permission-matrix-discovery';
 import { renderPermissionMatrix } from '../helpers/permission-matrix-doc';
 
 import type { ToolInvocation } from '../../src/core/runtime/runtime-tool-contracts';
@@ -67,9 +70,39 @@ describe('permission matrix: classification', () => {
       'ssh.read.service-logs',
       'workspace.contract.list',
       'workspace.contract.check',
+      // Defined in src/core, not in an executor, so the scan must name the file.
+      'workspace.web.search',
+      'workspace.web.fetch',
+      'workspace.web.crawl',
+      'workspace.web.extract',
+      // An SDK tool with rows in the permission table.
+      'workspace.notes.add',
+      'workspace.notes.read',
+      'workspace.notes.clear',
     ]) {
       expect(found.has(expected), expected).toBe(true);
     }
+  });
+
+  it('scans every `: ToolDefinition = {` export under src, or names why not', () => {
+    const scanned = new Set(scannedDefinitionFiles(ROOT).map((file) => file.replaceAll('\\', '/')));
+    const unscanned: string[] = [];
+    const stack = [join(ROOT, 'src')];
+    for (let directory = stack.pop(); directory !== undefined; directory = stack.pop()) {
+      for (const entry of readdirSync(directory, { withFileTypes: true })) {
+        const path = join(directory, entry.name);
+        if (entry.isDirectory()) stack.push(path);
+        else if (
+          entry.name.endsWith('.ts') &&
+          /export const \w+: ToolDefinition = \{/u.test(readFileSync(path, 'utf8')) &&
+          !scanned.has(path.replaceAll('\\', '/'))
+        ) {
+          unscanned.push(path.slice(ROOT.length + 1).replaceAll('\\', '/'));
+        }
+      }
+    }
+    // No exclusions today: a new definition file must be added to EXTRA_DEFINITION_FILES.
+    expect(unscanned).toEqual([]);
   });
 
   it('refuses a definition whose operations it cannot read, rather than leaving it out', () => {
@@ -128,6 +161,10 @@ describe('permission matrix: classification', () => {
     'process.watch.stop',
     // Changes only the plan; a check the model wrote is put to the approver as a `workspace.command` run.
     'task.plan.update',
+    // Change only the agent's own notes, kept outside the workspace (notes-tool.constants.ts).
+    'workspace.notes.add',
+    'workspace.notes.replace',
+    'workspace.notes.remove',
   ]);
 
   it('never classes an operation with a mutating name as a read', () => {

@@ -1,12 +1,13 @@
 import * as vscode from 'vscode';
+import { z } from 'zod';
 
 import { BackendClient } from '../backend/backend-client';
 import { isRoutingModeName } from '../core/configuration';
+import { MAX_ACTIVE_GENERATIONS } from '../core/generation-queue';
+import { DEFAULT_CONCURRENT_RUNS, effectiveRunLimit } from '../core/runtime/run-limit';
 
-import {
-  generationConcurrencyKey,
-  RUNTIME_GENERATION_CONCURRENCY_KEY,
-} from './generation-scheduler';
+import { userSetting } from './feature-settings';
+import { generationConcurrencyKey, runtimeConcurrencyKey } from './generation-scheduler';
 
 import type { ExtensionState } from '../core/extension-state';
 import type { SessionVault } from '../core/session-vault';
@@ -212,12 +213,10 @@ export function cancelTargetGeneration(
 /**
  * Which queue an agent run belongs to.
  *
- * The Runtime V2 studio holds a single active run per extension host and
- * refuses a second outright, so keying these per thread let the queue start a
- * run the runtime then rejected with "A Runtime V2 run is already active in
- * this extension host" — an internal message shown to a user whose only mistake
- * was sending a second prompt. Runtime runs therefore share one key and queue;
- * only the legacy lane can genuinely run beside another conversation.
+ * Runtime runs are keyed per conversation: a second prompt in the same
+ * conversation waits for the first, while other conversations run beside it up
+ * to the user's `clawAI.chat.maxConcurrentRuns`. A run without a conversation
+ * yet is keyed by its session. The legacy lane is keyed the same way as before.
  */
 export function agentConcurrencyKey(
   state: ExtensionState,
@@ -225,6 +224,19 @@ export function agentConcurrencyKey(
   threadId?: string,
 ): string {
   return state.snapshot.runtime.protocolSelection.mode === 'runtime-v2'
-    ? RUNTIME_GENERATION_CONCURRENCY_KEY
+    ? runtimeConcurrencyKey(threadId ?? sessionId)
     : generationConcurrencyKey(sessionId, threadId);
+}
+
+/**
+ * How many generations may be active at once: the user's
+ * `clawAI.chat.maxConcurrentRuns` capped by the server's announced limit on
+ * Runtime V2, the old fixed capacity on the legacy lane.
+ */
+export function generationCapacity(state: ExtensionState): number {
+  const setting = userSetting('chat.maxConcurrentRuns', z.number(), DEFAULT_CONCURRENT_RUNS);
+  const selection = state.snapshot.runtime.protocolSelection;
+  return selection.mode === 'runtime-v2'
+    ? effectiveRunLimit(setting, selection.descriptor.limits.maxActiveRuns)
+    : MAX_ACTIVE_GENERATIONS;
 }

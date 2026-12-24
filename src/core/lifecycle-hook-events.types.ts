@@ -65,6 +65,14 @@ export type NewHookEventPayload =
   | SubAgentEndHookPayload
   | SubAgentStartHookPayload;
 
+/** A run began or ended. Both have already happened, so a hook can only be told, never asked. */
+export interface RunBoundaryHookPayload {
+  readonly event: 'run-end' | 'run-start';
+}
+
+/** Everything that is announced without waiting for an answer. */
+export type AnnouncedHookPayload = NewHookEventPayload | RunBoundaryHookPayload;
+
 /** What one of the original events tells a hook. */
 export interface RunHookPayload {
   readonly event: RunHookEvent;

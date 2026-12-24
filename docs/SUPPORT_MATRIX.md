@@ -28,7 +28,7 @@ What the repository actually tests: every GitHub job runs on `ubuntu-latest` wit
   to build (`engines.node`), and by the headless CLI and SDK (`dist/headless.mjs`, `dist/sdk.mjs`).
   The extension also ships native terminal bindings (`node-pty` and
   `@homebridge/node-pty-prebuilt-multiarch`, in `dist/prebuilds`) for the process tool.
-- **Command sandbox** (`clawAI.commandSandbox.mode`: `off`, `auto`,
+- **Command sandbox** (`clawAI.commandSandbox.mode`: `off`, `auto` (the default),
   `bubblewrap`, `seatbelt`, `docker`). Availability is probed by
   `command-sandbox-host-probe.ts`; a helper is probed only on the platform that
   can use it. Network is off unless `clawAI.commandSandbox.allowNetwork`. Site lists

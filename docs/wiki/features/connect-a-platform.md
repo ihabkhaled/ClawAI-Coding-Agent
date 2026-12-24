@@ -52,3 +52,7 @@
 - The `clawAI.mcpServers` shape or the 32-server limit changes.
 
 Last verified: 2026-12-24 against version 1.148.0.
+
+## Checking the catalogue against the internet
+
+`node scripts/labs/check-platform-catalog.mjs report.json` asks every entry's public address one gentle question, with no sign-in and no credential. Web servers get an MCP `initialize` request; a good answer, a sign-in challenge or public sign-in metadata passes. npm and PyPI packages must have the pinned version. Sign-in addresses must answer (the token address gets an empty form post, because it refuses a plain GET by design). A timeout or a block is retried once and then reported as unconfirmed, never as dead. Addresses on this machine and Docker images are skipped. The decisions live in `scripts/labs/platform-probe.mjs`, tested by `tests/labs/platform-probe.test.mjs`.

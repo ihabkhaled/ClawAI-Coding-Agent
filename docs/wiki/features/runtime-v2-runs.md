@@ -62,6 +62,14 @@
 - Not verified: no live server, model or editor was used. Open cases:
   [check list](../../plans/2026-11-29-legacy-chat-retirement-checklist.md).
 
+## Several conversations at once (in progress)
+
+- The setting `clawAI.chat.maxConcurrentRuns` (default 2, from 1 to 8) says how many conversations may run at the same time in one window. The server announces its own limit and the smaller of the two wins.
+- Each conversation has its own queue key. Two prompts in the same conversation always wait for each other. Prompts in different conversations start together until the limit is full, and the rest wait.
+- Changing the setting never stops a running conversation. Lowering it only stops new ones from starting. Raising it starts waiting ones at once.
+- Not finished: the run studio still holds one active run and file writes are not yet protected by leases. Until both are in, running two conversations at once is not safe, so keep the setting at 1.
+- Not verified live against a real server.
+
 ## Decisions
 
 - Generalize one engine rather than add parallel ones (ADR 0004 for flagship stages, see the goals page).

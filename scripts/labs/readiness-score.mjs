@@ -1,5 +1,27 @@
+import { Buffer } from 'node:buffer';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import process from 'node:process';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const DEFAULT_INPUT_PATH = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '..',
+  '..',
+  'docs',
+  'labs',
+  'READINESS_INPUT.json',
+);
+
+class CliFailure extends Error {}
+
+async function readStdin() {
+  const chunks = [];
+  for await (const chunk of process.stdin) {
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks).toString('utf8');
+}
 
 export const READINESS_CATEGORIES = Object.freeze([
   { id: 'end-to-end-correctness', weight: 18, minimumFraction: 0.85 },
@@ -91,19 +113,42 @@ export function calculateReadinessScore(input) {
   });
 }
 
+async function loadInput(source, readInput) {
+  let text;
+  try {
+    text = source === '-' ? await readInput() : await readFile(source, 'utf8');
+  } catch (error) {
+    const reason = error?.code === 'ENOENT' ? 'input file not found' : 'cannot read input';
+    throw new CliFailure(`${reason}: ${source}`);
+  }
+  if (text.trim() === '') {
+    throw new CliFailure(`input is empty: ${source}`);
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new CliFailure(`input is not valid JSON: ${source}`);
+  }
+}
+
+export async function runReadinessCli(argv, io = {}) {
+  const stdout = io.stdout ?? process.stdout;
+  const stderr = io.stderr ?? process.stderr;
+  const readInput = io.readStdin ?? readStdin;
+  try {
+    const source = argv[2] ?? DEFAULT_INPUT_PATH;
+    const result = calculateReadinessScore(await loadInput(source, readInput));
+    stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+    return result.eligible ? 0 : 2;
+  } catch (error) {
+    if (error instanceof CliFailure || error instanceof TypeError) {
+      stderr.write(`readiness-score: ${error.message}\n`);
+      return 1;
+    }
+    throw error;
+  }
+}
+
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const emptyInput = {
-    categories: READINESS_CATEGORIES.map(({ id }) => ({ id, earnedFraction: 0, evidenceIds: [] })),
-    hardGates: {
-      criticalSecurityFinding: false,
-      falseCompletion: false,
-      installedVsixReplay: false,
-      extensionHostUiEvidence: false,
-      durabilityEvidence: false,
-      silentCapabilityLoss: false,
-      releaseDrift: true,
-      skippedTestsCountedAsPass: false,
-    },
-  };
-  process.stdout.write(`${JSON.stringify(calculateReadinessScore(emptyInput), null, 2)}\n`);
+  process.exitCode = await runReadinessCli(process.argv);
 }

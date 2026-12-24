@@ -5,7 +5,7 @@ import { EMPTY_CONTEXT } from '../core/empty-context';
 import { runtimeChatFallback, runtimePromptFallback } from '../core/runtime/runtime-chat-route';
 
 import { userSetting } from './feature-settings';
-import { RUNTIME_GENERATION_CONCURRENCY_KEY } from './generation-scheduler';
+import { runtimeConcurrencyKey } from './generation-scheduler';
 import { runStudioRequest } from './studio-request';
 
 import type { ExtensionState } from '../core/extension-state';
@@ -118,7 +118,7 @@ export function enqueueRuntimeChat(
       );
     },
     {
-      concurrencyKey: RUNTIME_GENERATION_CONCURRENCY_KEY,
+      concurrencyKey: runtimeConcurrencyKey(turn.admission.threadId ?? turn.requestId),
       modelLabel: turn.modelLabel,
       retainedBytes: totalAttachmentBytes(turn.attachments),
     },

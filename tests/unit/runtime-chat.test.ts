@@ -158,10 +158,12 @@ describe('panel chat through Runtime V2', () => {
     expect(subject.postResult).toHaveBeenCalledWith({ content: 'V2 answer' }, 'request-1');
   });
 
-  it('waits its turn behind the other V2 runs, because one host drives one', async () => {
+  it('keys a turn without a conversation by its request, so it waits for no other conversation', async () => {
     const subject = harness();
     await subject.service.send(plain);
-    expect(subject.enqueue.mock.calls[0]?.[4]).toMatchObject({ concurrencyKey: 'runtime:v2' });
+    expect(subject.enqueue.mock.calls[0]?.[4]).toMatchObject({
+      concurrencyKey: 'runtime:v2:request-1',
+    });
   });
 
   it('continues the open conversation instead of starting another', async () => {

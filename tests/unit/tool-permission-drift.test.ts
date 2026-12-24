@@ -24,6 +24,7 @@ import {
   KNOWLEDGE_TOOL_OPERATIONS,
 } from '../../src/sdk/knowledge-tool.constants';
 import { MEDIA_TOOL_OPERATIONS } from '../../src/sdk/media-creation-tool.constants';
+import { NOTES_TOOL_OPERATIONS } from '../../src/sdk/notes-tool.constants';
 import { PR_TOOL_NAME, PR_TOOL_OPERATIONS } from '../../src/sdk/pr-tool.constants';
 import {
   PROCESS_WATCH_TOOL_NAME,
@@ -55,6 +56,7 @@ const REGISTERED: Readonly<Record<string, Operations>> = {
   [HTTP_TOOL_NAME]: HTTP_TOOL_OPERATIONS,
   [KNOWLEDGE_TOOL_NAME]: KNOWLEDGE_TOOL_OPERATIONS,
   [MEDIA_TOOL_NAME]: MEDIA_TOOL_OPERATIONS,
+  'workspace.notes': NOTES_TOOL_OPERATIONS,
   [PLAN_TOOL_NAME]: PLAN_TOOL_OPERATIONS,
   [PR_TOOL_NAME]: PR_TOOL_OPERATIONS,
   [PROCESS_WATCH_TOOL_NAME]: PROCESS_WATCH_OPERATIONS,
@@ -142,6 +144,7 @@ describe('a tool operation with no policy row fails', () => {
       'SSH_READ_TOOL_OPERATIONS',
       'HTTP_TOOL_OPERATIONS',
       'KNOWLEDGE_TOOL_OPERATIONS',
+      'NOTES_TOOL_OPERATIONS',
       'PLAN_TOOL_OPERATIONS',
       'PR_TOOL_OPERATIONS',
       'PROCESS_WATCH_OPERATIONS',
@@ -152,7 +155,6 @@ describe('a tool operation with no policy row fails', () => {
       // Older tools, covered by sdk-permission-policy-modes.test.ts.
       'FILE_TOOL_OPERATIONS',
       'GIT_TOOL_OPERATIONS',
-      'NOTES_TOOL_OPERATIONS',
       'COMMAND_TOOL_OPERATIONS',
     ]);
     expect([...exported].filter((name) => !registered.has(name)).sort()).toEqual([]);

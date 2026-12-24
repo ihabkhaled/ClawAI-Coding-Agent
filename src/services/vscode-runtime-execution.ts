@@ -6,6 +6,7 @@ import { readOnlyToolDefinitions } from '../core/runtime/runtime-read-only';
 
 import { projectMemoryRun } from './project-memory-context';
 import { readOnlyToolPolicy } from './read-only-tool-policy';
+import { folderToolGuard } from './runtime-private-guard';
 import { panelKnowledgePreamble } from './runtime-studio-knowledge';
 import { scopedRulesRuntime } from './scoped-rules-context';
 
@@ -46,8 +47,14 @@ export interface VscodeRuntimeExecutionHost {
   readonly logger: Pick<OutputLogger, 'warn'>;
   routeTargets(manifest: CapabilityManifest): TargetAwareToolRouter;
   fingerprint(signal: AbortSignal): ReturnType<RuntimeStudioExecutionDependencies['fingerprint']>;
-  setActiveRuntime(runtime: RuntimeRunService | undefined, runId?: string): void;
-  cancelApprovals(kind: typeof RUNTIME_EFFECT_APPROVAL_KIND): void;
+  /** `input` names which of the window's runs this is. */
+  setActiveRuntime(
+    runtime: RuntimeRunService | undefined,
+    runId?: string,
+    input?: RuntimeStudioInput,
+  ): void;
+  /** With a `runId`, only that run's cards are withdrawn. */
+  cancelApprovals(kind: typeof RUNTIME_EFFECT_APPROVAL_KIND, runId?: string): void;
   hash(value: unknown): string;
 }
 
@@ -60,6 +67,8 @@ export function vscodeRuntimeExecutionDependencies(
   const scoped = scopedRulesRuntime(input.prompt, () => host.workspaceScope.selectedFolderPath());
   const offered = executableToolDefinitions(host.router.definitions(), manifest);
   const readOnly = input.readOnly === true;
+  // Each run builds its own dependencies, so this is the one run they speak for.
+  let ownRunId: string | undefined;
   return {
     input: memory.input,
     manifest,
@@ -82,7 +91,7 @@ export function vscodeRuntimeExecutionDependencies(
       [
         host.configuration.read().loadKnowledge === false
           ? ''
-          : panelKnowledgePreamble(host.workspaceScope.selectedFolderPath()),
+          : panelKnowledgePreamble(host.workspaceScope.selectedFolderPath(), folderToolGuard),
         scoped.preamble(),
         memory.preamble(),
       ]
@@ -92,14 +101,20 @@ export function vscodeRuntimeExecutionDependencies(
     fingerprint: (signal) => host.fingerprint(signal),
     hash: (value) => host.hash(value),
     setActive: (runtime, runId) => {
-      host.setActiveRuntime(runtime, runId);
+      if (runId !== undefined) ownRunId = runId;
+      host.setActiveRuntime(runtime, runId ?? ownRunId, input);
     },
     releaseApprovals: () => {
-      host.cancelApprovals(RUNTIME_EFFECT_APPROVAL_KIND);
+      // Before the run has an id it has asked for nothing, and another run's cards stay.
+      if (ownRunId !== undefined) host.cancelApprovals(RUNTIME_EFFECT_APPROVAL_KIND, ownRunId);
     },
     recordApprovals: (journal) =>
-      host.policy.recordApprovalsIn(journal, (failure) => {
-        host.logger.warn(APPROVAL_RECEIPT_WRITE_FAILED_MESSAGE, failure);
-      }),
+      host.policy.recordApprovalsIn(
+        journal,
+        (failure) => {
+          host.logger.warn(APPROVAL_RECEIPT_WRITE_FAILED_MESSAGE, failure);
+        },
+        ownRunId,
+      ),
   };
 }

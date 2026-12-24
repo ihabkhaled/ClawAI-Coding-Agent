@@ -13,10 +13,11 @@
 - User problem: the agent runs commands that can read `~/.ssh` or reach the network; logs, exports and feedback reports can carry tokens.
 - Who: every user; organizations that require confinement.
 - How it shows up:
-  - Settings, all machine scope: `clawAI.commandSandbox.mode` (`off`, `auto`, `bubblewrap`, `seatbelt`, `docker`; default `off`), `clawAI.commandSandbox.dockerImage` (default empty),
+  - Settings, all machine scope: `clawAI.commandSandbox.mode` (`off`, `auto`, `bubblewrap`, `seatbelt`, `docker`; default `auto`), `clawAI.commandSandbox.dockerImage` (default empty),
     `clawAI.commandSandbox.allowNetwork` (default `false`), `clawAI.commandSandbox.allowedHosts` and `clawAI.commandSandbox.deniedHosts` (both default empty).
   - Command line: `--sandbox <mode>` ([HEADLESS](../../HEADLESS.md)); SDK: `createCommandSandbox` (`src/sdk/command-confinement.ts`).
-  - A new installation on Linux or macOS is offered the sandbox once (`src/services/command-sandbox-offer.ts`).
+  - The sandbox is on by default (`auto`). When a command fails because the sandbox kept the network off, refused a write, or could not start, the result carries a `blocked` note for the model and the person is asked once per window whether to allow network or turn the sandbox off (`src/core/command-sandbox-blocked.ts`, `src/infrastructure/command-sandbox-notice.ts`). Nothing is rerun outside the sandbox.
+  - The "no sandbox works on this computer" warning appears only when the person set the mode themselves.
   - Every command result reports which `sandbox` ran it.
   - The diagnostic report says what isolation the machine can give, "including none" (1.35.0).
   - Masking in logs, transcripts, diagnostics, feedback, telemetry spans, terminal output and CLI output.
@@ -94,7 +95,7 @@ the model. Redaction stays pattern based. Requested by the owner (coding agent w
 
 - Redaction (all under `tests/unit/`): `redaction.test.ts`, `redaction-mutation-kills.test.ts`, `privacy-secret-corpus.test.ts`.
 - Secrets: `staged-secret-scan.test.ts`, `job-secrets.test.ts`, `runner-job-secrets.test.ts`, `bounded-command-runner.env.test.ts`.
-- Sandbox: `command-sandbox.test.ts`, `command-sandbox-egress.test.ts`, `command-egress-policy.test.ts`, `command-egress-gate.test.ts`, `command-confinement.test.ts`, `command-sandbox-offer.test.ts`, `headless-args-sandbox.test.ts`, `command-sandbox-wrappers.test.ts`, `command-sandbox-host-probe.test.ts`, `sandbox-capability.test.ts`, `vscode-sandbox-probe.test.ts`, `vscode-command-sandbox.test.ts`, `bounded-command-runner.sandbox.test.ts`, `structured-command-sandbox.test.ts`, `remote-command-loop.sandbox.test.ts`, `security-mcp-channel-sandbox.test.ts`.
+- Sandbox: `command-sandbox.test.ts`, `command-sandbox-egress.test.ts`, `command-egress-policy.test.ts`, `command-egress-gate.test.ts`, `command-confinement.test.ts`, `command-sandbox-blocked.test.ts`, `command-sandbox-default.test.ts`, `headless-args-sandbox.test.ts`, `command-sandbox-wrappers.test.ts`, `command-sandbox-host-probe.test.ts`, `sandbox-capability.test.ts`, `vscode-sandbox-probe.test.ts`, `vscode-command-sandbox.test.ts`, `bounded-command-runner.sandbox.test.ts`, `structured-command-sandbox.test.ts`, `remote-command-loop.sandbox.test.ts`, `security-mcp-channel-sandbox.test.ts`.
 - Live proof, as the audit states it ([audit F051](../../parity/AUDIT_F032_F055.md)): proven live with docker on Windows; bubblewrap and seatbelt are unit-tested only. The Runtime V2 doc adds that real sandboxes are not exercised by `npm run check` ([TESTING](../../TESTING.md)).
 - A security pass after 1.99.0 reports "about 300 attack rounds" on the script screen, process watcher and code checker ([CHANGELOG](../../../CHANGELOG.md), 1.99.0). The rounds are described in [DETAILED_CHANGELOG](../../releases/DETAILED_CHANGELOG.md): 85 on browser and http, about 160 on shell, process watch and gates, 78 on agent team, knowledge, vision and task plan.
 
@@ -108,7 +109,7 @@ the model. Redaction stays pattern based. Requested by the owner (coding agent w
 
 ## Open questions
 
-- _Unknown - ask the owner and record the answer._ Should the sandbox default move from `off` to `auto`?
+- Decided 2026-12-24: the default is `auto`.
 - _Unknown - ask the owner and record the answer._ Is a Windows-native sandbox planned? [ADR 0014](../../adr/0014-command-sandbox-domain-rules-and-windows-options.md) says which options to try first.
 - _Unknown - ask the owner and record the answer._ Enterprise-deal value of the sandbox and masking.
 

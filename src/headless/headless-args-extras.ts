@@ -33,6 +33,7 @@ type Extras = Partial<
     | 'useMemory'
     | 'writeScope'
     | 'writeDeny'
+    | 'privateExclude'
     | 'httpAllowHosts'
     | 'doneChecks'
     | 'doneCheckFile'
@@ -108,11 +109,13 @@ function policyFlags(values: Values): Extras | string {
 function scopeFlags(values: Values): Extras | string {
   const scope = splitPatterns(values.get('writeScope'));
   const deny = splitPatterns(values.get('writeDeny'));
+  const exclude = splitPatterns(values.get('privateExclude'));
   const problem = writeScopeProblem(scope, deny);
   if (problem !== undefined) return `--write-scope/--write-deny: ${problem}`;
   return {
     ...(scope.length === 0 ? {} : { writeScope: scope }),
     ...(deny.length === 0 ? {} : { writeDeny: deny }),
+    ...(exclude.length === 0 ? {} : { privateExclude: exclude }),
   };
 }
 

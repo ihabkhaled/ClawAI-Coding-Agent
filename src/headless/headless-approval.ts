@@ -12,6 +12,9 @@ const CARD_LABELS: ApprovalCardLabels = {
   host: (value) => `Host: ${value}`,
   page: (origin) => `Page: ${origin}`,
   pageUnknown: () => 'Page: unknown',
+  mcpServer: (value) => `MCP server: ${value}`,
+  mcpTool: (value) => `MCP tool: ${value}`,
+  mcpTargets: (value) => `Targets named in the arguments: ${value}`,
   remoteCommand: (value) => `Runs on the server: ${value}`,
   fingerprint: (value) => `Fingerprint: ${value}`,
 };

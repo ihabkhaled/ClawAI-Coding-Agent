@@ -24,7 +24,7 @@
 
 - Core: `src/core/zero-retention.ts`, `zero-retention.constants.ts`, `zero-retention-posture.ts`, `zero-retention-storage.ts`, `enterprise-policy.ts`.
 - Backend guard: `src/backend/zero-retention-guard.ts`, `zero-retention-messages.ts`. Every request carries the header `X-Claw-Zero-Retention: 1` (a header so it reaches routes with strict body schemas and is ignored by an older backend).
-- Blocked routes, refused before sending with a non-retryable 403 (`ZeroRetentionRefusedError`): `POST /files/upload`, `POST /artifacts`, `POST` and `PATCH` `/chat-threads/:id/share`, `POST /chat-messages/parallel` (compare), `POST /chat-threads/:id/branch` (a branch is a second stored copy), `POST /file-generations/export`.
+- Blocked routes, refused before sending with a non-retryable 403 (`ZeroRetentionRefusedError`): `POST /files/upload`, `POST /artifacts`, `POST /chat-messages/parallel` (compare), `POST /chat-threads/:id/branch` (a branch is a second stored copy), `POST /file-generations/export`.
 - Storage: the run journal store keeps new writes in an in-memory map while retention is on; reads still see both so a run journaled this session can be searched and resumed in this session.
 - Services: `src/services/zero-retention-controller.ts`, `src/services/zero-retention-compare-guard.ts`, `src/services/show-usage-retention.ts`, the status bar controller. The blocked routes are listed in `src/core/zero-retention.constants.ts`.
 - Mailbox: cross-window messages are refused under zero retention ([ADR 0005](../../adr/0005-cross-window-mailbox.md)).
@@ -35,7 +35,7 @@
 - Refuse locally instead of relying on a server flag. Why: see code comment above. Alternative rejected: send the flag and trust the server.
 - Header, not a body field (above).
 - An organization whose retention limit is zero days switches the mode on for its members ([guide](../../guide/privacy-and-security.md)); organization policy only tightens.
-- Compare, titles and shares are blocked because the server keeps every model's answer, derives titles from the prompt and stores shares (code comments in `zero-retention.constants.ts`).
+- Compare and titles are blocked because the server keeps every model's answer and derives titles from the prompt (code comments in `zero-retention.constants.ts`).
 
 ## History
 

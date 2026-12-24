@@ -3,12 +3,16 @@ import { createHash } from 'node:crypto';
 import {
   APPROVAL_NOT_SHOWABLE_MESSAGE,
   BROWSER_PAGE_ACTIONS,
+  CARD_LINE_CHARACTERS,
   CODE_IN_HIDDEN_TEXT,
   COMPUTED_VALUE,
   FIRST_ARGUMENTS,
   HIDDEN_MARK,
   LONG_LINE_RUN,
   LONG_SPACE_RUN,
+  MCP_TARGET_CHARACTERS,
+  MCP_TARGET_KEYS,
+  MCP_TARGETS_SHOWN,
   REVIEW_LINE_CHARACTERS,
   SECRET_HEADER_NAME,
   SHOWN_FINGERPRINT_CHARACTERS,
@@ -16,6 +20,7 @@ import {
   UNSEEN_CHARACTERS,
 } from './approval-card.constants';
 import { MCP_SENSITIVE_FLAG_PATTERN } from './mcp/mcp-launch.constants';
+import { MCP_TOOL_NAME } from './mcp/mcp.constants';
 import { redactText, redactValue, vendorKeyPattern } from './redaction';
 import { redactWebTokens } from './redaction-linear';
 import { canonicalJson } from './runtime/runtime-tool-result';
@@ -188,6 +193,53 @@ function hostLines(invocation: CardInvocation, labels: ApprovalCardLabels): stri
   return host === '' ? [] : [labels.host(visibleText(host))];
 }
 
+const MCP_WALK_DEPTH = 12; // invariant(display): deeper arguments are still on the card in full
+
+function mcpUrlHost(value: string): string | undefined {
+  if (!URL.canParse(value)) return undefined;
+  const { protocol, host } = new URL(value);
+  return (protocol === 'http:' || protocol === 'https:') && host !== ''
+    ? visibleText(host)
+    : undefined;
+}
+
+function mcpNamedTarget(key: string, member: unknown): string | undefined {
+  if (typeof member !== 'string' || !MCP_TARGET_KEYS.has(key.toLowerCase())) return undefined;
+  return Array.from(reviewText(member)).slice(0, MCP_TARGET_CHARACTERS).join('');
+}
+
+function memberEntries(value: unknown): [string, unknown][] {
+  if (Array.isArray(value)) return value.map((item, index) => [String(index), item]);
+  return value !== null && typeof value === 'object' ? Object.entries(value) : [];
+}
+
+/** Every http(s) host and every named target inside an MCP call's own arguments. */
+function mcpTargetList(value: unknown, depth = 0, seen = new Set<string>()): string[] {
+  if (depth > MCP_WALK_DEPTH || seen.size >= MCP_TARGETS_SHOWN) return [...seen];
+  const found: (string | undefined)[] = [];
+  if (typeof value === 'string') found.push(mcpUrlHost(value));
+  for (const [key, member] of memberEntries(value)) {
+    found.push(mcpNamedTarget(key, member));
+    mcpTargetList(member, depth + 1, seen);
+  }
+  for (const shown of found) {
+    if (shown !== undefined && seen.size < MCP_TARGETS_SHOWN) seen.add(shown);
+  }
+  return [...seen];
+}
+
+/** What an MCP call is and what it names: the server, the tool and the targets inside its arguments. */
+function mcpLines(invocation: CardInvocation, labels: ApprovalCardLabels): string[] {
+  if (invocation.toolName !== MCP_TOOL_NAME || invocation.operation !== 'call') return [];
+  const { server, tool, arguments: inner } = invocation.arguments;
+  const targets = mcpTargetList(inner);
+  return [
+    ...(typeof server === 'string' ? [labels.mcpServer(reviewText(server))] : []),
+    ...(typeof tool === 'string' ? [labels.mcpTool(reviewText(tool))] : []),
+    ...(targets.length === 0 ? [] : [labels.mcpTargets(targets.join(', '))]),
+  ];
+}
+
 function pageLines(
   invocation: CardInvocation,
   labels: ApprovalCardLabels,
@@ -218,6 +270,7 @@ export function approvalCardText(
     ...hostLines(invocation, labels),
     ...pageLines(invocation, labels, pageOrigin),
     ...sshLines(invocation, labels),
+    ...mcpLines(invocation, labels),
     ...argumentLines,
     labels.fingerprint(hash.slice(0, SHOWN_FINGERPRINT_CHARACTERS)),
   ].join('\n');
@@ -237,4 +290,22 @@ export function wrapForReview(text: string): string {
       return parts.length === 0 ? [''] : parts;
     })
     .join('\n');
+}
+
+/**
+ * Cuts each line longer than the card allows and says how much was left out.
+ * The cut is on a code point, so an emoji is never split. The full text is not
+ * lost: the host keeps it for the review document.
+ */
+export function shortenLongValues(text: string): { text: string; shortened: boolean } {
+  let shortened = false;
+  const lines = text.split('\n').map((line) => {
+    if (line.length <= CARD_LINE_CHARACTERS) return line;
+    const points = Array.from(line);
+    if (points.length <= CARD_LINE_CHARACTERS) return line;
+    shortened = true;
+    const dropped = points.length - CARD_LINE_CHARACTERS;
+    return `${points.slice(0, CARD_LINE_CHARACTERS).join('')} … [${String(dropped)} more characters, all in the full text]`;
+  });
+  return { text: lines.join('\n'), shortened };
 }

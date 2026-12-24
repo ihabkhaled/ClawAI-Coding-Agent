@@ -75,9 +75,6 @@ describe('zeroRetentionBlockedFeature', () => {
     expect(zeroRetentionBlockedFeature('POST', '/artifacts')).toBe('artifact-publish');
     expect(zeroRetentionBlockedFeature('POST', '/file-generations/export')).toBe('file-creation');
     expect(zeroRetentionBlockedFeature('GET', '/file-generations/export')).toBeUndefined();
-    expect(zeroRetentionBlockedFeature('POST', '/chat-threads/t-1/share')).toBe('share');
-    expect(zeroRetentionBlockedFeature('POST', '/chat-threads/t-1/share/refresh')).toBe('share');
-    expect(zeroRetentionBlockedFeature('PATCH', '/chat-threads/t-1/share')).toBe('share');
   });
 
   it('leaves reads, deletes and ordinary chat alone', () => {

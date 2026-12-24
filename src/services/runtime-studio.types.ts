@@ -5,6 +5,7 @@ import type { PdfTextPort } from '../backend/pdf-text-client';
 import type { RemoteJobPort } from '../backend/remote-job.types';
 import type { AgentMailbox } from '../core/agent-mailbox.types';
 import type { CrossWindowMailboxPort } from '../core/cross-window-mailbox.types';
+import type { FileLeaseService } from '../core/file-lease';
 import type { DeferredToolLoaderPort } from '../core/runtime/runtime-deferred-tools.types';
 import type { RuntimeEvent } from '../core/runtime/runtime-protocol.schemas';
 import type { ToolInvocation } from '../core/runtime/runtime-tool-contracts';
@@ -55,6 +56,8 @@ export interface RuntimeStudioWorkspaceTools {
   readonly fileCreation?: FileCreationPort | undefined;
   /** The selected folder's path, for the repository-knowledge tool. */
   readonly workspaceRoot: () => string | undefined;
+  /** Who is writing which file; with it, two conversations never change one file at once. */
+  readonly leases?: FileLeaseService;
 }
 
 export interface RuntimeStudioAnalysisTools {

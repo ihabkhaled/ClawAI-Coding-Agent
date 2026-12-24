@@ -2,16 +2,14 @@ import { createHash, randomUUID } from 'node:crypto';
 
 import { z } from 'zod';
 
-import {
-  classifyDatabaseStatement,
-  type DatabaseStatementClass,
-} from '../core/database-statement-policy';
+import { redactConnectionSecrets } from '../core/database-secret-redaction';
 import { redactText } from '../core/redaction';
-import { runCommandSpec } from '../infrastructure/bounded-command-runner';
 
 import { classifyForEngine } from './database-engine-classifier';
-import { readOnlySession, type ReadOnlySession } from './database-read-only-session';
+import { NO_READ_ONLY_MODE_REASON } from './database-engine-clients.constants';
+import { readOnlySession } from './database-read-only-session';
 
+import type { DatabaseStatementClass } from '../core/database-statement-policy';
 import type { DatabaseProfileMetadata, DatabaseProfileVault } from './database-profile-vault';
 
 const databaseRequestSchema = z
@@ -60,7 +58,10 @@ interface DatabaseApprovalPort {
     backupAcknowledged: boolean,
     signal: AbortSignal | undefined,
     /** The operation and the statement as they will be sent. */
-    request: Pick<DatabaseRequest, 'operation' | 'statement'>,
+    request: Pick<DatabaseRequest, 'operation' | 'statement'> & {
+      /** Set when the statement is asked about although it reads: the engine has no read-only mode. */
+      readonly reason?: typeof NO_READ_ONLY_MODE_REASON;
+    },
   ): Promise<boolean>;
   productionWritesEnabled(): boolean;
 }
@@ -99,9 +100,18 @@ export class DatabaseWorkbenchService {
     if (['ambiguous', 'admin', 'shell-file'].includes(classified.classification))
       throw new Error(`Database statement class is blocked: ${classified.classification}`);
     const write = classified.classification === 'write' || classified.classification === 'ddl';
+    // With no server-side read-only mode our reading of the text is all that says "read": ask every time.
+    const unguardedRead = !write && readOnlySession(profile.engine) === undefined;
     const statementHash = `sha256:${createHash('sha256').update(request.statement).digest('hex')}`;
-    if (write)
-      await this.authorizeWrite(profile, classified.classification, statementHash, request, signal);
+    if (write || unguardedRead)
+      await this.authorize(
+        profile,
+        classified.classification,
+        statementHash,
+        request,
+        write,
+        signal,
+      );
     const adapter = this.adapters.find((item) => item.engines.includes(profile.engine));
     if (adapter === undefined)
       throw new Error(`Database adapter prerequisite is unavailable: ${profile.engine}`);
@@ -120,7 +130,10 @@ export class DatabaseWorkbenchService {
       statementHash,
       dryRun,
       rollback: this.rollbackGuidance(write, dryRun),
-      output: redactSensitiveColumns(result.output).slice(0, request.outputLimitBytes),
+      output: redactSensitiveColumns(redactConnectionSecrets(result.output, connection)).slice(
+        0,
+        request.outputLimitBytes,
+      ),
       truncated: result.truncated || result.output.length > request.outputLimitBytes,
     };
   }
@@ -132,328 +145,31 @@ export class DatabaseWorkbenchService {
       : 'Restore the acknowledged backup or apply a reviewed compensating migration.';
   }
 
-  private async authorizeWrite(
+  private async authorize(
     profile: DatabaseProfileMetadata,
     classification: DatabaseStatementClass,
     statementHash: string,
     request: DatabaseRequest,
+    write: boolean,
     signal?: AbortSignal,
   ): Promise<void> {
-    if (profile.environment === 'production' && !this.approvals.productionWritesEnabled())
+    if (write && profile.environment === 'production' && !this.approvals.productionWritesEnabled())
       throw new Error('Production database writes are disabled');
-    if (
-      !(await this.approvals.approveWrite(
-        profile,
-        classification,
-        statementHash,
-        request.backupAcknowledged,
-        signal,
-        request,
-      ))
-    )
-      throw new Error('Database write was not approved');
-    if (profile.environment === 'production' && !request.backupAcknowledged)
+    const approved = await this.approvals.approveWrite(
+      profile,
+      classification,
+      statementHash,
+      request.backupAcknowledged,
+      signal,
+      write ? request : { ...request, reason: NO_READ_ONLY_MODE_REASON },
+    );
+    if (!approved)
+      throw new Error(
+        write ? 'Database write was not approved' : 'Database statement was not approved',
+      );
+    if (write && profile.environment === 'production' && !request.backupAcknowledged)
       throw new Error('Production write requires backup acknowledgement');
   }
 }
 
-interface SqlCommand {
-  executable: string;
-  arguments: string[];
-  environment: Record<string, string>;
-  stdin: string;
-}
-
-export class SqlCliDatabaseAdapter implements DatabaseAdapter {
-  readonly engines = [
-    'postgresql',
-    'mysql',
-    'mariadb',
-    'sqlite',
-    'redis',
-    'sqlserver',
-    'cockroachdb',
-    'oracle',
-  ] as const;
-
-  async execute(
-    profile: DatabaseProfileMetadata,
-    connection: string,
-    request: DatabaseRequest,
-    statement: string,
-    signal?: AbortSignal,
-  ): Promise<{ readonly output: string; readonly truncated: boolean }> {
-    const command = this.command(profile.engine, connection, request, statement);
-    const result = await runCommandSpec(
-      {
-        executable: command.executable,
-        arguments: command.arguments,
-        cwdRootKey: 'database-profile',
-        cwd: '.',
-        environment: {},
-        timeoutMs: request.timeoutMs,
-        outputLimitBytes: request.outputLimitBytes,
-        expectedEffect: 'local-mutation',
-        targetId: `database:${profile.profileId}`,
-        elevation: false,
-        stdin: command.stdin,
-      },
-      process.cwd(),
-      signal,
-      command.environment,
-    );
-    if (result.exitCode !== 0) throw new Error(result.stderr || 'Database CLI failed');
-    return { output: result.stdout, truncated: result.truncated };
-  }
-
-  private command(
-    engine: DatabaseProfileMetadata['engine'],
-    connection: string,
-    request: DatabaseRequest,
-    statement: string,
-  ): {
-    executable: string;
-    arguments: string[];
-    environment: Record<string, string>;
-    stdin: string;
-  } {
-    const isRead = classifyDatabaseStatement(statement).classification === 'read';
-    const session = isRead ? readOnlySession(engine) : undefined;
-    const bounded = this.boundedRead(engine, statement, request.rowLimit);
-    if (engine === 'sqlite')
-      return {
-        executable: 'sqlite3',
-        arguments: [connection, ...(session?.arguments ?? []), '-json'],
-        environment: {},
-        stdin: `${bounded}\n`,
-      };
-    const command = this.networkCommand(engine, connection, bounded);
-    return session === undefined ? command : this.inReadOnlySession(command, session, bounded);
-  }
-
-  /** The same command, but the server is told to refuse every change while it runs. */
-  private inReadOnlySession(
-    command: SqlCommand,
-    session: ReadOnlySession,
-    bounded: string,
-  ): SqlCommand {
-    return {
-      ...command,
-      arguments: [...command.arguments, ...session.arguments],
-      environment: { ...command.environment, ...session.environment },
-      stdin: command.stdin.replace(bounded, () => session.wrap(bounded)),
-    };
-  }
-
-  private networkCommand(
-    engine: DatabaseProfileMetadata['engine'],
-    connection: string,
-    bounded: string,
-  ): {
-    executable: string;
-    arguments: string[];
-    environment: Record<string, string>;
-    stdin: string;
-  } {
-    const url = new URL(connection);
-    const database = decodeURIComponent(url.pathname.replace(/^\//u, ''));
-    if (['postgresql', 'cockroachdb'].includes(engine))
-      return {
-        executable: engine === 'postgresql' ? 'psql' : 'cockroach',
-        arguments:
-          engine === 'postgresql'
-            ? [
-                '--no-psqlrc',
-                '--csv',
-                '--host',
-                url.hostname,
-                '--port',
-                url.port || '5432',
-                '--username',
-                decodeURIComponent(url.username),
-                '--dbname',
-                database,
-              ]
-            : [
-                'sql',
-                '--url',
-                `${url.protocol}//${encodeURIComponent(url.username)}@${url.host}/${database}`,
-              ],
-        environment: { PGPASSWORD: decodeURIComponent(url.password) },
-        stdin: `${bounded}\n`,
-      };
-    if (['mysql', 'mariadb'].includes(engine))
-      return {
-        executable: 'mysql',
-        arguments: [
-          '--batch',
-          '--raw',
-          '--host',
-          url.hostname,
-          '--port',
-          url.port || '3306',
-          '--user',
-          decodeURIComponent(url.username),
-          database,
-        ],
-        environment: { MYSQL_PWD: decodeURIComponent(url.password) },
-        stdin: `${bounded}\n`,
-      };
-    if (engine === 'redis')
-      return {
-        executable: 'redis-cli',
-        arguments: ['--host', url.hostname, '--port', url.port || '6379', '--raw'],
-        environment: { REDISCLI_AUTH: decodeURIComponent(url.password) },
-        stdin: `${bounded}\n`,
-      };
-    if (engine === 'sqlserver')
-      return {
-        executable: 'sqlcmd',
-        arguments: [
-          '-S',
-          `${url.hostname},${url.port || '1433'}`,
-          '-U',
-          decodeURIComponent(url.username),
-          '-d',
-          database,
-        ],
-        environment: { SQLCMDPASSWORD: decodeURIComponent(url.password) },
-        stdin: `${bounded}\nGO\n`,
-      };
-    return {
-      executable: 'sqlplus',
-      arguments: ['-S', '/nolog'],
-      environment: { CLAWAI_ORACLE_CONNECTION: connection },
-      stdin: `connect $CLAWAI_ORACLE_CONNECTION\n${bounded}\nexit\n`,
-    };
-  }
-
-  private boundedRead(
-    engine: DatabaseProfileMetadata['engine'],
-    statement: string,
-    rowLimit: number,
-  ): string {
-    if (classifyDatabaseStatement(statement).classification !== 'read') return statement;
-    const body = statement.replace(/;\s*$/u, '');
-    if (!/^\s*(?:SELECT|WITH)\b/iu.test(body)) return statement;
-    if (engine === 'sqlserver')
-      return `SELECT TOP ${String(rowLimit)} * FROM (${body}) AS claw_bounded;`;
-    if (engine === 'oracle')
-      return `SELECT * FROM (${body}) claw_bounded FETCH FIRST ${String(rowLimit)} ROWS ONLY;`;
-    return `SELECT * FROM (${body}) AS claw_bounded LIMIT ${String(rowLimit)};`;
-  }
-}
-
-export class DocumentCliDatabaseAdapter implements DatabaseAdapter {
-  readonly engines = ['mongodb', 'elasticsearch', 'opensearch', 'neo4j'] as const;
-
-  async execute(
-    profile: DatabaseProfileMetadata,
-    connection: string,
-    request: DatabaseRequest,
-    statement: string,
-    signal?: AbortSignal,
-  ): Promise<{ readonly output: string; readonly truncated: boolean }> {
-    const command = this.command(profile, connection, request, statement);
-    const result = await runCommandSpec(
-      {
-        executable: command.executable,
-        arguments: command.arguments,
-        cwdRootKey: 'database-profile',
-        cwd: '.',
-        environment: {},
-        timeoutMs: request.timeoutMs,
-        outputLimitBytes: request.outputLimitBytes,
-        expectedEffect: 'local-mutation',
-        targetId: `database:${profile.profileId}`,
-        elevation: false,
-        ...(command.stdin === undefined ? {} : { stdin: command.stdin }),
-      },
-      process.cwd(),
-      signal,
-      command.environment,
-    );
-    if (result.exitCode !== 0) throw new Error(result.stderr || 'Database CLI failed');
-    return { output: result.stdout, truncated: result.truncated };
-  }
-
-  private command(
-    profile: DatabaseProfileMetadata,
-    connection: string,
-    request: DatabaseRequest,
-    statement: string,
-  ): {
-    executable: string;
-    arguments: string[];
-    environment: Record<string, string>;
-    stdin?: string;
-  } {
-    if (profile.engine === 'mongodb') return this.mongoCommand(connection, request, statement);
-    if (profile.engine === 'elasticsearch' || profile.engine === 'opensearch')
-      return this.searchCommand(connection, request, statement);
-    const url = new URL(connection);
-    return {
-      executable: 'cypher-shell',
-      arguments: ['--format', 'plain'],
-      environment: {
-        NEO4J_ADDRESS: `${url.protocol}//${url.host}`,
-        NEO4J_USERNAME: decodeURIComponent(url.username),
-        NEO4J_PASSWORD: decodeURIComponent(url.password),
-      },
-      stdin: `${statement}\n`,
-    };
-  }
-
-  private mongoCommand(
-    connection: string,
-    request: DatabaseRequest,
-    statement: string,
-  ): { executable: string; arguments: string[]; environment: Record<string, string> } {
-    const url = new URL(connection);
-    const database = decodeURIComponent(url.pathname.replace(/^\//u, ''));
-    const command: unknown = JSON.parse(statement);
-    const bounded = z.record(z.string(), z.unknown()).parse(command);
-    if ('find' in bounded && bounded.limit === undefined) bounded.limit = request.rowLimit;
-    const script =
-      'const c=new Mongo(process.env.CLAWAI_MONGODB_URI);const d=c.getDB(process.env.CLAWAI_MONGODB_DATABASE);print(EJSON.stringify(d.runCommand(EJSON.parse(process.env.CLAWAI_MONGODB_COMMAND))));';
-    return {
-      executable: 'mongosh',
-      arguments: ['--quiet', '--nodb', '--eval', script],
-      environment: {
-        CLAWAI_MONGODB_URI: connection,
-        CLAWAI_MONGODB_DATABASE: database,
-        CLAWAI_MONGODB_COMMAND: JSON.stringify(bounded),
-      },
-    };
-  }
-
-  private searchCommand(
-    connection: string,
-    request: DatabaseRequest,
-    statement: string,
-  ): {
-    executable: string;
-    arguments: string[];
-    environment: Record<string, string>;
-    stdin: string;
-  } {
-    const url = new URL(connection);
-    const endpoint = request.operation === 'introspect' ? '_mapping' : '_search';
-    const cleanOrigin = `${url.protocol}//${url.host}/${endpoint}`;
-    const escape = (value: string): string =>
-      value.replaceAll('\\', '\\\\').replaceAll('"', '\\"').replaceAll('\n', '\\n');
-    const config = [
-      `url = "${escape(cleanOrigin)}"`,
-      'request = "POST"',
-      'header = "Content-Type: application/json"',
-      `user = "${escape(`${decodeURIComponent(url.username)}:${decodeURIComponent(url.password)}`)}"`,
-      `data = "${escape(statement)}"`,
-    ].join('\n');
-    return {
-      executable: 'curl',
-      arguments: ['--silent', '--show-error', '--fail', '--config', '-'],
-      environment: {},
-      stdin: config,
-    };
-  }
-}
+export { DocumentCliDatabaseAdapter, SqlCliDatabaseAdapter } from './database-cli-adapters';

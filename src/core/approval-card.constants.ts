@@ -71,3 +71,26 @@ export const REVIEW_LINE_CHARACTERS = 160;
 
 export const APPROVAL_NOT_SHOWABLE_MESSAGE =
   'The approval card cannot show all of this call, so it was not run. Make it shorter, or pass secret values in a file or a variable that is already set.';
+
+/** The longest line a card shows before it is cut; the full text stays one click away. */
+export const CARD_LINE_CHARACTERS = 600; // invariant(display): a card must stay readable; the full text is offered beside it
+
+/** Most targets one MCP call lists on its card. */
+export const MCP_TARGETS_SHOWN = 10; // invariant(display): a card lists a few targets, never a wall
+
+/** Longest single target shown, in code points. */
+export const MCP_TARGET_CHARACTERS = 200; // invariant(display): one target must fit one readable line
+
+/** Argument names whose string value names what a call acts on. */
+export const MCP_TARGET_KEYS: ReadonlySet<string> = new Set([
+  'path',
+  'file',
+  'filepath',
+  'filename',
+  'uri',
+  'repo',
+  'repository',
+  'branch',
+  'project',
+  'database',
+]);

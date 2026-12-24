@@ -64,6 +64,9 @@ jobs:
       - name: Run unit and coverage checks
         run: npm run check:unit
 
+      - name: Run lab script tests
+        run: npm run test:labs
+
   extension-host:
     name: Extension host
     runs-on: ubuntu-latest

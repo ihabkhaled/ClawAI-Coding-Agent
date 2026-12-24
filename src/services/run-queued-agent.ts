@@ -30,12 +30,15 @@ export async function runQueuedAgent(
     parts.state.snapshot.runtime.protocolSelection.mode !== 'runtime-v2' ||
     requiresLegacyPayload
   ) {
+    const watch = new RunLifecycleWatch(parts.studio.hooks, signal);
+    watch.started();
     try {
       await parts.workflows.execute(queuedInput, signal, requestId);
     } catch (error: unknown) {
-      new RunLifecycleWatch(parts.studio.hooks, signal).finished(true);
+      watch.finished(true);
       throw error;
     }
+    watch.finished(false);
     return;
   }
   await runStudioRequest(

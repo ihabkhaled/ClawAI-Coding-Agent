@@ -24,6 +24,7 @@ import {
   agentConcurrencyKey,
   cancelCoordinator,
   createBackendClient,
+  generationCapacity,
   prepareGeneration,
   removeSettledAgentRun,
 } from './agent-coordinator-runtime';
@@ -166,6 +167,7 @@ export class AgentCoordinator implements vscode.Disposable {
         await this.refreshConversations(signal);
       },
       before: () => prepareGeneration(this.state),
+      capacity: () => generationCapacity(this.state),
       dropped: (requestId) => {
         this.view?.dropRequest(requestId);
       },
@@ -357,15 +359,13 @@ export class AgentCoordinator implements vscode.Disposable {
 
   async configurationChanged(): Promise<void> {
     await this.connection.configurationChanged();
+    this.generations.refreshCapacity();
   }
 
   async trustChanged(): Promise<void> {
     this.refreshWorkspaceReadiness();
-    await vscode.commands.executeCommand(
-      'setContext',
-      'clawAI.workspaceTrusted',
-      vscode.workspace.isTrusted,
-    );
+    const trusted = vscode.workspace.isTrusted;
+    await vscode.commands.executeCommand('setContext', 'clawAI.workspaceTrusted', trusted);
   }
 
   refreshWorkspaceReadiness(): void {

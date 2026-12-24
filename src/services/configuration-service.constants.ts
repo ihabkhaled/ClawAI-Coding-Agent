@@ -4,3 +4,15 @@ export const AGENT_MODE_CHOICE_KEY = 'clawAI.agentModeChoice.v1';
 export const ROUTING_MODE_CHOICE_KEY = 'clawAI.routingModeChoice.v1';
 /** The person's yes or no to model and effort choices a folder's settings name. Workspace-private. */
 export const FOLDER_CHOICES_KEY = 'clawAI.folderChoices.v1';
+
+/**
+ * The declared range of each numeric setting, the same numbers as `contributes.configuration`
+ * in package.json (a settings.json file is not checked against them by the editor).
+ */
+// invariant(schema): mirrors the package.json minimum and maximum of each key.
+export const NUMBER_SETTING_RANGES = {
+  requestTimeoutMs: { min: 1_000, max: 300_000 },
+  maxContextBytes: { min: 1_000, max: 2_000_000 },
+  maxContextFiles: { min: 1, max: 200 },
+  historyLimit: { min: 5, max: 500 },
+} as const;

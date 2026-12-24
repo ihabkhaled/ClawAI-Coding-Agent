@@ -369,6 +369,8 @@ const workspaceTools: Readonly<Record<string, ToolTable>> = {
     group(RUN, ['register', 'restart', 'restore', 'start', 'start-all', 'stop']),
     group(READ, ['discover', 'list']),
   ),
+  // The agent's own notes, kept outside the workspace: nothing the user's files or network see.
+  'workspace.notes': group(READ, ['add', 'clear', 'read', 'remove', 'replace']),
   'workspace.web': group(FETCH, ['crawl', 'extract', 'fetch', 'search']),
 };
 

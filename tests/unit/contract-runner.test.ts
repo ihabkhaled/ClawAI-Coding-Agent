@@ -29,6 +29,10 @@ beforeAll(async () => {
       response.writeHead(302, { location: '/ok' }).end();
       return;
     }
+    if (request.url === '/list') {
+      response.writeHead(200, { 'content-type': 'application/json' }).end('[{"id":"1"},{"id":2}]');
+      return;
+    }
     const status = request.url === '/missing' ? 404 : 200;
     response.writeHead(status, { 'content-type': 'application/json' }).end('{"id":1}');
   });
@@ -219,6 +223,20 @@ describe('contract runner', () => {
     expect(
       await runContract(collection(operation('/ok', { propertyTypes: right })), options),
     ).toMatchObject({ ok: true, passed: 1 });
+  });
+
+  it('checks the items of a documented list, and names the item', async () => {
+    const options = { enabled: true, http, baseUrl: base };
+    const propertyTypes = [{ name: 'id', types: ['integer'] }];
+    const list = operation('/list', { propertyTypes, bodyList: true });
+    const wrong = await runContract(collection(list), options);
+    expect(wrong).toMatchObject({ ok: false, failed: 1 });
+    expect(wrong.results[0]?.problems).toEqual([
+      'Item 0: Wrong type: id is string, expected integer.',
+    ]);
+    // A list the file documents as an object is not read item by item.
+    const plain = operation('/list', { propertyTypes });
+    expect(await runContract(collection(plain), options)).toMatchObject({ ok: true });
   });
 
   it('does not hold a response to the body documented for another status', async () => {

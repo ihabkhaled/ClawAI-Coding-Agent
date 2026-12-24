@@ -2,6 +2,7 @@ import type { EffortMode } from '../core/effort-mode';
 import type { FallbackModel } from '../core/fallback-model-list';
 import type { ResearchMode } from '../core/research-mode';
 import type { SpeedMode } from '../core/speed-mode';
+import type { ToolLimitValues } from '../core/tool-limits.types';
 import type { AgentContextConfig } from '../sdk/agent-context.types';
 import type { AgentBudgetProfile } from '../sdk/agent-sdk.types';
 import type { GateName } from '../sdk/code-gates.types';
@@ -56,6 +57,8 @@ export interface HeadlessInvocation {
   /** Globs every file and git change must match; see `docs/HEADLESS.md`, Write scope. */
   readonly writeScope?: readonly string[] | undefined;
   readonly writeDeny?: readonly string[] | undefined;
+  /** `--private-exclude` and the workspace's `clawAI.exclude`: files the file tools never touch. */
+  readonly privateExclude?: readonly string[] | undefined;
   /** Hosts `http.request` may reach, from `--http-allow-host`. */
   readonly httpAllowHosts?: readonly string[] | undefined;
   /** Completion checks from `--done-check`; the file form is read by the runner. */
@@ -114,6 +117,8 @@ export interface HeadlessInvocation {
   readonly answerFile?: string | undefined;
   /** `--quiet`: only the answer, and the reason when there is none. */
   readonly quiet?: true | undefined;
+  /** `--limit key=number`: search, read, list and command limits; absent keeps the SDK defaults. */
+  readonly toolLimits?: ToolLimitValues | undefined;
   /** `--max-spend`, in micro-dollars. */
   readonly maxSpendMicroUsd?: number | undefined;
 }

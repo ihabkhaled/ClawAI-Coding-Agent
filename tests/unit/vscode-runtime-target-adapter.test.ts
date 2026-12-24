@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -26,6 +26,7 @@ const localProbe: RuntimeHostProbe = {
   vscodeVersion: '1.110.0',
   workspaceFolders: [{ name: 'ClawAI', scheme: 'file', uri: 'file:///D:/Freelance/Claw' }],
   workspaceTrusted: true,
+  databaseProfilesConfigured: true,
   prerequisites: {
     browser: true,
     container: true,
@@ -206,5 +207,76 @@ describe('VS Code runtime target adapter', () => {
         'runtime.elevation',
       ]),
     );
+  });
+
+  describe('workspace.database is offered only with a saved profile and a client', () => {
+    const databaseTools = (probe: RuntimeHostProbe): readonly string[] =>
+      buildRuntimeCapabilityManifest(probe, {
+        generatedAt: '2026-08-02T03:00:00.000Z',
+        manifestId: 'manifest:database',
+      })
+        .tools.map(({ name }) => name)
+        .filter((name) => name === 'workspace.database');
+
+    it('is offered with a profile and a client', () => {
+      expect(databaseTools(localProbe)).toEqual(['workspace.database']);
+    });
+
+    it('is missing without a saved profile, or when the field is absent', () => {
+      expect(databaseTools({ ...localProbe, databaseProfilesConfigured: false })).toEqual([]);
+      const { databaseProfilesConfigured, ...absent } = localProbe;
+      expect(databaseProfilesConfigured).toBe(true);
+      expect(databaseTools(absent)).toEqual([]);
+    });
+
+    it('is missing without any client on PATH, even with a profile', () => {
+      expect(
+        databaseTools({
+          ...localProbe,
+          prerequisites: { ...localProbe.prerequisites, database: false },
+        }),
+      ).toEqual([]);
+    });
+
+    it('is missing in an untrusted workspace, and does not change the other tools', () => {
+      const untrusted = databaseTools({ ...localProbe, workspaceTrusted: false });
+      expect(untrusted).toEqual([]);
+      const without = buildRuntimeCapabilityManifest(
+        { ...localProbe, databaseProfilesConfigured: false },
+        { generatedAt: '2026-08-02T03:00:00.000Z', manifestId: 'manifest:other' },
+      ).tools.map(({ name }) => name);
+      expect(without).toEqual(expect.arrayContaining(['workspace.git', 'workspace.browser']));
+    });
+  });
+
+  describe('database client detection', () => {
+    const originalPath = process.env.PATH;
+    afterEach(() => {
+      process.env.PATH = originalPath;
+    });
+
+    async function pathWith(...programs: string[]): Promise<string> {
+      const directory = await mkdtemp(path.join(tmpdir(), 'clawai-db-clients-'));
+      temporaryDirectories.push(directory);
+      for (const program of programs)
+        await writeFile(
+          path.join(directory, process.platform === 'win32' ? `${program}.exe` : program),
+          '',
+        );
+      return directory;
+    }
+
+    it.each(['psql', 'mariadb', 'redis-cli', 'sqlcmd', 'cockroach', 'cypher-shell', 'sqlplus'])(
+      'counts %s',
+      async (program) => {
+        process.env.PATH = await pathWith(program);
+        expect(detectRuntimePrerequisites(tmpdir()).database).toBe(true);
+      },
+    );
+
+    it('does not count curl alone', async () => {
+      process.env.PATH = await pathWith('curl');
+      expect(detectRuntimePrerequisites(tmpdir()).database).toBe(false);
+    });
   });
 });

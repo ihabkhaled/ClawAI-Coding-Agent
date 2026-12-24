@@ -1,4 +1,5 @@
-import { workspacePrivateGuard } from './private-files-workspace';
+import { folderPrivateGuard } from './private-files-workspace';
+import { withoutPrivateGitPatches } from './private-git-output';
 
 import type { PrivateFileGuard } from '../core/private-files.types';
 import type { ToolLimits } from '../headless/headless-main.types';
@@ -91,8 +92,17 @@ export function guardPrivateCall(
   limits: ToolLimits,
 ): (value: unknown) => unknown {
   if (TOOLS_WITHOUT_FILES.has(call.toolName)) return (value) => value;
-  const guard = workspacePrivateGuard(limits.workspace, limits.privateExclude ?? []);
+  const guard = folderPrivateGuard(
+    limits.workspace,
+    limits.privateExclude ?? [],
+    limits.privateAbove,
+  );
   for (const named of namedPaths(call.arguments)) guard.assertAllowed(named);
-  const filter = (value: unknown): unknown => withoutPrivateEntries(value, guard);
+  const filter = (value: unknown): unknown =>
+    withoutPrivateGitPatches(
+      call.toolName === 'workspace.git' ? call.operation : '',
+      withoutPrivateEntries(value, guard),
+      guard,
+    );
   return (value) => (value instanceof Promise ? value.then(filter) : filter(value));
 }

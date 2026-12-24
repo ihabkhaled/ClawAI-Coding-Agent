@@ -29,6 +29,8 @@ function endingOf(event: RuntimeEvent): RunEnding {
  */
 export class RunLifecycleWatch {
   private ending: RunEnding | undefined;
+  private hasStarted = false;
+  private hasFinished = false;
 
   constructor(
     private readonly hooks: LifecycleEventPort | undefined,
@@ -51,11 +53,26 @@ export class RunLifecycleWatch {
     });
   }
 
-  /** The request is over; `threw` when it ended by throwing. */
+  /** The request is about to do its work. Tells the hooks once, without waiting. */
+  started(): void {
+    if (this.hooks === undefined || this.hasStarted) return;
+    this.hasStarted = true;
+    announceLifecycleEvent(this.hooks, { event: 'run-start' });
+  }
+
+  /**
+   * The request is over; `threw` when it ended by throwing.
+   *
+   * Only the first call counts. A completed run is told as `run-end` alone,
+   * any other ending is an `interrupt` first. Neither is ever waited for.
+   */
   finished(threw: boolean): void {
+    if (this.hasFinished) return;
+    this.hasFinished = true;
+    if (this.hooks === undefined) return;
     const reason = this.interruptReason(threw);
-    if (this.hooks === undefined || reason === undefined) return;
-    announceLifecycleEvent(this.hooks, { event: 'interrupt', reason });
+    if (reason !== undefined) announceLifecycleEvent(this.hooks, { event: 'interrupt', reason });
+    if (this.hasStarted) announceLifecycleEvent(this.hooks, { event: 'run-end' });
   }
 
   private interruptReason(threw: boolean): InterruptReason | undefined {

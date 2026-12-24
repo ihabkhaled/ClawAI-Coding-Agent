@@ -118,3 +118,28 @@ export function workspacePrivateGuard(
     },
   };
 }
+
+/**
+ * The guard of a sub-agent's folder: its own, and the one of the workspace above it
+ * asked about the same path from there, so an ignore file above the folder still counts.
+ */
+export function folderPrivateGuard(
+  workspace: string,
+  exclude: readonly string[] = [],
+  above?: { readonly workspace: string; readonly folder: string },
+): PrivateFileGuard {
+  const own = workspacePrivateGuard(workspace, exclude);
+  if (above === undefined || above.folder.length === 0) return own;
+  const outer = workspacePrivateGuard(above.workspace);
+  const fromTop = (target: string): string =>
+    path.isAbsolute(target) ? target : `${above.folder}/${target}`;
+  const exclusionOf = (target: string, directory = false): string | undefined =>
+    own.exclusionOf(target, directory) ?? outer.exclusionOf(fromTop(target), directory);
+  return {
+    exclusionOf,
+    assertAllowed: (target, directory = false) => {
+      const list = exclusionOf(target, directory);
+      if (list !== undefined) throw new PrivateFileError(target, list);
+    },
+  };
+}

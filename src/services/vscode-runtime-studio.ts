@@ -13,7 +13,6 @@ import {
   containerToolDefinition,
 } from '../infrastructure/container-tool-executor';
 import { DeterministicEvidenceArchive } from '../infrastructure/deterministic-evidence-archive';
-import { GitToolExecutor, gitToolDefinition } from '../infrastructure/git-tool-executor';
 import {
   RuntimeIntegrationGitAdapter,
   RuntimeIntegrationQualityAdapter,
@@ -72,6 +71,7 @@ import { browserOriginApproval, gitCommitApproval } from './runtime-studio-appro
 import { databaseToolRegistration } from './runtime-studio-database';
 import { elevationBroker } from './runtime-studio-elevation';
 import { executeRuntimeStudio } from './runtime-studio-execution';
+import { gitToolRegistration } from './runtime-studio-git';
 import {
   buildRuntimeTargetRouter,
   hashRuntimeValue,
@@ -92,6 +92,7 @@ import {
   analysisToolRegistrations,
   workspaceToolRegistrations,
 } from './runtime-studio-registrations';
+import { RuntimeStudioRuns } from './runtime-studio-runs';
 import { createRunScopedStores, type RunScopedStores } from './runtime-studio-stores';
 import { assembleSubAgents } from './runtime-studio-sub-agents';
 import { RuntimeToolRouter } from './runtime-tool-router';
@@ -155,9 +156,8 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
   readonly stores: RunScopedStores;
   readonly browserArtifactRoot: string;
   private mcp: ReturnType<typeof mcpToolRegistration> | undefined;
-  private active: RuntimeRunService | undefined;
-  private activeRunId: string | undefined;
-  private activeInput: RuntimeStudioInput | undefined;
+  private readonly runs = new RuntimeStudioRuns();
+  readonly leases = this.runs.leases;
   private targetManifestHash: string | undefined;
   epochs: ToolInvocation['epochs'] = { account: 0, workspace: 0, target: 0, policy: 0 };
 
@@ -224,7 +224,7 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
         ...studioApprovalPorts(
           approvals,
           () => this.mcp,
-          () => this.activeInput,
+          this.runs,
           this.hooks,
           (sessionId, pageId) => browser.pageOrigin(sessionId, pageId),
         ),
@@ -240,7 +240,7 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
     const containers = new ContainerEngineService(
       this.files,
       () => this.state.snapshot.user?.id ?? 'account:anonymous',
-      () => this.activeRunId ?? 'runtime:inactive',
+      () => this.runs.newestRunId() ?? 'runtime:inactive',
       () => this.workspaceScope.snapshot().selectedFolderKey ?? 'workspace:missing',
     );
     const browserArtifactRoot = vscode.Uri.joinPath(
@@ -300,7 +300,7 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
         transport: this.transport,
         parentContext: () =>
           parentRunContext(
-            this.activeInput?.prompt ?? '',
+            this.runs.newestInput()?.prompt ?? '',
             this.state.snapshot,
             this.state.snapshot.agentRun,
           ),
@@ -357,8 +357,9 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
         fileCreation: this.backendTools.fileCreation,
         media: this.backendTools.media,
         workspaceRoot: () => this.workspaceScope.selectedFolderPath(),
+        leases: this.leases,
       }),
-      { definition: gitToolDefinition, executor: new GitToolExecutor(this.git) },
+      gitToolRegistration(this.git, this.workspaceScope),
       this.pullRequests.registration,
       reviewToolRegistration({ git: this.git, agents: subAgents, findings: this.stores.findings }),
       { definition: containerToolDefinition, executor: new ContainerToolExecutor(containers) },
@@ -378,7 +379,7 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
         conversationEnd: conversationEndPort({
           state: this.state,
           journals: this.journals,
-          activeRunId: () => this.activeRunId,
+          activeRunId: () => this.runs.newestRunId(),
           goal: () => this.runContext.goal(),
         }),
         goal: this.runContext.goalPort(),
@@ -407,7 +408,7 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
         integration,
         flagship: this.flagship,
         elevation,
-        activeRunId: () => this.activeRunId ?? 'runtime:inactive',
+        activeRunId: () => this.runs.newestRunId() ?? 'runtime:inactive',
       }),
       ...desktopToolRegistrations(),
     ];
@@ -415,22 +416,15 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
   }
 
   async execute(input: RuntimeStudioInput): Promise<void> {
-    if (this.active !== undefined)
-      throw new Error('A Runtime V2 run is already active in this extension host');
     const manifest = this.state.snapshot.runtime.capabilityManifest;
     if (manifest === undefined) throw new Error('Runtime capability manifest is unavailable');
-    // The approval callback belongs to whichever run is executing; only one can
-    // be active at a time, which is what makes the attribution exact.
-    this.activeInput = input;
-    try {
-      await this.runStudio(input, manifest);
-    } finally {
-      this.activeInput = undefined;
-    }
+    // The approval callback belongs to this run, found again by its run id when
+    // an approval is asked, so several runs can be active in one window.
+    await this.runs.during(input, () => this.runStudio(input, manifest));
   }
 
   async recover(input: RuntimeStudioInput): Promise<boolean> {
-    if (this.active !== undefined) return false;
+    if (this.runs.count > 0) return false;
     const manifest = this.state.snapshot.runtime.capabilityManifest;
     if (manifest === undefined) return false;
     return recoverVscodeRuntime(this.recoveryDependencies(), input, manifest);
@@ -489,16 +483,23 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
 
   readonly hash = hashRuntimeValue;
 
-  setActiveRuntime(runtime: RuntimeRunService | undefined, runId?: string): void {
-    this.active = runtime;
-    this.activeRunId = runId;
+  setActiveRuntime(
+    runtime: RuntimeRunService | undefined,
+    runId?: string,
+    input?: RuntimeStudioInput,
+  ): void {
+    this.runs.set(runtime, runId, input);
   }
 
-  cancelApprovals = (kind: typeof RUNTIME_EFFECT_APPROVAL_KIND): void => {
-    this.approvals.cancelKind(kind);
+  cancelApprovals = (kind: typeof RUNTIME_EFFECT_APPROVAL_KIND, runId?: string): void => {
+    this.approvals.cancelKind(kind, runId);
   };
 
-  cancel = (): Promise<void> => this.active?.cancel() ?? Promise.resolve();
+  /** Stops every run in this window. */
+  cancel = (): Promise<void> => this.runs.cancelAll();
+
+  /** Stops one conversation's run and leaves the others running. */
+  cancelRun = (runId: string): Promise<void> => this.runs.cancel(runId);
 
   pause = (): void => {
     this.flagship.pause();
@@ -508,8 +509,10 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
     this.flagship.resume();
   };
 
-  async steer(message: string): Promise<void> {
-    await steerRuntime(this.transport, this.active, this.activeRunId, this.epochs, message);
+  /** Steers the named run, or the newest one when none is named. */
+  async steer(message: string, runId?: string): Promise<void> {
+    const id = runId ?? this.runs.newestRunId();
+    await steerRuntime(this.transport, this.runs.runtimeOf(id), id, this.epochs, message);
   }
 
   /** The board and the goal this run accumulates, cleared together. */

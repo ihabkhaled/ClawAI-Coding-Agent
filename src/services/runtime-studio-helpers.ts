@@ -33,6 +33,7 @@ import type { GitAgentService } from './git-agent-service';
 import type { LifecycleEventPort } from './lifecycle-hook.types';
 import type { McpToolRegistration } from './mcp-registration.types';
 import type { RuntimeRunService } from './runtime-run-service';
+import type { RuntimeStudioRuns } from './runtime-studio-runs';
 import type { RuntimeStudioInput } from './runtime-studio.types';
 import type { RuntimeToolRouter } from './runtime-tool-router';
 import type { WorkspaceScopeService } from './workspace-scope-service';
@@ -50,6 +51,7 @@ export async function approveRuntimeEffect(
   detail?: string,
   hooks?: LifecycleEventPort,
   hookChecked = false,
+  runId?: string,
 ): Promise<boolean> {
   notify?.('waiting', request.effect);
   try {
@@ -69,6 +71,7 @@ export async function approveRuntimeEffect(
           },
         },
         signal,
+        runId,
       ),
     );
     notify?.(approved ? 'approved' : 'rejected', request.effect);
@@ -328,20 +331,27 @@ function browserPageOrigin(
 export function studioApprovalPorts(
   approvals: ApprovalBroker,
   mcp: () => Pick<McpToolRegistration, 'approvalDetail'> | undefined,
-  input: () => RuntimeStudioInput | undefined,
+  runs: Pick<RuntimeStudioRuns, 'inputOf' | 'ownerOf'>,
   hooks?: LifecycleEventPort,
   pageOrigin?: BrowserPageOrigin,
 ): {
+  readonly ownerRun: (runId: string) => string;
   readonly describeApproval: (invocation: ToolInvocation) => Promise<string | undefined>;
-  readonly hookRefuses: (request: PolicyRequest, signal?: AbortSignal) => Promise<boolean>;
+  readonly hookRefuses: (
+    request: PolicyRequest,
+    signal?: AbortSignal,
+    runId?: string,
+  ) => Promise<boolean>;
   readonly approve: (
     request: PolicyRequest,
     signal?: AbortSignal,
     detail?: string,
     hookChecked?: true,
+    runId?: string,
   ) => Promise<boolean>;
 } {
   return {
+    ownerRun: (runId) => runs.ownerOf(runId),
     describeApproval: async (invocation) => {
       if (invocation.toolName === MCP_TOOL_NAME) {
         const server = await mcp()?.approvalDetail(invocation);
@@ -353,20 +363,21 @@ export function studioApprovalPorts(
       if (invocation.toolName === PROCESS_TOOL_NAME) return undefined;
       return runtimeApprovalDetail(invocation, browserPageOrigin(invocation, pageOrigin));
     },
-    hookRefuses: async (request, signal) => {
+    hookRefuses: async (request, signal, runId) => {
       if (!(await hookRefusesApproval(hooks, request, signal))) return false;
-      input()?.onApproval?.('rejected', request.effect);
+      runs.inputOf(runId)?.onApproval?.('rejected', request.effect);
       return true;
     },
-    approve: (request, signal, detail, hookChecked) =>
+    approve: (request, signal, detail, hookChecked, runId) =>
       approveRuntimeEffect(
         approvals,
         request,
         signal,
-        input()?.onApproval,
+        runs.inputOf(runId)?.onApproval,
         detail,
         hooks,
         hookChecked === true,
+        runId === undefined ? undefined : runs.ownerOf(runId),
       ),
   };
 }

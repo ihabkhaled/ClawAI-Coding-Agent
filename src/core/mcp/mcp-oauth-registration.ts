@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto';
-
 import { z } from 'zod';
 
 import {
@@ -9,6 +7,7 @@ import {
   MCP_OAUTH_TYPED_SECRET_PREFIX,
   MCP_REGISTRATION_ERRORS,
 } from './mcp-oauth.constants';
+import { slotDigest } from './mcp-slot-digest';
 
 import type { McpClientAuthMethod, McpOAuthClient } from './mcp-oauth.types';
 import type { McpHttpServerConfig, McpOAuthConfig } from './mcp.types';
@@ -140,9 +139,8 @@ export function isClientUsable(client: McpOAuthClient, issuer: string, now: numb
 
 /** One client per server entry, server URL and issuer: a changed issuer finds none. */
 export function clientSecretKey(server: McpHttpServerConfig, issuer: string): string {
-  const identity = JSON.stringify([server.url, issuer]);
-  const digest = createHash('sha256').update(identity).digest('hex').slice(0, 16);
-  return `${MCP_OAUTH_CLIENT_SECRET_PREFIX}${server.name}.${digest}`;
+  const slot = slotDigest([server.url, issuer], 16);
+  return `${MCP_OAUTH_CLIENT_SECRET_PREFIX}${server.name}.${slot}`;
 }
 
 /**
@@ -154,16 +152,18 @@ export function typedSecretKey(
   oauth: McpOAuthConfig,
   issuer: string | undefined,
 ): string {
-  const identity = JSON.stringify([
-    server.origin,
-    server.url,
-    oauth.clientId,
-    issuer,
-    oauth.authorizationEndpoint,
-    oauth.tokenEndpoint,
-  ]);
-  const digest = createHash('sha256').update(identity).digest('hex').slice(0, 32);
-  return `${MCP_OAUTH_TYPED_SECRET_PREFIX}${server.name}.${digest}`;
+  const slot = slotDigest(
+    [
+      server.origin,
+      server.url,
+      oauth.clientId,
+      issuer,
+      oauth.authorizationEndpoint,
+      oauth.tokenEndpoint,
+    ],
+    32,
+  );
+  return `${MCP_OAUTH_TYPED_SECRET_PREFIX}${server.name}.${slot}`;
 }
 
 function formEncoded(value: string): string {

@@ -41,6 +41,16 @@ interface MementoPort {
   update(key: string, value: unknown): PromiseLike<void>;
 }
 
+/** The saved profiles' metadata alone (never a secret), for callers that only need to know what exists. */
+export function readDatabaseProfiles(state: MementoPort): readonly DatabaseProfileMetadata[] {
+  const value = state.get(STORAGE_KEY);
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((entry) => {
+    const parsed = profileMetadataSchema.safeParse(entry);
+    return parsed.success ? [parsed.data] : [];
+  });
+}
+
 export class DatabaseProfileVault {
   constructor(
     private readonly secrets: SecretStoragePort,
@@ -48,12 +58,7 @@ export class DatabaseProfileVault {
   ) {}
 
   list(): readonly DatabaseProfileMetadata[] {
-    const value = this.state.get(STORAGE_KEY);
-    if (!Array.isArray(value)) return [];
-    return value.flatMap((entry) => {
-      const parsed = profileMetadataSchema.safeParse(entry);
-      return parsed.success ? [parsed.data] : [];
-    });
+    return readDatabaseProfiles(this.state);
   }
 
   async save(
@@ -93,4 +98,18 @@ export class DatabaseProfileVault {
   private secretKey(profileId: string): string {
     return `clawAI.databaseProfileSecret.${profileId}`;
   }
+}
+
+const vaults = new WeakMap<object, DatabaseProfileVault>();
+
+/** One vault per extension context, so the tool and the commands that edit profiles see the same data. */
+export function databaseProfileVault(context: {
+  readonly secrets: SecretStoragePort;
+  readonly workspaceState: MementoPort;
+}): DatabaseProfileVault {
+  const existing = vaults.get(context);
+  if (existing !== undefined) return existing;
+  const created = new DatabaseProfileVault(context.secrets, context.workspaceState);
+  vaults.set(context, created);
+  return created;
 }

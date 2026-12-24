@@ -3,6 +3,7 @@ import { homedir } from 'node:os';
 import * as vscode from 'vscode';
 
 import { BROWSER_DEFAULT_ENGINE } from '../core/browser-engine.constants';
+import { readDatabaseProfiles } from '../services/database-profile-vault';
 
 import { userBrowserEngine } from './browser-engine-setting';
 import { sshReadSwitchedOn } from './ssh-read-inventory-file';
@@ -60,6 +61,7 @@ export function probeRuntimeHost(
     sshReadEnabled: sshReadSwitchedOn(homedir()),
     fileCreationEnabled: fileCreationSwitchedOn(),
     editorToolEnabled: editorToolSwitchedOn(),
+    databaseProfilesConfigured: readDatabaseProfiles(context.workspaceState).length > 0,
     prerequisites: {
       ...prerequisites,
       // A chosen engine that is absent is answered at launch, with the command that installs it.

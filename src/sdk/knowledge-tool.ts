@@ -21,6 +21,7 @@ import {
   KNOWLEDGE_UNTRUSTED_NOTICE,
 } from './knowledge-tool.constants';
 
+import type { KnowledgePrivacy } from './knowledge-privacy.types';
 import type { KnowledgeCorpus, KnowledgeTool } from './knowledge-tool.types';
 
 type Args = Readonly<Record<string, unknown>>;
@@ -75,6 +76,7 @@ function searchKnowledge(corpus: KnowledgeCorpus, args: Args): string {
 export function createKnowledgeTool(
   workspaceRoot: string,
   now: () => number = Date.now,
+  privacy: KnowledgePrivacy = {},
 ): KnowledgeTool {
   const workspace = (() => {
     try {
@@ -83,7 +85,7 @@ export function createKnowledgeTool(
       return path.resolve(workspaceRoot);
     }
   })();
-  const source = createKnowledgeSource(workspace, now);
+  const source = createKnowledgeSource(workspace, now, privacy);
   return {
     execute: (operation, args, signal) => {
       if (KNOWLEDGE_TOOL_OPERATIONS[operation] === undefined) {
@@ -93,7 +95,7 @@ export function createKnowledgeTool(
       }
       let body: string;
       if (operation === 'index') body = indexKnowledge(source.listing(signal), args.prefix);
-      else if (operation === 'read') body = readKnowledge(workspace, args);
+      else if (operation === 'read') body = readKnowledge(workspace, args, privacy);
       else if (operation === 'search')
         body = redactText(withoutHidden(searchKnowledge(source.corpus(signal), args)));
       else {

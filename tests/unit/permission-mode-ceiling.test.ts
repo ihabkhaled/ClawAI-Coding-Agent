@@ -39,7 +39,13 @@ describe('permission modes under an organization ceiling (F046)', () => {
     async (configured, policy, expected) => {
       const approve = vi.fn(async () => true);
       await adapter(configured, policy, approve).evaluate(invocation());
-      expect(approve).toHaveBeenCalledWith(expect.objectContaining({ mode: expected }), undefined);
+      expect(approve).toHaveBeenCalledWith(
+        expect.objectContaining({ mode: expected }),
+        undefined,
+        undefined,
+        undefined,
+        expect.any(String),
+      );
     },
   );
 });

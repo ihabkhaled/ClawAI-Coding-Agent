@@ -472,7 +472,8 @@ describe('the approval card', () => {
       await requestFor('workspace.shell', 'run', { script: `echo ${'a'.repeat(9_000)}` }),
     );
     expect(card.sanitizedPreview?.length).toBeLessThan(4_100);
-    expect(card.sanitizedPreview?.endsWith('…')).toBe(true);
+    expect(card.sanitizedPreview).toMatch(/ … \[\d+ more characters, all in the full text\]$/u);
+    expect(card.truncated).toBe(true);
   });
 });
 

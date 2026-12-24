@@ -65,7 +65,7 @@ clawai orchestrate --plan plan.json --dry-run
 clawai orchestrate --plan plan.json --model kimi-k2.7-code --output-format stream-json
 ```
 
-Flags: `--plan`, `--dry-run`, `--model`, `--provider`, `--backend-url`, `--allow-tools` (the ceiling; default `read,write,command,git,git-write`), `--allow-command`, `--http-allow-host`, `--browser-allow-host`, `--allow-shell`, `--shell-deny`, `--permission-mode`, `--max-parallel` (1 to 8, replaces the plan's `maxParallel`), `--output-format text|json|stream-json`. Each is described in [HEADLESS.md](HEADLESS.md#subcommands-and-their-flags). Exit codes: 0 passed, 1 failed, 2 plan refused or a usage mistake, 3 not signed in, 5 timeout, 6 an agent was refused because the account must change its password, 130 cancelled. There is no sandbox flag: the agents run unconfined.
+Flags: `--plan`, `--dry-run`, `--model`, `--provider`, `--backend-url`, `--allow-tools` (the ceiling; default `read,write,command,git,git-write`), `--allow-command`, `--http-allow-host`, `--browser-allow-host`, `--allow-shell`, `--shell-deny`, `--private-exclude` (files no agent opens; also read from `settings.json` in its `.vscode` folder, see [private files](wiki/features/private-files.md#in-the-command-line-and-the-sdk)), `--permission-mode`, `--max-parallel` (1 to 8, replaces the plan's `maxParallel`), `--output-format text|json|stream-json`. Each is described in [HEADLESS.md](HEADLESS.md#subcommands-and-their-flags). Exit codes: 0 passed, 1 failed, 2 plan refused or a usage mistake, 3 not signed in, 5 timeout, 6 an agent was refused because the account must change its password, 130 cancelled. There is no sandbox flag: the agents run unconfined.
 
 ## Events and reports
 

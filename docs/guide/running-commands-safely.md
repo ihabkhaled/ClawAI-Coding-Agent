@@ -67,7 +67,7 @@ refusals with `clawAI.tools.shellDeny` (regular expressions).
 ## Reaching the network or other machines
 
 These tools are off, or limited to what you list, until you set them up in your own
-user settings. A project's `<workspace>/.vscode/settings.json` cannot turn them on.
+user settings. A project's `settings.json` in its `.vscode` folder cannot turn them on.
 
 - **Web requests** (`clawAI.tools.httpAllowHosts`): servers the agent may call, such as
   `localhost:3000`. Empty means the tool is off. Anything that changes data is always
@@ -98,19 +98,21 @@ If ClawAI says it needs a trusted workspace, use **Workspaces: Manage Workspace
 Trust** from the Command Palette. Only trust folders you know are safe: a project
 can contain instructions the agent reads.
 
-## The optional sandbox
+## The command sandbox
 
-By default commands run with your own permissions, bounded by the limits above.
-For stronger isolation, turn on the sandbox with the `clawAI.commandSandbox.mode`
-setting:
+The sandbox is on by default (`auto`). Where your computer has one (Linux with
+bubblewrap, macOS, or Docker with an image set), commands run inside it. Where it
+has none, such as Windows, commands run with your own permissions, bounded by the
+limits above, and every result says it was not sandboxed. You choose with the
+`clawAI.commandSandbox.mode` setting:
 
-| Mode         | What it does                                                                                                     |
-| ------------ | ---------------------------------------------------------------------------------------------------------------- |
-| `off`        | Default. No sandbox.                                                                                             |
-| `auto`       | Uses the first available: bubblewrap, then seatbelt, then docker (needs an image). Says "none" if there is none. |
-| `bubblewrap` | Linux only, needs bubblewrap installed. Writes are limited to the workspace and temp folders.                    |
-| `seatbelt`   | macOS only. Writes are limited to the workspace and temp folders.                                                |
-| `docker`     | Runs in a container with only the workspace mounted. Needs Docker and an image to be set.                        |
+| Mode         | What it does                                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| `off`        | No sandbox.                                                                                                               |
+| `auto`       | Default. Uses the first available: bubblewrap, then seatbelt, then docker (needs an image). Says "none" if there is none. |
+| `bubblewrap` | Linux only, needs bubblewrap installed. Writes are limited to the workspace and temp folders.                             |
+| `seatbelt`   | macOS only. Writes are limited to the workspace and temp folders.                                                         |
+| `docker`     | Runs in a container with only the workspace mounted. Needs Docker and an image to be set.                                 |
 
 Other sandbox settings:
 
@@ -133,21 +135,30 @@ Important details:
 
 - If you name a specific sandbox that your computer does not have, commands are
   **refused** rather than run without it. `auto` does not refuse: without a sandbox
-  it runs the command with your permissions, each command result reports that, and
-  ClawAI shows you a warning once per window.
+  it runs the command with your permissions and each command result reports that.
+  ClawAI also shows you a warning once per window, but only if you set the mode
+  yourself; with the default you are not warned, because that is simply how your
+  computer is.
 - Site lists work with bubblewrap and seatbelt. Docker cannot apply them, so a
   container gets no network when a list is set.
 - A sandboxed command can change files only in the workspace (including `.git` and
   `.vscode`) and in temp. It cannot read saved logins in known folders, but it can read
   other files you can read. With the network off under bubblewrap, a command can no
   longer reach Docker or other local sockets.
-- On a new installation on Linux or macOS, ClawAI offers once to turn the sandbox
-  on. If you already use ClawAI, nothing changes unless you change it.
+- Network is off inside the sandbox, so `npm install` or `git fetch` fail there. When
+  that happens the agent is told the sandbox was the reason and that nothing ran
+  outside it, and ClawAI asks you once per window: **Allow network** or **Keep it
+  off**. A failed write outside the project, or a sandbox that cannot start, asks
+  **Turn the sandbox off** or **Keep it on**. Nothing leaves the sandbox unless you say yes.
+- If a sandbox is installed but cannot start (some Linux systems block what bubblewrap
+  needs), `auto` notices and runs commands unsandboxed, as before.
+- Only your own settings count. A project's `settings.json` in its `.vscode` folder cannot change the mode.
 - The sandbox covers the agent's commands and remote runner commands. It does not
   yet cover shell scripts (`clawAI.tools.shellEnabled`) or terminals the agent opens.
 - On Windows there is no built-in sandbox. Use `docker` if you want isolation.
 - Each command result says which sandbox was used, so you can check.
-- In the command line, the same choice is `--sandbox auto|bubblewrap|seatbelt|docker|off`
+- In the command line and SDK the sandbox stays opt-in, so existing scripts do not
+  change: `--sandbox auto|bubblewrap|seatbelt|docker|off`
   (see [Remote and automation](remote-and-automation.md)).
 
 See [Sandbox, redaction and secret handling](../wiki/features/sandbox-redaction-secrets.md).

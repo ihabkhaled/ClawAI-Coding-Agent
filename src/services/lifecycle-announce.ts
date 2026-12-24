@@ -1,4 +1,4 @@
-import type { NewHookEventPayload } from '../core/lifecycle-hook-events.types';
+import type { AnnouncedHookPayload } from '../core/lifecycle-hook-events.types';
 import type { LifecycleEventPort } from './lifecycle-hook.types';
 
 /**
@@ -9,7 +9,11 @@ import type { LifecycleEventPort } from './lifecycle-hook.types';
  */
 export function announceLifecycleEvent(
   hooks: LifecycleEventPort,
-  payload: NewHookEventPayload,
+  payload: AnnouncedHookPayload,
 ): void {
-  void hooks.emit(payload).catch(() => undefined);
+  try {
+    void hooks.emit(payload).catch(() => undefined);
+  } catch {
+    // A hook port that throws before it returns a promise must not reach the run either.
+  }
 }

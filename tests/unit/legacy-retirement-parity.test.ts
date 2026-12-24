@@ -10,6 +10,8 @@ vi.mock('vscode', () => ({
   Uri: { joinPath: () => ({ fsPath: 'unused' }) },
 }));
 
+import { MAX_REPAIR_ROUNDS } from '../../src/core/after-edit-checks.constants';
+import { AfterEditLedger } from '../../src/core/after-edit-ledger';
 import { contentHash } from '../../src/core/file-transaction';
 import { decideToolInvocationRepair } from '../../src/core/runtime/runtime-tool-normalization';
 import {
@@ -47,6 +49,7 @@ interface Edit {
 const epochs = { account: 1, workspace: 1, target: 1, policy: 1 };
 const FIRST = { path: 'src/a.ts', operation: 'update', content: 'export const a = 2;\n' } as const;
 const SECOND = { path: 'src/b.ts', operation: 'create', content: 'export const b = 1;\n' } as const;
+const THIRD = { path: 'src/c.ts', operation: 'create', content: 'export const c = 1;\n' } as const;
 const workspace = (): Files => new Map([['src/a.ts', 'export const a = 1;\n']]);
 const plan = (...files: Edit[]): string => JSON.stringify({ summary: 'Change', files });
 
@@ -313,17 +316,123 @@ describe('row 4: the same edits on both engines', () => {
     expect([...files]).toEqual([...workspace()]);
   });
 
-  // The open difference. When Runtime V2 accepts a transaction over several
-  // files this test fails, and row 4 of the check list can move on.
-  it('records that only the older engine applies several files as one change', async () => {
-    const v1 = legacy(workspace(), [plan(FIRST, SECOND)]);
+  // Closed: Runtime V2 now takes one atomic change over several files of one kind.
+  it('applies several files as one change on both engines, with the same result', async () => {
+    const before = workspace();
+    const v1 = legacy(before, [plan(SECOND, THIRD)]);
     await v1.run();
     expect(v1.applyAtomically).toHaveBeenCalledOnce();
     expect(v1.applyAtomically.mock.calls[0]?.[0].files).toHaveLength(2);
 
+    const after = workspace();
+    await expect(runtime(after).send(SECOND, THIRD)).resolves.toMatchObject({
+      status: 'succeeded',
+    });
+    expect([...after]).toEqual([...before]);
+  });
+
+  it('puts every file back when a several-file Runtime V2 write fails', async () => {
+    const files = workspace();
+    await expect(
+      runtime(files, { failAfterWriting: true }).send(SECOND, THIRD),
+    ).resolves.toMatchObject({ status: 'failed' });
+    expect([...files]).toEqual([...workspace()]);
+  });
+
+  it('refuses a mix of kinds in one Runtime V2 call, and writes nothing', async () => {
     const files = workspace();
     await expect(runtime(files).send(FIRST, SECOND)).resolves.toMatchObject({ status: 'failed' });
     expect([...files]).toEqual([...workspace()]);
+  });
+
+  it('refuses one path twice and more than 20 files, and writes nothing', async () => {
+    const files = workspace();
+    await expect(runtime(files).send(SECOND, SECOND)).resolves.toMatchObject({ status: 'failed' });
+    const many = Array.from({ length: 21 }, (_item, index) => ({
+      path: `src/many-${String(index)}.ts`,
+      operation: 'create' as const,
+      content: 'x\n',
+    }));
+    await expect(runtime(files).send(...many)).resolves.toMatchObject({ status: 'failed' });
+    expect([...files]).toEqual([...workspace()]);
+  });
+
+  it('refuses a whole-file replacement without a known starting state', async () => {
+    const files = workspace();
+    const unread = { path: 'src/never-read.ts', operation: 'update', content: 'x\n' } as const;
+    await expect(runtime(files).send(unread)).resolves.toMatchObject({ status: 'failed' });
+    expect([...files]).toEqual([...workspace()]);
+  });
+});
+
+/*
+ * The diagnostics rounds differ on purpose. The older engine feeds read-only
+ * command output back to the model twice (three answers in all). Runtime V2
+ * has no command rounds; it repairs the problems the editor reports after an
+ * edit, three times per file, then stops and says so.
+ */
+describe('row 4: diagnostics rounds', () => {
+  const dockerPlan = JSON.stringify({
+    summary: 'Inspect',
+    files: [],
+    commands: [{ command: 'docker ps', purpose: 'Inspect containers' }],
+  });
+
+  it('stops the older engine after two diagnostic rounds', async () => {
+    const send = vi.fn<AgentRunChatPort['send']>(async () => ({
+      threadId: 'thread-1',
+      content: dockerPlan,
+      tokens: { input: 1, output: 1, cached: 0, source: 'estimated', total: 2 },
+    }));
+    const service = new AgentRunService(
+      {
+        resolve: () => 'workspace',
+        collect: async () => ({
+          files: [],
+          receipt: { excluded: [], included: [], totalBytes: 0, truncated: false },
+        }),
+        projectRules: async () => '',
+      },
+      { authorize: async () => true, isPlanMode: () => false, preparePrompt: (value) => value },
+      { send },
+      {
+        execute: vi.fn(async () => ({ exitCode: 0, stdout: '', stderr: '' })),
+        previewAndApply: vi.fn(async () => ({ applied: true, previews: [] })),
+      },
+    );
+    const result = await service.run(
+      {
+        configuration: testRuntimeConfiguration(),
+        content: 'Inspect Docker and fix it',
+        contextMode: 'workspace',
+        selection: { routingMode: 'AUTO' },
+        signal: new AbortController().signal,
+      },
+      { onEvent: vi.fn(), onPhase: vi.fn(), onThread: vi.fn() },
+    );
+    expect(result.content).toContain('two-round diagnostic safety limit');
+    expect(send).toHaveBeenCalledTimes(3);
+  });
+
+  it('stops Runtime V2 after three repair rounds on one file, and counts each file alone', () => {
+    const broken = (textHash: string) => ({
+      checked: true,
+      textHash,
+      problems: [
+        { line: 1, column: 1, source: 'ts', code: '2304', message: 'no x', lineText: 'use(x)' },
+      ],
+    });
+    const clean = { checked: true, textHash: '0', problems: [] };
+    const ledger = new AfterEditLedger();
+    ledger.begin('run', 'a', clean);
+    ledger.begin('run', 'b', clean);
+    const rounds = [1, 2, 3, 4].map(
+      (round) => ledger.settle('run', 'a', 'a.ts', broken(String(round))).status,
+    );
+    expect(rounds).toEqual(['new-errors', 'new-errors', 'new-errors', 'stopped']);
+    expect(MAX_REPAIR_ROUNDS).toBe(3);
+    expect(ledger.isStopped('run', 'a')).toBe(true);
+    expect(ledger.settle('run', 'b', 'b.ts', broken('1')).status).toBe('new-errors');
   });
 });
 

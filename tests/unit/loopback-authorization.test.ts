@@ -1,8 +1,110 @@
+import { request as httpRequest } from 'node:http';
+import { connect } from 'node:net';
+
 import { describe, expect, it } from 'vitest';
 
 import { LoopbackAuthorizationServer } from '../../src/core/loopback-authorization';
 
+function rawGet(
+  uri: string,
+  headers: Record<string, string>,
+): Promise<{ status: number; body: string }> {
+  const url = new URL(uri);
+  return new Promise((resolve, reject) => {
+    const req = httpRequest(
+      {
+        host: url.hostname,
+        port: url.port,
+        path: `${url.pathname}${url.search}`,
+        headers,
+        setHost: false,
+      },
+      (res) => {
+        let body = '';
+        res.setEncoding('utf8');
+        res.on('data', (chunk: string) => {
+          body += chunk;
+        });
+        res.on('end', () => {
+          resolve({ status: res.statusCode ?? 0, body });
+        });
+      },
+    );
+    req.on('error', reject);
+    req.end();
+  });
+}
+
 describe('LoopbackAuthorizationServer', () => {
+  it('refuses every other Host header and still accepts a correct callback afterwards', async () => {
+    const server = await LoopbackAuthorizationServer.open('expected-state', 2_000);
+    try {
+      const port = new URL(server.callbackUri).port;
+      const query = '/auth/callback?code=authorization-code&state=expected-state';
+      const base = `http://127.0.0.1:${port}${query}`;
+      const wrong = [
+        'evil.example',
+        `evil.example:${port}`,
+        `localhost:${port}`,
+        `[::1]:${port}`,
+        `127.0.0.1:${String(Number(port) + 1)}`,
+        '127.0.0.1',
+        `127.0.0.1.:${port}`,
+        `127.0.0.1:${port} extra`,
+        `127.0.0.1.evil.example:${port}`,
+        '',
+      ];
+      for (const host of wrong) {
+        const result = await rawGet(base, { Host: host });
+        expect(result.status, `Host "${host}"`).toBe(400);
+        expect(result.body).toBe('Bad request');
+      }
+      // No Host header at all (raw socket, HTTP/1.0).
+      const raw = await new Promise<string>((resolve, reject) => {
+        const socket = connect(Number(port), '127.0.0.1', () => {
+          socket.write(`GET ${query} HTTP/1.0\r\n\r\n`);
+        });
+        let data = '';
+        socket.on('data', (chunk) => {
+          data += String(chunk);
+        });
+        socket.on('end', () => {
+          resolve(data);
+        });
+        socket.on('error', reject);
+      });
+      expect(raw).toMatch(/^HTTP\/1\.1 400 /u);
+
+      // The refused requests neither consumed the state nor settled the server.
+      const completion = server.waitForCallback();
+      const accepted = rawGet(base, { Host: `127.0.0.1:${port}` });
+      await expect(completion).resolves.toBe('authorization-code');
+      server.confirmAuthorization();
+      expect((await accepted).status).toBe(200);
+    } finally {
+      server.dispose();
+    }
+  });
+
+  it('compares the own Host case-insensitively', async () => {
+    const server = await LoopbackAuthorizationServer.open('expected-state', 2_000);
+    try {
+      const port = new URL(server.callbackUri).port;
+      const completion = server.waitForCallback();
+      const accepted = rawGet(
+        `http://127.0.0.1:${port}/auth/callback?code=c&state=expected-state`,
+        {
+          Host: `127.0.0.1:${port}`.toUpperCase(),
+        },
+      );
+      await expect(completion).resolves.toBe('c');
+      server.confirmAuthorization();
+      expect((await accepted).status).toBe(200);
+    } finally {
+      server.dispose();
+    }
+  });
+
   it('accepts one state-bound callback on an ephemeral IPv4 loopback port', async () => {
     const server = await LoopbackAuthorizationServer.open('expected-state', 2_000);
     try {

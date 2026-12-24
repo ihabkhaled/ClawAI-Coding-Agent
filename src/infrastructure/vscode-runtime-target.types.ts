@@ -36,6 +36,8 @@ export interface RuntimeHostProbe {
   readonly fileCreationEnabled?: boolean;
   /** True only when the user's own settings switch `workspace.editor` on. */
   readonly editorToolEnabled?: boolean;
+  /** True only when the user saved at least one database profile; absent means none. */
+  readonly databaseProfilesConfigured?: boolean;
   readonly prerequisites: {
     readonly browser: boolean;
     readonly container: boolean;

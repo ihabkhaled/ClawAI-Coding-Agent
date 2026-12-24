@@ -21,6 +21,7 @@ import {
 
 import type { PdfTextPort } from '../backend/pdf-text-client';
 import type { DocumentReadFormat } from '../core/document-read-format.types';
+import type { ToolLimitValues } from '../core/tool-limits.types';
 import type { FileTranscriptResult } from './file-tools-media';
 import type { FileBinaryResult, FileReadResult, FileToolArguments } from './file-tools.types';
 
@@ -84,8 +85,9 @@ async function readDocument(
   format: DocumentReadFormat,
   documents: PdfTextPort | undefined,
   signal: AbortSignal | undefined,
+  limits: ToolLimitValues | undefined,
 ): Promise<FileDocumentResult> {
-  const { relative, target } = readableTarget(args, workspace);
+  const { relative, target } = readableTarget(args, workspace, limits);
   const label = DOCUMENT_FORMAT_LABELS[format];
   if (documents === undefined) {
     throw new Error(`${relative} is a ${label}, and this host has no backend to extract its text`);
@@ -137,12 +139,13 @@ export function readWithDocuments(
   workspace: string,
   documents: PdfTextPort | undefined,
   signal?: AbortSignal,
+  limits?: ToolLimitValues,
 ): FileReadResult | FileBinaryResult | Promise<FileDocumentResult | FileTranscriptResult> {
   const file = requirePath('read', args);
   const mediaKind = transcribableMediaKind(file);
   if (mediaKind !== undefined) return readMedia(args, workspace, mediaKind, documents, signal);
   const format = documentFormatOf(file);
   return format === undefined
-    ? readFileTool(args, workspace)
-    : readDocument(args, workspace, format, documents, signal);
+    ? readFileTool(args, workspace, limits)
+    : readDocument(args, workspace, format, documents, signal, limits);
 }

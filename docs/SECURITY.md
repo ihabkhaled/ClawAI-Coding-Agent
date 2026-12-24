@@ -44,7 +44,8 @@ receipt-producing. Two layers refuse files:
 
 Files named in `.clawai/ignore`, `.cursorignore`, `.aiexclude`, `.codeiumignore`, `.clineignore` or `.geminiignore`
 are not opened, searched, listed, changed or sent by the agent's own file tools (since 1.147.0; a terminal command can
-still read them). See [private files](wiki/features/private-files.md).
+still read them). In the command line and SDK the setting comes from `--private-exclude` and the workspace's
+`settings.json` in its `.vscode` folder; a settings file that cannot be read stops the run. See [private files](wiki/features/private-files.md).
 
 ### Untrusted attachments
 
@@ -423,19 +424,19 @@ Code: `src/core/external-text.ts`, `src/services/external-text-guard.ts`. Test: 
 
 ## What a repository's settings and files cannot do (2026-12-05)
 
-| Threat                                                 | Control                                                                                                                                                                       | Test                                                              |
-| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `.vscode/settings.json` switches on an autonomous mode | Mode is the selector choice (`workspaceState`) or `globalValue`; workspace and folder values only narrow. Same for leaving Plan, local-only or privacy routing and exclusions | `repository-settings-boundary`, `review-fixes`                    |
-| Project hooks run programs                             | `clawAI.hooks`: `globalValue` only, machine scope, `restrictedConfigurations`                                                                                                 | `repository-settings-boundary`                                    |
-| A blind process approval                               | Card shows program, folder, environment, every argument or typed data; absolute program path; filtered environment; too long or redacted calls refused                        | `runtime-policy-v2-adapter.process`, `process-supervisor-service` |
-| MCP config swapped, or hidden behind a server name     | Card shows origin and launch; the approval is bound to a SHA-256 of the configuration                                                                                         | `mcp-approval-binding`, `mcp-registration-approval`               |
-| Git config hides a program in an untrusted workspace   | git lists local and worktree scope with includes; submodules and `.git/modules` too; unknown answer refuses; reads and writes                                                 | `git-hardening-config` (real git), `git-hardening`                |
-| Padding carries a command past a rule                  | `COMMAND_TOO_LONG_FOR_RULES` when any command rule exists                                                                                                                     | `review-fixes`                                                    |
-| `ssh.read` used to run commands or reach other hosts   | Fixed commands, user-owned inventory outside the workspace, pinned host keys, no config file, forwarding, proxy or agent; always asks                                         | `ssh-read-command`, `ssh-read-process`, `ssh-read-tool-executor`  |
-| A contract file steers requests or leaks credentials   | GET and HEAD only, HTTP allow list, only the given origin, only `accept` and `content-type` headers, no auth or scripts read                                                  | `contract-import`, `contract-runner`                              |
-| A repository sub-agent file widens a task              | Tools intersected, model only if already named, budget and scope untouched, text framed as repository text, broken file blocks                                                | `file-agent`, `sub-agent-file-agent`                              |
-| A write plants code that runs later (task, hook, CI)   | Protected files ask in every mode; the list is code, `clawAI.protectedPaths` (user value) only adds; an SDK run with no approver refuses                                      | `protected-paths`, `protected-paths-call`, `sdk-protected-writes` |
-| A repository's folder choices take the user's rights   | A model, effort or non-private routing choice a folder names waits for one yes in this workspace; a folder may always ask for more privacy                                    | `configuration-service`, `repository-settings-boundary`           |
+| Threat                                                                 | Control                                                                                                                                                                       | Test                                                              |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `settings.json` in its `.vscode` folder switches on an autonomous mode | Mode is the selector choice (`workspaceState`) or `globalValue`; workspace and folder values only narrow. Same for leaving Plan, local-only or privacy routing and exclusions | `repository-settings-boundary`, `review-fixes`                    |
+| Project hooks run programs                                             | `clawAI.hooks`: `globalValue` only, machine scope, `restrictedConfigurations`                                                                                                 | `repository-settings-boundary`                                    |
+| A blind process approval                                               | Card shows program, folder, environment, every argument or typed data; absolute program path; filtered environment; too long or redacted calls refused                        | `runtime-policy-v2-adapter.process`, `process-supervisor-service` |
+| MCP config swapped, or hidden behind a server name                     | Card shows origin and launch; the approval is bound to a SHA-256 of the configuration                                                                                         | `mcp-approval-binding`, `mcp-registration-approval`               |
+| Git config hides a program in an untrusted workspace                   | git lists local and worktree scope with includes; submodules and `.git/modules` too; unknown answer refuses; reads and writes                                                 | `git-hardening-config` (real git), `git-hardening`                |
+| Padding carries a command past a rule                                  | `COMMAND_TOO_LONG_FOR_RULES` when any command rule exists                                                                                                                     | `review-fixes`                                                    |
+| `ssh.read` used to run commands or reach other hosts                   | Fixed commands, user-owned inventory outside the workspace, pinned host keys, no config file, forwarding, proxy or agent; always asks                                         | `ssh-read-command`, `ssh-read-process`, `ssh-read-tool-executor`  |
+| A contract file steers requests or leaks credentials                   | GET and HEAD only, HTTP allow list, only the given origin, only `accept` and `content-type` headers, no auth or scripts read                                                  | `contract-import`, `contract-runner`                              |
+| A repository sub-agent file widens a task                              | Tools intersected, model only if already named, budget and scope untouched, text framed as repository text, broken file blocks                                                | `file-agent`, `sub-agent-file-agent`                              |
+| A write plants code that runs later (task, hook, CI)                   | Protected files ask in every mode; the list is code, `clawAI.protectedPaths` (user value) only adds; an SDK run with no approver refuses                                      | `protected-paths`, `protected-paths-call`, `sdk-protected-writes` |
+| A repository's folder choices take the user's rights                   | A model, effort or non-private routing choice a folder names waits for one yes in this workspace; a folder may always ask for more privacy                                    | `configuration-service`, `repository-settings-boundary`           |
 
 Known gaps:
 
@@ -455,6 +456,14 @@ Known gaps:
 - `ssh.read` is read-only by the client's commands only; `docker` access is root-equivalent on most hosts and logs can
   carry secrets that redaction misses. Not tried against a live server.
 - Contract checks: a secret written literally in a URL path in the file is still sent to the allowed host.
+
+## The command sandbox is on by default (2026-12-24)
+
+- `clawAI.commandSandbox.mode` defaults to `auto`: commands run inside bubblewrap, sandbox-exec or docker when the computer has one, with the network off.
+- The setting is machine scope. A project's own settings are never read, so a cloned repository cannot turn it off or open the network. A policy value or the user's own value wins over the default.
+- Where no sandbox exists (Windows without docker), commands run unsandboxed and every result says so. The editor's warning is shown only when the person chose the mode.
+- When the sandbox blocks a command (network, a write outside the workspace, or its own start), the model is told it was the sandbox and not to look for another way. Only the person can allow network or turn the sandbox off, through a prompt. The command is never rerun outside the sandbox.
+- The command line and SDK stay opt-in; a script that never passed `--sandbox` behaves as before.
 
 ## Residual risks
 
@@ -493,6 +502,8 @@ matter most across them:
 
 - Credentials and sign-in: `src/core/session-vault.ts`, `src/services/browser-authorization-service.ts`,
   `src/core/loopback-authorization.ts` ([AUTHENTICATION.md](AUTHENTICATION.md)).
+  The sign-in listener answers 400 to any request whose Host header is not exactly its own `127.0.0.1:<port>`, so a
+  DNS-rebinding page cannot reach it, and a refused request never uses up the one-time state.
 - Context, paths and attachments: `src/core/workspace-path-policy.ts`, `src/core/context-collector.ts`,
   `src/core/chat-attachment.ts`, `src/core/protected-paths.constants.ts`, `src/core/private-files.constants.ts`.
 - Edits and commands: `src/core/edit-plan.ts`, `src/infrastructure/vscode-workspace-edit-adapter.ts`,

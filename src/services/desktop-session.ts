@@ -129,6 +129,9 @@ export class DesktopSession {
 
   /** The kill path. The driver is cut off first, in the same tick, then the container is removed. */
   stop(reason: DesktopStopReason): Promise<void> {
+    // Closing the driver reports it lost, in this same tick, before `stopping` is set.
+    if (this.stopping === undefined && ['ending', 'ended'].includes(this.stateValue))
+      return Promise.resolve();
     this.stopping ??= this.teardown(reason);
     return this.stopping;
   }

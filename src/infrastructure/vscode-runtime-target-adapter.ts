@@ -15,6 +15,7 @@ import { askUserToolDefinition } from './ask-user-tool-executor';
 import { browserToolDefinition } from './browser-tool-executor';
 import { containerToolDefinition } from './container-tool-executor';
 import { contractToolDefinition } from './contract-tool-executor';
+import { DATABASE_CLIENT_PROGRAMS } from './database-clients.constants';
 import { databaseToolDefinition } from './database-tool-executor';
 import { developmentServiceToolDefinition } from './development-service-tool-executor';
 import { diagramToolDefinition } from './diagram-tool-executor';
@@ -78,7 +79,7 @@ export function detectRuntimePrerequisites(
   return {
     browser: hasInstalledPlaywrightBrowser(extensionRoot),
     container: executable(['docker', 'podman']),
-    database: executable(['psql', 'mysql', 'sqlite3', 'mongosh']),
+    database: executable(DATABASE_CLIENT_PROGRAMS),
     elevation,
     git: executable(['git']),
     process: process.platform === 'win32' || executable(['sh', 'bash', 'zsh']),
@@ -263,7 +264,7 @@ export function buildRuntimeCapabilityManifest(
             },
           ]
         : []),
-      ...(probe.prerequisites.database
+      ...(probe.prerequisites.database && probe.databaseProfilesConfigured === true
         ? [
             {
               id: 'target:database',

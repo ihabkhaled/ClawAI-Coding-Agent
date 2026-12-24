@@ -95,7 +95,7 @@ on the backend.
 | `clawAI.channels.enabled`                 | Whether the channel inbox watcher is on                                       | `src/services/remote-channel-commands.ts`              |
 | `clawAI.routineAccessApproval.v2.<key>`   | One boolean per workspace folder: "always allow routine access" (Manual mode) | `src/core/workspace-approval-memory.ts`                |
 | `clawAI.connectionDefault.migrated.v1`    | One-time flag: the default connection was moved to Cloud                      | `src/services/connection-default-migration.ts`         |
-| `clawAI.commandSandbox.offer.v1`          | `pending` or `done`: whether the command-sandbox offer was made               | `src/services/command-sandbox-offer.ts`                |
+| `clawAI.commandSandbox.offer.v1`          | Old: whether the removed command-sandbox offer was made. Nothing reads it now | none (removed 2026-12-24)                              |
 | `clawAI.chatBookmarks.v1`                 | Chat bookmarks (up to 200)                                                    | `src/services/chat-bookmark-store.ts`                  |
 | `clawAI.diagnosticReportsConsent`         | The consent version the user agreed to for diagnostic reports                 | `src/services/features/diagnostic-reports-feature.ts`  |
 | `clawAI.inlineCompletion.modelKey`        | The model picked for inline completion                                        | `src/services/inline-completion-controller.ts`         |
@@ -269,8 +269,7 @@ logs, transcripts, diagnostics, feedback, spans, terminal output and CLI output.
 
 **Zero retention** (`clawAI.zeroDataRetention`, or an organization ceiling of 0 days): every request
 carries `X-Claw-Zero-Retention: 1`. These routes are refused locally with a 403: file upload
-(`POST /files/upload`), artifact publish (`POST /artifacts`), share (`POST` and `PATCH` of
-`/chat-threads/:id/share`), compare (`POST /chat-messages/parallel`), branch
+(`POST /files/upload`), artifact publish (`POST /artifacts`), compare (`POST /chat-messages/parallel`), branch
 (`POST /chat-threads/:id/branch`) and file creation (`POST /file-generations/export`)
 (`src/core/zero-retention.constants.ts`). Journals and checkpoints stay in memory, project memory is
 not saved, cross-window mail stops and diagnostic reports are cleared ([zero-retention-privacy](../features/zero-retention-privacy.md)).

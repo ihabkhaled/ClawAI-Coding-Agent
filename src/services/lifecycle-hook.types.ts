@@ -1,4 +1,4 @@
-import type { NewHookEventPayload, RunHookEvent } from '../core/lifecycle-hook-events.types';
+import type { AnnouncedHookPayload, RunHookEvent } from '../core/lifecycle-hook-events.types';
 import type { HookDecision, LifecycleHook } from '../core/lifecycle-hook.types';
 
 /** What running one hook command reports back. */
@@ -47,7 +47,7 @@ export interface LifecycleHookPort {
   ): Promise<{ blocked: boolean; reason: string; detail?: string }>;
 }
 
-/** Tells the hooks about an approval, interrupt, compaction, sub-agent or model switch. */
+/** Tells the hooks about a run start or end, approval, interrupt, compaction, sub-agent or model switch. */
 export interface LifecycleEventPort {
-  emit(payload: NewHookEventPayload, signal?: AbortSignal): Promise<HookDecision>;
+  emit(payload: AnnouncedHookPayload, signal?: AbortSignal): Promise<HookDecision>;
 }

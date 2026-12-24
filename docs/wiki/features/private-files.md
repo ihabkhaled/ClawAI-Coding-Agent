@@ -24,18 +24,19 @@ In 1.145.0 the agent's own file tool (`workspace.files` in `src/infrastructure/v
 
 ## What is honoured now
 
-| Path                                                                                          | Before                           | Now                                                                     |
-| --------------------------------------------------------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------- |
-| Editor file tool: read, stat, list, glob, search, create, update, patch, rename, copy, delete | no                               | yes (`vscode-filesystem-tool-executor.ts`)                              |
-| SDK and CLI file tools, and any SDK tool that names a path                                    | no                               | yes (`src/sdk/private-files-call.ts`, called by `executeWorkspaceTool`) |
-| SDK knowledge tool (list and read)                                                            | no                               | yes                                                                     |
-| Symbol and code index, `@` suggestions, code map                                              | no                               | yes                                                                     |
-| Notebook reader                                                                               | no                               | yes                                                                     |
-| File creation: the source file it converts, and the file it writes                            | no                               | yes                                                                     |
-| Inline completion                                                                             | the setting only                 | the setting and every list                                              |
-| Context for a message, merge conflicts, checked files                                         | `.clawai/ignore` and the setting | unchanged: still those two only, not the other tools' lists             |
-| Git `diff` and `show` output                                                                  | no                               | no, see below                                                           |
-| Commands run in a terminal                                                                    | no                               | no, see below                                                           |
+| Path                                                                                          | Before                           | Now                                                                      |
+| --------------------------------------------------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------ |
+| Editor file tool: read, stat, list, glob, search, create, update, patch, rename, copy, delete | no                               | yes (`vscode-filesystem-tool-executor.ts`)                               |
+| SDK and CLI file tools, and any SDK tool that names a path                                    | no                               | yes (`src/sdk/private-files-call.ts`, called by `executeWorkspaceTool`)  |
+| SDK knowledge tool (list and read)                                                            | no                               | yes                                                                      |
+| Symbol and code index, `@` suggestions, code map                                              | no                               | yes                                                                      |
+| Notebook reader                                                                               | no                               | yes                                                                      |
+| File creation: the source file it converts, and the file it writes                            | no                               | yes                                                                      |
+| Inline completion                                                                             | the setting only                 | the setting and every list                                               |
+| Context for a message, merge conflicts, checked files                                         | `.clawai/ignore` and the setting | unchanged: still those two only, not the other tools' lists              |
+| SDK `context` option (file, selection, workspace) and the CLI that uses it                    | no                               | yes (`src/sdk/agent-context.ts`): every list and `clawAI.exclude`        |
+| Git `diff` and `show` output in the SDK, CLI and the editor git tool (`diff`)                 | no                               | yes: the patches of private files are left out (`private-git-output.ts`) |
+| Commands run in a terminal                                                                    | no                               | no, see below                                                            |
 
 Sub-agents and the model team use the same tools, so they follow the same lists.
 
@@ -51,6 +52,15 @@ The shipped `clawAI.exclude` also lists `**/.env*`, `**/*secret*` and `**/*crede
 - The older name rule (`isSensitiveWorkspacePath`) also refused those source files, before this list existed. For a tool call it now lets a source or document file through when the name only has `secret` or `credential` in it (`staged-secret-scan.ts`, `secrets-guide.md`, `credential-store.ts`). Data files (`secret.json`), names with no extension and folders called `secrets` stay refused. The strict rule still guards everything else (attachments, context, the code map).
 
 A list you wrote yourself is taken exactly as written, wide names included: write `**/*secret*` and the file tools refuse `staged-secret-scan.ts` again. An ignore file always counts. What a repository adds counts on top.
+
+## In the command line and the SDK
+
+`clawai -p`, `clawai chat` and `clawai orchestrate` (and the sub-agents it starts) take your `clawAI.exclude` from two places, merged and only ever adding to the lists on disk:
+
+- `--private-exclude <globs>`: a comma list, repeatable, like `--write-deny`. The globs count from the workspace folder (from the working folder for `orchestrate`).
+- `"clawAI.exclude"` in `<workspace>/.vscode/settings.json`. Comments and trailing commas are fine. No file is fine. A file that exists but cannot be read, is not JSON, is not an object, or whose `clawAI.exclude` is not a list of strings stops the run with a usage error (exit 2) that names the file and never quotes it. Nothing continues silently, because that would show the agent files you meant to hide.
+
+SDK users set `permissions.privateExclude`. The SDK `context` option is checked too, and a private file named as the context file or selection fails the run before any request.
 
 ## What the agent is told
 
@@ -71,14 +81,12 @@ A repository can add rules, never remove yours. A list is read each time a tool 
 ## Not verified, and not covered
 
 - Commands in a terminal (`cat`, `grep`, `git diff`) run as you. A list cannot stop a program the agent starts. Run in the sandbox or keep the file out of the folder.
-- `git diff` and `git show` can still print a private file's changes. Not done: it needs a path list for every git call.
-- The headless CLI reads lists from disk but has no way yet to pass your `clawAI.exclude` (`ToolLimits.privateExclude` exists and nothing fills it).
+- `--stat` file names in a git answer can still show a private file's name (the patch itself is cut).
 - A list in your user profile that applies to every folder is not built.
 - Nothing was run in a real editor. Only unit tests ran (editor tool with a mocked VS Code, SDK tools on real temporary folders).
 
 ## Review when
 
 - A file tool, index or reader is added or changed (it must go through the private-files guard), or the list of ignore file names in `src/core/private-files.constants.ts` changes.
-- The headless CLI starts to pass `clawAI.exclude` (the last item above).
 
 Last verified: 2026-12-24 against version 1.148.0.

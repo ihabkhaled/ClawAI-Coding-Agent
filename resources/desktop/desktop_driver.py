@@ -31,6 +31,7 @@ MAX_NODES = 3000
 WALK_SECONDS = 3.0
 TYPE_CHUNK = 20
 BANNER_HEIGHT = 20
+COORDINATE_LIMIT = 100000
 
 with open(os.path.join(HERE, "desktop-rules.json"), encoding="utf-8") as handle:
     RULES = json.load(handle)
@@ -54,6 +55,11 @@ class Refusal(Exception):
 def fold(text):
     kept = [c for c in unicodedata.normalize("NFKC", text) if unicodedata.category(c) not in ("Cf", "Cc", "Cn")]
     return "".join(kept).lower()
+
+
+def limited(value):
+    """A GTK scroll bar that is hidden reports -2147483648; the extension accepts +-100000."""
+    return max(-COORDINATE_LIMIT, min(COORDINATE_LIMIT, value))
 
 
 def is_word_character(character):
@@ -205,10 +211,10 @@ class Desktop:
         return {
             "role": role[:200],
             "name": name[:2000],
-            "x": box.x if box else 0,
-            "y": box.y if box else 0,
-            "w": max(0, box.width) if box else 0,
-            "h": max(0, box.height) if box else 0,
+            "x": limited(box.x) if box else 0,
+            "y": limited(box.y) if box else 0,
+            "w": max(0, limited(box.width)) if box else 0,
+            "h": max(0, limited(box.height)) if box else 0,
             "editable": editable,
             "secure": secure,
             "focused": has(kinds.FOCUSED),
@@ -507,6 +513,41 @@ class Desktop:
 # --- the program --------------------------------------------------------------------
 
 
+def wait_for(check, seconds):
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        try:
+            if check():
+                return True
+        except Exception:  # not up yet
+            pass
+        time.sleep(0.1)
+    return False
+
+
+def x_ready():
+    from Xlib import display
+
+    display.Display(DISPLAY).close()
+    return True
+
+
+def window_manager_ready():
+    from Xlib import X, display
+
+    connection = display.Display(DISPLAY)
+    try:
+        root = connection.screen().root
+        # The client list is set when the manager has finished taking over the windows that exist:
+        # a window shown before that is never managed and so never listed.
+        return all(
+            root.get_full_property(connection.intern_atom(name), X.AnyPropertyType) is not None
+            for name in ("_NET_SUPPORTING_WM_CHECK", "_NET_CLIENT_LIST_STACKING")
+        )
+    finally:
+        connection.close()
+
+
 def start_display():
     environment = {
         "PATH": "/usr/bin:/bin",
@@ -524,10 +565,9 @@ def start_display():
     quiet = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
     screen = "%dx%dx24" % (WIDTH, HEIGHT)
     subprocess.Popen(["/usr/bin/Xvfb", DISPLAY, "-screen", "0", screen, "-nolisten", "tcp"], **quiet)
-    for _ in range(100):
-        if os.path.exists("/tmp/.X11-unix/X99"):
-            break
-        time.sleep(0.1)
+    # The socket file exists before the server answers; a window manager started in between dies.
+    if not wait_for(x_ready, 20):
+        end()
     bus = subprocess.run(
         ["/usr/bin/dbus-daemon", "--session", "--fork", "--print-address"],
         check=True,
@@ -537,8 +577,12 @@ def start_display():
     )
     os.environ["DBUS_SESSION_BUS_ADDRESS"] = bus.stdout.strip()
     subprocess.Popen(["/usr/libexec/at-spi-bus-launcher", "--launch-immediately"], **quiet)
-    subprocess.Popen(["/usr/bin/openbox", "--config-file", HERE + "/openbox-rc.xml"], **quiet)
-    return quiet
+    for _ in range(3):
+        manager = subprocess.Popen(["/usr/bin/openbox", "--config-file", HERE + "/openbox-rc.xml"], **quiet)
+        if wait_for(window_manager_ready, 10):
+            return quiet
+        manager.kill()
+    end()  # without a window manager the app's windows are never listed: not usable
 
 
 def end():

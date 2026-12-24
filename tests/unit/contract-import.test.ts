@@ -118,6 +118,25 @@ describe('contract import: OpenAPI 3', () => {
     ]);
   });
 
+  it('reads a documented list through its items', () => {
+    const schema = {
+      type: 'array',
+      items: { type: 'object', required: ['id'], properties: { id: { type: 'integer' } } },
+    };
+    const [operation] = parseContract(
+      JSON.stringify({
+        openapi: '3.0.0',
+        paths: {
+          '/items': {
+            get: { responses: { '200': { content: { 'application/json': { schema } } } } },
+          },
+        },
+      }),
+    ).operations;
+    expect(operation).toMatchObject({ bodyList: true, requiredKeys: ['id'] });
+    expect(operation?.propertyTypes).toEqual([{ name: 'id', types: ['integer'] }]);
+  });
+
   it('caps the number of operations and counts the rest', () => {
     const paths = Object.fromEntries(
       Array.from({ length: CONTRACT_MAX_OPERATIONS + 3 }, (_, i) => [

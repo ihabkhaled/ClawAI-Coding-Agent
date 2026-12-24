@@ -52,6 +52,7 @@ Skills (every runbook in `skills/`):
 - `skills/handle-a-secret-alert/SKILL.md`
 - `skills/land-a-release/SKILL.md`
 - `skills/orchestrate-parallel-agents/SKILL.md`
+- `skills/show-the-progress-board/SKILL.md` (every progress answer, rule 31)
 - `skills/run-live-rounds/SKILL.md`
 - `skills/run-long-commands-with-process-watch/SKILL.md`
 - `skills/run-the-editor-lanes/SKILL.md`

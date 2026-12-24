@@ -190,7 +190,7 @@ Some words have two meanings here (turn, receipt, grant, flagship, hook, marketp
 
 ## S
 
-- **Sandbox** - optional confinement of agent commands (`bubblewrap`, `seatbelt` or `docker`), off by default, network off. See [sandbox and secrets](features/sandbox-redaction-secrets.md).
+- **Sandbox** - optional confinement of agent commands (`bubblewrap`, `seatbelt` or `docker`), on by default in the editor where the computer has one, network off. See [sandbox and secrets](features/sandbox-redaction-secrets.md).
 - **Scheduled task** - a prompt that runs later or on a repeat, only while VS Code is open and the folder is trusted. Cron is supported since 1.87.0. See [scheduler](features/scheduler-routines-cloud-runners.md).
 - **SDK** - `dist/sdk.mjs`, with `createAgent` and `runAgent`, to drive the agent from other programs. See [SDK](features/sdk.md).
 - **Secret-file exclusion** - files like `.env` and `id_rsa` are never read, mentioned or attached. See [security](../SECURITY.md).

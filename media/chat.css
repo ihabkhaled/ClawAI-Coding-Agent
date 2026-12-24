@@ -2837,9 +2837,10 @@ body[data-view-density='focus'] .conversation {
 }
 
 .approval-details {
-  max-height: 180px;
+  max-height: min(50vh, 360px);
   margin: 0;
-  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-5);
+  padding: var(--sp-2);
+  padding-inline-start: var(--sp-5);
   overflow: auto;
   border: 1px solid var(--claw-line);
   border-radius: var(--radius-sm);
@@ -2847,6 +2848,10 @@ body[data-view-density='focus'] .conversation {
   font-family: var(--vscode-editor-font-family);
   font-size: var(--fs-xs);
   overflow-wrap: anywhere;
+}
+
+.approval-details:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
 }
 
 .approval-details:empty {

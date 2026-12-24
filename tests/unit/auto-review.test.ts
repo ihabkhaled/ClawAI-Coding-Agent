@@ -295,7 +295,7 @@ describe('the question and its answer', () => {
     ['no id', '{"verdict":"approve","reason":"ok"}'],
     ['an unknown verdict', good.replace('approve', 'approved')],
     ['another case', good.replace('approve', 'APPROVE')],
-    ['an extra key', good.replace('}', ',"confidence":1}')],
+    ['an extra key', `{"id":"${ID}","verdict":"approve","reason":"ok","confidence":1}`],
     ['no reason', `{"id":"${ID}","verdict":"approve"}`],
     ['two verdicts', good.replace('"reason"', '"verdict":"block","reason"')],
     ['a block turned into approve', good.replace('"verdict"', '"verdict":"block","verdict"')],

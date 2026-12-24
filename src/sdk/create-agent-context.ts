@@ -3,7 +3,19 @@ import { redactText } from '../core/redaction';
 
 import { promptWithContext } from './agent-context';
 
+import type { PrivateAbove } from '../headless/headless-main.types';
 import type { AgentConfig, AgentResult, AgentRunCallOptions } from './create-agent.types';
+
+/** The private files of the run: the user's globs, and where a sub-agent's folder stands. */
+function privateOptionsOf(config: AgentConfig): {
+  privateExclude: readonly string[] | undefined;
+  privateAbove: PrivateAbove | undefined;
+} {
+  return {
+    privateExclude: config.permissions?.privateExclude,
+    privateAbove: config.permissions?.privateAbove,
+  };
+}
 
 /**
  * The prompt with the run's context, or a finished result when the context
@@ -18,7 +30,12 @@ export async function contextualized(
   if (config.context === undefined) return prompt;
   try {
     const built = await promptWithContext(
-      { workspaceRoot: config.workspaceRoot, context: config.context, speed: config.speed },
+      {
+        workspaceRoot: config.workspaceRoot,
+        context: config.context,
+        speed: config.speed,
+        ...privateOptionsOf(config),
+      },
       prompt,
     );
     options.onEvent?.({

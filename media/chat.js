@@ -1585,7 +1585,7 @@ function goToApproval() {
     return;
   }
   elements.approvalPanel.scrollIntoView({ block: 'center' });
-  elements.approvalApprove.focus();
+  approvalFocusTarget(currentState.approvalRequest).focus();
 }
 
 function goToApprovalButton() {
@@ -2127,6 +2127,20 @@ function renderStructuredCompare(responseBody, compare, requestId) {
   for (const { content } of run.cards.values()) drawFinishedAnswer(content);
 }
 
+// Text from a tool call is untrusted: textContent only, and dir="auto" so
+// Arabic or Hebrew values lay out right to left while English stays left to right.
+function approvalLine(className, text) {
+  const line = textElement('li', className, text);
+  line.dir = 'auto';
+  return line;
+}
+
+function approvalFocusTarget(request) {
+  return ['R3', 'R4'].includes(request?.effect?.risk)
+    ? elements.approvalReject
+    : elements.approvalApprove;
+}
+
 function renderApproval(request) {
   const wasHidden = elements.approvalPanel.hidden;
   elements.approvalPanel.hidden = request === undefined;
@@ -2159,7 +2173,7 @@ function renderApproval(request) {
   elements.approvalMessage.textContent = request.message;
   elements.approvalDetails.replaceChildren();
   for (const detail of request.details ?? []) {
-    elements.approvalDetails.append(textElement('li', '', detail));
+    elements.approvalDetails.append(approvalLine('', detail));
   }
   if (request.effect) {
     const effectDetails = [
@@ -2168,17 +2182,17 @@ function renderApproval(request) {
       request.effect.reversibility,
       ...(request.effect.sideEffects ?? []),
     ];
-    for (const detail of effectDetails) {
-      elements.approvalDetails.append(textElement('li', '', detail));
+    for (const detail of effectDetails.filter(Boolean)) {
+      elements.approvalDetails.append(approvalLine('', detail));
     }
     if (request.effect.sanitizedPreview) {
       elements.approvalDetails.append(
-        textElement('li', 'approval-preview', request.effect.sanitizedPreview),
+        approvalLine('approval-preview', request.effect.sanitizedPreview),
       );
     }
   }
   if (wasHidden) {
-    elements.approvalApprove.focus();
+    approvalFocusTarget(request).focus();
   }
 }
 

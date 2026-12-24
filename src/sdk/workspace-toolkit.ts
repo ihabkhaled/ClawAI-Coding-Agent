@@ -60,6 +60,9 @@ export function workspaceToolkit(
     workspace: path.resolve(workspaceRoot),
     allowedExecutables: allowedExecutables(permissions.allowedExecutables ?? []),
     writeScope: writeScope ?? guard,
+    privateExclude: permissions.privateExclude,
+    privateAbove: permissions.privateAbove,
+    toolLimits: memory.toolLimits,
   };
   const baseCommands = baseCommandTool(
     memory.secretEnvironment,

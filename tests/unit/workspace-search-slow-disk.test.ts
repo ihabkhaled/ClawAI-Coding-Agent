@@ -58,6 +58,7 @@ vi.mock('vscode', () => {
   };
 });
 
+import { resolveToolLimits } from '../../src/core/tool-limits';
 import { VscodeFileTransactionAdapter } from '../../src/infrastructure/vscode-file-transaction-adapter';
 import { VscodeFilesystemToolExecutor } from '../../src/infrastructure/vscode-filesystem-tool-executor';
 import {
@@ -136,6 +137,29 @@ describe('workspace search on a slow disk', () => {
     expect(output.structured?.scannedFiles).toBeGreaterThan(3_000);
     expect(output.structured).toMatchObject({ results: [], truncated: true });
     expect(output.structured?.note).toContain('Pass path');
+  });
+
+  it('stops sooner and says the real number when the user lowers the search time', async () => {
+    const adapter = new VscodeFileTransactionAdapter();
+    adapter.registerRuntimeRoot('workspace-1', disk.root);
+    const quick = new VscodeFilesystemToolExecutor(
+      adapter,
+      new FileTransactionService(adapter),
+      { record: () => undefined },
+      undefined,
+      () => resolveToolLimits({ searchTimeoutSeconds: 5 }),
+    );
+    vi.mocked(vscode.workspace.findFiles).mockResolvedValue(files(5_000));
+    vi.mocked(vscode.workspace.fs.readFile).mockImplementation(slowRead(120, 'has needle'));
+    const started = Date.now();
+
+    const pending = quick.execute(invocation('search', { query: 'absent' }));
+    await vi.runAllTimersAsync();
+    const output = await pending;
+
+    expect(Date.now() - started).toBeLessThanOrEqual(6_000);
+    expect(output.structured?.note).toContain('Stopped after 5 seconds');
+    expect(String(output.structured?.note)).not.toContain('20 seconds');
   });
 
   it('answers even when one file never finishes reading', async () => {

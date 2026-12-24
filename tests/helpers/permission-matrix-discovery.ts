@@ -86,6 +86,26 @@ function definitionsIn(source: string, root: string): DiscoveredOperation[] {
 }
 
 /**
+ * The files whose tool definitions are scanned: every executor, the MCP definition,
+ * and definitions that live in `src/core` beside the code they describe.
+ */
+export const EXTRA_DEFINITION_FILES: readonly string[] = [
+  'src/core/mcp/mcp-tool-definition.ts',
+  // `workspace.web` (search, fetch, crawl, extract) is defined with its operations, not in an executor.
+  'src/core/web-research-operations.ts',
+];
+
+/** Absolute paths of every file `discoverToolOperations` reads a definition from. */
+export function scannedDefinitionFiles(root: string): string[] {
+  return [
+    ...readdirSync(join(root, 'src/infrastructure'))
+      .filter((name) => /-(?:tool-executor|fixture-executor)\.ts$/u.test(name))
+      .map((name) => join(root, 'src/infrastructure', name)),
+    ...EXTRA_DEFINITION_FILES.map((file) => join(root, file)),
+  ];
+}
+
+/**
  * Every tool operation the runtime can be asked to run, read from the tool
  * definitions the executors export.
  *
@@ -95,12 +115,7 @@ function definitionsIn(source: string, root: string): DiscoveredOperation[] {
  * checked against a floor in the test.
  */
 export function discoverToolOperations(root: string): readonly DiscoveredOperation[] {
-  const files = [
-    ...readdirSync(join(root, 'src/infrastructure'))
-      .filter((name) => /-(?:tool-executor|fixture-executor)\.ts$/u.test(name))
-      .map((name) => join(root, 'src/infrastructure', name)),
-    join(root, 'src/core/mcp/mcp-tool-definition.ts'),
-  ];
+  const files = scannedDefinitionFiles(root);
   const seen = new Map<string, DiscoveredOperation>();
   for (const file of files) {
     for (const item of definitionsIn(readFileSync(file, 'utf8'), root)) {

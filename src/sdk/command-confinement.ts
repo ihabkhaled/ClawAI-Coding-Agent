@@ -26,6 +26,7 @@ import type {
 function settingsFrom(options: AgentCommandSandboxOptions): CommandSandboxSettings {
   return {
     mode: options.mode,
+    explicit: true,
     dockerImage: options.dockerImage ?? '',
     allowNetwork: options.allowNetwork ?? false,
     allowedHosts: options.allowedHosts ?? [],

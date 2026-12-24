@@ -5,6 +5,7 @@ import {
   KNOWLEDGE_TOOL_NAME,
 } from '../sdk/knowledge-tool.constants';
 
+import type { PrivateFileGuard } from '../core/private-files.types';
 import type { ToolDefinition, ToolInvocation } from '../core/runtime/runtime-tool-contracts';
 import type { KnowledgeTool } from '../sdk/knowledge-tool.types';
 import type {
@@ -34,7 +35,10 @@ export const knowledgeToolDefinition: ToolDefinition = {
 export class KnowledgeToolExecutor implements RuntimeToolExecutorPort {
   private cached: { readonly root: string; readonly tool: KnowledgeTool } | undefined;
 
-  constructor(private readonly workspaceRoot: () => string | undefined) {}
+  constructor(
+    private readonly workspaceRoot: () => string | undefined,
+    private readonly privateGuard?: (root: string) => PrivateFileGuard,
+  ) {}
 
   execute(invocation: ToolInvocation, signal?: AbortSignal): Promise<RuntimeToolExecutionOutput> {
     if (invocation.toolName !== KNOWLEDGE_TOOL_NAME) {
@@ -52,7 +56,10 @@ export class KnowledgeToolExecutor implements RuntimeToolExecutorPort {
 
   private toolFor(root: string): KnowledgeTool {
     if (this.cached?.root === root) return this.cached.tool;
-    const tool = createKnowledgeTool(root);
+    const guardOf = this.privateGuard;
+    const tool = createKnowledgeTool(root, undefined, {
+      guard: guardOf === undefined ? undefined : () => guardOf(root),
+    });
     this.cached = { root, tool };
     return tool;
   }

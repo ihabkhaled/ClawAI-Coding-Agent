@@ -23,7 +23,7 @@ export const DIAGRAM_TOOL_INPUT_SCHEMA: RuntimeJsonObject = {
   properties: {
     format: { type: 'string', maxLength: 20 },
     path: { type: 'string', maxLength: 1_000 },
-    diagram: { type: 'object' },
+    diagram: { type: 'object', additionalProperties: true },
     mermaid: { type: 'string', maxLength: 8_000 },
     rootKey: { type: 'string', maxLength: 100 },
   },

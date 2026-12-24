@@ -4,8 +4,8 @@ import { lifecycleHookInput } from '../core/lifecycle-hook-input';
 import { afterToolReport } from '../core/lifecycle-hook-report';
 
 import type {
+  AnnouncedHookPayload,
   HookPayload,
-  NewHookEventPayload,
   RunHookEvent,
 } from '../core/lifecycle-hook-events.types';
 import type { HookDecision, LifecycleHook } from '../core/lifecycle-hook.types';
@@ -82,7 +82,7 @@ export class LifecycleHookService implements LifecycleHookPort, LifecycleEventPo
   }
 
   /** Runs the hooks of an event that carries its own details. */
-  emit(payload: NewHookEventPayload, signal?: AbortSignal): Promise<HookDecision> {
+  emit(payload: AnnouncedHookPayload, signal?: AbortSignal): Promise<HookDecision> {
     const toolName = payload.event === 'approval-requested' ? payload.toolName : undefined;
     return this.runHooks(payload, toolName, signal);
   }

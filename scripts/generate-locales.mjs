@@ -3,6 +3,7 @@ import { join, relative } from 'node:path';
 import { cwd, stdout } from 'node:process';
 
 import { agentBulkTranslations } from './agent-bulk-translations.mjs';
+import { agentFleetTranslations } from './agent-fleet-translations.mjs';
 import { authorizationPageTranslations } from './authorization-page-translations.mjs';
 import { featureBacklogTranslations } from './feature-backlog-translations.mjs';
 import { copyrightTranslations } from './copyright-translations.mjs';
@@ -4832,6 +4833,7 @@ const marketplaceDescriptionTranslations = {
 
 function translate(locale, message) {
   return (
+    agentFleetTranslations[locale][message] ??
     agentBulkTranslations[locale][message] ??
     copyrightTranslations[locale][message] ??
     featureBacklogTranslations[locale][message] ??

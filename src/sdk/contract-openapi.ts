@@ -132,13 +132,17 @@ function propertyTypes(
 function documentedBody(
   context: OpenApiContext,
   responses: JsonRecord,
-): Pick<ContractOperation, 'requiredKeys' | 'propertyTypes' | 'bodyStatus'> {
+): Pick<ContractOperation, 'requiredKeys' | 'propertyTypes' | 'bodyStatus' | 'bodyList'> {
   const bodyStatus = Object.keys(responses).find((key) => /^2(?:\d\d|XX)$/iu.test(key));
   const content =
     bodyStatus === undefined ? {} : record(resolved(context, responses[bodyStatus]).content);
   const json = Object.keys(content).find((type) => type.includes('json'));
-  const schema = json === undefined ? {} : resolved(context, record(content[json]).schema);
+  const documented = json === undefined ? {} : resolved(context, record(content[json]).schema);
+  // A list is checked through its items: that is where an API puts the fields people rely on.
+  const bodyList = documented.type === 'array';
+  const schema = bodyList ? resolved(context, documented.items) : documented;
   return {
+    bodyList,
     requiredKeys: list(schema.required).filter((key): key is string => typeof key === 'string'),
     propertyTypes: propertyTypes(context, schema),
     bodyStatus,

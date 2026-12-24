@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 
 import { collectContext } from '../core/context-collector';
@@ -15,10 +16,13 @@ import { isSensitiveWorkspacePath, normalizeWorkspacePath } from '../core/worksp
 
 import { nodeContextFileSystem } from './agent-context-files';
 import { AGENT_CONTEXT_SCAN_MULTIPLIER } from './agent-context.constants';
+import { folderPrivateGuard } from './private-files-workspace';
 
 import type { ContextCandidate, ContextReceipt } from '../core/context-collector';
 import type { ContextMode } from '../core/context-mode';
+import type { PrivateFileGuard } from '../core/private-files.types';
 import type { SpeedMode } from '../core/speed-mode';
+import type { PrivateAbove } from '../headless/headless-main.types';
 import type {
   AgentContextConfig,
   AgentContextFileSystem,
@@ -32,6 +36,8 @@ interface ContextSource {
   readonly root: string;
   readonly files: AgentContextFileSystem;
   readonly speed: SpeedMode;
+  /** The user's private files: a file they name is never read into the prompt. */
+  readonly guard: PrivateFileGuard | undefined;
 }
 
 /**
@@ -79,6 +85,10 @@ export async function promptWithContext(
     readonly workspaceRoot: string;
     readonly context: AgentContextConfig;
     readonly speed?: SpeedMode | undefined;
+    /** The `clawAI.exclude` globs; the ignore files of the workspace always count. */
+    readonly privateExclude?: readonly string[] | undefined;
+    /** Set for a sub-agent's folder: the lists above it still count. */
+    readonly privateAbove?: PrivateAbove | undefined;
   },
   prompt: string,
   files: AgentContextFileSystem = nodeContextFileSystem,
@@ -91,6 +101,11 @@ export async function promptWithContext(
     root: path.resolve(input.workspaceRoot),
     files,
     speed: input.speed ?? DEFAULT_SPEED_MODE,
+    guard: privateGuardOf(
+      path.resolve(input.workspaceRoot),
+      input.privateExclude,
+      input.privateAbove,
+    ),
   };
   const gathered = await gather(resolved, input.context, source);
   const collected = collectContext(gathered.candidates, {
@@ -108,6 +123,15 @@ export async function promptWithContext(
   return { prompt: envelope.content, resolved, receipt: envelope.contextReceipt };
 }
 
+/** The guard of a folder on this disk; a folder that is not here has no list to read. */
+function privateGuardOf(
+  root: string,
+  exclude: readonly string[] | undefined,
+  above: PrivateAbove | undefined,
+): PrivateFileGuard | undefined {
+  return existsSync(root) ? folderPrivateGuard(root, exclude ?? [], above) : undefined;
+}
+
 async function gather(
   resolved: Exclude<Resolved, 'none'>,
   context: AgentContextConfig,
@@ -120,6 +144,7 @@ async function gather(
 }
 
 async function wholeFile(relativePath: string, source: ContextSource): Promise<ContextCandidate> {
+  source.guard?.assertAllowed(relativePath);
   const info = await source.files.stat(source.root, relativePath);
   if (!info.isFile) throw new RangeError(`${relativePath} is not a file.`);
   if (info.size > DEFAULT_MAX_CONTEXT_BYTES) {
@@ -175,6 +200,10 @@ async function workspaceCandidates(
   const eligible = listed.filter((entry) => {
     if (isSensitiveWorkspacePath(entry)) {
       excluded.push({ path: entry, reason: 'sensitive' });
+      return false;
+    }
+    if (source.guard?.exclusionOf(entry) !== undefined) {
+      excluded.push({ path: entry, reason: 'excluded' });
       return false;
     }
     if (patterns.some((pattern) => pattern.test(entry))) {

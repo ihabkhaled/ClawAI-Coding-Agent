@@ -122,6 +122,7 @@ function adapter(
   approve: Approve,
   policy: Partial<ProjectPolicy> = {},
   mode: 'MANUAL' | 'AUTONOMOUS_SCOPED' = 'MANUAL',
+  ownerRun?: (runId: string) => string,
 ): RuntimePolicyV2Adapter {
   return new RuntimePolicyV2Adapter(
     {
@@ -134,6 +135,7 @@ function adapter(
       userPresent: () => true,
       organizationPolicy: () => undefined,
       approve,
+      ...(ownerRun === undefined ? {} : { ownerRun }),
     },
     {
       load: async () => ({
@@ -162,6 +164,31 @@ function recording(subject: RuntimePolicyV2Adapter) {
 }
 
 describe('approval receipts in the durable journal', () => {
+  it("saves a helper agent's answer in the journal of the conversation that started it", async () => {
+    const helper = { ...invocation('workspace.git', 'commit'), runId: 'runtime:helper-1' };
+    const subject = adapter(
+      async () => true,
+      {},
+      'MANUAL',
+      (runId) => (runId === helper.runId ? 'runtime:first' : runId),
+    );
+    const journals: Record<string, ApprovalReceipt[]> = { first: [], second: [] };
+    for (const name of ['first', 'second']) {
+      subject.recordApprovalsIn(
+        {
+          recordApprovalReceipt: async (entry) => {
+            journals[name]?.push(entry);
+          },
+        },
+        () => undefined,
+        `runtime:${name}`,
+      );
+    }
+    await subject.evaluate(helper);
+    expect(journals.first).toHaveLength(1);
+    expect(journals.second).toHaveLength(0);
+  });
+
   it('still loads a journal written without receipts, and appends the first one', async () => {
     const journals = journalService();
     await journals.save(oldJournal);

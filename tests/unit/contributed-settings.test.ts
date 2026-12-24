@@ -3,6 +3,8 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { TOOL_LIMIT_KEYS } from '../../src/core/tool-limits.constants';
+
 const SETTING_PREFIX = 'clawAI.';
 
 interface SettingSchema {
@@ -84,6 +86,8 @@ describe('contributed settings', () => {
     // which is why the prefix is stripped before looking.
     const unread = settings
       .map(([key]) => key.replace(SETTING_PREFIX, ''))
+      // The tool limits are read in one loop over their table, not by a written-out name.
+      .filter((suffix) => !TOOL_LIMIT_KEYS.some((key) => suffix === `limits.${key}`))
       .filter((suffix) => !sources.includes(`'${suffix}'`));
 
     expect(unread, `settings nothing reads: ${unread.join(', ')}`).toEqual([]);

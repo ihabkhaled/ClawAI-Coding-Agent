@@ -57,7 +57,7 @@ strings in a custom address.
 | ------------------------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `clawAI.permissionMode`              | `ASK`   | `PLAN`, `ASK`, `AUTO_EDIT`, `AUTONOMOUS_SCOPED` or `ENTERPRISE_LOCKED` (shown as **Strict**). A project's settings file can only make it stricter. |
 | `clawAI.autosave`                    | `off`   | `before-edit` saves unsaved changes in files an edit touches before review.                                                                        |
-| `clawAI.commandSandbox.mode`         | `off`   | `off`, `auto`, `bubblewrap`, `seatbelt` or `docker`.                                                                                               |
+| `clawAI.commandSandbox.mode`         | `auto`  | `auto`, `off`, `bubblewrap`, `seatbelt` or `docker`.                                                                                               |
 | `clawAI.commandSandbox.dockerImage`  | empty   | The container image for `docker`.                                                                                                                  |
 | `clawAI.commandSandbox.allowNetwork` | `false` | Lets sandboxed commands use the network.                                                                                                           |
 | `clawAI.commandSandbox.allowedHosts` | none    | With the network on, the only sites a sandboxed command may reach, such as `registry.npmjs.org` or `*.example.com`.                                |
@@ -215,6 +215,20 @@ Telemetry Headers** and they are stored in your operating system's credential st
 - If a setting seems to have no effect, check whether your organization's rules cap
   it, especially the approval level, or whether a project settings file is trying to
   loosen it (only your user settings can).
+
+## Tool limits
+
+Your own settings only. Defaults are the old fixed numbers; see [tool limits](../wiki/features/tool-limits.md).
+
+| Setting                               | Default | What it does                                            |
+| ------------------------------------- | ------- | ------------------------------------------------------- |
+| `clawAI.limits.searchTimeoutSeconds`  | `20`    | How long one search or file listing may run (5 to 120). |
+| `clawAI.limits.searchMaxFiles`        | `5000`  | Files one search may open (100 to 50000).               |
+| `clawAI.limits.searchMaxMegabytes`    | `32`    | Text one search may read (1 to 256).                    |
+| `clawAI.limits.readMaxMegabytes`      | `5`     | Biggest file the read tool opens (1 to 50).             |
+| `clawAI.limits.commandTimeoutSeconds` | `120`   | Command time when none is given (10 to 1800).           |
+
+The other limits (`searchMaxMatches`, `searchMaxFileKilobytes`, `listMaxEntries`, `globMaxResults`, `commandMaxTimeoutSeconds`, `commandOutputChars`) are listed on the feature page.
 
 ## Review when
 

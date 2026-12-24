@@ -50,7 +50,8 @@ describe('DatabaseToolExecutor', () => {
   function build(parts: Record<string, unknown> = {}): DatabaseToolExecutor {
     return new DatabaseToolExecutor(
       stub({
-        list: () => [],
+        // One saved profile: the tool refuses every call when there is none (database-tool-gate.test.ts).
+        list: () => ['saved'],
         ...(parts.profiles as Record<string, unknown>),
       }),
       stub({

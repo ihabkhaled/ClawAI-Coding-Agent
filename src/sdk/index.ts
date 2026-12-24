@@ -100,6 +100,8 @@ export type {
 } from './agent-context.types';
 export type { EffortMode } from '../core/effort-mode';
 export type { SpeedMode } from '../core/speed-mode';
+export type { ToolLimitKey, ToolLimitValues } from '../core/tool-limits.types';
+export { resolveToolLimits, toolLimitProblem } from '../core/tool-limits';
 export type { ResearchMode } from '../core/research-mode';
 export type { ContextMode } from '../core/context-mode';
 export type { WebResearchPort } from '../core/web-research.types';
@@ -121,6 +123,7 @@ export type {
   McpStdioServerConfig,
 } from '../core/mcp/mcp.types';
 export type { McpTokenProvider } from '../infrastructure/mcp/mcp-transport.types';
+export type { PrivateAbove } from '../headless/headless-main.types';
 export type { RetryTuning } from '../headless/retry-policy.types';
 export type { ShellOptions } from './shell-tool.types';
 export type {
@@ -131,6 +134,8 @@ export type {
   CommandConfineRequest,
 } from './command-confinement.types';
 export type {
+  CommandSandboxBlock,
+  CommandSandboxBlockKind,
   CommandSandboxMechanism,
   CommandSandboxMode,
   CommandSandboxReport,

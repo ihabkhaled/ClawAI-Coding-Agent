@@ -113,7 +113,9 @@ A review sends the changed lines, without excluded files or private keys, to the
 selected model and uses your plan allowance. Nothing is posted without your approval, and
 nothing is approved, merged or run. Optional settings: `clawAI.pullRequestReview.autoStart`
 (off) starts reviews by itself, up to `clawAI.pullRequestReview.maxAutomaticPerDay` (10);
-`clawAI.pullRequestReview.intervalMinutes` (15, from 5 to 240) is the time between checks.
+`clawAI.pullRequestReview.intervalMinutes` (15, from 5 to 240) is the time between checks;
+a value outside that range is ignored and 15 is used. After errors the wait doubles, up to two hours, but never
+below the interval you chose.
 See [Automatic pull request review](../wiki/features/pull-request-review.md).
 
 ## Review your own work before you push

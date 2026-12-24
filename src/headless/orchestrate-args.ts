@@ -6,6 +6,7 @@ import { AGENT_PERMISSION_MODES } from '../sdk/permission-modes.constants';
 
 import { parseToolList } from './headless-args';
 import { splitPatterns } from './headless-args-extras';
+import { privateExcludeFor } from './headless-private-exclude';
 import {
   ORCHESTRATE_BARE_FLAGS,
   ORCHESTRATE_OUTPUT_FORMATS,
@@ -30,6 +31,8 @@ export interface OrchestrateInvocation {
   readonly browserAllowHosts: readonly string[];
   readonly allowShell: boolean;
   readonly shellDeny: readonly string[];
+  /** `--private-exclude` and the working folder's `clawAI.exclude`: files no tool opens. */
+  readonly privateExclude?: readonly string[] | undefined;
   readonly permissionMode: AgentPermissionMode | undefined;
   readonly maxParallel: number | undefined;
   readonly outputFormat: HeadlessOutputFormat;
@@ -131,8 +134,28 @@ function numberProblem(raw: string | undefined): number | undefined | string {
     : '--max-parallel is a whole number from 1 to 8.';
 }
 
-/** Reads `clawai orchestrate ...` (the arguments after the word `orchestrate`). */
+/**
+ * Reads `clawai orchestrate ...` (the arguments after the word `orchestrate`). The
+ * private files are `--private-exclude` and the working folder's `clawAI.exclude`;
+ * a settings file that cannot be read is a usage error.
+ */
 export function parseOrchestrateArgs(
+  argv: readonly string[],
+  environment: HeadlessEnvironment,
+  cwd: string,
+): OrchestrateParse {
+  const parsed = parseChecked(argv, environment, cwd);
+  if (parsed.kind !== 'run') return parsed;
+  const flagged = collect(argv);
+  const globs = typeof flagged === 'string' ? [] : flagged.values.get('privateExclude');
+  const exclude = privateExcludeFor(cwd, splitPatterns(globs));
+  if (typeof exclude === 'string') return { kind: 'usage', message: exclude };
+  return exclude === undefined
+    ? parsed
+    : { kind: 'run', invocation: { ...parsed.invocation, privateExclude: exclude } };
+}
+
+function parseChecked(
   argv: readonly string[],
   environment: HeadlessEnvironment,
   cwd: string,

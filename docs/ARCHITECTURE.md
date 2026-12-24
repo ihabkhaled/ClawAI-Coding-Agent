@@ -206,7 +206,7 @@ into context. An attachment whose name looks like it stores credentials (`.env`,
 | `clawAI.exclude`             | resource    | `.git`, `node_modules`, `dist`, `build`, `coverage`, `.env*`, `*secret*`, `*credential*` globs                |
 | `clawAI.historyLimit`        | window      | `50`                                                                                                          |
 | `clawAI.zeroDataRetention`   | application | `false`                                                                                                       |
-| `clawAI.commandSandbox.mode` | machine     | `off` (`off`, `auto`, `bubblewrap`, `seatbelt`, `docker`)                                                     |
+| `clawAI.commandSandbox.mode` | machine     | `auto` (`off`, `auto`, `bubblewrap`, `seatbelt`, `docker`)                                                    |
 
 `package.json` is authoritative for the full list (84 `clawAI.*` settings at 1.148.0). Secrets are
 deliberately not settings. Settings are read through `ConfigurationService` and, for feature
@@ -405,6 +405,15 @@ kept). It is a record only: nothing reads it to allow anything, and `runtime.jou
 one. If the write fails, the user's decision still stands. Only the policy adapter's cards are recorded; Git commit,
 pull request, database, browser and elevation prompts add none of their own. Version 1.123.0 and older cannot read a
 journal that holds receipts. Since 1.124.0 one unreadable journal no longer hides the others.
+
+### What an approval card shows for an MCP call
+
+The card for `runtime.mcp call` names the server and the tool in its headline and on its first lines, then lists the
+targets found inside the call's own arguments (the host of every http(s) address, and any value under a key such as
+`path`, `file`, `repo` or `branch`; ten at most), then every argument, then the fingerprint. Secrets show as `[REDACTED]`.
+A line longer than 600 characters is cut with a note of how much was left out, the card is marked `truncated`, and the full
+text opens in the editor. Right-to-left and zero width characters in any card text are spelled out as `\u{...}`, so a name
+cannot reorder or hide what is shown.
 
 ## Where the code and tests are
 

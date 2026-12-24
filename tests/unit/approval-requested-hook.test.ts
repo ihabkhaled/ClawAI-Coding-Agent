@@ -49,7 +49,7 @@ function harness(decision: HookDecision, answer = true) {
   const ports = studioApprovalPorts(
     { request } as unknown as ApprovalBroker,
     () => undefined,
-    () => ({ onApproval }) as unknown as RuntimeStudioInput,
+    { inputOf: () => ({ onApproval }) as unknown as RuntimeStudioInput, ownerOf: (runId) => runId },
     { emit },
   );
   return { emit, request, onApproval, ports };

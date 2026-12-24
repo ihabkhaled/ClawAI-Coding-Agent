@@ -1,3 +1,4 @@
+import { CONTRACT_MAX_LIST_ITEMS } from './contract-tool.constants';
 import { record, text } from './contract-values';
 
 import type { ContractOperation } from './contract-tool.types';
@@ -29,31 +30,41 @@ function typeProblem(operation: ContractOperation, response: JsonRecord): string
   return `Content type ${type.slice(0, 80)}, expected ${expected}.`;
 }
 
-function jsonObject(source: string): JsonRecord | undefined {
+function jsonBody(source: string): unknown {
   try {
-    const body: unknown = JSON.parse(source);
-    return typeof body === 'object' && body !== null && !Array.isArray(body)
-      ? record(body)
-      : undefined;
+    return JSON.parse(source);
   } catch {
     return undefined;
   }
 }
 
+function jsonObject(value: unknown): JsonRecord | undefined {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? record(value)
+    : undefined;
+}
+
 /**
- * The body to compare: a complete 2xx JSON object answered with the status the
- * documented body belongs to. A cut or unreadable body proves nothing either way.
+ * The bodies to compare: a complete 2xx JSON object, or for a documented list its
+ * first objects, answered with the status the documented body belongs to. A cut
+ * or unreadable body proves nothing either way.
  */
-function comparableBody(
+function comparableBodies(
   operation: ContractOperation,
   response: JsonRecord,
-): JsonRecord | undefined {
+): readonly JsonRecord[] {
   const status = Number(response.status);
-  if (operation.method === 'HEAD' || status < 200 || status >= 300) return undefined;
-  if (response.truncated === true) return undefined;
+  if (operation.method === 'HEAD' || status < 200 || status >= 300) return [];
+  if (response.truncated === true) return [];
   const { bodyStatus } = operation;
-  if (bodyStatus !== undefined && !statusIn([bodyStatus.toUpperCase()], status)) return undefined;
-  return jsonObject(text(response.bodyText) ?? '');
+  if (bodyStatus !== undefined && !statusIn([bodyStatus.toUpperCase()], status)) return [];
+  const body = jsonBody(text(response.bodyText) ?? '');
+  if (operation.bodyList !== true) return [jsonObject(body)].filter((item) => item !== undefined);
+  if (!Array.isArray(body)) return [];
+  return body
+    .slice(0, CONTRACT_MAX_LIST_ITEMS)
+    .map((item: unknown) => jsonObject(item))
+    .filter((item): item is JsonRecord => item !== undefined);
 }
 
 function keyProblem(operation: ContractOperation, body: JsonRecord): string | undefined {
@@ -94,10 +105,18 @@ export function contractProblems(
   if (typeof status !== 'number') {
     return [text(response.error) ?? text(record(response.error).message) ?? 'No response.'];
   }
-  const body = comparableBody(operation, response);
+  const bodies = comparableBodies(operation, response);
+  const found = bodies.flatMap((body, index) =>
+    [keyProblem(operation, body), propertyProblem(operation, body)]
+      .filter((problem): problem is string => problem !== undefined)
+      .map((problem) =>
+        operation.bodyList === true ? `Item ${String(index)}: ${problem}` : problem,
+      ),
+  );
   return [
     statusProblem(operation, status),
     typeProblem(operation, response),
-    ...(body === undefined ? [] : [keyProblem(operation, body), propertyProblem(operation, body)]),
+    // Two findings are enough: the same break in every item says nothing more.
+    ...found.slice(0, 2),
   ].filter((problem): problem is string => problem !== undefined);
 }

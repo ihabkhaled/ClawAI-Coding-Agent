@@ -115,6 +115,7 @@ function optionsFor(
         allow: invocation.allowTools,
         allowedExecutables: invocation.allowCommands,
         ...(invocation.allowShell ? { shell: { deny: invocation.shellDeny } } : {}),
+        privateExclude: invocation.privateExclude,
         ...(invocation.permissionMode === undefined ? {} : { approve: approvalFrom(io) }),
       },
       permissionMode: invocation.permissionMode,

@@ -25,6 +25,9 @@ describe('RuntimePolicyV2Adapter effect classification', () => {
     expect(approve).toHaveBeenCalledWith(
       expect.objectContaining({ risk: 'R3', effect: 'local-mutation' }),
       undefined,
+      undefined,
+      undefined,
+      expect.any(String),
     );
   });
 
@@ -49,6 +52,9 @@ describe('RuntimePolicyV2Adapter effect classification', () => {
     expect(approve).toHaveBeenCalledWith(
       expect.objectContaining({ risk: 'R4', effect: 'elevation' }),
       undefined,
+      undefined,
+      undefined,
+      expect.any(String),
     );
   });
 

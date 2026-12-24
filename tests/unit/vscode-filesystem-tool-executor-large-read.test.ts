@@ -208,8 +208,8 @@ describe('filesystem tool error messages a model can act on', () => {
     ).rejects.toThrow(/No such file: src\/does-not-exist\.ts/u);
   });
 
-  it('names the real rule when a transaction carries several operations', async () => {
-    const operations = Array.from({ length: 4 }, (_item, index) => ({
+  it('names the limit when a transaction carries too many operations', async () => {
+    const operations = Array.from({ length: 21 }, (_item, index) => ({
       kind: 'create',
       rootKey: 'workspace-1',
       path: `src/file-${String(index)}.ts`,
@@ -219,9 +219,9 @@ describe('filesystem tool error messages a model can act on', () => {
     await expect(
       executor.execute(
         invocation('create', {
-          transaction: { transactionId: 'tx-1', summary: 'four files', operations },
+          transaction: { transactionId: 'tx-1', summary: 'too many files', operations },
         }),
       ),
-    ).rejects.toThrow(/exactly one operation, got 4/u);
+    ).rejects.toThrow(/at most 20 files per call, got 21/u);
   });
 });

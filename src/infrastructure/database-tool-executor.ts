@@ -11,6 +11,9 @@ import type {
 } from '../services/runtime-tool-dispatcher';
 import type { VscodeFileTransactionAdapter } from './vscode-file-transaction-adapter';
 
+export const DATABASE_NOT_CONFIGURED_MESSAGE =
+  'Database profiles are not configured. The user adds one with the command ClawAI: Add database connection.';
+
 export const databaseToolDefinition: ToolDefinition = {
   schemaVersion: '2.0',
   name: 'workspace.database',
@@ -62,6 +65,8 @@ export class DatabaseToolExecutor implements RuntimeToolExecutorPort {
   ): Promise<RuntimeToolExecutionOutput> {
     if (invocation.toolName !== databaseToolDefinition.name)
       throw new Error('Unknown database tool');
+    // The tool is not offered without a profile; this is the second lock, like ssh.read when it is off.
+    if (this.profiles.list().length === 0) throw new Error(DATABASE_NOT_CONFIGURED_MESSAGE);
     if (invocation.operation === 'profiles')
       return { structured: { profiles: this.profiles.list() } };
     if (invocation.operation === 'discover')

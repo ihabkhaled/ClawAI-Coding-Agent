@@ -53,6 +53,7 @@ export function agentToolkit(
   const workspace = workspaceToolkit(config.workspaceRoot, permissions, {
     ...memory,
     secretEnvironment: config.secretEnvironment,
+    toolLimits: config.toolLimits,
     documents: documentPort(config, memory, token),
   });
   const parts = [

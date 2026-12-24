@@ -18,6 +18,7 @@ import { globFiles, searchFiles } from './file-tools-search';
 import { FILE_UPDATE_MAX_BYTES, FILE_UPDATE_MAX_EDITS } from './file-tools.constants';
 
 import type { PdfTextPort } from '../backend/pdf-text-client';
+import type { ToolLimitValues } from '../core/tool-limits.types';
 import type { FileToolArguments } from './file-tools.types';
 
 export { requirePath } from './file-tools-args';
@@ -34,17 +35,18 @@ export function runFileTool(
   workspace: string,
   signal?: AbortSignal,
   documents?: PdfTextPort,
+  limits?: ToolLimitValues,
 ): unknown {
   const root = realpathSync(workspace);
   switch (operation) {
     case 'read':
-      return readWithDocuments(args, workspace, documents, signal);
+      return readWithDocuments(args, workspace, documents, signal, limits);
     case 'list':
-      return listFiles(args, workspace, root);
+      return listFiles(args, workspace, root, limits);
     case 'glob':
-      return globFiles(args, workspace, root, signal);
+      return globFiles(args, workspace, root, signal, limits);
     case 'search':
-      return searchFiles(args, workspace, root, signal);
+      return searchFiles(args, workspace, root, signal, limits);
     case 'stat':
       return statFileTool(args, workspace);
     case 'create':

@@ -2,10 +2,12 @@ import path from 'node:path';
 
 import { redactText } from '../core/redaction';
 
+import { rebaseGlobs } from './agent-team-glob';
 import { TEAM_CHILD_AUTO_CONTINUE, TEAM_TOUCHED_MAX } from './agent-team-tool.constants';
 import { mergeChanges, collectChanges, removeWorktree } from './agent-team-worktree';
 import { AGENT_TOOL_OPERATIONS } from './workspace-toolkit.constants';
 
+import type { PrivateAbove } from '../headless/headless-main.types';
 import type { ChildGrant } from './agent-team-narrow';
 import type {
   ChildLaunch,
@@ -41,8 +43,23 @@ function optInSwitches(parent: AgentConfig, grant: ChildGrant): Partial<AgentCon
   };
 }
 
+/** Where a child's folder stands in the parent's workspace, so the lists above it still count. */
+function privateAboveOf(parent: AgentConfig, folder: string): PrivateAbove | undefined {
+  if (folder.length === 0) return parent.permissions?.privateAbove;
+  const above = parent.permissions?.privateAbove;
+  return {
+    workspace: above?.workspace ?? parent.workspaceRoot,
+    folder: above === undefined ? folder : `${above.folder}/${folder}`,
+  };
+}
+
 /** The permissions of a child: the parent's own, narrowed to what the grant allows. */
-function childPermissions(parent: AgentConfig, grant: ChildGrant): AgentConfig['permissions'] {
+function childPermissions(
+  parent: AgentConfig,
+  grant: ChildGrant,
+  folder: string,
+): AgentConfig['permissions'] {
+  const exclude = parent.permissions?.privateExclude;
   return {
     allow: grant.granted,
     allowedExecutables: parent.permissions?.allowedExecutables,
@@ -54,6 +71,9 @@ function childPermissions(parent: AgentConfig, grant: ChildGrant): AgentConfig['
     writeScope: grant.writeScope,
     writeDeny: grant.writeDeny,
     protectedPaths: parent.permissions?.protectedPaths,
+    // Private files stay private for a child: the parent's list as read from the child's folder, never less.
+    privateExclude: exclude === undefined ? undefined : rebaseGlobs(exclude, folder),
+    privateAbove: privateAboveOf(parent, folder),
     // The parent's own approver: a child never asks anyone else, and with none it is denied.
     approve: parent.permissions?.approve,
   };
@@ -77,7 +97,7 @@ export function childConfig(input: {
     backendUrl: parent.backendUrl,
     model: request.model ?? parent.model,
     provider: parent.provider,
-    permissions: childPermissions(parent, grant),
+    permissions: childPermissions(parent, grant, request.workspaceSubdir ?? ''),
     permissionMode: parent.permissionMode,
     allowedTools: parent.allowedTools,
     disallowedTools: parent.disallowedTools,
@@ -93,6 +113,7 @@ export function childConfig(input: {
     doneChecks: request.doneChecks,
     research: parent.research,
     webResearch: parent.webResearch,
+    toolLimits: parent.toolLimits,
     teamLink: input.link,
     ...childPresence(parent, auth),
   };

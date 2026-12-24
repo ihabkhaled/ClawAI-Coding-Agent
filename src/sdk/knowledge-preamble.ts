@@ -4,6 +4,7 @@ import { redactText } from '../core/redaction';
 import { containedPath } from '../core/workspace-containment';
 
 import { parseHeadings } from './knowledge-chunks';
+import { knowledgeGuard } from './knowledge-guard';
 import { withoutHidden } from './knowledge-sanitize';
 import {
   KNOWLEDGE_PREAMBLE_BULLET_CHARS,
@@ -17,6 +18,9 @@ import {
   KNOWLEDGE_PREAMBLE_RULE_HEADING,
   KNOWLEDGE_ROOT_FILES,
 } from './knowledge-tool.constants';
+
+import type { PrivateAbove } from '../headless/headless-main.types';
+import type { KnowledgePrivacy } from './knowledge-privacy.types';
 
 const BULLET = /^\s*(?:[-*]|\d+\.)\s+(.*\S)\s*$/u;
 /** Any opening or closing form of the quoting block, however it is spelled or attributed. */
@@ -75,8 +79,9 @@ function summarize(file: string, text: string): readonly string[] {
   return out;
 }
 
-function readRoot(workspace: string, name: string): string | undefined {
+function readRoot(workspace: string, name: string, privacy: KnowledgePrivacy): string | undefined {
   try {
+    knowledgeGuard(workspace, privacy).assertAllowed(name);
     const real = containedPath(workspace, name);
     const handle = openSync(real, 'r');
     try {
@@ -115,11 +120,11 @@ function cut(lines: readonly string[], limit: number): string {
  * characters and anything that could close the block are removed, and the
  * closing sentence says it advises and grants nothing.
  */
-export function knowledgePreamble(workspace: string): string {
+export function knowledgePreamble(workspace: string, privacy: KnowledgePrivacy = {}): string {
   const parts: string[] = [];
   for (const name of KNOWLEDGE_ROOT_FILES) {
     if (parts.length >= KNOWLEDGE_PREAMBLE_FILES_MAX) break;
-    const text = readRoot(workspace, name);
+    const text = readRoot(workspace, name, privacy);
     if (text !== undefined) parts.push(...summarize(name, redactText(withoutHidden(text))));
   }
   if (parts.length === 0) return '';
@@ -138,7 +143,23 @@ export function knowledgePreamble(workspace: string): string {
 }
 
 /** The prompt with the preamble in front, or unchanged when there is nothing to say. */
-export function promptWithKnowledge(workspace: string, prompt: string): string {
-  const preamble = knowledgePreamble(workspace);
+export function promptWithKnowledge(
+  workspace: string,
+  prompt: string,
+  privacy: KnowledgePrivacy = {},
+): string {
+  const preamble = knowledgePreamble(workspace, privacy);
   return preamble.length === 0 ? prompt : `${preamble}\n\n${prompt}`;
+}
+
+/** What keeps files out of the knowledge preamble for a run: the user's globs and, for a child, its folder. */
+export function knowledgePrivacyOf(config: {
+  readonly permissions?:
+    | {
+        readonly privateExclude?: readonly string[] | undefined;
+        readonly privateAbove?: PrivateAbove | undefined;
+      }
+    | undefined;
+}): KnowledgePrivacy {
+  return { exclude: config.permissions?.privateExclude, above: config.permissions?.privateAbove };
 }

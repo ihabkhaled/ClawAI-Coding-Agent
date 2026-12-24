@@ -5,7 +5,6 @@ import {
   isAutosavePolicy,
   type AutosavePolicy,
 } from '../core/autosave-policy';
-import { COMMAND_SANDBOX_MODES } from '../core/command-sandbox.constants';
 import { narrowAutoCompactionMode } from '../core/compaction-trigger';
 import {
   BACKEND_CLOUD_URL,
@@ -46,12 +45,14 @@ import { normalizeViewDensity } from '../core/view-density';
 import {
   AGENT_MODE_CHOICE_KEY,
   FOLDER_CHOICES_KEY,
+  NUMBER_SETTING_RANGES,
   PERMISSION_CHOICE_KEY,
   ROUTING_MODE_CHOICE_KEY,
 } from './configuration-service.constants';
+import { sandboxModeChoice } from './sandbox-mode-choice';
 
 import type { AgentMode } from '../core/agent-mode.types';
-import type { CommandSandboxMode, CommandSandboxSettings } from '../core/command-sandbox.types';
+import type { CommandSandboxSettings } from '../core/command-sandbox.types';
 import type { AutoCompactionMode } from '../core/compaction-trigger.types';
 import type { EffortMode } from '../core/effort-mode';
 import type { LifecycleHook } from '../core/lifecycle-hook.types';
@@ -251,12 +252,21 @@ function normalizeAutosavePolicy(value: unknown): AutosavePolicy {
   return isAutosavePolicy(value) ? value : DEFAULT_AUTOSAVE_POLICY;
 }
 
+/**
+ * A numeric setting inside its declared range. Anything that is not a finite
+ * number (a string, NaN, null) is the default; a number outside the range is
+ * pulled to the nearest end, and a fraction is rounded, so a bad value in
+ * settings.json can never reach a timer, a list size or a request.
+ */
 function numberSetting(
   configuration: vscode.WorkspaceConfiguration,
-  key: string,
+  key: keyof typeof NUMBER_SETTING_RANGES,
   fallback: number,
 ): number {
-  return configuration.get<number>(key) ?? fallback;
+  const value = configuration.get<unknown>(key);
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  const { min, max } = NUMBER_SETTING_RANGES[key];
+  return Math.min(max, Math.max(min, Math.round(value)));
 }
 
 /**
@@ -270,7 +280,7 @@ function telemetrySettings(
   configuration: vscode.WorkspaceConfiguration,
 ): Pick<RuntimeConfiguration, 'telemetryEndpoint' | 'telemetryHeaders'> {
   return {
-    telemetryEndpoint: configuration.get<string>('telemetryEndpoint') ?? '',
+    telemetryEndpoint: stringOr(configuration.get<unknown>('telemetryEndpoint')),
     telemetryHeaders: configuration.get<Record<string, string>>('telemetryHeaders') ?? {},
   };
 }
@@ -283,10 +293,6 @@ function stringList(value: unknown): string[] {
   return Array.isArray(value)
     ? value.filter((entry): entry is string => typeof entry === 'string')
     : [];
-}
-
-function sandboxMode(value: unknown): CommandSandboxMode {
-  return COMMAND_SANDBOX_MODES.find((mode) => mode === value) ?? 'off';
 }
 
 /**
@@ -305,7 +311,7 @@ export function readCommandSandboxSettings(
   };
   const image = userValue('commandSandbox.dockerImage');
   return {
-    mode: sandboxMode(userValue('commandSandbox.mode')),
+    ...sandboxModeChoice(configuration),
     dockerImage: typeof image === 'string' ? image : '',
     allowNetwork: userValue('commandSandbox.allowNetwork') === true,
     allowedHosts: stringList(userValue('commandSandbox.allowedHosts')),
@@ -335,9 +341,9 @@ export class ConfigurationService {
 
   /** The marketplaces a user added; anything that is not a string is dropped. */
   pluginMarketplaces(): string[] {
-    return (
-      vscode.workspace.getConfiguration('clawAI').get<unknown[]>('pluginMarketplaces') ?? []
-    ).filter((source): source is string => typeof source === 'string');
+    return stringList(
+      vscode.workspace.getConfiguration('clawAI').get<unknown>('pluginMarketplaces'),
+    );
   }
 
   /** Publisher id to base64 Ed25519 public key; a malformed value trusts nobody. */
@@ -371,13 +377,13 @@ export class ConfigurationService {
 
   /** Opt-in for intranet plugin marketplaces; machine scope, so a repository cannot set it. */
   allowPrivatePluginSources(): boolean {
-    return vscode.workspace
-      .getConfiguration('clawAI')
-      .get<boolean>('allowPrivatePluginSources', false);
+    return (
+      vscode.workspace.getConfiguration('clawAI').get<unknown>('allowPrivatePluginSources') === true
+    );
   }
 
   zeroDataRetention(): boolean {
-    return vscode.workspace.getConfiguration('clawAI').get<boolean>('zeroDataRetention', false);
+    return vscode.workspace.getConfiguration('clawAI').get<unknown>('zeroDataRetention') === true;
   }
 
   /** Whether a limit-refusal notice goes to the status bar instead of a popup toast. */
@@ -513,9 +519,9 @@ export class ConfigurationService {
       autosave: normalizeAutosavePolicy(configuration.get<unknown>('autosave')),
       autoCompact: effectiveAutoCompact(configuration),
       loadKnowledge: configuration.get<unknown>('loadKnowledge') !== false,
-      browserOrigins: configuration.get<string[]>('browserOrigins') ?? [],
+      browserOrigins: stringList(configuration.get<unknown>('browserOrigins')),
       userBrowserOrigins: userBrowserOrigins(configuration),
-      codeLensEnabled: configuration.get<boolean>('codeLensEnabled') ?? false,
+      codeLensEnabled: configuration.get<unknown>('codeLensEnabled') === true,
       ...telemetrySettings(configuration),
     };
   }

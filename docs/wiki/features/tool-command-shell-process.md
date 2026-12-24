@@ -29,7 +29,7 @@
 - `process.watch`: names are 1 to 40 characters; at most 4 alive (a caller may raise it, never past 16); `wait` default 30 s, max 10 minutes; `untilMatch` is a case-insensitive regex that also finds earlier lines; `output` returns 8,000 characters by default (32,000 max), latest lines with no cursor; output redacted; everything killed at run end, cancel or host exit.
 - `workspace.shell`: every script goes to the approval callback in every mode; with nobody to ask it is denied. A static screen refuses obviously dangerous scripts ("a safety net, not a sandbox"). Default timeout 120 s, max 30 minutes. Every script and exit code logged, redacted, to `<state-dir>/shell.log`.
 - Termination escalates instead of asking once and waiting (2026-09-10); Windows `.cmd` tools spawn through cross-spawn (2026-08-15); host config directories are inherited so `gh`, `npm` and `docker` work (2026-08-15).
-- Sandbox (F051): `clawAI.commandSandbox.mode` off (the default), auto, bubblewrap, seatbelt, docker; `clawAI.commandSandbox.dockerImage`; network off by default (`clawAI.commandSandbox.allowNetwork`, with `allowedHosts` and `deniedHosts` lists; see [sandbox, redaction and secrets](sandbox-redaction-secrets.md)); a mechanism the host lacks refuses the command; every result reports `sandbox`. Proven live with docker on Windows; bubblewrap and seatbelt unit-tested only.
+- Sandbox (F051): `clawAI.commandSandbox.mode` auto (the default, since the owner's 2026-12-24 decision), off, bubblewrap, seatbelt, docker; `clawAI.commandSandbox.dockerImage`; network off by default (`clawAI.commandSandbox.allowNetwork`, with `allowedHosts` and `deniedHosts` lists; see [sandbox, redaction and secrets](sandbox-redaction-secrets.md)); a mechanism the host lacks refuses the command; every result reports `sandbox`. Proven live with docker on Windows; bubblewrap and seatbelt unit-tested only.
 - Key files: `src/infrastructure/structured-command-tool-executor.ts`, `src/infrastructure/bounded-command-runner.ts`, `src/infrastructure/command-yield.ts`, `src/infrastructure/process-supervisor-tool-executor.ts`, `src/infrastructure/shell-script-tool-executor.ts`, `src/core/command-sandbox*.ts`, `src/sdk/command-tool*.ts`, `src/sdk/process-watch-*.ts`, `src/sdk/shell-*.ts`; limits in `src/sdk/command-tool.constants.ts`, `process-watch-tool.constants.ts` and `shell-tool.constants.ts`.
 
 ## Decisions
@@ -74,7 +74,7 @@ person must see what they approve. Tests: `runtime-policy-v2-adapter.process.tes
 
 ## Known gaps and risks
 
-- Commands are not sandboxed by default: "a command can read or write anywhere you can" (1.92.0).
+- Commands are sandboxed by default where the computer has a sandbox (Linux with bubblewrap, macOS, or docker with an image). Where it has none, such as Windows, they run with your own permissions and say so in every result. `off` is a choice only a person or a policy can make.
 - Merged terminal log, no stdin (F001).
 - The shell screen "is not a sandbox".
 - Tool output is redacted but the typed text appears in the event stream.
@@ -82,7 +82,7 @@ person must see what they approve. Tests: `runtime-policy-v2-adapter.process.tes
 ## Open questions
 
 - GAP: Who decided the 4-process cap?
-- GAP: Should the sandbox be on by default?
+- Decided 2026-12-24: the sandbox is on by default (`auto`). The command line and the SDK stay opt-in.
 - GAP: Is stdin support wanted?
 - GAP: Platform support matrix for bubblewrap and seatbelt is unproven live.
 

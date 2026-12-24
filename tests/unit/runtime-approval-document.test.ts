@@ -119,11 +119,10 @@ const request = {
 } as unknown as PolicyRequest;
 
 async function ask(approvals: ApprovalBroker, script: string): Promise<boolean> {
-  const ports = studioApprovalPorts(
-    approvals,
-    () => undefined,
-    () => undefined,
-  );
+  const ports = studioApprovalPorts(approvals, () => undefined, {
+    inputOf: () => undefined,
+    ownerOf: (runId) => runId,
+  });
   const detail = await ports.describeApproval(invocation('workspace.shell', { script }));
   return ports.approve(request, undefined, detail);
 }
@@ -181,7 +180,7 @@ describe('a tool call on its card', () => {
     const ports = studioApprovalPorts(
       broker().approvals,
       () => undefined,
-      () => undefined,
+      { inputOf: () => undefined, ownerOf: (runId) => runId },
       undefined,
       pageOrigin,
     );

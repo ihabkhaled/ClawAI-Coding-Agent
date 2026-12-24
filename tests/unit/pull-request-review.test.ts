@@ -100,6 +100,9 @@ describe('reviewPollDelay', () => {
     expect(reviewPollDelay(900_000, 0)).toBe(900_000);
     expect(reviewPollDelay(900_000, 2)).toBe(3_600_000);
     expect(reviewPollDelay(900_000, 50)).toBe(7_200_000);
+    // An interval the user chose above the cap is kept, not cut to two hours.
+    expect(reviewPollDelay(14_400_000, 0)).toBe(14_400_000);
+    expect(reviewPollDelay(14_400_000, 3)).toBe(14_400_000);
   });
 });
 

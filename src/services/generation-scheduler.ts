@@ -7,6 +7,8 @@ import {
 export interface GenerationSchedulerHooks {
   after(signal: AbortSignal): Promise<void>;
   before(): Promise<void>;
+  /** How many generations may be active at once; read again at every pump. */
+  capacity?(): number;
   dropped?(requestId: string): void;
   failed(error: unknown, requestId: string): Promise<void>;
   queueChanged(snapshot: GenerationQueueSnapshot): void;
@@ -24,14 +26,13 @@ export function generationConcurrencyKey(sessionId: string, threadId?: string): 
 }
 
 /**
- * Every Runtime V2 run shares one key, because the studio holds a single active
- * run per extension host and rejects a second outright. Keying these per thread
- * let the queue start a run the runtime then refused with "A Runtime V2 run is
- * already active in this extension host" — an internal message shown to a user
- * whose only mistake was sending a second prompt. Sharing the key queues it
- * instead, which is what the run deck already promises.
+ * One queue key per Runtime V2 conversation: two prompts in the same
+ * conversation wait for each other, different conversations run side by side up
+ * to the capacity the user allows (`clawAI.chat.maxConcurrentRuns`).
  */
-export const RUNTIME_GENERATION_CONCURRENCY_KEY = 'runtime:v2';
+export function runtimeConcurrencyKey(conversationOrRequestId: string): string {
+  return `runtime:v2:${conversationOrRequestId}`;
+}
 
 export class GenerationScheduler {
   private readonly queue: GenerationQueue;
@@ -45,7 +46,14 @@ export class GenerationScheduler {
         hooks.dropped?.(requestId);
         hooks.settled(requestId);
       },
+      Date.now,
+      hooks.capacity?.bind(hooks),
     );
+  }
+
+  /** Call after the capacity setting changed. */
+  refreshCapacity(): void {
+    this.queue.refresh();
   }
 
   enqueue(

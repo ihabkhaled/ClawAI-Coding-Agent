@@ -8,6 +8,11 @@ import type { Server } from 'node:http';
 
 const CALLBACK_PATH = '/auth/callback';
 const LOOPBACK_HOST = '127.0.0.1';
+/** The only Host a request to this listener may carry; anything else could be DNS rebinding. */
+function isOwnHost(header: string | undefined, port: number): boolean {
+  return header?.toLowerCase() === `${LOOPBACK_HOST}:${String(port)}`;
+}
+
 function respond(response: ServerResponse, status: number, body: string, csp?: string): void {
   response.writeHead(status, {
     'Cache-Control': 'no-store',
@@ -53,6 +58,7 @@ function authorizationPage(
 
 export class LoopbackAuthorizationServer {
   private callbackUriValue = '';
+  private port = 0;
   private readonly completion: Promise<string>;
   private rejectCompletion: ((error: Error) => void) | undefined;
   private resolveCompletion: ((code: string) => void) | undefined;
@@ -82,6 +88,10 @@ export class LoopbackAuthorizationServer {
     const server = createServer();
     const instance = new LoopbackAuthorizationServer(state, server, translate);
     server.on('request', (request, response) => {
+      if (!isOwnHost(request.headers.host, instance.port)) {
+        respond(response, 400, 'Bad request');
+        return;
+      }
       instance.handle(request.url, request.method, response);
     });
     await instance.listen(timeoutMs, port);
@@ -133,6 +143,7 @@ export class LoopbackAuthorizationServer {
       this.dispose();
       throw new Error('ClawAI could not start its authorization callback.');
     }
+    this.port = address.port;
     this.callbackUriValue = `http://${LOOPBACK_HOST}:${String(address.port)}${CALLBACK_PATH}`;
     this.timeout = setTimeout(() => {
       if (!this.settled) {

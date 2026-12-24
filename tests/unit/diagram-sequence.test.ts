@@ -84,6 +84,65 @@ describe('parseSequenceDiagram', () => {
   });
 });
 
+function firstMessage(route: string) {
+  const diagram = parseSequenceDiagram(`sequenceDiagram\n${route}: hi`);
+  const event = diagram?.events[0];
+  if (diagram === null || event?.kind !== 'message') return null;
+  return {
+    dashed: event.dashed,
+    head: event.head,
+    names: diagram.participants.map(({ id }) => id),
+  };
+}
+
+describe('message arrows', () => {
+  it.each([
+    ['A->>B', 'arrow', false],
+    ['A-->>B', 'arrow', true],
+    ['A->B', 'none', false],
+    ['A-->B', 'none', true],
+    ['A-)B', 'open', false],
+    ['A--)B', 'open', true],
+    ['A-x B', 'cross', false],
+    ['A--x B', 'cross', true],
+    ['A-xB', 'cross', false],
+    ['A--xB', 'cross', true],
+  ])('reads %s', (route, head, dashed) => {
+    expect(firstMessage(route)).toEqual({ dashed, head, names: ['A', 'B'] });
+  });
+
+  it.each([
+    ['a letter', 'A-xB->>C', 'A-xB'],
+    ['a digit', 'A-x1->>C', 'A-x1'],
+    ['an underscore', 'A--x_->>C', 'A--x_'],
+  ])('does not take an x followed by %s as a cross', (_name, route, from) => {
+    expect(firstMessage(route)).toEqual({ dashed: false, head: 'arrow', names: [from, 'C'] });
+  });
+
+  it('takes an x followed by a space, and refuses one with nothing after it', () => {
+    expect(firstMessage('A-x B-x C')).toMatchObject({ head: 'cross', names: ['A', 'B-x C'] });
+    expect(firstMessage('A-x')).toBeNull();
+  });
+
+  it('lets the leftmost arrow win', () => {
+    expect(firstMessage('A->B-x C')).toEqual({
+      dashed: false,
+      head: 'none',
+      names: ['A', 'B-x C'],
+    });
+    expect(firstMessage('A--x B-x C')).toEqual({
+      dashed: true,
+      head: 'cross',
+      names: ['A', 'B-x C'],
+    });
+    expect(firstMessage('A-xB--x C')).toEqual({
+      dashed: true,
+      head: 'cross',
+      names: ['A-xB', 'C'],
+    });
+  });
+});
+
 describe('renderSequenceDiagram', () => {
   it('describes the diagram in words', () => {
     const diagram = renderSequenceDiagram(LOGIN);

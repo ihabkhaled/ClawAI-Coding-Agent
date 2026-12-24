@@ -33,6 +33,7 @@ export default defineConfig({
         'src/core/generation-thread-registry.ts',
         'src/core/model-catalog.ts',
         'src/core/runtime/flagship-stage-input-schema.ts',
+        'src/core/runtime/run-limit.ts',
         'src/core/runtime/runtime-deferred-tools.constants.ts',
         'src/core/runtime/runtime-deferred-tools.ts',
         'src/core/runtime/runtime-deferred-tools.types.ts',

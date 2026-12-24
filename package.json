@@ -2,7 +2,7 @@
   "name": "clawai-coding-agent",
   "displayName": "%extension.displayName%",
   "description": "%extension.description%",
-  "version": "1.149.0",
+  "version": "1.150.0",
   "publisher": "clawai",
   "license": "SEE LICENSE IN LICENSE",
   "icon": "resources/icon.png",
@@ -99,7 +99,18 @@
         "clawAI.reviewedAutoMode.maxQuestionsPerDay",
         "clawAI.pullRequestReview.maxAutomaticPerDay",
         "clawAI.suggestNextPromptMaxPerDay",
-        "clawAI.connections.useClawAiAccount"
+        "clawAI.connections.useClawAiAccount",
+        "clawAI.limits.searchTimeoutSeconds",
+        "clawAI.limits.searchMaxFiles",
+        "clawAI.limits.searchMaxMegabytes",
+        "clawAI.limits.searchMaxMatches",
+        "clawAI.limits.searchMaxFileKilobytes",
+        "clawAI.limits.readMaxMegabytes",
+        "clawAI.limits.listMaxEntries",
+        "clawAI.limits.globMaxResults",
+        "clawAI.limits.commandTimeoutSeconds",
+        "clawAI.limits.commandMaxTimeoutSeconds",
+        "clawAI.limits.commandOutputChars"
       ]
     },
     "virtualWorkspaces": {
@@ -909,6 +920,16 @@
         "command": "clawAI.connections.use",
         "title": "%command.useConnections.title%",
         "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.database.addProfile",
+        "title": "%command.database.addProfile.title%",
+        "category": "ClawAI"
+      },
+      {
+        "command": "clawAI.database.removeProfile",
+        "title": "%command.database.removeProfile.title%",
+        "category": "ClawAI"
       }
     ],
     "configuration": {
@@ -1217,7 +1238,7 @@
             "seatbelt",
             "docker"
           ],
-          "default": "off",
+          "default": "auto",
           "scope": "machine",
           "description": "%config.commandSandbox.mode%"
         },
@@ -1628,6 +1649,102 @@
           "default": false,
           "scope": "machine",
           "description": "%config.connections.useClawAiAccount%"
+        },
+        "clawAI.limits.searchTimeoutSeconds": {
+          "type": "integer",
+          "default": 20,
+          "minimum": 5,
+          "maximum": 120,
+          "scope": "machine",
+          "description": "%config.limits.searchTimeoutSeconds%"
+        },
+        "clawAI.limits.searchMaxFiles": {
+          "type": "integer",
+          "default": 5000,
+          "minimum": 100,
+          "maximum": 50000,
+          "scope": "machine",
+          "description": "%config.limits.searchMaxFiles%"
+        },
+        "clawAI.limits.searchMaxMegabytes": {
+          "type": "integer",
+          "default": 32,
+          "minimum": 1,
+          "maximum": 256,
+          "scope": "machine",
+          "description": "%config.limits.searchMaxMegabytes%"
+        },
+        "clawAI.limits.searchMaxMatches": {
+          "type": "integer",
+          "default": 100,
+          "minimum": 10,
+          "maximum": 1000,
+          "scope": "machine",
+          "description": "%config.limits.searchMaxMatches%"
+        },
+        "clawAI.limits.searchMaxFileKilobytes": {
+          "type": "integer",
+          "default": 1024,
+          "minimum": 64,
+          "maximum": 16384,
+          "scope": "machine",
+          "description": "%config.limits.searchMaxFileKilobytes%"
+        },
+        "clawAI.limits.readMaxMegabytes": {
+          "type": "integer",
+          "default": 5,
+          "minimum": 1,
+          "maximum": 50,
+          "scope": "machine",
+          "description": "%config.limits.readMaxMegabytes%"
+        },
+        "clawAI.limits.listMaxEntries": {
+          "type": "integer",
+          "default": 400,
+          "minimum": 50,
+          "maximum": 5000,
+          "scope": "machine",
+          "description": "%config.limits.listMaxEntries%"
+        },
+        "clawAI.limits.globMaxResults": {
+          "type": "integer",
+          "default": 500,
+          "minimum": 50,
+          "maximum": 5000,
+          "scope": "machine",
+          "description": "%config.limits.globMaxResults%"
+        },
+        "clawAI.limits.commandTimeoutSeconds": {
+          "type": "integer",
+          "default": 120,
+          "minimum": 10,
+          "maximum": 1800,
+          "scope": "machine",
+          "description": "%config.limits.commandTimeoutSeconds%"
+        },
+        "clawAI.limits.commandMaxTimeoutSeconds": {
+          "type": "integer",
+          "default": 1800,
+          "minimum": 60,
+          "maximum": 7200,
+          "scope": "machine",
+          "description": "%config.limits.commandMaxTimeoutSeconds%"
+        },
+        "clawAI.limits.commandOutputChars": {
+          "type": "integer",
+          "default": 24000,
+          "minimum": 4000,
+          "maximum": 48000,
+          "scope": "machine",
+          "description": "%config.limits.commandOutputChars%"
+        },
+        "clawAI.chat.maxConcurrentRuns": {
+          "type": "integer",
+          "default": 2,
+          "minimum": 1,
+          "maximum": 8,
+          "scope": "machine",
+          "description": "%config.chat.maxConcurrentRuns%"
         }
       }
     },
@@ -2344,6 +2461,14 @@
         {
           "command": "clawAI.connections.use",
           "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.database.addProfile",
+          "when": "clawAI.workspaceTrusted"
+        },
+        {
+          "command": "clawAI.database.removeProfile",
+          "when": "clawAI.workspaceTrusted"
         }
       ],
       "testing/message/context": [
@@ -2498,7 +2623,7 @@
     "test:integration": "vitest run tests/integration",
     "test:live-api": "node --use-system-ca node_modules/vitest/vitest.mjs run --config vitest.live.config.ts",
     "test:live-process": "vitest run --config vitest.process.config.ts",
-    "test:labs": "node --test tests/labs/*.test.mjs",
+    "test:labs": "node --test \"tests/labs/*.test.mjs\"",
     "test:host": "npm run build && node scripts/run-extension-tests.mjs",
     "test:host:container": "node scripts/host-tests-container.mjs",
     "test:vscode:container": "node scripts/host-tests-container.mjs vscode",
@@ -2525,6 +2650,7 @@
     "check": "npm run check:quality && npm run check:unit && npm run build",
     "scan:paths": "node scripts/scan-absolute-paths.mjs",
     "prepublishOnly": "npm run check",
+    "test:live-desktop": "vitest run --config vitest.process.config.ts tests/live-process/desktop-container.live.test.ts tests/live-process/desktop-service.live.test.ts",
     "check:live": "node scripts/live-agent-check.mjs",
     "headless": "node dist/headless.mjs",
     "inventory:surface": "node scripts/generate-surface-inventory.mjs",

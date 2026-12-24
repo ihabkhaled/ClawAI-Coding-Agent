@@ -1,10 +1,10 @@
 /**
  * What the user asked for in `clawAI.commandSandbox.mode`.
  *
- * `off` runs commands bounded but unconfined, which is the default because a
- * sandbox that breaks a toolchain nobody chose to confine is worse than none.
- * `auto` takes the strongest mechanism the host has and reports `none` when it
- * has nothing. A named mechanism is a requirement: when the host cannot provide
+ * `auto` is the default: it takes the strongest mechanism the host has and
+ * reports `none` when it has nothing, so a computer without a sandbox (Windows,
+ * for one) keeps working. `off` runs commands bounded but unconfined, and only
+ * a person who chose it gets that. A named mechanism is a requirement: when the host cannot provide
  * it the command is refused rather than run unconfined under a false label.
  */
 export type CommandSandboxMode = 'off' | 'auto' | 'bubblewrap' | 'seatbelt' | 'docker';
@@ -17,6 +17,11 @@ export type CommandSandboxNoneReason = 'disabled' | 'unavailable' | 'required-un
 
 export interface CommandSandboxSettings {
   readonly mode: CommandSandboxMode;
+  /**
+   * True when a person or a policy set the mode, false when it is only the
+   * default. The editor warns about a missing sandbox only for a choice someone made.
+   */
+  readonly explicit?: boolean | undefined;
   /** Image for the `docker` mechanism; empty means docker is not offered. */
   readonly dockerImage: string;
   /** Network stays off unless this is set, for every mechanism. */
@@ -67,8 +72,19 @@ export interface CommandSandboxReport {
   /** `listed-hosts` when the only way out is the proxy that applies the domain rules. */
   readonly network: 'off' | 'on' | 'listed-hosts';
   readonly detail: string;
+  /** Set when the failure looks like the sandbox's own doing; see `detectSandboxBlock`. */
+  readonly blocked?: CommandSandboxBlock;
   /** Connections the domain rules refused while the command ran, when there were any. */
   readonly refusedConnections?: readonly string[];
+}
+
+/** What a sandbox stopped: the network, a write outside the workspace, or its own start. */
+export type CommandSandboxBlockKind = 'network' | 'write' | 'start';
+
+/** Why a command probably failed, written for the model; the person is asked separately. */
+export interface CommandSandboxBlock {
+  readonly kind: CommandSandboxBlockKind;
+  readonly note: string;
 }
 
 /** The command to confine, after the host executable has been resolved. */

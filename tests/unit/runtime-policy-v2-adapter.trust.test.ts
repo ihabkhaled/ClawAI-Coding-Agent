@@ -62,6 +62,9 @@ describe('RuntimePolicyV2Adapter repository trust', () => {
         subject: expect.objectContaining({ repository: 'github.com/acme/app' }),
       }),
       undefined,
+      undefined,
+      undefined,
+      expect.any(String),
     );
     expect(() => {
       policy.consumeCapability(invocation);

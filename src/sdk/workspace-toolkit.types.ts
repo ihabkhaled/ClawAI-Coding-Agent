@@ -1,4 +1,6 @@
 import type { PdfTextPort } from '../backend/pdf-text-client';
+import type { ToolLimitValues } from '../core/tool-limits.types';
+import type { PrivateAbove } from '../headless/headless-main.types';
 import type { AgentToolCall } from './agent-sdk.types';
 import type { AgentCommandSandbox } from './command-confinement.types';
 import type { NoteAddedInfo, NotesStore } from './notes-tool.types';
@@ -48,6 +50,13 @@ export interface AgentPermissions {
   /** Globs no change may match; wins over `writeScope`, and alone means "anywhere but here". */
   readonly writeDeny?: readonly string[] | undefined;
   /**
+   * The user's `exclude` globs: files they name are private, like those in an ignore
+   * file, and no file tool opens, lists, searches or changes them. It can only add.
+   */
+  readonly privateExclude?: readonly string[] | undefined;
+  /** Set for a sub-agent whose root is a folder: the ignore files above that folder still apply. */
+  readonly privateAbove?: PrivateAbove | undefined;
+  /**
    * Added to the built-in list of files a write always asks about, such as `.vscode/`
    * and CI workflows (`core/protected-paths.constants.ts`). It can only add. With no
    * `approve` such a write is refused.
@@ -90,4 +99,6 @@ export interface WorkspaceMemory {
   readonly secretEnvironment?: Readonly<Record<string, string>> | undefined;
   /** The backend text extractor `workspace.file read` uses for PDF, Word, Excel, PowerPoint and RTF. */
   readonly documents?: PdfTextPort | undefined;
+  /** Search, read, list and command limits from `resolveToolLimits`; absent keeps the SDK defaults. */
+  readonly toolLimits?: ToolLimitValues | undefined;
 }

@@ -28,6 +28,7 @@ import {
   FILE_WALK_MAX_ENTRIES,
 } from './file-tools.constants';
 
+import type { ToolLimitValues } from '../core/tool-limits.types';
 import type { WildcardMatcher } from '../core/wildcard-matcher.types';
 import type {
   FileSearchMatch,
@@ -50,8 +51,10 @@ export function isBinaryFile(absolute: string): boolean {
   }
 }
 
-function newBounds(): WalkBounds {
-  return { deadline: Date.now() + FILE_WALK_BUDGET_MS, maxEntries: FILE_WALK_MAX_ENTRIES };
+/** The walk's own default stays 8 s unless the caller supplies limits (the editor's table says 20 s). */
+function newBounds(limits?: ToolLimitValues): WalkBounds {
+  const budget = limits?.searchTimeoutMs ?? FILE_WALK_BUDGET_MS;
+  return { deadline: Date.now() + budget, maxEntries: FILE_WALK_MAX_ENTRIES };
 }
 
 /**
@@ -104,6 +107,7 @@ function searchScope(
   args: FileToolArguments,
   workspace: string,
   root: string,
+  limits?: ToolLimitValues,
 ): SearchScope {
   const requested = optionalText(operation, args, 'path');
   const base = containedPath(
@@ -122,7 +126,7 @@ function searchScope(
     root,
     base,
     baseRelative: workspaceRelative(root, base),
-    files: stats.isDirectory() ? walkFiles(root, base, state, newBounds()) : single(),
+    files: stats.isDirectory() ? walkFiles(root, base, state, newBounds(limits)) : single(),
     state,
   };
 }
@@ -134,23 +138,25 @@ function relativeToBase(scope: SearchScope, file: WalkedFile): string {
     : workspaceRelative(scope.base, file.absolute);
 }
 
-/** Files whose path matches `pattern`, at most 500, in name order. */
+/** Files whose path matches `pattern`, at most the glob cap (500 by default), in name order. */
 export async function globFiles(
   args: FileToolArguments,
   workspace: string,
   root: string,
   signal?: AbortSignal,
+  limits?: ToolLimitValues,
 ): Promise<Record<string, unknown>> {
   const pattern = requireText('glob', args, 'pattern');
   const matcher = compileGlob('glob', 'pattern', pattern);
-  const scope = searchScope('glob', args, workspace, root);
+  const scope = searchScope('glob', args, workspace, root, limits);
+  const maxResults = limits?.globMaxResults ?? FILE_GLOB_MAX_RESULTS;
   const paths: string[] = [];
   const tick = createSlicer(signal);
   let truncated = false;
   for (const file of scope.files) {
     await tick();
     if (!matcher.test(relativeToBase(scope, file))) continue;
-    if (paths.length >= FILE_GLOB_MAX_RESULTS) {
+    if (paths.length >= maxResults) {
       truncated = true;
       break;
     }
@@ -285,18 +291,28 @@ function isOutOfScope(
   return exclude?.test(relative) === true;
 }
 
+/** The match cap and the biggest file a search opens: the caller's limits, else the SDK's own. */
+function searchCaps(limits?: ToolLimitValues): { maxMatches: number; maxFileBytes: number } {
+  return {
+    maxMatches: limits?.searchMaxMatches ?? FILE_SEARCH_MAX_MATCHES,
+    maxFileBytes: limits?.searchMaxFileBytes ?? FILE_SEARCH_MAX_FILE_BYTES,
+  };
+}
+
 /** Literal or regular-expression search over text files, bounded in matches and time. */
 export async function searchFiles(
   args: FileToolArguments,
   workspace: string,
   root: string,
   signal?: AbortSignal,
+  limits?: ToolLimitValues,
 ): Promise<Record<string, unknown>> {
   const multiline = optionalFlag('search', args, 'multiline') === true;
   const search = lineMatcher(args, multiline);
   const include = optionalGlob('search', 'include', args);
   const exclude = optionalGlob('search', 'exclude', args);
-  const scope = searchScope('search', args, workspace, root);
+  const scope = searchScope('search', args, workspace, root, limits);
+  const { maxMatches, maxFileBytes } = searchCaps(limits);
   const matches: FileSearchMatch[] = [];
   let scanned = 0;
   let skipped = 0;
@@ -305,17 +321,17 @@ export async function searchFiles(
   for (const file of scope.files) {
     await tick();
     if (isOutOfScope(relativeToBase(scope, file), include, exclude)) continue;
-    if (file.size > FILE_SEARCH_MAX_FILE_BYTES || isBinaryFile(file.absolute)) {
+    if (file.size > maxFileBytes || isBinaryFile(file.absolute)) {
       skipped += 1;
       continue;
     }
     scanned += 1;
-    const room = FILE_SEARCH_MAX_MATCHES + 1 - matches.length;
+    const room = maxMatches + 1 - matches.length;
     const hits = multiline ? matchesInMultiline(file, search, room) : matchesIn(file, search, room);
     matches.push(...hits);
-    if (matches.length > FILE_SEARCH_MAX_MATCHES) {
+    if (matches.length > maxMatches) {
       truncated = true;
-      matches.length = FILE_SEARCH_MAX_MATCHES;
+      matches.length = maxMatches;
       break;
     }
   }

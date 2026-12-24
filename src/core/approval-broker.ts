@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import { visibleText } from './approval-card';
 import { resolveQuestionAnswer } from './user-question';
 
 import type { PermissionOperation } from './permission-policy.types';
@@ -29,6 +30,8 @@ export interface ApprovalEffectSummary {
   readonly sideEffects: readonly string[];
   readonly reversibility: 'reversible' | 'partially-reversible' | 'irreversible';
   readonly sanitizedPreview?: string;
+  /** True when a line was shortened or the preview was cut: the card must offer the full text. */
+  readonly truncated?: boolean;
 }
 
 export interface ApprovalRequestInput {
@@ -66,6 +69,35 @@ interface PendingApproval {
   resolve(approved: boolean): void;
   answer?: (answer: UserQuestionAnswer) => void;
   signal?: AbortSignal;
+  /** The run that asked, so ending one run withdraws only its own cards. */
+  runId?: string;
+}
+
+/** Longest preview a request carries, in code points. */
+const PREVIEW_CODE_POINTS = 4_096; // invariant(display): a card holds a bounded preview; the full text opens in the editor
+const PREVIEW_CUT_NOTE = '… [cut, the full text is in the editor]';
+
+function cutPreview(preview: string): string {
+  const points = Array.from(preview);
+  if (points.length <= PREVIEW_CODE_POINTS) return preview;
+  return `${points.slice(0, PREVIEW_CODE_POINTS - 1).join('')}\n${PREVIEW_CUT_NOTE}`;
+}
+
+function shownEffect(effect: ApprovalEffectSummary): ApprovalEffectSummary {
+  return {
+    ...effect,
+    purpose: visibleText(effect.purpose),
+    target: visibleText(effect.target),
+    sideEffects: effect.sideEffects.slice(0, 20).map(visibleText),
+    ...(effect.sanitizedPreview === undefined
+      ? {}
+      : {
+          sanitizedPreview: cutPreview(effect.sanitizedPreview),
+          ...(Array.from(effect.sanitizedPreview).length > PREVIEW_CODE_POINTS
+            ? { truncated: true }
+            : {}),
+        }),
+  };
 }
 
 export class ApprovalBroker {
@@ -79,24 +111,16 @@ export class ApprovalBroker {
     return this.active?.request;
   }
 
-  request(input: ApprovalRequestInput, signal?: AbortSignal): Promise<boolean> {
+  request(input: ApprovalRequestInput, signal?: AbortSignal, runId?: string): Promise<boolean> {
     if (this.disposed || signal?.aborted === true) {
       return Promise.resolve(false);
     }
     const request: ApprovalRequest = {
       ...input,
-      ...(input.details === undefined ? {} : { details: input.details.slice(0, 100) }),
-      ...(input.effect === undefined
+      ...(input.details === undefined
         ? {}
-        : {
-            effect: {
-              ...input.effect,
-              sideEffects: input.effect.sideEffects.slice(0, 20),
-              ...(input.effect.sanitizedPreview === undefined
-                ? {}
-                : { sanitizedPreview: input.effect.sanitizedPreview.slice(0, 4_096) }),
-            },
-          }),
+        : { details: input.details.slice(0, 100).map(visibleText) }),
+      ...(input.effect === undefined ? {} : { effect: shownEffect(input.effect) }),
       id: randomUUID(),
     };
     let resolveApproval: ((approved: boolean) => void) | undefined;
@@ -109,6 +133,7 @@ export class ApprovalBroker {
         resolveApproval?.(approved);
       },
       ...(signal === undefined ? {} : { signal }),
+      ...(runId === undefined ? {} : { runId }),
     };
     if (signal !== undefined) {
       pending.abort = () => {
@@ -212,9 +237,11 @@ export class ApprovalBroker {
    * the lane that ended, so a question another lane is legitimately waiting on
    * is left standing.
    */
-  cancelKind(kind: ApprovalKind): boolean {
-    const active = this.active?.request.kind === kind ? this.active : undefined;
-    const queued = this.pending.filter((approval) => approval.request.kind === kind);
+  cancelKind(kind: ApprovalKind, runId?: string): boolean {
+    const mine = (approval: PendingApproval): boolean =>
+      approval.request.kind === kind && (runId === undefined || approval.runId === runId);
+    const active = this.active !== undefined && mine(this.active) ? this.active : undefined;
+    const queued = this.pending.filter(mine);
     if (active === undefined && queued.length === 0) return false;
     for (const approval of queued) {
       this.pending.splice(this.pending.indexOf(approval), 1);

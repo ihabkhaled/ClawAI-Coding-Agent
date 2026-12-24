@@ -156,6 +156,28 @@ describe('the lifecycle on the container engine service', () => {
     await expect(service('another').removeDesktop(receipt, '.')).rejects.toThrow('stale');
   });
 
+  it('counts a container that is already gone as removed, and fails on any other error', async () => {
+    const receipt = await service().runDesktop('clawai-desktop-1', IMAGE_ID, '.');
+    runner.runCommandSpec.mockResolvedValueOnce({
+      exitCode: 1,
+      stderr: 'Error response from daemon: No such container: x',
+      stdout: '',
+    });
+    await expect(service().removeDesktop(receipt, '.')).resolves.toBeUndefined();
+    runner.runCommandSpec.mockResolvedValueOnce({
+      exitCode: 1,
+      stderr: 'removal of container x is already in progress',
+      stdout: '',
+    });
+    await expect(service().removeDesktop(receipt, '.')).resolves.toBeUndefined();
+    runner.runCommandSpec.mockResolvedValueOnce({
+      exitCode: 1,
+      stderr: 'permission denied',
+      stdout: '',
+    });
+    await expect(service().removeDesktop(receipt, '.')).rejects.toThrow('permission denied');
+  });
+
   it('case 47: removes a container that came up with other settings, and fails', async () => {
     hostConfig = inspected({ Privileged: true });
     await expect(service().runDesktop('clawai-desktop-1', IMAGE_ID, '.')).rejects.toThrow(

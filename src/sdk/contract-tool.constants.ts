@@ -64,6 +64,8 @@ export const CONTRACT_MAX_TARGET_CHARS = 2_048;
 export const CONTRACT_MAX_RESPONSES = 50;
 /** Top-level properties of one response whose types are checked; the rest are only checked for presence. */
 export const CONTRACT_MAX_PROPERTIES = 200;
+/** Items of a documented list body that are compared; a break shows in the first ones. */
+export const CONTRACT_MAX_LIST_ITEMS = 20;
 
 /** The JSON Schema type names a value can be compared with. */
 export const CONTRACT_JSON_TYPES: readonly string[] = [

@@ -184,7 +184,6 @@ password. Full route semantics are in [API_CONTRACTS](../../API_CONTRACTS.md).
 - Backend ownership follows the platform repository: each row above is one platform service with its own guide there (`<clawai>/docs/04-backend/service-guide-<name>.md`).
 - This repository has no `CODEOWNERS` file. Who owns each extension module: _Unknown - ask the owner and record the answer._
 - [API_CONTRACTS](../../API_CONTRACTS.md) now lists every route the clients call (checked 2026-12-24 against `src/backend`, `src/sdk`, `src/headless`), including `/feedback`, `/research/*`, `/workspace/actions`, `/llamacpp/catalog`, `/agent/commands/:id/cancel`, `PATCH /chat-threads/:id` and the two headless sign-in routes.
-- `/share` is guarded as a zero-retention refusal but has no caller in the tree.
 - Behaviour against a backend that lacks the 2026-09-30 routes is only partly proven. See the "On 404" column in [API_CONTRACTS](../../API_CONTRACTS.md).
 
 Which backend release does the current extension need as a minimum? (The docs state it only up to 1.83.0.)

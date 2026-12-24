@@ -144,15 +144,19 @@ describe('agentConcurrencyKey', () => {
     return state;
   }
 
-  it('queues every Runtime V2 run behind the same key', () => {
-    // The studio holds a single active run per extension host and refuses a
-    // second outright, so a second prompt used to fail instantly with "A
-    // Runtime V2 run is already active in this extension host" — an internal
-    // message shown to a user whose only mistake was sending another request.
+  it('queues Runtime V2 runs of one conversation behind the same key', () => {
     const state = stateWith('runtime-v2');
 
     expect(agentConcurrencyKey(state, 'session-a', 'thread-a')).toBe(
-      agentConcurrencyKey(state, 'session-b', 'thread-b'),
+      agentConcurrencyKey(state, 'session-b', 'thread-a'),
+    );
+  });
+
+  it('lets Runtime V2 runs of different conversations run together', () => {
+    const state = stateWith('runtime-v2');
+
+    expect(agentConcurrencyKey(state, 'session-a', 'thread-a')).not.toBe(
+      agentConcurrencyKey(state, 'session-a', 'thread-b'),
     );
   });
 

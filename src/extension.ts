@@ -11,7 +11,6 @@ import { createRuntimeSnapshot } from './core/runtime/runtime-event-reducer';
 import { SessionVault } from './core/session-vault';
 import { WorkspaceApprovalMemory } from './core/workspace-approval-memory';
 import { testApiFor } from './extension-test-api';
-import { openAgentTerminal } from './infrastructure/agent-terminal';
 import { createOutputLogger, logActivation } from './infrastructure/claw-logger';
 import { setGitWorkspaceTrustProbe } from './infrastructure/hardened-git';
 import { logRunStateDisagreements } from './infrastructure/runtime-run-state-log';
@@ -30,15 +29,9 @@ import { ContextFreshnessTracker } from './services/context-freshness-tracker';
 import { ClawaiUriHandler } from './services/deep-link-handler';
 import { reportDictationUnavailable } from './services/dictation-fallback-command';
 import { ExternalOutputGrantService } from './services/external-output-grant-service';
-import { toggleFastMode } from './services/fast-mode-command';
 import { GlobalContextService } from './services/global-context-service';
-import { groupConversation } from './services/group-conversation-command';
 import { MentionSuggestionService } from './services/mention-suggestion-service';
-import {
-  HANDOFF_KEY,
-  claimPendingWindowHandoff,
-  openConversationInNewWindow,
-} from './services/open-in-new-window-command';
+import { HANDOFF_KEY, claimPendingWindowHandoff } from './services/open-in-new-window-command';
 import { registerAccountPresence } from './services/register-account-presence';
 import { registerChatParticipant } from './services/register-chat-participant';
 import { registerChatViewPlacementCommands } from './services/register-chat-view-placement-commands';
@@ -48,6 +41,7 @@ import { registerConnectedCommands } from './services/register-connected-command
 import { registerCoreCommands } from './services/register-core-commands';
 import { registerFeatures } from './services/register-features';
 import { registerReopenClosedChatCommand } from './services/register-reopen-closed-chat-command';
+import { registerWorkspaceCommands } from './services/register-workspace-commands';
 import { registerRemoteChannelCommands } from './services/remote-channel-commands';
 import { registerRemoteSessionCommands } from './services/remote-session-commands';
 import { ThreadGroupStore } from './services/thread-group-store';
@@ -63,20 +57,10 @@ import { StateTreeProvider } from './views/state-tree-provider';
 import { StatusBarController } from './views/status-bar-controller';
 import { ChatViewProvider } from './webview/chat-view-provider';
 
-import type { FastModeSettings } from './core/fast-mode.types';
 import type { CapabilityManifest } from './core/runtime/capability-manifest';
 import type { WindowHandoff } from './core/window-handoff.types';
 import type { ClawTestApi } from './extension-test-api.types';
 import type { NewWindowDependencies } from './services/open-in-new-window.types';
-
-/**
- * Where the pair Fast mode replaced is kept.
- *
- * Workspace state rather than a setting: it is not something to configure,
- * it is what the toggle has to put back, and a user editing it by hand would
- * only be able to break the undo.
- */
-const FAST_MODE_MEMORY_KEY = 'clawAI.fastMode.previous';
 
 const CHAT_COLUMN_KEY = 'clawAI.chatEditorColumn';
 
@@ -363,56 +347,15 @@ export function activate(context: vscode.ExtensionContext): ClawTestApi | undefi
     ...registerComposerReferenceCommands(() => state.snapshot, chatView, terminals),
     ...registerRemoteSessionCommands(() => coordinator.currentBackend(), state, chatView),
     ...registerRemoteChannelCommands(() => coordinator.currentBackend(), state, chatView, context),
-    vscode.commands.registerCommand('clawAI.groupConversation', () =>
-      groupConversation({
-        threads: () => state.snapshot.history,
-        assignments: () => threadGroups.read(),
-        save: async (assignments) => {
-          await threadGroups.write(assignments);
-          historyTree.refresh();
-        },
-      }),
-    ),
-    vscode.commands.registerCommand('clawAI.openConversationInNewWindow', () =>
-      openConversationInNewWindow(newWindowParts),
-    ),
-    vscode.commands.registerCommand('clawAI.toggleFastMode', () =>
-      toggleFastMode({
-        current: () => ({
-          routingMode: state.snapshot.routingMode,
-          speedMode: state.snapshot.speedMode,
-        }),
-        apply: async (settings) => {
-          await connectionConfiguration.selectRoutingMode(settings.routingMode);
-          await connectionConfiguration.selectSpeedMode(settings.speedMode);
-          const updated = connectionConfiguration.read();
-          state.update({
-            routingMode: updated.routingMode,
-            selectedModel: updated.selectedModel,
-            speedMode: updated.speedMode,
-          });
-        },
-        remembered: () => context.workspaceState.get<FastModeSettings>(FAST_MODE_MEMORY_KEY),
-        remember: async (settings) => {
-          await context.workspaceState.update(FAST_MODE_MEMORY_KEY, settings);
-        },
-      }),
-    ),
-    vscode.commands.registerCommand('clawAI.openTerminal', () =>
-      openAgentTerminal(
-        {
-          runAgent: (input) => coordinator.runAgent(input),
-          cancel: (requestId) => coordinator.cancel(requestId),
-        },
-        {
-          subscribe: (listener) =>
-            state.subscribe((snapshot) => {
-              listener(snapshot.agentRuns);
-            }),
-          currentRuns: () => state.snapshot.agentRuns,
-        },
-      ),
-    ),
+    ...registerWorkspaceCommands({
+      state,
+      threadGroups,
+      historyTree,
+      newWindowParts,
+      connectionConfiguration,
+      workspaceState: context.workspaceState,
+      coordinator,
+    }),
     ...registerChatViewPlacementCommands(),
     registerReopenClosedChatCommand(chatView),
   );

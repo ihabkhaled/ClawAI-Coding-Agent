@@ -396,4 +396,134 @@ describe('GenerationQueue', () => {
     expect(queue.cancel('request-a')).toBe(true);
     await Promise.all([one, two]);
   });
+
+  describe('capacity function', () => {
+    function job(id: string, key: string, started: string[], gate: Promise<void>) {
+      return {
+        concurrencyKey: key,
+        id,
+        kind: 'agent' as const,
+        modelLabel: 'm',
+        prompt: id,
+        run: async () => {
+          started.push(id);
+          await gate;
+        },
+      };
+    }
+
+    it('runs two conversations at capacity 2 and makes a third wait', async () => {
+      const gate = deferred();
+      const started: string[] = [];
+      const queue = new GenerationQueue(
+        () => undefined,
+        undefined,
+        undefined,
+        () => 2,
+      );
+      const runs = ['a', 'b', 'c'].map((id) =>
+        queue.enqueue(job(id, `runtime:v2:${id}`, started, gate.promise)),
+      );
+
+      await vi.waitFor(() => {
+        expect(started).toEqual(['a', 'b']);
+      });
+      expect(queue.snapshot.capacity).toBe(2);
+      expect(queue.snapshot.pending.map(({ id }) => id)).toEqual(['c']);
+      gate.resolve();
+      await Promise.all(runs);
+      expect(started).toEqual(['a', 'b', 'c']);
+    });
+
+    it('never overlaps two prompts of the same conversation', async () => {
+      const gate = deferred();
+      const started: string[] = [];
+      const queue = new GenerationQueue(
+        () => undefined,
+        undefined,
+        undefined,
+        () => 4,
+      );
+      const runs = ['a', 'b'].map((id) =>
+        queue.enqueue(job(id, 'runtime:v2:same', started, gate.promise)),
+      );
+
+      await vi.waitFor(() => {
+        expect(started).toEqual(['a']);
+      });
+      expect(queue.snapshot.active).toHaveLength(1);
+      gate.resolve();
+      await Promise.all(runs);
+      expect(started).toEqual(['a', 'b']);
+    });
+
+    it('does not abort running jobs when the capacity is lowered', async () => {
+      const gate = deferred();
+      const started: string[] = [];
+      let capacity = 2;
+      const queue = new GenerationQueue(
+        () => undefined,
+        undefined,
+        undefined,
+        () => capacity,
+      );
+      const signals: AbortSignal[] = [];
+      const runs = ['a', 'b', 'c'].map((id) =>
+        queue.enqueue({
+          ...job(id, `k:${id}`, started, gate.promise),
+          run: async (signal) => {
+            started.push(id);
+            signals.push(signal);
+            await gate.promise;
+          },
+        }),
+      );
+      await vi.waitFor(() => {
+        expect(started).toEqual(['a', 'b']);
+      });
+
+      capacity = 1;
+      queue.refresh();
+      expect(queue.snapshot.active).toHaveLength(2);
+      expect(signals.every((signal) => !signal.aborted)).toBe(true);
+      expect(started).toEqual(['a', 'b']);
+      gate.resolve();
+      await Promise.all(runs);
+      expect(started).toEqual(['a', 'b', 'c']);
+    });
+
+    it('starts a waiting job when the capacity is raised', async () => {
+      const gate = deferred();
+      const started: string[] = [];
+      let capacity = 1;
+      const queue = new GenerationQueue(
+        () => undefined,
+        undefined,
+        undefined,
+        () => capacity,
+      );
+      const runs = ['a', 'b'].map((id) => queue.enqueue(job(id, `k:${id}`, started, gate.promise)));
+      await vi.waitFor(() => {
+        expect(started).toEqual(['a']);
+      });
+
+      capacity = 2;
+      queue.refresh();
+      await vi.waitFor(() => {
+        expect(started).toEqual(['a', 'b']);
+      });
+      gate.resolve();
+      await Promise.all(runs);
+    });
+
+    it('falls back to the default capacity for a nonsense value', () => {
+      const queue = new GenerationQueue(
+        () => undefined,
+        undefined,
+        undefined,
+        () => Number.NaN,
+      );
+      expect(queue.snapshot.capacity).toBe(2);
+    });
+  });
 });

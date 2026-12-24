@@ -25,6 +25,8 @@ export interface ContractOperation {
   readonly propertyTypes: readonly ContractPropertyType[];
   /** The status or class the two lists above were documented for; undefined means any 2xx. */
   readonly bodyStatus: string | undefined;
+  /** True when the documented body is a list: the keys and types above describe its items. */
+  readonly bodyList?: boolean | undefined;
   /** Why it cannot be sent, when it cannot. */
   readonly unresolved: string | undefined;
 }

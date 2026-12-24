@@ -230,12 +230,11 @@ function fakeContext(): vscode.ExtensionContext {
 
 /**
  * The only timers activation may arm, each waiting before it does anything:
- * the one-time command sandbox offer (20 s), the look at old browser evidence
- * files after start-up, and the browser evidence cleanup
- * (6 h). A fourth one is a decision to make here, not a number to bump.
+ * the look at old browser evidence files after start-up, and the browser evidence
+ * cleanup (6 h). A third one is a decision to make here, not a number to bump.
  */
-const ARMED_AT_START_UP = 3;
-const BEFORE_THE_OFFER_MS = 19_000;
+const ARMED_AT_START_UP = 2;
+const BEFORE_THE_FIRST_MS = 19_000;
 
 describe('activate() while signed out', () => {
   const fetchSpy = vi.fn();
@@ -264,7 +263,7 @@ describe('activate() while signed out', () => {
 
     expect(vi.getTimerCount()).toBe(ARMED_AT_START_UP);
     // Armed is not running: nothing fires until the shortest wait is over.
-    await vi.advanceTimersByTimeAsync(BEFORE_THE_OFFER_MS);
+    await vi.advanceTimersByTimeAsync(BEFORE_THE_FIRST_MS);
     expect(processSpies.spawn).not.toHaveBeenCalled();
     expect(processSpies.createServer).not.toHaveBeenCalled();
     expect(processSpies.connect).not.toHaveBeenCalled();

@@ -1,6 +1,6 @@
 # Desktop control (`desktop.screen`)
 
-> Built, tested as pure logic, and **not reachable by anyone yet**. The agent can look at and operate an app inside a separate Linux container with its own virtual screen. It can never see or touch your own desktop.
+> Built, tested as pure logic and proven in a real container, and **not reachable by anyone yet**. The agent can look at and operate an app inside a separate Linux container with its own virtual screen. It can never see or touch your own desktop.
 
 ## Why
 
@@ -40,11 +40,27 @@ The lead flips the constant only after the 55 abuse cases of the plan have been 
 
 Untrusted: everything on the screen, the app under test, the driver's replies. Trusted: only the user's answers from the extension's own dialogs. Tests are in `tests/unit/`: `desktop-container.test.ts`, `desktop-driver-channel.test.ts`, `desktop-screen-core.test.ts`, `desktop-screen-dialogs.test.ts`, `desktop-screen-limits.test.ts`, `desktop-screen-service.test.ts`, `desktop-window-guard.test.ts`. The command `clawAI.stopDesktopControl` ("Stop Desktop Control") is the only desktop command in the manifest.
 
+## Proven in a real container (2026-12-24)
+
+The image was built and run for real on Docker, never on the host screen: the virtual screen (Xvfb, Openbox, the accessibility bus) lives only inside the container. A tiny fake GTK app (`resources/desktop/test-app`: Save button, text field, password field, fake card field, label) is the thing under test. Two live tests drive it:
+
+- `tests/live-process/desktop-container.live.test.ts` talks to the real driver over `docker exec`: window list, accessibility tree, screenshot (size, banner, password and card fields measured as pure black in the decoded picture), click, type, key, scroll. It also tries the refusals: typing into the password and card fields (even a key from a secret field), lock, shutdown and clipboard combos, unknown operations, bad coordinates, an unlisted window id, a focus that moved under the call, Task Manager, Terminal and CAPTCHA windows (refused and blanked). The container really has no network, a read-only root, no capabilities, no Docker socket, no mounts and a process cap, and it ends itself when the connection closes or goes silent.
+- `tests/live-process/desktop-service.live.test.ts` runs the whole service on the real engine path with made-up user answers: "no" to the consent starts nothing; "no" to an action does nothing in the app; "yes" acts; hard denials come before the question; a replayed call is refused; the agent's `stop` and a user kill while a question is open both remove the container (about 0.15 to 1 s) and nothing works afterwards.
+- Run them with `npm run test:live-process -- tests/live-process/desktop-container.live.test.ts tests/live-process/desktop-service.live.test.ts`. They skip, with the reason, when `docker info` fails. They name their containers `clawai-t16-*`, images `clawai-desktop-t16:local` and `clawai-desktop-t16-app:local`.
+
+Four faults only a real run could show, now fixed:
+
+1. The driver listed no window (or no tree) about half of the time when several containers started at once: the app was started before Openbox had taken over the windows. The driver now waits for the X server and for Openbox to be ready (and starts Openbox again if it dies) before it takes a connection.
+2. A GTK scroll bar reports its position as -2147483648; the extension rejects coordinates beyond 100000, so a tree of any app with a scroll area ended the whole session as "failed". The driver now limits every box to plus or minus 100000.
+3. Stopping a session cut the driver off, the channel reported "driver lost" in the same tick, and the second stop threw "cannot stop while ending" (an unhandled rejection on the kill path). A stop that is already under way is now ignored.
+4. Removing a container that had already ended itself (the dead-man switch) failed and logged a false warning. "No such container" and "removal already in progress" now count as removed.
+
 ## What was NOT verified
 
-- Nothing ran against a real container or a real display. The image has not been built here, and the digest pin of the base image was not checked against a registry.
-- Abuse cases that need a real container or display (marked I or M in the plan) are NOT covered by these tests: 2, 6, 10, 17, 26, 31, 45, 46, 50, the clipboard half of 38 and the real-time part of 55. Cases 9, 18, 19, 21, 33, 35, 37, 44 are covered by the schema and gate tests without a case label; 16 by the gate reading the user value only.
+- Not run: abuse cases 2, 6, 10 and 17 (pixel text, QR, hook and prompt-injection paths), 29 (a real OS security prompt), 36 (secret-shaped text, unit tests only), the memory-hog half of 50 (the limit is read back, not pushed), the secret-file half of 46 (nothing is mounted, so there is nothing to read) and 55 with the real kill key (the stop path is timed, the key and the editor are not).
+- The base image digest pin was not compared with a registry; the build pulled it by that digest and it worked.
 - The Windows and macOS hosts only start the container through the host's engine; the real-editor path was not tried.
+- Timing: the container is gone within 5 s of a closed connection (about 1 s in practice). A silent connection ends it after the 5 s heartbeat plus Docker's removal (about 6 s).
 
 ## Review when
 

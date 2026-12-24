@@ -526,20 +526,16 @@ export class ScopedSubAgentExecutor implements RuntimeToolExecutorPort {
     if (invocation.toolName !== 'workspace.files' || invocation.arguments.transaction === undefined)
       return;
     const transaction = fileTransactionSchema.parse(invocation.arguments.transaction);
-    for (const operation of transaction.operations) {
-      if (operation.rootKey !== this.task.worktreeId) {
+    const checkedPaths = transaction.operations.flatMap((operation) => {
+      if (operation.rootKey !== this.task.worktreeId)
         throw new Error('Sub-agent transaction targeted another worktree');
-      }
-      for (const path of [
-        operation.path,
-        'destination' in operation ? operation.destination : undefined,
-      ]) {
-        if (path === undefined) continue;
-        if (!this.task.writeSet.includes(path))
-          throw new Error('Sub-agent write is outside its lease');
-        this.telemetry.changedPaths.add(path);
-      }
-    }
+      return 'destination' in operation
+        ? [operation.path, operation.destination]
+        : [operation.path];
+    });
+    if (checkedPaths.some((path) => !this.task.writeSet.includes(path)))
+      throw new Error('Sub-agent write is outside its lease');
+    for (const path of checkedPaths) this.telemetry.changedPaths.add(path);
   }
 
   private captureArtifact(invocation: ToolInvocation): void {

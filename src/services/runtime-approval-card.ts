@@ -1,6 +1,11 @@
 import * as vscode from 'vscode';
 
-import { approvalCardText, reviewText, visibleText } from '../core/approval-card';
+import {
+  approvalCardText,
+  reviewText,
+  shortenLongValues,
+  visibleText,
+} from '../core/approval-card';
 import { FILE_CREATION_TOOL_NAME } from '../core/file-creation.constants';
 import { MCP_TOOL_NAME } from '../core/mcp/mcp.constants';
 import { APPROVAL_PREVIEW_CHARACTERS, PROCESS_TOOL_NAME } from '../core/process-tool.constants';
@@ -54,6 +59,18 @@ const PURPOSES: Readonly<Record<string, (operation: string) => string>> = {
   'workspace.shell': () => vscode.l10n.t('Run a shell script'),
 };
 
+/** The headline of an MCP call names the tool and its server, so "Run runtime.mcp call" never stands alone. */
+function mcpPurpose(request: PolicyRequest): string | undefined {
+  const subject = request.subject;
+  if (subject?.tool !== MCP_TOOL_NAME) return undefined;
+  if (subject.operation === 'servers') return vscode.l10n.t('List the configured MCP servers');
+  const [, server = '?', tool = '?'] = (subject.command ?? '').split(' ');
+  const shown = (part: string): string => reviewText(part);
+  return subject.operation === 'tools'
+    ? vscode.l10n.t('Start MCP server {0} and list its tools', shown(server))
+    : vscode.l10n.t('Call MCP tool {0} on server {1}', shown(tool), shown(server));
+}
+
 function purposeOf(tool: string, operation: string): string {
   return PURPOSES[tool]?.(operation) ?? vscode.l10n.t('Run {0}', `${tool} ${operation}`);
 }
@@ -76,6 +93,9 @@ function cardLabels(): ApprovalCardLabels {
     host: (value) => vscode.l10n.t('Host contacted: {0}', value),
     page: (origin) => vscode.l10n.t('Page, as last seen: {0}', origin),
     pageUnknown: () => vscode.l10n.t('Page: not known. Look at the browser before you approve.'),
+    mcpServer: (value) => vscode.l10n.t('MCP server: {0}', value),
+    mcpTool: (value) => vscode.l10n.t('MCP tool: {0}', value),
+    mcpTargets: (value) => vscode.l10n.t('Targets named in the arguments: {0}', value),
     remoteCommand: (value) => vscode.l10n.t('Command on the server: {0}', value),
     fingerprint: (value) => vscode.l10n.t('Fingerprint of this exact call: {0}', value),
   };
@@ -116,13 +136,14 @@ export function describeRuntimeEffect(
   detail?: string,
 ): ApprovalEffectSummary {
   const subject = request.subject;
-  const text = approvalPreviewText(request, detail);
-  const preview =
-    text.length > APPROVAL_PREVIEW_CHARACTERS
-      ? `${text.slice(0, APPROVAL_PREVIEW_CHARACTERS)}\n…`
-      : text;
+  const { text: fitted, shortened } = shortenLongValues(approvalPreviewText(request, detail));
+  const points = Array.from(fitted);
+  const cut = points.length > APPROVAL_PREVIEW_CHARACTERS;
+  const preview = cut ? `${points.slice(0, APPROVAL_PREVIEW_CHARACTERS).join('')}\n…` : fitted;
   return {
-    purpose: subject === undefined ? request.effect : purposeOf(subject.tool, subject.operation),
+    purpose:
+      mcpPurpose(request) ??
+      (subject === undefined ? request.effect : purposeOf(subject.tool, subject.operation)),
     target: targetOf(request),
     risk: request.risk,
     sideEffects: [
@@ -133,5 +154,6 @@ export function describeRuntimeEffect(
     ],
     reversibility: request.reversible ? 'reversible' : 'irreversible',
     ...(preview === '' ? {} : { sanitizedPreview: preview }),
+    ...(shortened || cut ? { truncated: true } : {}),
   };
 }

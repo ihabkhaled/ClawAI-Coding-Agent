@@ -1,7 +1,5 @@
 import {
-  DEBUG_DEFAULT_DEPTH,
   DEBUG_MAX_DEPTH,
-  EDITOR_DEFAULT_PROBLEMS,
   EDITOR_LABEL_CHARACTERS,
   EDITOR_MAX_PROBLEMS,
 } from '../core/editor-readers.constants';
@@ -31,7 +29,6 @@ export const EDITOR_TOOL_INPUT_SCHEMA: RuntimeJsonObject = {
       type: 'integer',
       minimum: 1,
       maximum: EDITOR_MAX_PROBLEMS,
-      default: EDITOR_DEFAULT_PROBLEMS,
     },
     terminal: {
       type: 'string',
@@ -42,7 +39,6 @@ export const EDITOR_TOOL_INPUT_SCHEMA: RuntimeJsonObject = {
       type: 'integer',
       minimum: 1,
       maximum: DEBUG_MAX_DEPTH,
-      default: DEBUG_DEFAULT_DEPTH,
       description: 'debugger: how many levels of objects to open.',
     },
   },

@@ -116,9 +116,12 @@ hooks in a project's settings are ignored.
 
 - Events that can be blocked: `before-tool` (a call is about to run), `approval-requested`
   (a call is about to ask you) and `sub-agent-start`.
-- Events that only inform: `after-tool`, `interrupt` (a run stopped before finishing),
-  `before-compaction`, `sub-agent-end` and `model-switch`. `run-start` and `run-end` are
-  accepted, but nothing fires them yet.
+- Events that only inform: `run-start` (a request is about to do its work), `run-end` (it is
+  over, however it ended), `after-tool`, `interrupt` (a run stopped before finishing),
+  `before-compaction`, `sub-agent-end` and `model-switch`. `run-end` fires exactly once per
+  request: after a completed run, and after `interrupt` for a failed, cancelled, blocked,
+  budget-paused or thrown run. It carries no outcome; use `interrupt` for the reason. The
+  run never waits for these two, and a hook that fails or hangs cannot change the result.
 - `toolGlob` is an optional pattern for the tool's name; `workspace.command` is the command
   tool. It applies to `before-tool`, `after-tool` and `approval-requested`.
 - A hook marked `blocking` refuses when it exits with a failure, takes longer than 10

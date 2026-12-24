@@ -81,8 +81,21 @@ export const WORKSPACE_SCAN_TIME_LIMIT_MS = 20_000;
 /** Files a search reads at the same time. One at a time, a slow disk turned 5,000 files into ten minutes. */
 export const WORKSPACE_SEARCH_READ_CONCURRENCY = 24;
 
-export const WORKSPACE_SCAN_TOO_SLOW_MESSAGE =
-  'Listing the workspace files took more than 20 seconds and was stopped. Pass path with one folder, or a narrower pattern.';
+/** The message when a listing runs out of time; the number is the user's own limit. */
+export function workspaceScanTooSlowMessage(seconds: number): string {
+  return `Listing the workspace files took more than ${String(seconds)} seconds and was stopped. Pass path with one folder, or a narrower pattern.`;
+}
 
-export const WORKSPACE_SEARCH_PARTIAL_NOTE =
-  'Stopped after 20 seconds, so only part of the files was searched. Pass path with one folder, or fileTypes, to cover the rest.';
+/** The note when a search runs out of time; the number is the user's own limit. */
+export function workspaceSearchPartialNote(seconds: number): string {
+  return `Stopped after ${String(seconds)} seconds, so only part of the files was searched. Pass path with one folder, or fileTypes, to cover the rest.`;
+}
+
+// The defaults, kept for callers that have no user limit. The table in core/tool-limits owns the numbers.
+export const WORKSPACE_SCAN_TOO_SLOW_MESSAGE = workspaceScanTooSlowMessage(
+  WORKSPACE_SCAN_TIME_LIMIT_MS / 1_000,
+);
+
+export const WORKSPACE_SEARCH_PARTIAL_NOTE = workspaceSearchPartialNote(
+  WORKSPACE_SCAN_TIME_LIMIT_MS / 1_000,
+);

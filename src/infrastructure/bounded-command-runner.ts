@@ -4,6 +4,7 @@ import { access, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 
 import { BoundedOutputBuffer } from '../core/bounded-output';
+import { detectSandboxBlock } from '../core/command-sandbox-blocked';
 import { commandSpecSchema, type CommandResult, type CommandSpec } from '../core/command-spec';
 import { executableCandidates } from '../core/executable-candidates';
 import { inheritedEnvironment } from '../core/inherited-environment';
@@ -180,13 +181,17 @@ function finishedReport(
   launch: CommandLaunch,
   binding: CommandSandboxBinding | undefined,
   startedAtMs: number,
+  outcome: { readonly exitCode: number | null; readonly output: string },
 ): { readonly sandbox?: CommandSandboxReport } {
   if (launch.sandbox === undefined) return {};
   const refused =
     launch.environment === undefined ? [] : (binding?.egress?.refusedSince(startedAtMs) ?? []);
+  const blocked = detectSandboxBlock(launch.sandbox, outcome.exitCode, outcome.output);
+  if (blocked !== undefined) binding?.onBlocked?.(blocked.kind);
   return {
     sandbox: {
       ...launch.sandbox,
+      ...(blocked === undefined ? {} : { blocked }),
       ...(refused.length === 0
         ? {}
         : { refusedConnections: refused.map((entry) => redactText(entry)) }),
@@ -296,7 +301,10 @@ export async function runCommandSpec(
         cancelled,
         truncated: stdout.truncated || stderr.truncated,
         forciblyTerminated: termination?.wasForced() ?? false,
-        ...finishedReport(launch, sandbox, startedAtMs),
+        ...finishedReport(launch, sandbox, startedAtMs, {
+          exitCode,
+          output: `${stderr.text}\n${stdout.text}`,
+        }),
       });
     });
     signal?.addEventListener('abort', aborted, { once: true });

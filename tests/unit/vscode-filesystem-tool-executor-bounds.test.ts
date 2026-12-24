@@ -305,35 +305,21 @@ describe('VS Code filesystem tool result bounds', () => {
   // kind. A model that copied the envelope's `operation` from an earlier,
   // unrelated call while correctly setting the new operation's `kind` got that
   // sentence back and had no way to see which of the two disagreed.
-  it('names the actual count when a transaction holds more than one operation', async () => {
+  it('names the limit when a transaction holds too many operations', async () => {
+    const operations = Array.from({ length: 21 }, (_entry, index) => ({
+      kind: 'create',
+      rootKey: 'workspace-1',
+      path: `f${String(index)}.ts`,
+      content: '',
+      beforeHash: null,
+    }));
     await expect(
       executor.execute(
         invocation('create', {
-          rootKey: 'workspace-1',
-          path: 'a.ts',
-          transaction: {
-            transactionId: 'tx-two-ops',
-            summary: 'two operations',
-            operations: [
-              {
-                kind: 'create',
-                rootKey: 'workspace-1',
-                path: 'a.ts',
-                content: '',
-                beforeHash: null,
-              },
-              {
-                kind: 'create',
-                rootKey: 'workspace-1',
-                path: 'b.ts',
-                content: '',
-                beforeHash: null,
-              },
-            ],
-          },
+          transaction: { transactionId: 'tx-too-many', summary: 'too many', operations },
         }),
       ),
-    ).rejects.toThrow(/exactly one operation, got 2/);
+    ).rejects.toThrow(/at most 20 files per call, got 21/);
   });
 
   it('names both sides of an operation/kind mismatch', async () => {

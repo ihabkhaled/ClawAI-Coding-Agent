@@ -10,7 +10,10 @@ export const COMMAND_MAX_WAIT_MS = 600_000;
 /** Characters of each stream handed back unless the model asks for more. */
 export const COMMAND_DEFAULT_OUTPUT_CHARS = 24_000;
 
-/** The most characters of one stream a call may return. */
+/**
+ * The most characters of one stream a call may return.
+ * invariant(context-protection): the user's output limit is capped here too.
+ */
 export const COMMAND_MAX_OUTPUT_CHARS = 48_000;
 
 /** The head kept from each stream; the rest of the budget is the tail, where errors are. */

@@ -4,7 +4,7 @@ import { HEADLESS_MAX_CONTENT_BYTES } from '../headless/headless-session.constan
  * The most characters `read` returns when asked for the most, always cut at a
  * line boundary. Reached only through the optional `maxChars` argument.
  */
-export const FILE_READ_MAX_CHARS = 48_000;
+export const FILE_READ_MAX_CHARS = 48_000; // invariant(context-protection): one read never exceeds this, whatever else is raised
 
 /**
  * The characters `read` returns when `maxChars` is not given. Tool results are
@@ -25,7 +25,7 @@ export const FILE_UPDATE_MAX_BYTES = 5 * 1024 * 1024;
 /** The most pairs one `update` call's `edits` array may hold. */
 export const FILE_UPDATE_MAX_EDITS = 20;
 
-/** The most entries `list` returns. */
+/** The most entries `list` returns unless `toolLimits.listMaxEntries` says otherwise. */
 export const FILE_LIST_MAX_ENTRIES = 400;
 
 /** The deepest `list` recurses, whatever is asked. */
@@ -70,7 +70,10 @@ export const FILE_SLICE_MS = 15;
 /** How long a walk (search or glob) may run before it returns what it has. */
 export const FILE_WALK_BUDGET_MS = 8_000;
 
-/** The most directory entries one walk visits, so a huge tree cannot run away. */
+/**
+ * The most directory entries one walk visits, so a huge tree cannot run away.
+ * invariant(process-protection): bounds memory and time whatever the user's limits say.
+ */
 export const FILE_WALK_MAX_ENTRIES = 100_000;
 
 /** How much of the start of a file is inspected to decide it is binary. */
@@ -85,7 +88,10 @@ export const FILE_IGNORED_DIRECTORIES: ReadonlySet<string> = new Set([
   '.next',
 ]);
 
-/** The ceiling on the serialized size of any tool result. */
+/**
+ * The ceiling on the serialized size of any tool result.
+ * invariant(context-protection): no limit a user raises may flood the model's context.
+ */
 export const TOOL_RESULT_MAX_CHARS = 60_000;
 
 /** Appended to a string field that was cut by the result guard. */

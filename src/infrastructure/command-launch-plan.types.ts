@@ -1,5 +1,6 @@
 import type {
   CommandEgressPort,
+  CommandSandboxBlockKind,
   CommandSandboxPlan,
   CommandSandboxReport,
 } from '../core/command-sandbox.types';
@@ -10,6 +11,8 @@ export interface CommandSandboxBinding {
   readonly workspaceRoot: string;
   /** The proxy that applies domain rules; without it a command that needs one is refused. */
   readonly egress?: CommandEgressPort;
+  /** Told once a command failed because of the sandbox, so the person can be asked. */
+  readonly onBlocked?: (kind: CommandSandboxBlockKind) => void;
 }
 
 export interface CommandLaunchInput {

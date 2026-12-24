@@ -45,7 +45,10 @@ function setup(hook: HookDecision = { blocked: false, reason: 'passed' }) {
   const ports = studioApprovalPorts(
     { request } as unknown as ApprovalBroker,
     () => undefined,
-    () => ({ onApproval: vi.fn() }) as unknown as RuntimeStudioInput,
+    {
+      inputOf: () => ({ onApproval: vi.fn() }) as unknown as RuntimeStudioInput,
+      ownerOf: (runId) => runId,
+    },
     { emit },
   );
   const adapter = new RuntimePolicyV2Adapter(

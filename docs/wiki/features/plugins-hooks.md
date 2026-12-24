@@ -50,7 +50,7 @@ Marketplace rules:
 
 Hooks:
 
-- Events (the `clawAI.hooks` enum has ten; eight fire): `before-tool`, `after-tool`, `approval-requested`, `interrupt`, `before-compaction`, `sub-agent-start`, `sub-agent-end`, `model-switch`. `run-start` and `run-end` are accepted by the setting but nothing fires them. Optional `toolGlob`.
+- Events (the `clawAI.hooks` enum has ten; all ten fire): `run-start`, `run-end`, `before-tool`, `after-tool`, `approval-requested`, `interrupt`, `before-compaction`, `sub-agent-start`, `sub-agent-end`, `model-switch`. `run-start` and `run-end` are announced without waiting, once per request, in the Runtime V2 and the legacy path (`src/services/run-lifecycle-watch.ts`); a goal-mode turn goes through the same queue. Optional `toolGlob`.
 - `blocking` counts for `before-tool`, `approval-requested` and `sub-agent-start`. Timeout 10 s; a blocking hook that fails, hangs or cannot start refuses. Up to 50 hooks in settings.
 - `after-tool` runs once per batch of calls to the same tool, plus at most one trailing run, and only after a call that succeeded. Stop ends it. A command that fails or times out is reported to the agent in the tool result, with its exit code and the last 2,000 characters of output.
 - Configured in VS Code settings (`clawAI.hooks`), not in `.clawai`, so that cloning a repository cannot run code.
@@ -124,3 +124,11 @@ Not proven: signature code was uncommitted when the threat model was written and
 - A limit in `src/core/plugin-manifest.constants.ts` or `src/core/lifecycle-hook.ts` changes.
 
 Last verified: 2026-12-24 against version 1.148.0.
+
+## Change 2026-12-24: run-start and run-end fire
+
+- What: `run-start` and `run-end` now fire. Before, the setting accepted them and nothing ran them.
+- Where: `RunLifecycleWatch.started()` / `finished()` in `src/services/run-lifecycle-watch.ts`, wired in `src/services/studio-request.ts` (Runtime V2) and `src/services/run-queued-agent.ts` (legacy path). Announced through `announceLifecycleEvent`, never awaited, errors swallowed.
+- Rules: `run-end` fires once, only after `run-start`, for completed, failed, cancelled, blocked, budget and thrown endings. An ending that is not a completion also fires `interrupt` first. Advisory only: a hook cannot stop a run that has begun or ended.
+- Proof: `tests/unit/run-hooks-every-ending.test.ts` drives the real `LifecycleHookService` with a fake command runner; `tests/unit/hook-events-have-callers.test.ts` fails when a declared event has no caller.
+- Limits: a request that fails before the watch exists (attachment upload) fires neither. A resumed run after a restart fires neither.

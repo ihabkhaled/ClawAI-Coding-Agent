@@ -111,6 +111,7 @@ export const HEADLESS_VALUE_FLAGS: Readonly<Record<string, string>> = {
   '--disallowed-tools': 'disallowedTools',
   '--write-scope': 'writeScope',
   '--write-deny': 'writeDeny',
+  '--private-exclude': 'privateExclude',
   '--done-check': 'doneCheck',
   '--done-check-file': 'doneCheckFile',
   '--plan-file': 'planFile',
@@ -130,6 +131,7 @@ export const HEADLESS_VALUE_FLAGS: Readonly<Record<string, string>> = {
   '--output-schema': 'outputSchema',
   '--answer-file': 'answerFile',
   '--max-spend': 'maxSpend',
+  '--limit': 'limit',
 };
 
 export const HEADLESS_USAGE = [
@@ -166,6 +168,8 @@ export const HEADLESS_USAGE = [
   '  --write-scope <globs>        Confine every file and git change to these workspace-relative globs',
   '                               (* in a segment, ** across, ?). Comma list, repeatable. Reads are free.',
   '  --write-deny <globs>         Globs no change may match; wins over --write-scope. Repeatable.',
+  '  --private-exclude <globs>    Files the file tools never open, list, search or change, as clawAI.exclude does. Comma list, repeatable.',
+  '                               Added to clawAI.exclude from the workspace .vscode/settings.json when that file names it.',
   '  --done-check <l>=<cmd args>  Completion check the ORCHESTRATOR defines: run when the model says it is done',
   '                               (no shell; double or single quotes group words). Exit 0 = pass. A failure continues the',
   '                               run (up to --auto-continue), then fails with DONE_CHECKS_FAILED. Repeatable.',
@@ -201,6 +205,10 @@ export const HEADLESS_USAGE = [
   '  --tools-profile <p>          Offer fewer tools: minimal (read files, git read, command), dev (+ edit, git write, gates,',
   '                               plan, process.watch), full (no limit) or tool patterns, e.g. workspace.file.read,code.gates.',
   '                               Only narrows: it never grants more than --allow-tools or the permission mode.',
+  '  --limit <key>=<number>       Change a search, read, list or command limit, e.g. searchMaxMatches=200. Repeatable, the last',
+  '                               one for a key wins. Keys: searchTimeoutSeconds (default 8 here, 20 in the editor), searchMaxMatches,',
+  '                               searchMaxFileKilobytes, readMaxMegabytes, listMaxEntries, globMaxResults, commandTimeoutSeconds,',
+  '                               commandMaxTimeoutSeconds, commandOutputChars. A number outside its range is refused (exit 2).',
   '  --defer-tools                Send rarely used tools as short stubs; the model loads one with runtime.tool_search.',
   '  --resume <threadId>          Continue an existing thread.',
   '  --continue                   Continue the most recent CLI thread for this workspace.',

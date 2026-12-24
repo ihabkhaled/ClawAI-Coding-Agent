@@ -3,6 +3,7 @@ import type { HeadlessExitCode, HeadlessOutcome } from '../core/headless-outcome
 import type { StuckInfo } from '../core/repetition-guard.types';
 import type { ResearchMode } from '../core/research-mode';
 import type { SpeedMode } from '../core/speed-mode';
+import type { ToolLimitValues } from '../core/tool-limits.types';
 import type { WebResearchPort } from '../core/web-research.types';
 import type { RetryTuning } from '../headless/retry-policy.types';
 import type { AgentContextConfig } from './agent-context.types';
@@ -195,6 +196,11 @@ export interface AgentConfig {
    * model asks (`runtime.tool_search`): `true` defers the default set, a list names tools.
    */
   readonly deferTools?: boolean | readonly string[] | undefined;
+  /**
+   * Search, read, list and command limits from `resolveToolLimits`. Absent keeps the SDK's own
+   * numbers (the search walk stops after 8 seconds, where the editor's table says 20).
+   */
+  readonly toolLimits?: ToolLimitValues | undefined;
   /** Set by a parent that starts this agent as a child; not for callers. */
   readonly teamLink?: TeamLink | undefined;
 }

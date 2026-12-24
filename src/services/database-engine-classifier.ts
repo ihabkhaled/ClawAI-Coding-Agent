@@ -54,11 +54,29 @@ function classifyRedis(statement: string): ReturnType<typeof classifyDatabaseSta
   };
 }
 
+/** Operators that run JavaScript on the server: nothing says what they do. */
+const MONGO_SCRIPT_OPERATORS = new Set(['$where', '$function', '$accumulator']);
+/** Pipeline stages that write, whatever verb carries them. */
+const MONGO_WRITE_STAGES = new Set(['$out', '$merge']);
+
+/** Every key at any depth, so a stage hidden inside `$facet` or `$lookup` is found. */
+function mongoKeys(value: unknown, depth = 0): string[] {
+  if (depth > 64 || typeof value !== 'object' || value === null) return [];
+  const children = Array.isArray(value) ? value : Object.values(value);
+  const own = Array.isArray(value) ? [] : Object.keys(value);
+  return [...own, ...children.flatMap((child) => mongoKeys(child, depth + 1))];
+}
+
 function classifyMongo(statement: string): ReturnType<typeof classifyDatabaseStatement> {
   try {
     const candidate: unknown = JSON.parse(statement);
     const command = z.record(z.string(), z.unknown()).parse(candidate);
     const verb = Object.keys(command)[0]?.toLowerCase() ?? '';
+    const keys = mongoKeys(command).map((key) => key.toLowerCase());
+    if (keys.some((key) => MONGO_SCRIPT_OPERATORS.has(key)))
+      return { classification: 'ambiguous', normalizedVerb: verb.toUpperCase(), statementCount: 1 };
+    if (keys.some((key) => MONGO_WRITE_STAGES.has(key)))
+      return { classification: 'write', normalizedVerb: verb.toUpperCase(), statementCount: 1 };
     const reads = new Set([
       'find',
       'aggregate',

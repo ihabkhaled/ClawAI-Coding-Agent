@@ -66,7 +66,7 @@ export function createCommandTool(runtime: CommandRuntime = systemCommandRuntime
       const limit = clampedInteger(args.maxOutputChars, {
         min: 200,
         max: COMMAND_MAX_OUTPUT_CHARS,
-        fallback: COMMAND_DEFAULT_OUTPUT_CHARS,
+        fallback: limits.toolLimits?.commandOutputChars ?? COMMAND_DEFAULT_OUTPUT_CHARS,
       });
       if (operation === 'output') {
         return background.output(processId, sinceOffset(args.sinceOffset), limit);
@@ -95,7 +95,7 @@ function run(
   background: BackgroundCommands,
   signal: AbortSignal | undefined,
 ): unknown {
-  const request = parseRunRequest(args, limits.workspace);
+  const request = parseRunRequest(args, limits.workspace, limits.toolLimits);
   if (!isAllowedExecutable(request.executable, limits.allowedExecutables)) {
     throw new Error(disallowedCommandMessage(request.executable, limits.allowedExecutables));
   }

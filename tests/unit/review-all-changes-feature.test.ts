@@ -27,7 +27,10 @@ const host = vi.hoisted(() => {
       current: undefined as { provideTextDocumentContent(uri: unknown): string } | undefined,
     },
     foldersChanged: { fire: (): void => undefined },
-    notice: { value: undefined as boolean | undefined },
+    notice: {
+      value: undefined as boolean | undefined,
+      repository: undefined as boolean | undefined,
+    },
     execute: vi.fn(),
     workspace: { isTrusted: true },
     window: {
@@ -58,7 +61,12 @@ vi.mock('vscode', () => ({
       return host.workspace.isTrusted;
     },
     asRelativePath: (uri: { value: string }) => uri.value.replace('file:///one/', ''),
-    getConfiguration: () => ({ inspect: () => ({ globalValue: host.notice.value }) }),
+    getConfiguration: () => ({
+      inspect: () => ({
+        globalValue: host.notice.value,
+        workspaceValue: host.notice.repository,
+      }),
+    }),
     getWorkspaceFolder: (uri: { value: string }) =>
       uri.value.startsWith('file:///one/') ? {} : undefined,
     onDidChangeWorkspaceFolders: (listener: () => void) => {
@@ -204,6 +212,7 @@ beforeEach(() => {
   host.commands.clear();
   host.workspace.isTrusted = true;
   host.notice.value = undefined;
+  host.notice.repository = undefined;
   host.window.showInformationMessage.mockResolvedValue(undefined);
   host.window.showWarningMessage.mockResolvedValue(undefined);
   host.window.showErrorMessage.mockResolvedValue(undefined);
@@ -291,6 +300,45 @@ describe('review all changes', () => {
     publish([]);
     await new Promise((resolve) => setImmediate(resolve));
     expect(host.window.showInformationMessage).not.toHaveBeenCalled();
+  });
+
+  it('shows the notice by default, and a repository cannot switch it off', async () => {
+    host.notice.repository = false;
+    const { apply, publish } = setup();
+    publish(['agent']);
+    await apply({ kind: 'create', path: 'a.ts', content: 'a' });
+    publish([]);
+    await vi.waitFor(() => {
+      expect(host.window.showInformationMessage).toHaveBeenCalledWith(
+        'Files changed by ClawAI: 1.',
+        'Review changes',
+      );
+    });
+  });
+
+  it('shows the notice when the user turned it on explicitly', async () => {
+    host.notice.value = true;
+    const { apply, publish } = setup();
+    publish(['agent']);
+    await apply({ kind: 'create', path: 'a.ts', content: 'a' });
+    publish([]);
+    await vi.waitFor(() => {
+      expect(host.window.showInformationMessage).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('with the notice off the review command still opens the changes', async () => {
+    host.notice.value = false;
+    const { apply, publish } = setup();
+    publish(['agent']);
+    await apply({ kind: 'create', path: 'a.ts', content: 'a' });
+    publish([]);
+    await run('clawAI.reviewAllChanges');
+    expect(openedResources()).toHaveLength(1);
+    expect(host.window.showInformationMessage).not.toHaveBeenCalledWith(
+      'Files changed by ClawAI: 1.',
+      'Review changes',
+    );
   });
 
   it('leaves out a sub-agent worktree outside the workspace', async () => {

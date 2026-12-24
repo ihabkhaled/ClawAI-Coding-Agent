@@ -23,6 +23,7 @@ import {
   FILE_READ_MIN_CHARS,
 } from './file-tools.constants';
 
+import type { ToolLimitValues } from '../core/tool-limits.types';
 import type {
   FileBinaryResult,
   FileListEntry,
@@ -133,6 +134,7 @@ function sliceLines(
 export function readableTarget(
   args: FileToolArguments,
   workspace: string,
+  limits?: ToolLimitValues,
 ): { relative: string; target: string; stats: Stats } {
   const relative = requirePath('read', args);
   const target = containedPath(workspace, relative);
@@ -147,9 +149,10 @@ export function readableTarget(
   }
   if (!stats.isFile())
     throw new Error(`workspace.file read: "path" ${relative} is not a regular file.`);
-  if (stats.size > FILE_READ_MAX_BYTES) {
+  const maxBytes = limits?.readMaxBytes ?? FILE_READ_MAX_BYTES;
+  if (stats.size > maxBytes) {
     throw new Error(
-      `workspace.file read: ${relative} is ${String(stats.size)} bytes, over the ${String(FILE_READ_MAX_BYTES)}-byte read limit. Use search to find the part you need, then read it with startLine and endLine.`,
+      `workspace.file read: ${relative} is ${String(stats.size)} bytes, over the ${String(maxBytes)}-byte read limit. Use search to find the part you need, then read it with startLine and endLine.`,
     );
   }
   return { relative, target, stats };
@@ -159,8 +162,9 @@ export function readableTarget(
 export function readFileTool(
   args: FileToolArguments,
   workspace: string,
+  limits?: ToolLimitValues,
 ): FileReadResult | FileBinaryResult {
-  const { relative, target, stats } = readableTarget(args, workspace);
+  const { relative, target, stats } = readableTarget(args, workspace, limits);
   const media = unreadableMediaKind(relative);
   if (media !== undefined) throw new Error(unreadableMediaMessage(relative, media));
   if (isBinaryFile(target)) {
@@ -210,16 +214,21 @@ function collect(
   level: number,
   depth: number,
   out: FileListEntry[],
+  maxEntries: number,
 ): boolean {
   const children = readdirSync(directory, { withFileTypes: true }).sort((a, b) =>
     a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
   );
   for (const child of children) {
     if (child.isDirectory() && FILE_IGNORED_DIRECTORIES.has(child.name)) continue;
-    if (out.length >= FILE_LIST_MAX_ENTRIES) return true;
+    if (out.length >= maxEntries) return true;
     const absolute = path.join(directory, child.name);
     out.push(entryFor(root, absolute, child));
-    if (child.isDirectory() && level < depth && collect(root, absolute, level + 1, depth, out)) {
+    if (
+      child.isDirectory() &&
+      level < depth &&
+      collect(root, absolute, level + 1, depth, out, maxEntries)
+    ) {
       return true;
     }
   }
@@ -231,6 +240,7 @@ export function listFiles(
   args: FileToolArguments,
   workspace: string,
   root: string,
+  limits?: ToolLimitValues,
 ): Record<string, unknown> {
   const requested = optionalText('list', args, 'path');
   const relative = requested === undefined || requested === '' ? '.' : requested;
@@ -248,14 +258,15 @@ export function listFiles(
     FILE_LIST_MAX_DEPTH,
   );
   const entries: FileListEntry[] = [];
-  const truncated = collect(root, base, 1, depth, entries);
+  const maxEntries = limits?.listMaxEntries ?? FILE_LIST_MAX_ENTRIES;
+  const truncated = collect(root, base, 1, depth, entries, maxEntries);
   return {
     path: workspaceRelative(root, base),
     entries,
     truncated,
     ...(truncated
       ? {
-          hint: `Only ${String(FILE_LIST_MAX_ENTRIES)} entries are listed. Narrow "path" or use glob.`,
+          hint: `Only ${String(maxEntries)} entries are listed. Narrow "path" or use glob.`,
         }
       : {}),
   };
