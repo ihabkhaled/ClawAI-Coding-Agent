@@ -4,11 +4,13 @@ import { withFailureNotice } from './command-failure-notice';
 import { nothingToReview, reviewCostDetail, reviewResult } from './review-my-changes-wording';
 
 import type { Finding } from '../core/findings';
-import type { ReviewMyChangesCommandDependencies } from './register-review-my-changes.types';
+import type {
+  ReviewModelChoice,
+  ReviewMyChangesCommandDependencies,
+} from './register-review-my-changes.types';
 import type {
   PreparedReview,
   ReviewChangeSource,
-  ReviewModel,
   ReviewMyChangesResult,
 } from './review-my-changes-service.types';
 
@@ -108,7 +110,7 @@ async function runReviewers(
   dependencies: ReviewMyChangesCommandDependencies,
   rootKey: string,
   prepared: PreparedReview,
-  model: ReviewModel | undefined,
+  { model, routingMode }: ReviewModelChoice,
 ): Promise<ReviewMyChangesResult | undefined> {
   return cancellable(vscode.l10n.t('Reviewing your changes…'), (signal) =>
     dependencies.service.run(
@@ -118,6 +120,7 @@ async function runReviewers(
         runId: dependencies.newRunId(),
         epochs: dependencies.currentEpochs(),
         ...(model === undefined ? {} : { model }),
+        ...(routingMode === undefined ? {} : { routingMode }),
       },
       signal,
     ),
@@ -174,7 +177,7 @@ async function reviewMyChanges(dependencies: ReviewMyChangesCommandDependencies)
     await vscode.window.showWarningMessage(refusedNow);
     return;
   }
-  const result = await runReviewers(dependencies, rootKey, prepared, choice.model);
+  const result = await runReviewers(dependencies, rootKey, prepared, choice);
   if (result === undefined) {
     await vscode.window.showInformationMessage(vscode.l10n.t('The review was cancelled.'));
     return;

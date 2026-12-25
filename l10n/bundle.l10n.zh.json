@@ -1861,6 +1861,7 @@
   "This server cannot be started: {0}": "无法启动此服务器：{0}",
   "This session": "本次会话",
   "This step failed: {0}": "此步骤失败：{0}",
+  "This sub-agent was not started: your ClawAI server cannot keep your routing mode for it. Update the server, or switch to automatic routing.": "此子代理未启动：您的 ClawAI 服务器无法为它保留您的路由模式。请更新服务器，或改用自动路由。",
   "This task stays open: {0}": "此任务保持未完成：{0}",
   "This test failure does not point at a file in the selected folder.": "此测试失败没有指向所选文件夹中的文件。",
   "This took too long and was stopped. Nothing was saved.": "耗时过长，已停止。未保存任何内容。",

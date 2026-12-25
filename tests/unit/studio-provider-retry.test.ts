@@ -231,7 +231,7 @@ describe('what the panel is told about a switch', () => {
       logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
     } as unknown as QueuedAgentView;
     const queued = {
-      queuedInput: { content: 'go', attachments: [], selection: {} },
+      queuedInput: { content: 'go', attachments: [], selection: { routingMode: 'AUTO' } },
       requestId: 'request-1',
       signal: new AbortController().signal,
     } as unknown as QueuedAgentInput;

@@ -26,6 +26,7 @@ import type {
   ReviewMyChangesResult,
   ReviewProblemsPort,
 } from './review-my-changes-service.types';
+import type { ParentRoute } from './sub-agent-handover';
 
 /** `baseBranch` is required to review a branch against a base, and meaningless otherwise. */
 function requireBaseBranch(request: ReviewMyChangesRequest): void {
@@ -92,6 +93,15 @@ function readOnlyGraph(graph: SubAgentGraph, model: ReviewModel | undefined): Su
             },
     })),
   };
+}
+
+/** The route the reviewers must take: what the user was shown, not what runs by now. */
+function shownRoute({
+  model,
+  routingMode,
+}: Pick<ReviewMyChangesRequest, 'model' | 'routingMode'>): ParentRoute | undefined {
+  if (model !== undefined) return { routingMode: 'MANUAL_MODEL', ...model };
+  return routingMode === undefined ? undefined : { routingMode, provider: 'AUTO', model: 'AUTO' };
 }
 
 function dimensionOf(outcome: SubAgentOutcome): string {
@@ -178,7 +188,7 @@ export class ReviewMyChangesService {
    */
   async run(
     prepared: PreparedReview,
-    request: Pick<ReviewMyChangesRequest, 'rootKey' | 'runId' | 'epochs' | 'model'>,
+    request: Pick<ReviewMyChangesRequest, 'rootKey' | 'runId' | 'epochs' | 'model' | 'routingMode'>,
     signal?: AbortSignal,
   ): Promise<ReviewMyChangesResult> {
     if (prepared.changedPaths.length === 0) {
@@ -203,7 +213,12 @@ export class ReviewMyChangesService {
       changedPaths: prepared.changedPaths,
       baseRef: prepared.baseRef,
     });
-    const outcomes = await this.agents.run(readOnlyGraph(graph, request.model), signal);
+    const outcomes = await this.agents.run(
+      readOnlyGraph(graph, request.model),
+      signal,
+      undefined,
+      shownRoute(request),
+    );
     // A cancelled graph can still settle normally; half a review is not a result.
     signal?.throwIfAborted();
     const verification = verifyReviewFindings(

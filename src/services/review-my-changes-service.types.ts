@@ -1,6 +1,8 @@
 import type { ReviewDimension } from '../core/code-review.types';
+import type { RoutingMode } from '../core/configuration';
 import type { Finding } from '../core/findings';
 import type { SubAgentGraph, SubAgentOutcome, SubAgentTask } from '../core/multi-agent-dag';
+import type { ParentRoute } from './sub-agent-handover';
 
 /** What the diff is measured against: the working tree, or the branch's own base. */
 export type ReviewChangeSource = 'uncommitted' | 'branch';
@@ -23,6 +25,8 @@ export interface ReviewMyChangesRequest {
   /** The content of a `REVIEW.md` at the workspace root, when one exists. */
   readonly reviewGuidanceMarkdown?: string;
   readonly model?: ReviewModel;
+  /** The router mode the user was shown, when no model is named. */
+  readonly routingMode?: RoutingMode;
 }
 
 export interface ReviewDiffResult {
@@ -45,7 +49,12 @@ export interface ReviewDiffPort {
 
 /** Runs the reviewer sub-agent graph; the ordinary sub-agent coordinator in production. */
 export interface ReviewAgentRunnerPort {
-  run(graph: SubAgentGraph, signal?: AbortSignal): Promise<readonly SubAgentOutcome[]>;
+  run(
+    graph: SubAgentGraph,
+    signal?: AbortSignal,
+    admittedMaxConcurrency?: number,
+    pinned?: ParentRoute,
+  ): Promise<readonly SubAgentOutcome[]>;
 }
 
 /** The Problems panel adapter: the only place this feature's findings are shown. */

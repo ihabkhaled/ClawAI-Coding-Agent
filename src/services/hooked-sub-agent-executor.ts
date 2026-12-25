@@ -3,6 +3,7 @@ import { announceLifecycleEvent } from './lifecycle-announce';
 import type { SubAgentOutcome, SubAgentTask } from '../core/multi-agent-dag';
 import type { LifecycleEventPort } from './lifecycle-hook.types';
 import type { SubAgentExecutionPort } from './sub-agent-coordinator-service';
+import type { ParentRoute } from './sub-agent-handover';
 
 /**
  * Runs each sub-agent attempt with the user's own hooks around it.
@@ -21,6 +22,7 @@ export class HookedSubAgentExecutor implements SubAgentExecutionPort {
     task: SubAgentTask,
     steering: () => readonly string[],
     signal: AbortSignal,
+    pinned?: ParentRoute,
   ): Promise<SubAgentOutcome> {
     const subAgentId = task.taskId;
     const decision = await this.hooks.emit({ event: 'sub-agent-start', subAgentId }, signal);
@@ -29,7 +31,7 @@ export class HookedSubAgentExecutor implements SubAgentExecutionPort {
     if (decision.blocked) return refused(subAgentId);
     let outcome: SubAgentOutcome['status'] = 'failed';
     try {
-      const result = await this.inner.execute(task, steering, signal);
+      const result = await this.inner.execute(task, steering, signal, pinned);
       outcome = result.status;
       return result;
     } catch (error: unknown) {

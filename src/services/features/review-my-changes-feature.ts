@@ -49,7 +49,9 @@ async function defaultBaseBranch(host: FeatureHost, rootKey: string): Promise<st
 /** The model picked in the chat, so the cost class shown is the one that is spent. */
 function modelChoice(host: FeatureHost): ReviewModelChoice {
   const { routingMode, selectedModel, models } = host.state.snapshot;
-  if (isRouterSelectedMode(routingMode)) return { label: vscode.l10n.t('Automatic routing') };
+  if (isRouterSelectedMode(routingMode)) {
+    return { label: vscode.l10n.t('Automatic routing'), routingMode };
+  }
   const entry = models.find((model) => model.key === selectedModel);
   if (entry === undefined) {
     throw new Error(vscode.l10n.t('The selected model is not available.'));

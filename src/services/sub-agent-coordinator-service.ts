@@ -19,12 +19,14 @@ import type {
   SubAgentRetryTiming,
   SubAgentTaskSummary,
 } from './sub-agent-coordinator-service.types';
+import type { ParentRoute } from './sub-agent-handover';
 
 export interface SubAgentExecutionPort {
   execute(
     task: SubAgentTask,
     steering: () => readonly string[],
     signal: AbortSignal,
+    pinned?: ParentRoute,
   ): Promise<SubAgentOutcome>;
 }
 
@@ -77,6 +79,8 @@ export class SubAgentCoordinatorService {
   private tasks = new Map<string, TaskRuntime>();
   private paused = false;
   private stopped = false;
+  /** The route of the graph in progress, when the host pinned one. No graph can name it. */
+  private pinned: ParentRoute | undefined;
   private wake: (() => void) | undefined;
   private readonly listeners = new Set<() => void>();
 
@@ -93,12 +97,14 @@ export class SubAgentCoordinatorService {
     candidate: unknown,
     signal?: AbortSignal,
     admittedMaxConcurrency = 32,
+    pinned?: ParentRoute,
   ): Promise<readonly SubAgentOutcome[]> {
     if (this.graph !== undefined) throw new Error('A sub-agent graph is already active');
     const graph = subAgentGraphSchema.parse(candidate);
     const maxConcurrency = this.admittedConcurrency(graph.maxConcurrency, admittedMaxConcurrency);
 
     this.graph = graph;
+    this.pinned = pinned;
     this.stopped = false;
     this.tasks = new Map(
       graph.tasks.map((task) => [
@@ -274,6 +280,7 @@ export class SubAgentCoordinatorService {
           runtime.task,
           () => [...runtime.steering],
           runtime.controller.signal,
+          this.pinned,
         );
       } finally {
         clearTimeout(timeout);

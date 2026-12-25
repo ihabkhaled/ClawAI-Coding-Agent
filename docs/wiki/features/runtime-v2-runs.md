@@ -58,6 +58,8 @@
 - Added 2026-12-24 (owner: move every case to the new engine), all behind the same switch:
   - Edit commands (fix, generate, tests, docs) run as a V2 run that may write, with the ordinary approvals.
   - `@clawai` in the editor's chat answers through a read-only run.
+  - Since 1.155.0 a composer or command agent run also sends a router mode on its start; a server that cannot take it
+    keeps the old engine for that run.
   - Web research with a chat or Ask goes to a server that runs it. An agent run with research keeps the old engine,
     because web text in a run that may write is a prompt injection risk.
   - The advisor, the conversation summary, panel questions and the runner hand-off note use a run with no tools, on

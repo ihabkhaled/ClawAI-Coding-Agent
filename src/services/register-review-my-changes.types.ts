@@ -1,3 +1,4 @@
+import type { RoutingMode } from '../core/configuration';
 import type { Finding } from '../core/findings';
 import type { ModelCostBand } from '../core/model-catalog';
 import type { SubAgentTask } from '../core/multi-agent-dag';
@@ -11,6 +12,8 @@ export interface ReviewModelChoice {
   readonly costBand?: ModelCostBand;
   /** Absent when the router chooses. */
   readonly model?: ReviewModel;
+  /** The router mode, when the router chooses. */
+  readonly routingMode?: RoutingMode;
 }
 
 /** What the review commands need from outside their own module. */

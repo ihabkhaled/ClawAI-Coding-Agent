@@ -1861,6 +1861,7 @@
   "This server cannot be started: {0}": "Impossibile avviare questo server: {0}",
   "This session": "Questa sessione",
   "This step failed: {0}": "Questo passaggio non è riuscito: {0}",
+  "This sub-agent was not started: your ClawAI server cannot keep your routing mode for it. Update the server, or switch to automatic routing.": "Questo subagente non è stato avviato: il tuo server ClawAI non può mantenere per esso la tua modalità di instradamento. Aggiorna il server o passa all’instradamento automatico.",
   "This task stays open: {0}": "Questa attività resta aperta: {0}",
   "This test failure does not point at a file in the selected folder.": "Questo errore di test non indica alcun file nella cartella selezionata.",
   "This took too long and was stopped. Nothing was saved.": "Ci è voluto troppo tempo ed è stato interrotto. Non è stato salvato nulla.",

@@ -1861,6 +1861,7 @@
   "This server cannot be started: {0}": "این سرور را نمی‌توان راه‌اندازی کرد: {0}",
   "This session": "این نشست",
   "This step failed: {0}": "این گام ناموفق بود: {0}",
+  "This sub-agent was not started: your ClawAI server cannot keep your routing mode for it. Update the server, or switch to automatic routing.": "این عامل فرعی اجرا نشد: سرور ClawAI شما نمی‌تواند حالت مسیریابی شما را برای آن نگه دارد. سرور را به‌روز کنید یا به مسیریابی خودکار بروید.",
   "This task stays open: {0}": "این کار باز می‌ماند: {0}",
   "This test failure does not point at a file in the selected folder.": "این خطای آزمون به فایلی در پوشهٔ انتخاب‌شده اشاره نمی‌کند.",
   "This took too long and was stopped. Nothing was saved.": "این کار بیش از حد طول کشید و متوقف شد. چیزی ذخیره نشد.",

@@ -5,6 +5,7 @@ const MESSAGES = [
   'The file from the chat could not be fetched: {0} You can get it from your files on the web.',
   'Your {0} file is ready.',
   'Your picked model {0} is not available now. Pick another model: nothing is sent to a different one.',
+  'This sub-agent was not started: your ClawAI server cannot keep your routing mode for it. Update the server, or switch to automatic routing.',
 ];
 
 const table = (translated) =>
@@ -17,6 +18,7 @@ export const modelChoiceTranslations = {
     'تعذّر جلب الملف من الدردشة: {0} يمكنك الحصول عليه من ملفاتك على الويب.',
     'ملف {0} جاهز.',
     'النموذج الذي اخترته {0} غير متاح الآن. اختر نموذجًا آخر: لن يُرسل أي شيء إلى نموذج مختلف.',
+    'لم يبدأ هذا الوكيل الفرعي: لا يستطيع خادم ClawAI لديك الحفاظ على وضع التوجيه الذي اخترته. حدّث الخادم أو انتقل إلى التوجيه التلقائي.',
   ]),
   de: table([
     'nicht verfügbar',
@@ -24,6 +26,7 @@ export const modelChoiceTranslations = {
     'Die Datei aus dem Chat konnte nicht abgerufen werden: {0} Sie finden sie in Ihren Dateien im Web.',
     'Ihre {0}-Datei ist fertig.',
     'Ihr gewähltes Modell {0} ist derzeit nicht verfügbar. Wählen Sie ein anderes Modell: An ein anderes wird nichts gesendet.',
+    'Dieser Unteragent wurde nicht gestartet: Ihr ClawAI-Server kann Ihren Routing-Modus für ihn nicht beibehalten. Aktualisieren Sie den Server oder wechseln Sie zum automatischen Routing.',
   ]),
   es: table([
     'no disponible',
@@ -31,6 +34,7 @@ export const modelChoiceTranslations = {
     'No se pudo obtener el archivo del chat: {0} Puede obtenerlo en sus archivos en la web.',
     'Su archivo {0} está listo.',
     'El modelo que eligió, {0}, no está disponible ahora. Elija otro modelo: no se envía nada a uno distinto.',
+    'Este subagente no se inició: su servidor ClawAI no puede mantener su modo de enrutamiento para él. Actualice el servidor o cambie al enrutamiento automático.',
   ]),
   fa: table([
     'در دسترس نیست',
@@ -38,6 +42,7 @@ export const modelChoiceTranslations = {
     'دریافت فایل گفتگو ممکن نشد: {0} می‌توانید آن را از فایل‌های خود در وب بگیرید.',
     'فایل {0} شما آماده است.',
     'مدل انتخابی شما {0} اکنون در دسترس نیست. مدل دیگری انتخاب کنید: چیزی به مدل دیگری فرستاده نمی‌شود.',
+    'این عامل فرعی اجرا نشد: سرور ClawAI شما نمی‌تواند حالت مسیریابی شما را برای آن نگه دارد. سرور را به‌روز کنید یا به مسیریابی خودکار بروید.',
   ]),
   fr: table([
     'non disponible',
@@ -45,6 +50,7 @@ export const modelChoiceTranslations = {
     'Impossible de récupérer le fichier du chat : {0} Vous le trouverez dans vos fichiers sur le web.',
     'Votre fichier {0} est prêt.',
     'Le modèle choisi, {0}, n’est pas disponible pour le moment. Choisissez-en un autre : rien n’est envoyé à un modèle différent.',
+    'Ce sous-agent n’a pas été lancé : votre serveur ClawAI ne peut pas conserver votre mode de routage pour lui. Mettez le serveur à jour ou passez au routage automatique.',
   ]),
   hi: table([
     'उपलब्ध नहीं',
@@ -52,6 +58,7 @@ export const modelChoiceTranslations = {
     'चैट की फ़ाइल लाई नहीं जा सकी: {0} आप इसे वेब पर अपनी फ़ाइलों से ले सकते हैं।',
     'आपकी {0} फ़ाइल तैयार है।',
     'आपका चुना हुआ मॉडल {0} अभी उपलब्ध नहीं है। कोई दूसरा मॉडल चुनें: किसी अन्य मॉडल को कुछ नहीं भेजा जाता।',
+    'यह उप-एजेंट शुरू नहीं किया गया: आपका ClawAI सर्वर इसके लिए आपका रूटिंग मोड बनाए नहीं रख सकता। सर्वर अपडेट करें या स्वचालित रूटिंग पर जाएँ।',
   ]),
   it: table([
     'non disponibile',
@@ -59,6 +66,7 @@ export const modelChoiceTranslations = {
     'Impossibile recuperare il file dalla chat: {0} Puoi trovarlo tra i tuoi file sul web.',
     'Il tuo file {0} è pronto.',
     'Il modello scelto {0} non è disponibile ora. Scegline un altro: nulla viene inviato a un modello diverso.',
+    'Questo subagente non è stato avviato: il tuo server ClawAI non può mantenere per esso la tua modalità di instradamento. Aggiorna il server o passa all’instradamento automatico.',
   ]),
   ja: table([
     '利用できません',
@@ -66,6 +74,7 @@ export const modelChoiceTranslations = {
     'チャットのファイルを取得できませんでした: {0} Web のファイル一覧から取得できます。',
     '{0} ファイルの準備ができました。',
     '選択したモデル {0} は現在利用できません。別のモデルを選んでください。別のモデルには何も送信されません。',
+    'このサブエージェントは開始されませんでした。ご利用の ClawAI サーバーは、選択したルーティングモードを引き継げません。サーバーを更新するか、自動ルーティングに切り替えてください。',
   ]),
   pt: table([
     'não disponível',
@@ -73,6 +82,7 @@ export const modelChoiceTranslations = {
     'Não foi possível obter o arquivo do chat: {0} Você pode obtê-lo nos seus arquivos na web.',
     'Seu arquivo {0} está pronto.',
     'O modelo escolhido, {0}, não está disponível agora. Escolha outro modelo: nada é enviado a um modelo diferente.',
+    'Este subagente não foi iniciado: o seu servidor ClawAI não consegue manter o seu modo de roteamento para ele. Atualize o servidor ou mude para o roteamento automático.',
   ]),
   ru: table([
     'недоступна',
@@ -80,6 +90,7 @@ export const modelChoiceTranslations = {
     'Не удалось получить файл из чата: {0} Его можно взять в своих файлах на сайте.',
     'Ваш файл {0} готов.',
     'Выбранная модель {0} сейчас недоступна. Выберите другую: другой модели ничего не отправляется.',
+    'Этот субагент не был запущен: ваш сервер ClawAI не может сохранить для него ваш режим маршрутизации. Обновите сервер или переключитесь на автоматическую маршрутизацию.',
   ]),
   th: table([
     'ไม่พร้อมใช้งาน',
@@ -87,6 +98,7 @@ export const modelChoiceTranslations = {
     'ดึงไฟล์จากแชตไม่ได้: {0} คุณรับได้จากไฟล์ของคุณบนเว็บ',
     'ไฟล์ {0} ของคุณพร้อมแล้ว',
     'โมเดลที่คุณเลือก {0} ใช้งานไม่ได้ในขณะนี้ โปรดเลือกโมเดลอื่น จะไม่มีการส่งสิ่งใดไปยังโมเดลอื่นเอง',
+    'ไม่ได้เริ่มซับเอเจนต์นี้: เซิร์ฟเวอร์ ClawAI ของคุณไม่สามารถคงโหมดการกำหนดเส้นทางของคุณไว้ให้ได้ โปรดอัปเดตเซิร์ฟเวอร์หรือเปลี่ยนเป็นการกำหนดเส้นทางอัตโนมัติ',
   ]),
   zh: table([
     '不可用',
@@ -94,5 +106,6 @@ export const modelChoiceTranslations = {
     '无法获取聊天中的文件：{0} 您可以在网页版的文件中获取它。',
     '您的 {0} 文件已就绪。',
     '您选择的模型 {0} 目前不可用。请选择其他模型：不会向别的模型发送任何内容。',
+    '此子代理未启动：您的 ClawAI 服务器无法为它保留您的路由模式。请更新服务器，或改用自动路由。',
   ]),
 };

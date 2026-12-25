@@ -1,4 +1,5 @@
 import { contextualPrompt } from '../core/context-prompt';
+import { namesRouterMode } from '../core/runtime/runtime-chat-route';
 
 import { RunLifecycleWatch } from './run-lifecycle-watch';
 import { runStudioRequest } from './studio-request';
@@ -29,9 +30,14 @@ export async function runQueuedAgent(
   const { queuedInput, requestId, signal } = input;
   const requiresLegacyPayload =
     queuedInput.researchMode !== undefined && queuedInput.researchMode !== 'NONE';
+  const { protocolSelection } = parts.state.snapshot.runtime;
+  const { routingMode } = queuedInput.selection;
+  const routed = namesRouterMode(routingMode);
   if (
-    parts.state.snapshot.runtime.protocolSelection.mode !== 'runtime-v2' ||
-    requiresLegacyPayload
+    protocolSelection.mode !== 'runtime-v2' ||
+    requiresLegacyPayload ||
+    // Without the field the start is routed as AUTO; the older path keeps the mode.
+    (routed && protocolSelection.descriptor.startFields?.routingMode !== true)
   ) {
     const watch = new RunLifecycleWatch(parts.studio.hooks, signal);
     watch.started();
@@ -45,6 +51,7 @@ export async function runQueuedAgent(
     return;
   }
   const context = explicitContext(parts, queuedInput);
+  const carriers = { ...context.carriers, ...(routed ? { routingMode } : {}) };
   await runStudioRequest(
     {
       ...view,
@@ -56,7 +63,7 @@ export async function runQueuedAgent(
     {
       prompt: context.prompt,
       request: queuedInput.content,
-      ...(context.carriers === undefined ? {} : { carriers: context.carriers }),
+      ...(Object.keys(carriers).length === 0 ? {} : { carriers }),
       attachments: queuedInput.attachments ?? [],
       selection: queuedInput.selection,
       requestId,

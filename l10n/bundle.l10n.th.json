@@ -1861,6 +1861,7 @@
   "This server cannot be started: {0}": "ไม่สามารถเริ่มเซิร์ฟเวอร์นี้ได้: {0}",
   "This session": "เซสชันนี้",
   "This step failed: {0}": "ขั้นตอนนี้ล้มเหลว: {0}",
+  "This sub-agent was not started: your ClawAI server cannot keep your routing mode for it. Update the server, or switch to automatic routing.": "ไม่ได้เริ่มซับเอเจนต์นี้: เซิร์ฟเวอร์ ClawAI ของคุณไม่สามารถคงโหมดการกำหนดเส้นทางของคุณไว้ให้ได้ โปรดอัปเดตเซิร์ฟเวอร์หรือเปลี่ยนเป็นการกำหนดเส้นทางอัตโนมัติ",
   "This task stays open: {0}": "งานนี้ยังเปิดอยู่: {0}",
   "This test failure does not point at a file in the selected folder.": "ความล้มเหลวของการทดสอบนี้ไม่ได้ชี้ไปยังไฟล์ในโฟลเดอร์ที่เลือก",
   "This took too long and was stopped. Nothing was saved.": "ใช้เวลานานเกินไปและถูกหยุดแล้ว ไม่มีการบันทึกสิ่งใด",

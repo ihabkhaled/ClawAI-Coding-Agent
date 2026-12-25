@@ -2,6 +2,16 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.155.0
+
+Sub-agents keep your routing mode, and delegating no longer fails on numbers the model made up.
+
+- **Fixed: sub-agents ignored router modes such as local models only and privacy first.** 1.154.0 said this worked; it did not. A sub-agent's run now starts with your mode. If your ClawAI server cannot take it, the sub-agent is not started and says why.
+- **Fixed: agent runs started from the composer or a command dropped the router mode too.** They now send it. On a server that cannot take it, they use the previous engine, which keeps the mode.
+- **Fixed: changing the routing mode while a request ran could change the route of its sub-agents.** They follow the running request.
+- **Fixed: a delegated task could be refused as "Runtime identity changed after task admission"** when the main model wrote the wrong identity numbers. ClawAI fills them in itself. A real change of account or workspace still blocks the task.
+- **Fixed: Review My Changes reviewers could run on another route than the one shown,** when the model or mode changed while a chat request was running.
+
 ## 1.154.0
 
 Sub-agents now work with your model and report back, and a picked model is never swapped.

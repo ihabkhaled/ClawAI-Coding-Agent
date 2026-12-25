@@ -1861,6 +1861,7 @@
   "This server cannot be started: {0}": "このサーバーは起動できません: {0}",
   "This session": "このセッション",
   "This step failed: {0}": "この手順は失敗しました: {0}",
+  "This sub-agent was not started: your ClawAI server cannot keep your routing mode for it. Update the server, or switch to automatic routing.": "このサブエージェントは開始されませんでした。ご利用の ClawAI サーバーは、選択したルーティングモードを引き継げません。サーバーを更新するか、自動ルーティングに切り替えてください。",
   "This task stays open: {0}": "このタスクは未完了のままです：{0}",
   "This test failure does not point at a file in the selected folder.": "このテストの失敗は、選択したフォルダー内のファイルを指していません。",
   "This took too long and was stopped. Nothing was saved.": "時間がかかりすぎたため停止しました。何も保存されていません。",

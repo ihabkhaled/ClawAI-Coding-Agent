@@ -1,3 +1,4 @@
+import { namesRouterMode } from '../core/runtime/runtime-chat-route';
 import { webText } from '../core/web-text';
 
 import type { RoutingMode } from '../core/configuration';
@@ -20,6 +21,30 @@ export const AUTOMATIC_ROUTE: ParentRoute = {
   provider: 'AUTO',
   model: 'AUTO',
 };
+
+/**
+ * The child's run start fields. The server reads the router mode from the start
+ * and routes AUTO without it, so a server that cannot take the mode gets no
+ * child at all.
+ */
+export function startCarriersFor(
+  { routingMode }: ParentRoute,
+  ports: {
+    readonly parentResearch?: () =>
+      Pick<RuntimeStartCarriers, 'parentThreadId' | 'researchMode'> | undefined;
+    readonly routerMode?: { taken: () => boolean; refusal: () => string } | undefined;
+  },
+): { readonly carriers?: RuntimeStartCarriers } | { readonly refusal: string } {
+  const research = ports.parentResearch?.();
+  const { routerMode } = ports;
+  if (!namesRouterMode(routingMode)) {
+    return research === undefined ? {} : { carriers: research };
+  }
+  if (routerMode?.taken() !== true) {
+    return { refusal: routerMode?.refusal() ?? 'The routing mode cannot be kept' };
+  }
+  return { carriers: { ...research, routingMode } };
+}
 
 /** A tool or the server's own web search put text from outside in front of the child. */
 export function readOutsideText(
@@ -45,11 +70,17 @@ export function handedBack(
 
 /**
  * How the user chose to route the work that is delegating: their model, or
- * their router mode. A running request says its model itself; a command with no
- * run of its own takes the pick in the composer.
+ * their router mode. A running request says both itself, whatever the composer
+ * shows by now; a command with no run of its own takes the pick in the composer.
  */
 export function parentRoute(
-  running: { readonly provider?: string; readonly model?: string } | undefined,
+  running:
+    | {
+        readonly provider?: string;
+        readonly model?: string;
+        readonly carriers?: Pick<RuntimeStartCarriers, 'routingMode'>;
+      }
+    | undefined,
   snapshot: {
     readonly routingMode: RoutingMode;
     readonly selectedModel: string;
@@ -65,7 +96,8 @@ export function parentRoute(
   if (provider !== undefined && model !== undefined) {
     return { routingMode: 'MANUAL_MODEL', provider, model };
   }
-  const routingMode = snapshot.routingMode === 'MANUAL_MODEL' ? 'AUTO' : snapshot.routingMode;
+  const composer = snapshot.routingMode === 'MANUAL_MODEL' ? 'AUTO' : snapshot.routingMode;
+  const routingMode = running === undefined ? composer : (running.carriers?.routingMode ?? 'AUTO');
   return { routingMode, provider: 'AUTO', model: 'AUTO' };
 }
 

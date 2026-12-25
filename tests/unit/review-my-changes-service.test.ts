@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { ReviewMyChangesService } from '../../src/services/review-my-changes-service';
 
@@ -199,6 +199,31 @@ describe('ReviewMyChangesService', () => {
       expect(task.modelPolicy.allowedProviders).toEqual(['GEMINI']);
       expect(task.modelPolicy.allowedModels).toEqual(['GEMINI/vendor/model-a']);
     }
+  });
+
+  it.each([
+    [
+      'the model',
+      { model: { provider: 'GEMINI', model: 'a' } },
+      { routingMode: 'MANUAL_MODEL', provider: 'GEMINI', model: 'a' },
+    ],
+    [
+      'the router mode',
+      { routingMode: 'LOCAL_ONLY' as const },
+      { routingMode: 'LOCAL_ONLY', provider: 'AUTO', model: 'AUTO' },
+    ],
+    ['nothing', {}, undefined],
+  ])('pins %s the user was shown as the reviewers route', async (_name, shown, route) => {
+    const run = vi.fn<ReviewAgentRunnerPort['run']>(() => Promise.resolve([]));
+    const service = new ReviewMyChangesService(
+      diffPort({ diff, baseRef: 'HEAD' }),
+      { run },
+      problemsPort(),
+      fixRunPort(),
+    );
+    await service.run(await service.prepare(baseRequest()), baseRequest(shown));
+
+    expect(run.mock.calls[0]?.[3]).toEqual(route);
   });
 
   it('counts two reviewers agreeing and names one that did not finish', async () => {

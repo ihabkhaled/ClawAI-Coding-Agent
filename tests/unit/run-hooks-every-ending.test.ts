@@ -47,7 +47,13 @@ async function told(inputs: Record<string, unknown>[], count: number): Promise<s
 }
 
 function request(signal: AbortSignal = new AbortController().signal): StudioRequest {
-  return { prompt: 'p', attachments: [], selection: {}, requestId: 'r1', signal };
+  return {
+    prompt: 'p',
+    attachments: [],
+    selection: {},
+    requestId: 'r1',
+    signal,
+  };
 }
 
 function v2Parts(
@@ -171,7 +177,7 @@ describe('a configured hook is told of every ending exactly once', () => {
   }
 
   const legacyInput = {
-    queuedInput: { content: 'p', selection: {} },
+    queuedInput: { content: 'p', selection: { routingMode: 'AUTO' } },
     requestId: 'r1',
     signal: new AbortController().signal,
   } as unknown as QueuedAgentInput;

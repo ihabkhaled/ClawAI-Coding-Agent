@@ -9,6 +9,9 @@ child's answer were never handed over.
 **Before.** A sub-agent ran on AUTO or on a model the parent model named. Its answer was dropped. A picked model that
 was gone was silently replaced by AUTO.
 
+**Correction (1.155.0).** A router mode did not reach sub-agents in this release. See
+[sub-agents keep the router mode](2026-12-25-sub-agent-router-modes.md).
+
 **After.**
 
 - A sub-agent runs as the user routed the parent (`src/services/sub-agent-handover.ts`).

@@ -30,8 +30,8 @@
 - Key files: `src/infrastructure/sub-agent-tool-executor.ts`, `src/services/sub-agent-coordinator-service.ts`, `src/services/runtime-sub-agent-executor.ts`, `src/core/multi-agent-dag.ts`, `src/services/file-lease-manager.ts`, `src/services/sub-agent-worktree-service.ts`, `src/sdk/agent-team*.ts`, `src/sdk/orchestrate*.ts`, `src/headless/orchestrate-cli.ts`.
 - Security: a sub-agent "cannot spend its parent's budget twice or reach outside its folders" (1.99.0); sub-agent diagnostics are redacted before writing to disk (2026-08-16); a sub-agent worktree is released on in-band failure too (2026-08-15).
 
-- Editor sub-agents (1.154.0): a child runs on the parent's picked model or router mode, never one the parent model
-  names. Its final answer returns to the parent, marked when partial or shortened; outside text it read marks the
+- Editor sub-agents: a child runs on the parent's picked model (1.154.0) or router mode (1.155.0), never one the parent
+  model names. Its final answer returns to the parent, marked when partial or shortened; outside text it read marks the
   parent. Code: `src/services/sub-agent-handover.ts`.
 
 ## Decisions
@@ -100,8 +100,21 @@ Test: `tests/unit/agent-team-file.test.ts`. Not verified: the author ran no chec
 - A limit in `src/sdk/agent-team-tool.constants.ts`, `src/core/cross-window-mailbox.constants.ts` or the plan schema (`schemas/clawai-orchestrate-plan.schema.json`) changes.
 - The live baseline comparison in [ORCHESTRATION](../../ORCHESTRATION.md) is run, or a new `agent.team` operation is added.
 
-Last verified: 2026-12-24 against version 1.148.0.
+Last verified: 2026-12-25 against version 1.155.0 (the router mode, identity and review route sections).
 
-Known edge (1.154.0): Review My Changes runs its reviewers on the chat's route. If you change the
-picked model while a chat request is still running, the reviewers follow the running request, not the
-model shown on the review's confirmation.
+## Change 2026-12-25: router modes, task identity and the review's route (1.155.0)
+
+- Why: a user who chose local models only or privacy first expects helpers to obey it. Before, a helper's run start named
+  no mode, so the server routed it as AUTO; the composer's agent runs did the same. 1.154.0 claimed otherwise.
+- After: the start carries the mode (`startCarriersFor` in `src/services/sub-agent-handover.ts`, and
+  `src/services/run-queued-agent.ts`). A server without `startFields.routingMode` gets no child (plain message); a
+  composer agent run takes the older engine there. A running request's own mode wins over the composer's.
+- Task identity: the model writes `runtime.agents` graphs and cannot know the identity numbers, so
+  `src/infrastructure/sub-agent-tool-executor.ts` stamps each task with those of the invocation. The coordinator still
+  blocks a task whose numbers differ from the current ones when it starts.
+- Review My Changes passes the route it showed as a separate argument of the coordinator run. A graph has no field for
+  it, so a model cannot set it.
+- Rejected: starting the child as AUTO on an older server; reading the reviewers' route from the graph's model policy,
+  which a model writes.
+- Requested by the owner (release 1.155.0). Tests: `sub-agent-handover`, `sub-agent-epoch-stamp`,
+  `run-queued-agent-attachments`, `review-my-changes-service`. Not verified: a live server or model, a real editor window.

@@ -58,7 +58,7 @@ function input(attachments: unknown[]): QueuedAgentInput {
     queuedInput: {
       content: 'Summarise the attached runbook.',
       attachments,
-      selection: {},
+      selection: { routingMode: 'AUTO' },
     },
     requestId: 'request-1',
     signal: new AbortController().signal,
@@ -195,5 +195,47 @@ describe('a composer agent run with the selection or the file', () => {
 
     expect(sent.prompt).toContain('return value * 2;');
     expect(sent.prompt).toContain('Summarise the attached runbook.');
+  });
+});
+
+describe('a composer agent run on a router mode', () => {
+  const run = async (routingMode: string, startFields: object, provider?: string) => {
+    const harness = parts({});
+    Object.assign(harness.parts.state.snapshot.runtime.protocolSelection, {
+      descriptor: { startFields },
+    });
+    const queued = input([]);
+    Object.assign(queued.queuedInput, {
+      selection: {
+        routingMode,
+        ...(provider === undefined ? {} : { provider, model: 'picked' }),
+      },
+    });
+    await runQueuedAgent(harness.parts, view, queued);
+    return harness;
+  };
+
+  it.each(['LOCAL_ONLY', 'PRIVACY_FIRST'])('sends %s with the run start', async (mode) => {
+    const harness = await run(mode, { routingMode: true });
+
+    expect(harness.studioExecute.mock.calls[0]?.[0]).toMatchObject({
+      carriers: { routingMode: mode },
+    });
+  });
+
+  it('keeps the older path on a server that cannot take the mode', async () => {
+    const harness = await run('LOCAL_ONLY', {});
+
+    expect(harness.legacyExecute).toHaveBeenCalledOnce();
+    expect(harness.studioExecute).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['automatic routing', 'AUTO', undefined],
+    ['a picked model', 'MANUAL_MODEL', 'OLLAMA'],
+  ])('names no mode for %s', async (_name, mode, provider) => {
+    const harness = await run(mode, {}, provider);
+
+    expect(harness.studioExecute.mock.calls[0]?.[0]).not.toHaveProperty('carriers');
   });
 });

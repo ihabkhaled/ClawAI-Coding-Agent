@@ -30,6 +30,7 @@ import {
   describeSubAgentFailure,
   handedBack,
   readOutsideText,
+  startCarriersFor,
   type ParentRoute,
 } from './sub-agent-handover';
 import { subAgentEndStatus } from './sub-agent-limit';
@@ -78,6 +79,11 @@ export interface RuntimeSubAgentDependencies {
    * did not choose, and it may cost money. Unsaid means automatic.
    */
   readonly parentRoute?: () => ParentRoute;
+  /**
+   * Whether a run start on this server carries a router mode, and what to tell
+   * the user when it does not. Unsaid means it does not.
+   */
+  readonly routerMode?: { taken: () => boolean; refusal: () => string } | undefined;
   /**
    * Set only for a nested run that asks the server to research the web: the
    * mode, and the conversation whose holds it inherits. Nothing asks today.
@@ -153,13 +159,14 @@ export class RuntimeSubAgentExecutor implements SubAgentExecutionPort {
     task: SubAgentTask,
     steering: () => readonly string[],
     signal: AbortSignal,
+    pinned?: ParentRoute,
   ): Promise<SubAgentOutcome> {
     const { mailbox } = this.dependencies;
     // Addressable only while running, so nothing is accepted for an agent that
     // has already finished and will never read it.
     mailbox.write(registerAddress(mailbox.read(), task.taskId));
     try {
-      return await this.executeTask(task, steering, signal);
+      return await this.executeTask(task, steering, signal, pinned);
     } catch (error: unknown) {
       // A refused start (quota, plan or credit) cannot succeed on a retry.
       const code = refusalCodeOf(error);
@@ -174,6 +181,7 @@ export class RuntimeSubAgentExecutor implements SubAgentExecutionPort {
     requested: SubAgentTask,
     steering: () => readonly string[],
     signal: AbortSignal,
+    pinned: ParentRoute | undefined,
   ): Promise<SubAgentOutcome> {
     const chosen = await chooseSubAgent(this.dependencies, requested);
     if (chosen === undefined) {
@@ -183,7 +191,9 @@ export class RuntimeSubAgentExecutor implements SubAgentExecutionPort {
     const { task, preset } = chosen;
     const definitions = this.allowedDefinitions(task);
     if (definitions.length === 0) return this.blocked(task, 'No admitted tools match the task');
-    const selection = this.dependencies.parentRoute?.() ?? AUTOMATIC_ROUTE;
+    const selection = pinned ?? this.dependencies.parentRoute?.() ?? AUTOMATIC_ROUTE;
+    const start = startCarriersFor(selection, this.dependencies);
+    if ('refusal' in start) return this.blocked(task, start.refusal);
     const thread = await this.dependencies.backend().createThread({
       title: `[${task.role}] ${task.goal.slice(0, 120)}`,
       routingMode: selection.routingMode,
@@ -234,7 +244,6 @@ export class RuntimeSubAgentExecutor implements SubAgentExecutionPort {
       transport: this.dependencies.transport,
     });
     const requestId = `subagent:${randomUUID()}`;
-    const research = this.dependencies.parentResearch?.();
     const receipt = await runtime.start({
       runId: `runtime:${randomUUID()}`,
       turnId: `turn:${randomUUID()}`,
@@ -248,7 +257,7 @@ export class RuntimeSubAgentExecutor implements SubAgentExecutionPort {
       model: selection.model,
       epochs: task.epochs,
       definitions,
-      ...(research === undefined ? {} : { carriers: research }),
+      ...start,
       budget: {
         maxModelTurns: Math.min(100, Math.max(1, Math.ceil(task.budget.maxTokens / 4_096))),
         maxToolCalls: task.budget.maxToolCalls,
@@ -320,7 +329,7 @@ export class RuntimeSubAgentExecutor implements SubAgentExecutionPort {
       ...handedBack(
         answer.text(),
         verdict.status,
-        readOutsideText(receipt.runId, thread.id, research),
+        readOutsideText(receipt.runId, thread.id, start.carriers),
       ),
       changedPaths: [...telemetry.changedPaths],
       tokens: telemetry.tokens,

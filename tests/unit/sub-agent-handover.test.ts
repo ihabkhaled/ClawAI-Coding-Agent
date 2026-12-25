@@ -94,11 +94,12 @@ function harness(
       read: () => ({ addresses: [], messages: [], nextSequence: 1, sent: {} }),
       write: () => undefined,
     },
+    routerMode: { taken: () => true, refusal: () => 'refused' },
     ...extra,
   });
   const run = (taskId = 'inspect-code', task = subAgentTask(taskId, [], [], 'explorer')) =>
     service.execute(task, () => [], new AbortController().signal);
-  return { run, threads, starts };
+  return { run, service, threads, starts };
 }
 
 const named = () => {
@@ -153,16 +154,98 @@ describe('the model a sub-agent runs on', () => {
   it.each([
     ['the running request', { provider: 'OLLAMA', model: 'small:free' }, 'AUTO', picked],
     [
-      'a router mode behind a running request',
-      {},
-      'COST_SAVER',
+      'the router mode of a running request, not the composer',
+      { carriers: { routingMode: 'COST_SAVER' } },
+      'LOW_LATENCY',
       { routingMode: 'COST_SAVER', provider: 'AUTO', model: 'AUTO' },
+    ],
+    [
+      'a running request with no router mode',
+      {},
+      'LOCAL_ONLY',
+      { routingMode: 'AUTO', provider: 'AUTO', model: 'AUTO' },
+    ],
+    [
+      'the composer mode when nothing runs',
+      undefined,
+      'LOCAL_ONLY',
+      { routingMode: 'LOCAL_ONLY', provider: 'AUTO', model: 'AUTO' },
     ],
     ['the composer when nothing runs', undefined, 'MANUAL_MODEL', picked],
   ] as const)('is read from %s', (_name, running, routingMode, expected) => {
     const models = [{ key: 'key', provider: 'OLLAMA', model: 'small:free' }] as never;
 
     expect(parentRoute(running, { routingMode, selectedModel: 'key', models })).toEqual(expected);
+  });
+});
+
+describe('a router mode and a sub-agent', () => {
+  const route = (routingMode: 'LOCAL_ONLY' | 'PRIVACY_FIRST' | 'AUTO') => () => ({
+    routingMode,
+    provider: 'AUTO',
+    model: 'AUTO',
+  });
+
+  it.each(['LOCAL_ONLY', 'PRIVACY_FIRST'] as const)(
+    'sends %s with the run start, which is where the server reads it',
+    async (routingMode) => {
+      const { run, starts } = harness(() => [completed], { parentRoute: route(routingMode) });
+
+      await run();
+
+      expect(starts[0]).toMatchObject({ carriers: { routingMode } });
+    },
+  );
+
+  it('sends it beside the research fields', async () => {
+    const { run, starts } = harness(() => [completed], {
+      parentRoute: route('LOCAL_ONLY'),
+      parentResearch: () => ({ researchMode: 'SEARCH' }),
+    });
+
+    await run();
+
+    expect(starts[0]?.carriers).toEqual({ researchMode: 'SEARCH', routingMode: 'LOCAL_ONLY' });
+  });
+
+  it('adds nothing for automatic routing', async () => {
+    const { run, starts } = harness(() => [completed], { parentRoute: route('AUTO') });
+
+    await run();
+
+    expect(starts[0]).not.toHaveProperty('carriers');
+  });
+
+  it.each([
+    [
+      'cannot take it',
+      { routerMode: { taken: () => false, refusal: () => 'No router mode here' } },
+    ],
+    ['was never asked', { routerMode: undefined }],
+  ])('starts no child on a server that %s', async (_name, extra) => {
+    const { run, threads, starts } = harness(() => [completed], {
+      parentRoute: route('LOCAL_ONLY'),
+      ...(extra as Partial<RuntimeSubAgentDependencies>),
+    });
+
+    const outcome = await run();
+
+    expect(outcome.status).toBe('blocked');
+    expect(outcome.blocker).toMatch(/router mode|routing mode/iu);
+    expect([...threads, ...starts]).toEqual([]);
+  });
+
+  it('runs on a route the host pinned, over the parent route', async () => {
+    const { starts, service } = harness(() => [completed], { parentRoute: route('AUTO') });
+
+    await service.execute(
+      subAgentTask('inspect-code', [], [], 'explorer'),
+      () => [],
+      new AbortController().signal,
+      { routingMode: 'MANUAL_MODEL', provider: 'GEMINI', model: 'shown' },
+    );
+
+    expect(starts[0]).toMatchObject({ provider: 'GEMINI', model: 'shown' });
   });
 });
 

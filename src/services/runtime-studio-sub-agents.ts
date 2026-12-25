@@ -47,8 +47,21 @@ interface SubAgentAssemblyInput {
 export function parentPorts(
   runs: Pick<RuntimeStudioRuns, 'inputOf' | 'newestInput'>,
   state: Pick<ExtensionState, 'snapshot'>,
-): Pick<RuntimeSubAgentDependencies, 'parentContext' | 'parentRoute'> {
+): Pick<RuntimeSubAgentDependencies, 'parentContext' | 'parentRoute' | 'routerMode'> {
   return {
+    routerMode: {
+      taken: () => {
+        const { protocolSelection } = state.snapshot.runtime;
+        return (
+          protocolSelection.mode === 'runtime-v2' &&
+          protocolSelection.descriptor.startFields?.routingMode === true
+        );
+      },
+      refusal: () =>
+        vscode.l10n.t(
+          'This sub-agent was not started: your ClawAI server cannot keep your routing mode for it. Update the server, or switch to automatic routing.',
+        ),
+    },
     parentContext: () =>
       parentRunContext(runs.newestInput()?.prompt ?? '', state.snapshot, state.snapshot.agentRun),
     parentRoute: () => parentRoute(runs.inputOf(), state.snapshot),
