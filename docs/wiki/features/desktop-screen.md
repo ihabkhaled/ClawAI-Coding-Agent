@@ -1,6 +1,6 @@
 # Desktop control (`desktop.screen`)
 
-> Released and on by default since 1.161.0, proven in a real container. The agent can look at and operate an app inside a separate Linux container with its own virtual screen. It can never see or touch your own desktop. **It still does nothing for a normal user today:** no desktop image is published or pinned yet, and the server setting is off by default.
+> Released and on by default since 1.161.0, proven in a real container. The agent can look at and operate an app inside a separate Linux container with its own virtual screen. It can never see or touch your own desktop. Since 1.163.0 the desktop image is published and pinned by digest. A ClawAI server must still allow it (`agent.desktopControlAllowed`, off by default), and the user needs Docker or Podman.
 
 ## Why
 
@@ -9,6 +9,9 @@
 - **Technical:** the design is [ADR 0010](../../adr/0010-desktop-computer-use.md) and the [desktop computer use plan](../../plans/2026-11-28-desktop-computer-use.md). No code path sends input to, or captures, the host screen: the only channel is `docker exec` into the one container the extension started.
 
 ## Released (1.161.0): what is on and what is still needed
+
+**Update, 1.163.0:** the image steps below are done: published on 2026-12-26, public, pinned in
+`src/core/desktop-image.constants.ts`. What is left is the server setting and a container engine.
 
 The owner decided that screen control is released and on by default once all 55 misuse cases pass on an isolated machine. The CI job `Screen control release gate` passed on commit `9400a996`, so `DESKTOP_SCREEN_RELEASED` is `true` and `clawAI.desktopUse.enabled` defaults to `true`. Every later build runs the 55 cases again and refuses to package unless all pass for that version and commit (`desktop-release-gate.mjs check`). History of the earlier runs: [misuse results](../../changes/2026-12-24-screen-control-misuse-results.md).
 

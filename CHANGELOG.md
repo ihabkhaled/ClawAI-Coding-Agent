@@ -2,6 +2,10 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.163.0
+
+- The desktop image is now published and built in: screen control no longer needs you to name an image. A ClawAI admin must still allow it, and you need Docker or Podman.
+
 ## 1.162.0
 
 - The desktop image safety check now looks through every folder of the image, so publishing it no longer stops there.

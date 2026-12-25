@@ -166,9 +166,8 @@ See [Sandbox, redaction and secret handling](../wiki/features/sandbox-redaction-
 ## Desktop control
 
 The agent can operate an app inside a separate container with its own virtual screen.
-It is released and on by default in your settings, but **it does not work yet**: no desktop
-image is published, and a ClawAI admin must also allow it (off by default). This is how
-it works once both are in place.
+It is released and on by default in your settings, but **a ClawAI admin must also allow
+it** (off by default), and you need Docker or Podman.
 
 **What it can see and do**
 

@@ -13,7 +13,7 @@
 The owner decided that screen control is released and on by default once all 55 misuse cases pass on an isolated machine; the CI job `Screen control release gate` passed on `9400a996`. So `DESKTOP_SCREEN_RELEASED` and the default of `clawAI.desktopUse.enabled` are `true`.
 
 - Unchanged: user settings only (a repository cannot set it), the organization policy (only the word `allow` opens it), workspace trust, Plan mode, the image requirement, consent, approval of every operation, the kill key and the limits. Decision 3 still holds that no permission mode, repository, plugin or project file switches it on.
-- On by default is safe to ship because a closed gate removes the tool from the run: the model is never told about it. Today two gates are closed for a normal user: no desktop image is published or pinned yet, and the server setting `agent.desktopControlAllowed` is off by default. See [desktop control](../wiki/features/desktop-screen.md).
+- On by default is safe to ship because a closed gate removes the tool from the run: the model is never told about it. The image is published and pinned since 1.163.0; the server setting `agent.desktopControlAllowed` is off by default. See [desktop control](../wiki/features/desktop-screen.md).
 - The CI job now holds every later release to 55 of 55.
 
 ## Context
