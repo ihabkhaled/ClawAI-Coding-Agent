@@ -1861,6 +1861,7 @@
   "This server cannot be started: {0}": "यह सर्वर शुरू नहीं किया जा सकता: {0}",
   "This session": "यह सत्र",
   "This step failed: {0}": "यह चरण विफल रहा: {0}",
+  "This sub-agent was not started: the routing of this resumed run is not known. Start a new run, or switch to local models only.": "यह उप-एजेंट शुरू नहीं किया गया: फिर से शुरू किए गए इस रन की रूटिंग ज्ञात नहीं है। नया रन शुरू करें या केवल स्थानीय मॉडल पर जाएँ।",
   "This sub-agent was not started: your ClawAI server cannot keep your routing mode for it. Update the server, or switch to automatic routing.": "यह उप-एजेंट शुरू नहीं किया गया: आपका ClawAI सर्वर इसके लिए आपका रूटिंग मोड बनाए नहीं रख सकता। सर्वर अपडेट करें या स्वचालित रूटिंग पर जाएँ।",
   "This task stays open: {0}": "यह कार्य खुला रहेगा: {0}",
   "This test failure does not point at a file in the selected folder.": "यह परीक्षण विफलता चुने हुए फ़ोल्डर की किसी फ़ाइल की ओर संकेत नहीं करती।",

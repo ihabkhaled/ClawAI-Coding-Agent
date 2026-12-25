@@ -432,7 +432,9 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
     if (this.runs.count > 0) return false;
     const manifest = this.state.snapshot.runtime.capabilityManifest;
     if (manifest === undefined) return false;
-    return recoverVscodeRuntime(this.recoveryDependencies(), input, manifest);
+    return this.runs.within(input, () =>
+      recoverVscodeRuntime(this.recoveryDependencies(), input, manifest),
+    );
   }
 
   /**

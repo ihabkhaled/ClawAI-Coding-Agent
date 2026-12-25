@@ -1861,6 +1861,7 @@
   "This server cannot be started: {0}": "این سرور را نمی‌توان راه‌اندازی کرد: {0}",
   "This session": "این نشست",
   "This step failed: {0}": "این گام ناموفق بود: {0}",
+  "This sub-agent was not started: the routing of this resumed run is not known. Start a new run, or switch to local models only.": "این عامل فرعی اجرا نشد: مسیریابی این اجرای ازسرگرفته‌شده معلوم نیست. اجرای تازه‌ای آغاز کنید یا به «فقط مدل‌های محلی» بروید.",
   "This sub-agent was not started: your ClawAI server cannot keep your routing mode for it. Update the server, or switch to automatic routing.": "این عامل فرعی اجرا نشد: سرور ClawAI شما نمی‌تواند حالت مسیریابی شما را برای آن نگه دارد. سرور را به‌روز کنید یا به مسیریابی خودکار بروید.",
   "This task stays open: {0}": "این کار باز می‌ماند: {0}",
   "This test failure does not point at a file in the selected folder.": "این خطای آزمون به فایلی در پوشهٔ انتخاب‌شده اشاره نمی‌کند.",

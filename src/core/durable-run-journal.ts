@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { ROUTING_MODES } from './configuration';
 import { MAX_APPROVAL_RECEIPTS_PER_RUN } from './run-approval-receipt.constants';
 import { approvalReceiptSchema } from './run-approval-receipt.schema';
 import { RUNTIME_START_LONG_PROMPT_CHARACTERS } from './runtime/runtime-chat-route.constants';
@@ -51,6 +52,8 @@ const recoveryCapsuleSchema = z
         toolCatalogHash: z.string().regex(/^sha256:[a-f0-9]{64}$/u),
         provider: z.string().min(1).max(200),
         model: z.string().min(1).max(500),
+        /** How the run was routed. Absent in older journals, where it is not known. */
+        routingMode: z.enum(ROUTING_MODES).optional(),
         epochs: z
           .object({
             account: z.number().int().nonnegative(),

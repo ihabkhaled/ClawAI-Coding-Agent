@@ -1861,6 +1861,7 @@
   "This server cannot be started: {0}": "لا يمكن تشغيل هذا الخادم: {0}",
   "This session": "هذه الجلسة",
   "This step failed: {0}": "فشلت هذه الخطوة: {0}",
+  "This sub-agent was not started: the routing of this resumed run is not known. Start a new run, or switch to local models only.": "لم يبدأ هذا الوكيل الفرعي: طريقة توجيه هذا التشغيل المستأنف غير معروفة. ابدأ تشغيلاً جديدًا أو انتقل إلى النماذج المحلية فقط.",
   "This sub-agent was not started: your ClawAI server cannot keep your routing mode for it. Update the server, or switch to automatic routing.": "لم يبدأ هذا الوكيل الفرعي: لا يستطيع خادم ClawAI لديك الحفاظ على وضع التوجيه الذي اخترته. حدّث الخادم أو انتقل إلى التوجيه التلقائي.",
   "This task stays open: {0}": "تبقى هذه المهمة مفتوحة: {0}",
   "This test failure does not point at a file in the selected folder.": "لا يشير فشل الاختبار هذا إلى ملف في المجلد المحدد.",

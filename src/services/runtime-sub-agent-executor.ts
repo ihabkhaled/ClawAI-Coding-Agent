@@ -32,6 +32,7 @@ import {
   readOutsideText,
   startCarriersFor,
   type ParentRoute,
+  type RouterModePort,
 } from './sub-agent-handover';
 import { subAgentEndStatus } from './sub-agent-limit';
 
@@ -83,7 +84,7 @@ export interface RuntimeSubAgentDependencies {
    * Whether a run start on this server carries a router mode, and what to tell
    * the user when it does not. Unsaid means it does not.
    */
-  readonly routerMode?: { taken: () => boolean; refusal: () => string } | undefined;
+  readonly routerMode?: RouterModePort | undefined;
   /**
    * Set only for a nested run that asks the server to research the web: the
    * mode, and the conversation whose holds it inherits. Nothing asks today.

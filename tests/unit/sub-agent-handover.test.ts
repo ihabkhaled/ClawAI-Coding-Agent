@@ -94,7 +94,7 @@ function harness(
       read: () => ({ addresses: [], messages: [], nextSequence: 1, sent: {} }),
       write: () => undefined,
     },
-    routerMode: { taken: () => true, refusal: () => 'refused' },
+    routerMode: { taken: () => true, refusal: () => 'refused', unknown: () => 'unknown' },
     ...extra,
   });
   const run = (taskId = 'inspect-code', task = subAgentTask(taskId, [], [], 'explorer')) =>
@@ -219,7 +219,13 @@ describe('a router mode and a sub-agent', () => {
   it.each([
     [
       'cannot take it',
-      { routerMode: { taken: () => false, refusal: () => 'No router mode here' } },
+      {
+        routerMode: {
+          taken: () => false,
+          refusal: () => 'No router mode here',
+          unknown: () => 'unknown',
+        },
+      },
     ],
     ['was never asked', { routerMode: undefined }],
   ])('starts no child on a server that %s', async (_name, extra) => {
@@ -247,6 +253,34 @@ describe('a router mode and a sub-agent', () => {
 
     expect(starts[0]).toMatchObject({ provider: 'GEMINI', model: 'shown' });
   });
+});
+
+describe('a resumed run whose route is not known', () => {
+  const resumed = (routingMode: 'AUTO' | 'LOCAL_ONLY' | 'PRIVACY_FIRST' | 'MANUAL_MODEL') =>
+    parentRoute({ routeUnknown: true }, { routingMode, selectedModel: '', models: [] });
+
+  it('takes local models only from the composer, which nothing is stricter than', () => {
+    expect(resumed('LOCAL_ONLY')).toEqual({
+      routingMode: 'LOCAL_ONLY',
+      provider: 'AUTO',
+      model: 'AUTO',
+    });
+  });
+
+  it.each(['AUTO', 'PRIVACY_FIRST', 'MANUAL_MODEL'] as const)(
+    'starts no child while the composer shows %s',
+    async (routingMode) => {
+      const { run, threads, starts } = harness(() => [completed], {
+        parentRoute: () => resumed(routingMode),
+        routerMode: { taken: () => true, refusal: () => 'refused', unknown: () => 'mode unknown' },
+      });
+
+      const outcome = await run();
+
+      expect(outcome).toMatchObject({ status: 'blocked', blocker: 'mode unknown' });
+      expect([...threads, ...starts]).toEqual([]);
+    },
+  );
 });
 
 describe('the answer a sub-agent gives its parent', () => {

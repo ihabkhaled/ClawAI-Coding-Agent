@@ -15,6 +15,7 @@ import { RuntimeRunService } from './runtime-run-service';
 import { executeWithModelFallback } from './runtime-studio-fallback';
 import { endIdleRun, type RuntimeStudioOutcome } from './runtime-studio-idle-failure';
 import { withKnowledge } from './runtime-studio-knowledge';
+import { resumedRoute, startedRoutingMode } from './sub-agent-handover';
 import { noteEarlierOutsideText } from './web-text-session';
 
 import type { RuntimeCommandBinding } from '../backend/backend-client.types';
@@ -292,6 +293,7 @@ async function executeRuntimeStudioOnModel(
           toolCatalogHash: runStart.toolCatalogHash,
           provider: runStart.provider,
           model: runStart.model,
+          routingMode: startedRoutingMode(runStart),
           epochs: runStart.epochs,
           definitions: [...runStart.definitions],
         },
@@ -403,6 +405,8 @@ export async function recoverRuntimeStudio(
   if (webText.holds(journal.threadId)) webText.mark(journal.runId);
   releaseHistory();
   dependencies.input.onResumedThread?.(journal.threadId);
+  // Before the run is registered below: its helpers read its route and conversation from here.
+  Object.assign(dependencies.input, resumedRoute(capsule.start), { threadId: journal.threadId });
   const tracker = new RuntimeJournalTracker(dependencies.journals);
   tracker.resume(journal);
   runtime.recover(

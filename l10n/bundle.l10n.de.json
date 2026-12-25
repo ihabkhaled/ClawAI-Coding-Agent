@@ -1861,6 +1861,7 @@
   "This server cannot be started: {0}": "Dieser Server kann nicht gestartet werden: {0}",
   "This session": "Diese Sitzung",
   "This step failed: {0}": "Dieser Schritt ist fehlgeschlagen: {0}",
+  "This sub-agent was not started: the routing of this resumed run is not known. Start a new run, or switch to local models only.": "Dieser Unteragent wurde nicht gestartet: Das Routing dieses fortgesetzten Laufs ist nicht bekannt. Starten Sie einen neuen Lauf oder wechseln Sie zu „nur lokale Modelle“.",
   "This sub-agent was not started: your ClawAI server cannot keep your routing mode for it. Update the server, or switch to automatic routing.": "Dieser Unteragent wurde nicht gestartet: Ihr ClawAI-Server kann Ihren Routing-Modus für ihn nicht beibehalten. Aktualisieren Sie den Server oder wechseln Sie zum automatischen Routing.",
   "This task stays open: {0}": "Diese Aufgabe bleibt offen: {0}",
   "This test failure does not point at a file in the selected folder.": "Dieser Testfehler verweist auf keine Datei im ausgewählten Ordner.",

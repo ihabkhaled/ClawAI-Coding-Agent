@@ -6,6 +6,7 @@ const MESSAGES = [
   'Your {0} file is ready.',
   'Your picked model {0} is not available now. Pick another model: nothing is sent to a different one.',
   'This sub-agent was not started: your ClawAI server cannot keep your routing mode for it. Update the server, or switch to automatic routing.',
+  'This sub-agent was not started: the routing of this resumed run is not known. Start a new run, or switch to local models only.',
 ];
 
 const table = (translated) =>
@@ -19,6 +20,7 @@ export const modelChoiceTranslations = {
     'ملف {0} جاهز.',
     'النموذج الذي اخترته {0} غير متاح الآن. اختر نموذجًا آخر: لن يُرسل أي شيء إلى نموذج مختلف.',
     'لم يبدأ هذا الوكيل الفرعي: لا يستطيع خادم ClawAI لديك الحفاظ على وضع التوجيه الذي اخترته. حدّث الخادم أو انتقل إلى التوجيه التلقائي.',
+    'لم يبدأ هذا الوكيل الفرعي: طريقة توجيه هذا التشغيل المستأنف غير معروفة. ابدأ تشغيلاً جديدًا أو انتقل إلى النماذج المحلية فقط.',
   ]),
   de: table([
     'nicht verfügbar',
@@ -27,6 +29,7 @@ export const modelChoiceTranslations = {
     'Ihre {0}-Datei ist fertig.',
     'Ihr gewähltes Modell {0} ist derzeit nicht verfügbar. Wählen Sie ein anderes Modell: An ein anderes wird nichts gesendet.',
     'Dieser Unteragent wurde nicht gestartet: Ihr ClawAI-Server kann Ihren Routing-Modus für ihn nicht beibehalten. Aktualisieren Sie den Server oder wechseln Sie zum automatischen Routing.',
+    'Dieser Unteragent wurde nicht gestartet: Das Routing dieses fortgesetzten Laufs ist nicht bekannt. Starten Sie einen neuen Lauf oder wechseln Sie zu „nur lokale Modelle“.',
   ]),
   es: table([
     'no disponible',
@@ -35,6 +38,7 @@ export const modelChoiceTranslations = {
     'Su archivo {0} está listo.',
     'El modelo que eligió, {0}, no está disponible ahora. Elija otro modelo: no se envía nada a uno distinto.',
     'Este subagente no se inició: su servidor ClawAI no puede mantener su modo de enrutamiento para él. Actualice el servidor o cambie al enrutamiento automático.',
+    'Este subagente no se inició: no se conoce el enrutamiento de esta ejecución reanudada. Inicie una ejecución nueva o cambie a solo modelos locales.',
   ]),
   fa: table([
     'در دسترس نیست',
@@ -43,6 +47,7 @@ export const modelChoiceTranslations = {
     'فایل {0} شما آماده است.',
     'مدل انتخابی شما {0} اکنون در دسترس نیست. مدل دیگری انتخاب کنید: چیزی به مدل دیگری فرستاده نمی‌شود.',
     'این عامل فرعی اجرا نشد: سرور ClawAI شما نمی‌تواند حالت مسیریابی شما را برای آن نگه دارد. سرور را به‌روز کنید یا به مسیریابی خودکار بروید.',
+    'این عامل فرعی اجرا نشد: مسیریابی این اجرای ازسرگرفته‌شده معلوم نیست. اجرای تازه‌ای آغاز کنید یا به «فقط مدل‌های محلی» بروید.',
   ]),
   fr: table([
     'non disponible',
@@ -51,6 +56,7 @@ export const modelChoiceTranslations = {
     'Votre fichier {0} est prêt.',
     'Le modèle choisi, {0}, n’est pas disponible pour le moment. Choisissez-en un autre : rien n’est envoyé à un modèle différent.',
     'Ce sous-agent n’a pas été lancé : votre serveur ClawAI ne peut pas conserver votre mode de routage pour lui. Mettez le serveur à jour ou passez au routage automatique.',
+    'Ce sous-agent n’a pas été lancé : le routage de cette exécution reprise est inconnu. Lancez une nouvelle exécution ou passez aux modèles locaux uniquement.',
   ]),
   hi: table([
     'उपलब्ध नहीं',
@@ -59,6 +65,7 @@ export const modelChoiceTranslations = {
     'आपकी {0} फ़ाइल तैयार है।',
     'आपका चुना हुआ मॉडल {0} अभी उपलब्ध नहीं है। कोई दूसरा मॉडल चुनें: किसी अन्य मॉडल को कुछ नहीं भेजा जाता।',
     'यह उप-एजेंट शुरू नहीं किया गया: आपका ClawAI सर्वर इसके लिए आपका रूटिंग मोड बनाए नहीं रख सकता। सर्वर अपडेट करें या स्वचालित रूटिंग पर जाएँ।',
+    'यह उप-एजेंट शुरू नहीं किया गया: फिर से शुरू किए गए इस रन की रूटिंग ज्ञात नहीं है। नया रन शुरू करें या केवल स्थानीय मॉडल पर जाएँ।',
   ]),
   it: table([
     'non disponibile',
@@ -67,6 +74,7 @@ export const modelChoiceTranslations = {
     'Il tuo file {0} è pronto.',
     'Il modello scelto {0} non è disponibile ora. Scegline un altro: nulla viene inviato a un modello diverso.',
     'Questo subagente non è stato avviato: il tuo server ClawAI non può mantenere per esso la tua modalità di instradamento. Aggiorna il server o passa all’instradamento automatico.',
+    'Questo subagente non è stato avviato: l’instradamento di questa esecuzione ripresa non è noto. Avvia una nuova esecuzione o passa ai soli modelli locali.',
   ]),
   ja: table([
     '利用できません',
@@ -75,6 +83,7 @@ export const modelChoiceTranslations = {
     '{0} ファイルの準備ができました。',
     '選択したモデル {0} は現在利用できません。別のモデルを選んでください。別のモデルには何も送信されません。',
     'このサブエージェントは開始されませんでした。ご利用の ClawAI サーバーは、選択したルーティングモードを引き継げません。サーバーを更新するか、自動ルーティングに切り替えてください。',
+    'このサブエージェントは開始されませんでした。再開したこの実行のルーティングが分かりません。新しい実行を開始するか、ローカルモデルのみに切り替えてください。',
   ]),
   pt: table([
     'não disponível',
@@ -83,6 +92,7 @@ export const modelChoiceTranslations = {
     'Seu arquivo {0} está pronto.',
     'O modelo escolhido, {0}, não está disponível agora. Escolha outro modelo: nada é enviado a um modelo diferente.',
     'Este subagente não foi iniciado: o seu servidor ClawAI não consegue manter o seu modo de roteamento para ele. Atualize o servidor ou mude para o roteamento automático.',
+    'Este subagente não foi iniciado: o roteamento desta execução retomada não é conhecido. Inicie uma nova execução ou mude para apenas modelos locais.',
   ]),
   ru: table([
     'недоступна',
@@ -91,6 +101,7 @@ export const modelChoiceTranslations = {
     'Ваш файл {0} готов.',
     'Выбранная модель {0} сейчас недоступна. Выберите другую: другой модели ничего не отправляется.',
     'Этот субагент не был запущен: ваш сервер ClawAI не может сохранить для него ваш режим маршрутизации. Обновите сервер или переключитесь на автоматическую маршрутизацию.',
+    'Этот субагент не был запущен: маршрутизация возобновлённого запуска неизвестна. Начните новый запуск или переключитесь на режим «только локальные модели».',
   ]),
   th: table([
     'ไม่พร้อมใช้งาน',
@@ -99,6 +110,7 @@ export const modelChoiceTranslations = {
     'ไฟล์ {0} ของคุณพร้อมแล้ว',
     'โมเดลที่คุณเลือก {0} ใช้งานไม่ได้ในขณะนี้ โปรดเลือกโมเดลอื่น จะไม่มีการส่งสิ่งใดไปยังโมเดลอื่นเอง',
     'ไม่ได้เริ่มซับเอเจนต์นี้: เซิร์ฟเวอร์ ClawAI ของคุณไม่สามารถคงโหมดการกำหนดเส้นทางของคุณไว้ให้ได้ โปรดอัปเดตเซิร์ฟเวอร์หรือเปลี่ยนเป็นการกำหนดเส้นทางอัตโนมัติ',
+    'ไม่ได้เริ่มซับเอเจนต์นี้: ไม่ทราบการกำหนดเส้นทางของการทำงานที่กลับมาทำต่อนี้ โปรดเริ่มการทำงานใหม่หรือเปลี่ยนเป็นใช้เฉพาะโมเดลในเครื่อง',
   ]),
   zh: table([
     '不可用',
@@ -107,5 +119,6 @@ export const modelChoiceTranslations = {
     '您的 {0} 文件已就绪。',
     '您选择的模型 {0} 目前不可用。请选择其他模型：不会向别的模型发送任何内容。',
     '此子代理未启动：您的 ClawAI 服务器无法为它保留您的路由模式。请更新服务器，或改用自动路由。',
+    '此子代理未启动：恢复的这次运行的路由方式未知。请开始新的运行，或改用仅本地模型。',
   ]),
 };

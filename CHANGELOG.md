@@ -2,6 +2,13 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.156.0
+
+A resumed run keeps its routing mode and picked model.
+
+- **Fixed: after a window reload, the sub-agents of a resumed run lost your routing mode and picked model,** and ran as automatic routing. ClawAI now saves both with the run and restores them.
+- A run saved by an earlier version does not say how it was routed. Its sub-agents are started only when the composer shows local models only; otherwise they are not started and say why.
+
 ## 1.155.0
 
 Sub-agents keep your routing mode, and delegating no longer fails on numbers the model made up.

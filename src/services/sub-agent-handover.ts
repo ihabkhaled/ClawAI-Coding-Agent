@@ -6,6 +6,7 @@ import type { ModelCatalogEntry } from '../core/model-catalog';
 import type { SubAgentOutcome } from '../core/multi-agent-dag';
 import type { RuntimeEvent } from '../core/runtime/runtime-protocol.schemas';
 import type { RuntimeStartCarriers } from '../core/runtime-start-carriers.types';
+import type { RuntimeStudioInput } from './runtime-studio.types';
 
 /** What passes between a parent run and its sub-agents: the model down, the answer back. */
 
@@ -14,6 +15,8 @@ export interface ParentRoute {
   /** `AUTO` with `AUTO` when no model was picked, so the router chooses. */
   readonly provider: string;
   readonly model: string;
+  /** A resumed run whose journal never said: no child may be started on a guess. */
+  readonly unknown?: true;
 }
 
 export const AUTOMATIC_ROUTE: ParentRoute = {
@@ -22,21 +25,51 @@ export const AUTOMATIC_ROUTE: ParentRoute = {
   model: 'AUTO',
 };
 
+/** What the server and the user are asked about a router mode. */
+export interface RouterModePort {
+  readonly taken: () => boolean;
+  readonly refusal: () => string;
+  readonly unknown: () => string;
+}
+
+const UNKNOWN_ROUTE = 'The routing of this run is not known';
+
+/** The route a run start was sent with, kept in the journal so a resume knows it. */
+export function startedRoutingMode(start: {
+  readonly provider: string;
+  readonly carriers?: Pick<RuntimeStartCarriers, 'routingMode'> | undefined;
+}): RoutingMode {
+  return start.provider === 'AUTO' ? (start.carriers?.routingMode ?? 'AUTO') : 'MANUAL_MODEL';
+}
+
+/** What the journal says about a resumed run's route, as its request says it. */
+export function resumedRoute(start: {
+  readonly provider: string;
+  readonly model: string;
+  readonly routingMode?: RoutingMode | undefined;
+}): Pick<RuntimeStudioInput, 'provider' | 'model' | 'carriers' | 'routeUnknown'> {
+  const { provider, model, routingMode } = start;
+  if (provider !== 'AUTO' && model !== 'AUTO') return { provider, model };
+  if (routingMode === undefined || routingMode === 'MANUAL_MODEL') return { routeUnknown: true };
+  return namesRouterMode(routingMode) ? { carriers: { routingMode } } : {};
+}
+
 /**
  * The child's run start fields. The server reads the router mode from the start
  * and routes AUTO without it, so a server that cannot take the mode gets no
  * child at all.
  */
 export function startCarriersFor(
-  { routingMode }: ParentRoute,
+  { routingMode, unknown }: ParentRoute,
   ports: {
     readonly parentResearch?: () =>
       Pick<RuntimeStartCarriers, 'parentThreadId' | 'researchMode'> | undefined;
-    readonly routerMode?: { taken: () => boolean; refusal: () => string } | undefined;
+    readonly routerMode?: RouterModePort | undefined;
   },
 ): { readonly carriers?: RuntimeStartCarriers } | { readonly refusal: string } {
   const research = ports.parentResearch?.();
   const { routerMode } = ports;
+  if (unknown === true) return { refusal: routerMode?.unknown() ?? UNKNOWN_ROUTE };
   if (!namesRouterMode(routingMode)) {
     return research === undefined ? {} : { carriers: research };
   }
@@ -68,6 +101,13 @@ export function handedBack(
   };
 }
 
+/** Only local-only is as strict as anything an unknown run could have been on. */
+function unknownRoute(composer: RoutingMode): ParentRoute {
+  return composer === 'LOCAL_ONLY'
+    ? { routingMode: composer, provider: 'AUTO', model: 'AUTO' }
+    : { ...AUTOMATIC_ROUTE, unknown: true };
+}
+
 /**
  * How the user chose to route the work that is delegating: their model, or
  * their router mode. A running request says both itself, whatever the composer
@@ -79,6 +119,7 @@ export function parentRoute(
         readonly provider?: string;
         readonly model?: string;
         readonly carriers?: Pick<RuntimeStartCarriers, 'routingMode'>;
+        readonly routeUnknown?: boolean;
       }
     | undefined,
   snapshot: {
@@ -96,6 +137,7 @@ export function parentRoute(
   if (provider !== undefined && model !== undefined) {
     return { routingMode: 'MANUAL_MODEL', provider, model };
   }
+  if (running?.routeUnknown === true) return unknownRoute(snapshot.routingMode);
   const composer = snapshot.routingMode === 'MANUAL_MODEL' ? 'AUTO' : snapshot.routingMode;
   const routingMode = running === undefined ? composer : (running.carriers?.routingMode ?? 'AUTO');
   return { routingMode, provider: 'AUTO', model: 'AUTO' };

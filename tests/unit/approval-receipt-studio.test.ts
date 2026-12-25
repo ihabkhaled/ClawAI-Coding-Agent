@@ -20,6 +20,7 @@ import type {
   ToolResult,
 } from '../../src/core/runtime/runtime-tool-contracts';
 import type { RuntimeRunService } from '../../src/services/runtime-run-service';
+import type { RuntimeStudioInput } from '../../src/services/runtime-studio.types';
 
 vi.mock('vscode', () => ({ l10n: { t: (message: string) => message } }));
 
@@ -145,13 +146,13 @@ function studio(approve: () => Promise<boolean>, failReceiptWrites = false) {
       files: digest('files'),
       gitHead: 'abc123',
     }),
-    setActiveRuntime: () => undefined,
+    setActiveRuntime: vi.fn<(runtime: unknown, runId: unknown, input: unknown) => void>(),
     cancelApprovals: () => {
       for (const release of releases.splice(0)) release();
     },
     hash: digest,
   };
-  const dependencies = () =>
+  const dependencies = (route: Partial<RuntimeStudioInput> = {}) =>
     vscodeRuntimeExecutionDependencies(
       host as never,
       {
@@ -160,6 +161,7 @@ function studio(approve: () => Promise<boolean>, failReceiptWrites = false) {
         requestId: '5b1d0f0e-6b0a-4a1e-9c1a-2f3d4e5a6b7c',
         signal: new AbortController().signal,
         onEvent: () => undefined,
+        ...route,
       },
       { targets: [{ capabilities: ['workspace.git'] }] } as never,
     );
@@ -171,6 +173,8 @@ function studio(approve: () => Promise<boolean>, failReceiptWrites = false) {
     releases,
     storedWhenTheEffectRan,
     dependencies,
+    transport: host.transport,
+    registered: () => host.setActiveRuntime.mock.calls.at(0)?.[2] as RuntimeStudioInput,
     onFollow: (next: Follow) => {
       follow = next;
     },
@@ -398,5 +402,61 @@ describe('a run that may write, after an answer built from outside text', () => 
 
   it('is not looked up for a run that cannot write', async () => {
     expect(await start(true, true)).not.toHaveBeenCalled();
+  });
+});
+
+describe('the route of a resumed run', () => {
+  type Route = Partial<RuntimeStudioInput>;
+
+  /** Runs once, then resumes it in a window that knows nothing of how it was routed. */
+  async function resume(route: Route, stored?: (journal: DurableRunJournal) => DurableRunJournal) {
+    const first = studio(async () => true);
+    await executeRuntimeStudio(first.dependencies(route));
+    const journal = await first.journals.load(RUN_ID);
+    if (journal?.recovery === undefined) throw new Error('missing journal');
+    const later = studio(async () => true);
+    const start = vi.spyOn(later.transport, 'start');
+    const resumable: DurableRunJournal = { ...journal, lifecycle: 'resumable' };
+    await recoverRuntimeStudio(later.dependencies(), stored?.(resumable) ?? resumable, {
+      epochs,
+    } as never);
+    return { journal, start, input: later.registered() };
+  }
+
+  it.each(['LOCAL_ONLY', 'PRIVACY_FIRST'] as const)('keeps %s', async (routingMode) => {
+    const { journal, input, start } = await resume({ carriers: { routingMode } });
+
+    expect(journal.recovery?.start.routingMode).toBe(routingMode);
+    expect(input.carriers).toEqual({ routingMode });
+    expect(input.threadId).toBe(journal.threadId);
+    // The server still holds the run and its mode: nothing is started again.
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  it('keeps the picked model', async () => {
+    const { input } = await resume({ provider: 'OLLAMA', model: 'small' });
+
+    expect(input).toMatchObject({ provider: 'OLLAMA', model: 'small' });
+    expect(input).not.toHaveProperty('routeUnknown');
+  });
+
+  it('knows an automatic run as automatic', async () => {
+    const { journal, input } = await resume({});
+
+    expect(journal.recovery?.start.routingMode).toBe('AUTO');
+    expect(input).not.toHaveProperty('routeUnknown');
+    expect(input).not.toHaveProperty('carriers');
+  });
+
+  it('says the route is unknown for a journal that predates it', async () => {
+    const { input } = await resume({}, (journal) => {
+      const capsule = journal.recovery;
+      if (capsule === undefined) throw new Error('missing capsule');
+      const start = { ...capsule.start };
+      delete start.routingMode;
+      return { ...journal, recovery: { ...capsule, start } };
+    });
+
+    expect(input).toMatchObject({ routeUnknown: true });
   });
 });

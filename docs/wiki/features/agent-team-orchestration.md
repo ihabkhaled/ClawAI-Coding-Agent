@@ -80,6 +80,13 @@ Test: `tests/unit/agent-team-file.test.ts`. Not verified: the author ran no chec
 - `tests/unit/multi-agent-dag`, `sub-agent-*` (coordinator, definitions, findings observer, inheritance, recovery, worktree), `agent-board`, `agent-mailbox`, `cross-window-mailbox*`, `runtime-studio-sub-agents-plugins`.
 - Live proof: `docs/ORCHESTRATION.md` says the live comparison against a single-agent baseline was NOT RUN. Cross-window mail across machines is out of scope (ADR 0005).
 
+## Change 2026-12-25: a resumed run keeps its route (1.156.0)
+
+The recovery capsule stores the router mode beside provider and model; a resume restores them before the run is
+registered (`resumedRoute` in `src/services/sub-agent-handover.ts`). A journal without the mode is unknown: a child
+starts only when the composer shows local models only. See
+[the change record](../../changes/2026-12-25-resumed-run-route.md).
+
 ## Known gaps and risks
 
 - Tokens are not reported per run in orchestrate reports ("the SDK does not surface per-run token usage").

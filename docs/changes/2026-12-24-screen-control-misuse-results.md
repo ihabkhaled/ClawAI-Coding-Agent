@@ -9,7 +9,8 @@
   not released.** A release needs 55 of 55 in CI on the release commit.
 - **2026-12-25, lab result after the changes below:** five full runs in a row at 55 of 55 in the isolated lab, on
   commit `c324e5f9` (1.152.0) plus the changes of this note; 20 repeats each of the editor case 55 and of cases 13,
-  20, 22, 48, 48b, 49 and 55 passed, all on a quiet machine. A heavily loaded machine (load 40 to 90) still breaks
+  20, 22, 48, 48b, 49 and 55 passed, all on a quiet machine. Then five more full runs in a row at 55 of 55 on the
+  release commit `6ca510e4` (1.153.0), load 2.5 to 12. A heavily loaded machine (load 40 to 90) still breaks
   the editor setup (sign-in or model list time out). **CI has not run these cases; screen control stays off.**
 - **2026-12-25, why the lab runs differed, and what changed in the measurement:**
   - Case 55 with no approval dialog: the test sent its prompt before the organization policy had loaded, so the run

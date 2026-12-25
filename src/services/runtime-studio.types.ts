@@ -137,6 +137,8 @@ export interface RuntimeStudioInput {
   readonly noTools?: boolean;
   /** Extra run-start fields the server said it accepts. */
   readonly carriers?: RuntimeStartCarriers;
+  /** Set on a resumed run whose journal does not say how it was routed. */
+  readonly routeUnknown?: boolean;
   readonly threadId: string;
   readonly requestId: string;
   readonly provider?: string;

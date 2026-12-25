@@ -61,6 +61,10 @@ export function parentPorts(
         vscode.l10n.t(
           'This sub-agent was not started: your ClawAI server cannot keep your routing mode for it. Update the server, or switch to automatic routing.',
         ),
+      unknown: () =>
+        vscode.l10n.t(
+          'This sub-agent was not started: the routing of this resumed run is not known. Start a new run, or switch to local models only.',
+        ),
     },
     parentContext: () =>
       parentRunContext(runs.newestInput()?.prompt ?? '', state.snapshot, state.snapshot.agentRun),

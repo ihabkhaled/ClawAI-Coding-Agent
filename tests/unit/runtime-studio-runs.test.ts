@@ -85,3 +85,18 @@ describe('several runs in one window', () => {
     expect(runs.count).toBe(0);
   });
 });
+
+describe('a resumed run and another conversation', () => {
+  it('answers for the resumed request even when a newer one is running', async () => {
+    const runs = new RuntimeStudioRuns();
+    const resumed = { requestId: 'resumed' } as never;
+    const newer = { requestId: 'newer' } as never;
+
+    await runs.within(resumed, async () => {
+      runs.attach({} as never, 'run-resumed', resumed);
+      runs.begin(newer);
+
+      expect(runs.inputOf()).toBe(resumed);
+    });
+  });
+});

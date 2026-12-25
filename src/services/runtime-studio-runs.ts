@@ -41,6 +41,14 @@ export class RuntimeStudioRuns {
     }
   }
 
+  /**
+   * Runs work as one request's without registering it: a resume registers only
+   * once it has a run, and its helpers must still find it and not a newer one.
+   */
+  within<T>(input: RuntimeStudioInput, work: () => Promise<T>): Promise<T> {
+    return this.conversation.run(input, work);
+  }
+
   begin(input: RuntimeStudioInput): void {
     if (this.slots.has(input)) throw new Error('This request is already running');
     this.slots.set(input, {});

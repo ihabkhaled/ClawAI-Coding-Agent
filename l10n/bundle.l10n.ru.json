@@ -1861,6 +1861,7 @@
   "This server cannot be started: {0}": "Не удаётся запустить этот сервер: {0}",
   "This session": "Этот сеанс",
   "This step failed: {0}": "Этот шаг не выполнен: {0}",
+  "This sub-agent was not started: the routing of this resumed run is not known. Start a new run, or switch to local models only.": "Этот субагент не был запущен: маршрутизация возобновлённого запуска неизвестна. Начните новый запуск или переключитесь на режим «только локальные модели».",
   "This sub-agent was not started: your ClawAI server cannot keep your routing mode for it. Update the server, or switch to automatic routing.": "Этот субагент не был запущен: ваш сервер ClawAI не может сохранить для него ваш режим маршрутизации. Обновите сервер или переключитесь на автоматическую маршрутизацию.",
   "This task stays open: {0}": "Задача остаётся открытой: {0}",
   "This test failure does not point at a file in the selected folder.": "Эта ошибка теста не указывает на файл в выбранной папке.",
