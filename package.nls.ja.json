@@ -215,7 +215,7 @@
   "command.diagnosticReportsPreview.title": "障害レポートをプレビュー",
   "command.diagnosticReportsSent.title": "送信済みの障害レポートを表示",
   "command.diagnosticReportsDelete.title": "障害レポートを削除",
-  "config.diagnosticReports": "同意画面で同意した後、失敗した実行に関するレポートを ClawAI に送信します。含まれるのは障害コード、組み込みツール名、バージョン、件数だけで、コード、プロンプト、ファイル名、内容、トークンは決して含まれません。既定ではオフです。データ保持ゼロがオンのとき、または VS Code のテレメトリがオフのときは何も送信されません。",
+  "config.diagnosticReports": "同意画面で同意した後、失敗した実行のレポートを ClawAI に送信します。含まれるのは失敗コード、失敗の種類と段階、組み込みツール名、この拡張機能の関数名と行番号、バージョン、件数で、コード、プロンプト、ファイル名、内容、トークンは含まれません。既定ではオフです。データ保持ゼロが有効な間、または VS Code のテレメトリがオフの間は何も送信されません。",
   "command.saveMcpToken": "MCP サーバーのトークンを保存 (詳細設定)",
   "command.removeMcpToken": "MCP サーバーのトークンを削除 (詳細設定)",
   "command.startPlatformWorkflow": "プラットフォームワークフローを開始",

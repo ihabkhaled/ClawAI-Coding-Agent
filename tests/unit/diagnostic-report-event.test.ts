@@ -25,7 +25,14 @@ function build(failure: Partial<DiagnosticFailure>, extra: Partial<DiagnosticEnv
   return buildDiagnosticEvent(
     {
       kind: 'failure',
-      failure: { kind: 'run-failed', code: 'HTTP_503', attempt: 1, retryable: false, ...failure },
+      failure: {
+        kind: 'run-failed',
+        code: 'HTTP_503',
+        attempt: 1,
+        retryable: false,
+        text: { message: 'class=Other step=stream' },
+        ...failure,
+      },
     },
     { ...envelope, ...extra },
   );
@@ -41,6 +48,7 @@ describe('buildDiagnosticEvent', () => {
       extension_version: '1.200.0',
       os_family: 'WINDOWS',
       error_code: 'HTTP_503',
+      message: 'class=Other step=stream',
       attempt_count: 1,
       outcome: 'FAILURE',
       retryable: false,
@@ -88,7 +96,7 @@ describe('buildDiagnosticEvent', () => {
     expect(event).not.toHaveProperty('error_code');
   });
 
-  it('cannot carry a message, a log or an id even when one is added', () => {
+  it('cannot carry free text or an id even when one is added', () => {
     const event = build({});
     for (const field of ['message', 'log_tail', 'run_id', 'session_id', 'model_id', 'path']) {
       expect(diagnosticEventSchema.safeParse({ ...event, [field]: 'x' }).success).toBe(false);

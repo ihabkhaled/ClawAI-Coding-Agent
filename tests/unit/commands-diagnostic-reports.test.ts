@@ -80,7 +80,7 @@ import type { FeatureHost } from '../../src/services/feature-host.types';
 const storage = mkdtempSync(join(tmpdir(), 'clawai-preview-'));
 
 function start(signedIn: boolean) {
-  const memory = new Map<string, unknown>([['clawAI.diagnosticReportsConsent', 1]]);
+  const memory = new Map<string, unknown>([['clawAI.diagnosticReportsConsent', 2]]);
   const host = {
     context: {
       globalStorageUri: { fsPath: storage },
@@ -160,6 +160,7 @@ describe("command 'clawAI.diagnosticReportsPreview'", () => {
           toolName: 'workspace.waiting-tool',
           attempt: 2,
           retryable: false,
+          text: { message: 'class=Other step=tool-admission' },
         },
       },
       {

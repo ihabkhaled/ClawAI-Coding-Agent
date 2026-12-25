@@ -47,13 +47,14 @@ Sent elsewhere, or to another model, only when you set it up:
 | Pull request review     | The changed lines of a pull request, to the selected model. Off by default.                                          |
 | Tab completion          | The code around your cursor, to the model you chose. Off by default.                                                 |
 | Feedback                | Only after you read the report and choose **Send to ClawAI**.                                                        |
-| Failure reports         | Failure codes, tool names, counts. Off by default.                                                                   |
+| Failure reports         | Failure codes, tool names, our function names, counts. Off by default.                                               |
 
 The feedback report describes your installation: versions, system, language, backend
 address and connection state, chosen modes and model, the last error (with secrets
 hidden) and recent run ids, plus the title and notes you type. It has no prompts,
-file paths or code. Failure reports hold failure codes, built-in tool names, versions
-and counts, never your code, prompts, file names or tokens; you can preview, view and
+file paths or code. Failure reports hold failure codes, the kind and step of a failure,
+built-in tool names, function names and line numbers of this extension, versions and counts, never your code, prompts,
+file names, error text or tokens; you can preview, view and
 delete them (**ClawAI: Preview Failure Reports**, **View Sent Failure Reports**,
 **Delete Failure Reports**), and nothing is sent while zero data retention is on. See
 [Failure reports](../wiki/features/failure-reports.md) and

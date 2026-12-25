@@ -37,6 +37,9 @@ function consentDetail(): string {
       'Never sent: your code, prompts, answers, file names or paths, file contents, error text, sign-in tokens or keys.',
     ),
     vscode.l10n.t(
+      'New in this version: for a failed run, a report also holds the kind of error and the step it happened at, both from a fixed list, and up to 8 function names with line numbers from the ClawAI extension itself.',
+    ),
+    vscode.l10n.t(
       'Reports go to your ClawAI account, signed with a key made on this computer. You can preview, view and delete them at any time. Nothing is sent while zero data retention is on.',
     ),
   ].join('\n\n');

@@ -139,6 +139,7 @@ describe('DiagnosticReportTracker', () => {
       code: 'RUNTIME_INTERNAL',
       attempt: 1,
       retryable: false,
+      text: { message: 'class=Other step=start' },
     });
     expect(JSON.stringify(onFailure.mock.calls)).not.toContain('private');
   });
@@ -245,6 +246,7 @@ describe('DiagnosticReportTracker', () => {
       toolName: 'workspace.files',
       attempt: 1,
       retryable: true,
+      text: { message: 'class=Other step=tool-admission' },
     });
     expect(JSON.stringify(onFailure.mock.calls)).not.toContain('private');
   });

@@ -215,7 +215,7 @@
   "command.diagnosticReportsPreview.title": "Anteprima delle segnalazioni di errore",
   "command.diagnosticReportsSent.title": "Visualizza le segnalazioni di errore inviate",
   "command.diagnosticReportsDelete.title": "Elimina le segnalazioni di errore",
-  "config.diagnosticReports": "Invia a ClawAI segnalazioni sulle esecuzioni non riuscite, dopo il tuo consenso nella schermata dedicata. Contengono codici di errore, nomi di strumenti integrati, versioni e conteggi, mai il tuo codice, i prompt, i nomi dei file, i contenuti o i token. Disattivato per impostazione predefinita. Non viene inviato nulla quando la conservazione zero dei dati è attiva o la telemetria di VS Code è disattivata.",
+  "config.diagnosticReports": "Invia a ClawAI rapporti sulle esecuzioni fallite, dopo il tuo consenso nella schermata di consenso. Contengono codici di errore, tipo e passaggio di un errore, nomi degli strumenti integrati, nomi di funzioni e numeri di riga di questa estensione, versioni e conteggi, mai il tuo codice, i prompt, i nomi dei file, i contenuti o i token. Disattivato per impostazione predefinita. Non viene inviato nulla mentre la conservazione zero dei dati è attiva o la telemetria di VS Code è disattivata.",
   "command.saveMcpToken": "Salva il token del server MCP (configurazione avanzata)",
   "command.removeMcpToken": "Rimuovi il token del server MCP (configurazione avanzata)",
   "command.startPlatformWorkflow": "Avvia un flusso di lavoro su piattaforma",

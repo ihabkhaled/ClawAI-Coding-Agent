@@ -928,6 +928,7 @@
   "New errors in the changed files: {0}. Ask ClawAI to fix them; it already has the list.": "خطاهای جدید در فایل‌های تغییریافته: {0}. از ClawAI بخواهید آن‌ها را رفع کند؛ فهرست را از قبل دارد.",
   "New file": "فایل جدید",
   "New group…": "گروه جدید…",
+  "New in this version: for a failed run, a report also holds the kind of error and the step it happened at, both from a fixed list, and up to 8 function names with line numbers from the ClawAI extension itself.": "تازه در این نسخه: برای اجرای ناموفق، گزارش نوع خطا و مرحله‌ای را که در آن رخ داده (هر دو از فهرستی ثابت) و حداکثر ۸ نام تابع همراه با شماره خط از خود افزونه ClawAI را نیز در بر دارد.",
   "New spec": "مشخصات جدید",
   "New Spec": "مشخصات جدید",
   "Next match": "مورد بعدی",

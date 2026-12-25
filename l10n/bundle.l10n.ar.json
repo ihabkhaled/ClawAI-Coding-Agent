@@ -928,6 +928,7 @@
   "New errors in the changed files: {0}. Ask ClawAI to fix them; it already has the list.": "أخطاء جديدة في الملفات المعدَّلة: {0}. اطلب من ClawAI إصلاحها؛ فالقائمة لديه بالفعل.",
   "New file": "ملف جديد",
   "New group…": "مجموعة جديدة…",
+  "New in this version: for a failed run, a report also holds the kind of error and the step it happened at, both from a fixed list, and up to 8 function names with line numbers from the ClawAI extension itself.": "جديد في هذا الإصدار: عند فشل تشغيل، يتضمن التقرير أيضًا نوع الخطأ والخطوة التي حدث فيها، وكلاهما من قائمة ثابتة، وما يصل إلى 8 أسماء دوال مع أرقام الأسطر من إضافة ClawAI نفسها.",
   "New spec": "مواصفة جديدة",
   "New Spec": "مواصفة جديدة",
   "Next match": "النتيجة التالية",

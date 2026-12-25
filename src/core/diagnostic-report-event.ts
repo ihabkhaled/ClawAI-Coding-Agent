@@ -1,5 +1,6 @@
 import {
   DIAGNOSTIC_CONSENT_CATEGORY,
+  DIAGNOSTIC_LOG_TAIL_CONSENT_CATEGORY,
   DIAGNOSTIC_SCHEMA_VERSION,
   EXAMPLE_INSTALLATION_ID,
   MAX_DIAGNOSTIC_COUNT,
@@ -17,7 +18,12 @@ import type {
 import type { DiagnosticFailure } from './diagnostic-report-signals.types';
 
 type EventFacts = Pick<DiagnosticEvent, 'attempt_count' | 'event_type' | 'outcome' | 'retryable'> &
-  Partial<Pick<DiagnosticEvent, 'error_code' | 'recovery_result' | 'tool_name'>>;
+  Partial<
+    Pick<
+      DiagnosticEvent,
+      'error_code' | 'log_tail' | 'message' | 'recovery_result' | 'stack_fingerprint' | 'tool_name'
+    >
+  >;
 
 function osFamily(platform: string): DiagnosticEvent['os_family'] {
   if (platform === 'win32') return 'WINDOWS';
@@ -30,6 +36,7 @@ function failureFacts(failure: DiagnosticFailure): EventFacts {
     error_code: failure.code,
     attempt_count: failure.attempt,
     retryable: failure.retryable,
+    ...failure.text,
   };
   switch (failure.kind) {
     case 'run-failed':
@@ -69,14 +76,18 @@ export function buildDiagnosticEvent(
   fact: DiagnosticFact,
   envelope: DiagnosticEnvelope,
 ): DiagnosticEvent | undefined {
+  const facts = factsOf(fact);
   const candidate: DiagnosticEvent = {
     event_id: envelope.eventId,
     observed_at: envelope.observedAt,
     sequence: envelope.sequence,
     extension_version: envelope.extensionVersion,
     os_family: osFamily(envelope.platform),
-    ...factsOf(fact),
-    consent_category: DIAGNOSTIC_CONSENT_CATEGORY,
+    ...facts,
+    consent_category:
+      facts.log_tail === undefined
+        ? DIAGNOSTIC_CONSENT_CATEGORY
+        : DIAGNOSTIC_LOG_TAIL_CONSENT_CATEGORY,
   };
   const parsed = diagnosticEventSchema.safeParse(redactValue(candidate));
   return parsed.success ? parsed.data : undefined;
@@ -105,6 +116,7 @@ export function exampleDiagnosticBatch(input: DiagnosticExampleInput): Diagnosti
         toolName: 'workspace.files',
         attempt: 1,
         retryable: true,
+        text: { message: 'class=Other step=tool-admission' },
       },
     },
     { kind: 'count', name: 'runsSucceeded', value: 3 },

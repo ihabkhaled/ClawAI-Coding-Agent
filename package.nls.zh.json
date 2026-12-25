@@ -215,7 +215,7 @@
   "command.diagnosticReportsPreview.title": "预览故障报告",
   "command.diagnosticReportsSent.title": "查看已发送的故障报告",
   "command.diagnosticReportsDelete.title": "删除故障报告",
-  "config.diagnosticReports": "在您于同意界面确认后，将运行失败的报告发送给 ClawAI。报告包含故障代码、内置工具名称、版本和计数，绝不包含您的代码、提示词、文件名、内容或令牌。默认关闭。开启零数据保留或关闭 VS Code 遥测时不会发送任何内容。",
+  "config.diagnosticReports": "在你于同意界面表示同意后，向 ClawAI 发送失败运行的报告。报告包含失败代码、失败的类型和步骤、内置工具名称、本扩展的函数名和行号、版本和计数，绝不包含你的代码、提示词、文件名、内容或令牌。默认关闭。启用零数据保留或关闭 VS Code 遥测时不发送任何内容。",
   "command.saveMcpToken": "保存 MCP 服务器令牌（高级设置）",
   "command.removeMcpToken": "删除 MCP 服务器令牌（高级设置）",
   "command.startPlatformWorkflow": "启动平台工作流",

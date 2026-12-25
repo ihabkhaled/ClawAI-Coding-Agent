@@ -928,6 +928,7 @@
   "New errors in the changed files: {0}. Ask ClawAI to fix them; it already has the list.": "已更改文件中有新错误：{0}。请让 ClawAI 修复；它已有这份列表。",
   "New file": "新文件",
   "New group…": "新建分组…",
+  "New in this version: for a failed run, a report also holds the kind of error and the step it happened at, both from a fixed list, and up to 8 function names with line numbers from the ClawAI extension itself.": "此版本新增：运行失败时，报告还包含错误类型和发生错误的步骤（两者均取自固定列表），以及最多 8 个来自 ClawAI 扩展自身的函数名和行号。",
   "New spec": "新建规格",
   "New Spec": "新建规格",
   "Next match": "下一个匹配项",

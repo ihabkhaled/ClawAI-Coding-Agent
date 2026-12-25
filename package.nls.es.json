@@ -215,7 +215,7 @@
   "command.diagnosticReportsPreview.title": "Previsualizar los informes de fallos",
   "command.diagnosticReportsSent.title": "Ver los informes de fallos enviados",
   "command.diagnosticReportsDelete.title": "Eliminar los informes de fallos",
-  "config.diagnosticReports": "Enviar a ClawAI informes sobre ejecuciones fallidas, después de que aceptes en la pantalla de consentimiento. Contienen códigos de fallo, nombres de herramientas integradas, versiones y recuentos, nunca tu código, prompts, nombres de archivo, contenidos ni tokens. Desactivado de forma predeterminada. No se envía nada mientras la retención cero de datos esté activada o la telemetría de VS Code esté desactivada.",
+  "config.diagnosticReports": "Enviar a ClawAI informes sobre ejecuciones fallidas, después de que aceptes en la pantalla de consentimiento. Incluyen códigos de fallo, el tipo y el paso de un fallo, nombres de herramientas integradas, nombres de funciones y números de línea de esta extensión, versiones y recuentos; nunca tu código, tus prompts, nombres de archivos, contenidos ni tokens. Desactivado de forma predeterminada. No se envía nada mientras la retención de datos cero esté activada o la telemetría de VS Code esté desactivada.",
   "command.saveMcpToken": "Guardar token del servidor MCP (configuración avanzada)",
   "command.removeMcpToken": "Quitar token del servidor MCP (configuración avanzada)",
   "command.startPlatformWorkflow": "Iniciar un flujo de trabajo de plataforma",

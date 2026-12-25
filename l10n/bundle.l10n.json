@@ -928,6 +928,7 @@
   "New errors in the changed files: {0}. Ask ClawAI to fix them; it already has the list.": "New errors in the changed files: {0}. Ask ClawAI to fix them; it already has the list.",
   "New file": "New file",
   "New group…": "New group…",
+  "New in this version: for a failed run, a report also holds the kind of error and the step it happened at, both from a fixed list, and up to 8 function names with line numbers from the ClawAI extension itself.": "New in this version: for a failed run, a report also holds the kind of error and the step it happened at, both from a fixed list, and up to 8 function names with line numbers from the ClawAI extension itself.",
   "New spec": "New spec",
   "New Spec": "New Spec",
   "Next match": "Next match",

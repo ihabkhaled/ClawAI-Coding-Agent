@@ -44,6 +44,7 @@ import { sideBarPlacementTranslations } from './side-bar-placement-translations.
 import { sharedMeterTranslations } from './shared-meter-translations.mjs';
 import { engineReviewTranslations } from './engine-review-translations.mjs';
 import { modelChoiceTranslations } from './model-choice-translations.mjs';
+import { diagnosticReportTranslations } from './diagnostic-report-translations.mjs';
 
 const root = cwd();
 const localeNames = {
@@ -4918,6 +4919,7 @@ function translate(locale, message) {
     walkthroughMarkdownTranslations[locale][message] ??
     modelChoiceTranslations[locale][message] ??
     engineReviewTranslations[locale][message] ??
+    diagnosticReportTranslations[locale][message] ??
     message
   );
 }

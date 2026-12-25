@@ -215,7 +215,7 @@
   "command.diagnosticReportsPreview.title": "Vorschau der Fehlerberichte",
   "command.diagnosticReportsSent.title": "Gesendete Fehlerberichte anzeigen",
   "command.diagnosticReportsDelete.title": "Fehlerberichte löschen",
-  "config.diagnosticReports": "Berichte über fehlgeschlagene Läufe an ClawAI senden, nachdem Sie auf dem Einwilligungsbildschirm zugestimmt haben. Sie enthalten Fehlercodes, Namen integrierter Werkzeuge, Versionen und Anzahlen, niemals Ihren Code, Prompts, Dateinamen, Inhalte oder Tokens. Standardmäßig aus. Solange „Keine Datenspeicherung“ aktiv oder die VS Code-Telemetrie ausgeschaltet ist, wird nichts gesendet.",
+  "config.diagnosticReports": "Berichte über fehlgeschlagene Läufe an ClawAI senden, nachdem Sie im Einwilligungsdialog zugestimmt haben. Sie enthalten Fehlercodes, Art und Schritt eines Fehlers, Namen integrierter Tools, Funktionsnamen und Zeilennummern dieser Erweiterung, Versionen und Zähler, niemals Ihren Code, Ihre Prompts, Dateinamen, Inhalte oder Tokens. Standardmäßig aus. Es wird nichts gesendet, solange Zero Data Retention aktiv oder die VS Code-Telemetrie ausgeschaltet ist.",
   "command.saveMcpToken": "MCP-Server-Token speichern (erweiterte Einrichtung)",
   "command.removeMcpToken": "MCP-Server-Token entfernen (erweiterte Einrichtung)",
   "command.startPlatformWorkflow": "Plattform-Workflow starten",

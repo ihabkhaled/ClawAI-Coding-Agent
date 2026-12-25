@@ -928,6 +928,7 @@
   "New errors in the changed files: {0}. Ask ClawAI to fix them; it already has the list.": "変更したファイルに新しいエラーがあります: {0} 件。ClawAI に修正を依頼してください。一覧はすでに渡されています。",
   "New file": "新規ファイル",
   "New group…": "新しいグループ…",
+  "New in this version: for a failed run, a report also holds the kind of error and the step it happened at, both from a fixed list, and up to 8 function names with line numbers from the ClawAI extension itself.": "このバージョンの新機能: 実行が失敗した場合、レポートにはエラーの種類と発生した段階（どちらも固定の一覧から選ばれます）、および ClawAI 拡張機能自体の関数名と行番号が最大 8 件含まれます。",
   "New spec": "新しい仕様",
   "New Spec": "新しい仕様",
   "Next match": "次の一致",

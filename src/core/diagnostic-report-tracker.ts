@@ -1,3 +1,4 @@
+import { failureText, runStepOf } from './diagnostic-report-context';
 import {
   DIAGNOSTIC_CODE_PATTERN,
   DIAGNOSTIC_PROVIDER_ATTEMPTS,
@@ -17,6 +18,7 @@ import {
 import { RuntimeStreamIdleError } from './runtime/runtime-stream-idle';
 import { normalizeToolInvocationForAdmission } from './runtime/runtime-tool-normalization';
 
+import type { DiagnosticFailureText } from './diagnostic-report-context.types';
 import type {
   DiagnosticCounts,
   DiagnosticFailureKind,
@@ -177,6 +179,7 @@ export class DiagnosticReportTracker {
       ...(toolName === undefined ? {} : { toolName }),
       attempt: 1,
       retryable: true,
+      text: failureText({ error: undefined, step: 'tool-admission' }),
     });
   }
 
@@ -184,18 +187,19 @@ export class DiagnosticReportTracker {
     if (!this.firstEnding(event.runId)) return;
     const code = safeDiagnosticCode(field(event.payload.reason, 'code'));
     if (limitRefusal(code) !== undefined) return;
+    const text = this.textFor(event.runId, undefined);
     if (DIAGNOSTIC_PROVIDER_RETRY_CODES.includes(code)) {
-      this.providerFailed(code);
+      this.providerFailed(code, text);
       return;
     }
     const kind: DiagnosticFailureKind = DIAGNOSTIC_STALL_CODES.includes(code)
       ? 'run-stalled'
       : 'run-failed';
-    this.dependencies.onFailure({ kind, code, attempt: 1, retryable: false });
+    this.dependencies.onFailure({ kind, code, attempt: 1, retryable: false, text });
   }
 
   /** The editor tries the same task again by itself, so the last try is the exhausted one. */
-  private providerFailed(code: string): void {
+  private providerFailed(code: string, text: DiagnosticFailureText): void {
     const now = this.dependencies.now();
     const recent = now - this.providerFailures.at <= DIAGNOSTIC_RETRY_WINDOW_MS;
     const attempt = (recent ? this.providerFailures.count : 0) + 1;
@@ -206,6 +210,7 @@ export class DiagnosticReportTracker {
       code,
       attempt,
       retryable: !exhausted,
+      text,
     });
   }
 
@@ -220,7 +225,14 @@ export class DiagnosticReportTracker {
       code,
       attempt: 1,
       retryable: false,
+      text: this.textFor(runId, error),
     });
+  }
+
+  private textFor(runId: string | undefined, error: unknown): DiagnosticFailureText {
+    const run = runId === undefined ? undefined : this.last?.runs[runId];
+    const { bundlePath } = this.dependencies;
+    return failureText({ error, step: runStepOf(run), bundlePath });
   }
 
   private firstEnding(runId: string): boolean {

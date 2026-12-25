@@ -4,8 +4,11 @@ export const DIAGNOSTIC_SCHEMA_VERSION = 1;
 /** What the user agreed to: failures as typed fields, never a log. */
 export const DIAGNOSTIC_CONSENT_CATEGORY = 'DIAGNOSTICS';
 
+/** A report that holds frame lines. The server throws `log_tail` away under any other category. */
+export const DIAGNOSTIC_LOG_TAIL_CONSENT_CATEGORY = 'DIAGNOSTICS_WITH_LOG_TAIL';
+
 /** Raise it when the list of what is sent grows: every user is then asked again. */
-export const DIAGNOSTIC_CONSENT_VERSION = 1;
+export const DIAGNOSTIC_CONSENT_VERSION = 2;
 
 /** Well under the server's ceiling of 50, so an administrator can lower that without breaking us. */
 export const DIAGNOSTIC_BATCH_EVENTS = 20;

@@ -1,3 +1,8 @@
+import { existsSync } from 'node:fs';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const editor = vi.hoisted(() => {
@@ -63,22 +68,40 @@ vi.mock('vscode', () => ({
   },
 }));
 
+import { runStepOf } from '../../src/core/diagnostic-report-context';
+import { localRunEndings } from '../../src/core/diagnostic-report-local-endings';
 import { zeroRetentionPosture } from '../../src/core/zero-retention-posture';
 import { ZERO_RETENTION_OFF } from '../../src/core/zero-retention.constants';
 import { registerDiagnosticReports } from '../../src/services/features/diagnostic-reports-feature';
 
+import type { RuntimeRunSnapshot } from '../../src/core/runtime/runtime-event-reducer';
 import type { FeatureHost } from '../../src/services/feature-host.types';
 
 const TITLE = 'Send failure reports to ClawAI?';
 
-function start(consent?: number) {
+function memorySecrets() {
+  const values = new Map<string, string>();
+  return {
+    get: async (key: string) => values.get(key),
+    store: async (key: string, value: string) => {
+      values.set(key, value);
+    },
+    delete: async (key: string) => {
+      values.delete(key);
+    },
+  };
+}
+
+function start(consent?: number, options: { storage?: string; userId?: string } = {}) {
   const memory = new Map<string, unknown>([['clawAI.diagnosticReportsConsent', consent]]);
   const subscribe = vi.fn(() => () => undefined);
   const integrationRequest = vi.fn();
   const host = {
     context: {
-      globalStorageUri: { fsPath: 'clawai-reports-test-folder-that-does-not-exist' },
-      secrets: { get: vi.fn(async () => undefined), store: vi.fn(), delete: vi.fn() },
+      globalStorageUri: {
+        fsPath: options.storage ?? 'clawai-reports-test-folder-that-does-not-exist',
+      },
+      secrets: memorySecrets(),
       globalState: {
         get: (key: string) => memory.get(key),
         update: async (key: string, value: unknown) => {
@@ -86,7 +109,14 @@ function start(consent?: number) {
         },
       },
     },
-    state: { snapshot: { runtime: { runs: {} }, user: undefined, backendUrl: '' }, subscribe },
+    state: {
+      snapshot: {
+        runtime: { runs: {} },
+        user: options.userId === undefined ? undefined : { id: options.userId },
+        backendUrl: '',
+      },
+      subscribe,
+    },
     logger: { info: vi.fn(), warn: vi.fn() },
     backend: () => ({
       integrationRequest,
@@ -133,7 +163,7 @@ beforeEach(() => {
 describe('registerDiagnosticReports', () => {
   it('is off by default, and a repository cannot turn it on', () => {
     editor.workspaceSetting = true;
-    const feature = start(1);
+    const feature = start(2);
 
     expect(feature.subscribe).not.toHaveBeenCalled();
     expect(editor.info).not.toHaveBeenCalled();
@@ -142,7 +172,7 @@ describe('registerDiagnosticReports', () => {
 
   it('does not take the setting alone, or an older consent, as a yes', () => {
     editor.setting = true;
-    for (const consent of [undefined, 0]) {
+    for (const consent of [undefined, 0, 1]) {
       const feature = start(consent);
       expect(feature.subscribe).not.toHaveBeenCalled();
       feature.stop();
@@ -159,8 +189,10 @@ describe('registerDiagnosticReports', () => {
     const { detail, modal } = editor.info.mock.calls[0]?.[1] as { detail: string; modal: boolean };
     expect(modal).toBe(true);
     expect(detail).toContain('Never sent: your code, prompts, answers, file names or paths');
+    expect(detail).toContain('New in this version');
+    expect(detail).toContain('function names with line numbers');
     expect(editor.setting).toBe(true);
-    expect(feature.memory.get('clawAI.diagnosticReportsConsent')).toBe(1);
+    expect(feature.memory.get('clawAI.diagnosticReportsConsent')).toBe(2);
     expect(feature.subscribe).toHaveBeenCalledTimes(1);
     feature.stop();
   });
@@ -231,7 +263,7 @@ describe('registerDiagnosticReports', () => {
   ])('watches nothing under %s', (_name, forbid) => {
     editor.setting = true;
     forbid();
-    const feature = start(1);
+    const feature = start(2);
 
     expect(feature.subscribe).not.toHaveBeenCalled();
     feature.stop();
@@ -239,7 +271,7 @@ describe('registerDiagnosticReports', () => {
 
   it('turns off and withdraws the consent', async () => {
     editor.setting = true;
-    const feature = start(1);
+    const feature = start(2);
     editor.info.mockResolvedValueOnce('Turn off');
 
     await run('clawAI.diagnosticReportsToggle');
@@ -279,5 +311,85 @@ describe('registerDiagnosticReports', () => {
     await run('clawAI.diagnosticReportsDelete');
     expect(editor.info).toHaveBeenCalledWith('Failure reports deleted from ClawAI: 3');
     feature.stop();
+  });
+});
+
+const PRIVATE_WORDS = 'private-plan-wording';
+
+/** A real error with a real stack through our own code, and words that must stay here. */
+function failureWithPrivateText(): unknown {
+  const run = {
+    get timeline(): never {
+      throw new TypeError(`${PRIVATE_WORDS} in ${join(tmpdir(), 'their-notes.txt')}`);
+    },
+  } as unknown as RuntimeRunSnapshot;
+  try {
+    return runStepOf(run);
+  } catch (error: unknown) {
+    return error;
+  }
+}
+
+describe('what leaves the machine, from a failed run to the request body', () => {
+  it('sends nothing on an older consent, then only fixed words and own frames', async () => {
+    const storage = await mkdtemp(join(tmpdir(), 'clawai-reports-'));
+    const requests: { url: string; body: string }[] = [];
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    editor.setting = true;
+    const feature = start(1, { storage, userId: 'account-one' });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: unknown, init?: { body?: unknown }) => {
+        const target = String(url);
+        requests.push({ url: target, body: typeof init?.body === 'string' ? init.body : '' });
+        if (target.endsWith('/challenge')) return Response.json({ challenge: 'c'.repeat(43) });
+        if (target.endsWith('/events')) return Response.json({ accepted: 1, duplicates: 0 });
+        return Response.json({ id: 'k'.repeat(24) });
+      }),
+    );
+    try {
+      localRunEndings.publish({
+        kind: 'thrown',
+        runId: undefined,
+        error: failureWithPrivateText(),
+      });
+      await vi.advanceTimersByTimeAsync(10 * 60_000);
+      expect(requests).toEqual([]);
+      expect(existsSync(join(storage, 'diagnostic-reports'))).toBe(false);
+
+      editor.info.mockResolvedValueOnce('Turn on');
+      await run('clawAI.diagnosticReportsToggle');
+      localRunEndings.publish({
+        kind: 'thrown',
+        runId: undefined,
+        error: failureWithPrivateText(),
+      });
+      await vi.waitFor(async () => {
+        await vi.advanceTimersByTimeAsync(5 * 60_000);
+        expect(requests.some(({ url }) => url.endsWith('/events'))).toBe(true);
+      });
+
+      const sent = requests.find(({ url }) => url.endsWith('/events'))?.body ?? '';
+      const { events } = JSON.parse(sent) as {
+        events: { message?: string; log_tail?: string; consent_category?: string }[];
+      };
+      expect(events).toHaveLength(1);
+      expect(events[0]?.message).toBe('class=TypeError step=start');
+      expect(events[0]?.log_tail).toMatch(/^at (?:Module\.)?runStepOf \d+:\d+$/u);
+      expect(events[0]?.consent_category).toBe('DIAGNOSTICS_WITH_LOG_TAIL');
+      const everything = requests.map(({ body }) => body).join('\n');
+      for (const secret of [
+        PRIVATE_WORDS,
+        'their-notes',
+        'clawai-reports-',
+        'diagnostic-report-',
+      ]) {
+        expect(everything).not.toContain(secret);
+      }
+    } finally {
+      feature.stop();
+      vi.useRealTimers();
+      await rm(storage, { recursive: true, force: true });
+    }
   });
 });

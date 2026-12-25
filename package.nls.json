@@ -215,7 +215,7 @@
   "command.diagnosticReportsPreview.title": "Preview Failure Reports",
   "command.diagnosticReportsSent.title": "View Sent Failure Reports",
   "command.diagnosticReportsDelete.title": "Delete Failure Reports",
-  "config.diagnosticReports": "Send reports about failed runs to ClawAI, after you agree on the consent screen. They hold failure codes, built-in tool names, versions and counts, never your code, prompts, file names, contents or tokens. Off by default. Nothing is sent while zero data retention is on or VS Code telemetry is off.",
+  "config.diagnosticReports": "Send reports about failed runs to ClawAI, after you agree on the consent screen. They hold failure codes, the kind and step of a failure, built-in tool names, function names and line numbers of this extension, versions and counts, never your code, prompts, file names, contents or tokens. Off by default. Nothing is sent while zero data retention is on or VS Code telemetry is off.",
   "command.saveMcpToken": "Save MCP Server Token (Advanced Setup)",
   "command.removeMcpToken": "Remove MCP Server Token (Advanced Setup)",
   "command.startPlatformWorkflow": "Start a Platform Workflow",

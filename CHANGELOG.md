@@ -2,6 +2,13 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.159.0
+
+Failure reports say where a run failed, and ask you to agree again.
+
+- **A failure report now says where a run failed:** the kind of error and the step, both from fixed lists, and up to 8 function names with line numbers from the extension itself. No error text, paths, code or prompts.
+- **Because more is sent, reports are off after this update** until you run **ClawAI: Turn Failure Reports On or Off** and agree. Nothing about a failure is sent before that.
+
 ## 1.158.0
 
 The run journal tool can no longer change what a resume relies on.

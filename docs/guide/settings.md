@@ -192,16 +192,16 @@ Each suggestion uses your plan allowance. See
 
 ## Extending and observing
 
-| Setting                            | Default | What it does                                                                                                                      |
-| ---------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `clawAI.hooks`                     | none    | Commands to run at points in a run. Read from your user settings only. See [Extend it](extend-it.md).                             |
-| `clawAI.mcpServers`                | none    | Your own tool servers, by name. See [Extend it](extend-it.md).                                                                    |
-| `clawAI.pluginMarketplaces`        | none    | Plugin catalogs to browse. See [Extend it](extend-it.md).                                                                         |
-| `clawAI.pluginSignaturePolicy`     | `warn`  | What to do with a catalog plugin that is not signed by a trusted publisher: `off`, `warn` or `require`.                           |
-| `clawAI.trustedPluginPublishers`   | none    | Publishers whose plugin signatures you trust, each with a public key.                                                             |
-| `clawAI.allowPrivatePluginSources` | `false` | Allow plugin catalogs and downloads from private, local and intranet addresses. Turn on only for an intranet catalog you trust.   |
-| `clawAI.telemetryEndpoint`         | empty   | An OpenTelemetry (OTLP) address that should receive run traces. Empty sends nothing. Must be HTTPS unless it is on your computer. |
-| `clawAI.diagnosticReports`         | `false` | Send reports about failed runs (codes, tool names and counts, never your code or prompts) after you agree on a consent screen.    |
+| Setting                            | Default | What it does                                                                                                                                       |
+| ---------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `clawAI.hooks`                     | none    | Commands to run at points in a run. Read from your user settings only. See [Extend it](extend-it.md).                                              |
+| `clawAI.mcpServers`                | none    | Your own tool servers, by name. See [Extend it](extend-it.md).                                                                                     |
+| `clawAI.pluginMarketplaces`        | none    | Plugin catalogs to browse. See [Extend it](extend-it.md).                                                                                          |
+| `clawAI.pluginSignaturePolicy`     | `warn`  | What to do with a catalog plugin that is not signed by a trusted publisher: `off`, `warn` or `require`.                                            |
+| `clawAI.trustedPluginPublishers`   | none    | Publishers whose plugin signatures you trust, each with a public key.                                                                              |
+| `clawAI.allowPrivatePluginSources` | `false` | Allow plugin catalogs and downloads from private, local and intranet addresses. Turn on only for an intranet catalog you trust.                    |
+| `clawAI.telemetryEndpoint`         | empty   | An OpenTelemetry (OTLP) address that should receive run traces. Empty sends nothing. Must be HTTPS unless it is on your computer.                  |
+| `clawAI.diagnosticReports`         | `false` | Send reports about failed runs (codes, tool names, our function names and counts, never your code or prompts) after you agree on a consent screen. |
 
 Headers for that endpoint, such as an API key, are not a setting. Run **ClawAI: Set
 Telemetry Headers** and they are stored in your operating system's credential store.

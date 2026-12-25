@@ -34,6 +34,7 @@ What this answers: what changed in the product, release by release, and where th
 | 2026-12-25 | [sub-agents keep the router mode](../../changes/2026-12-25-sub-agent-router-modes.md)                              | 1.155.0: router modes reach sub-agents; no made-up identity refusals             |
 | 2026-12-25 | [sub-agent answers and model choice](../../changes/2026-12-25-sub-agent-answers-and-model-choice.md)               | 1.154.0: sub-agents use your model and report back; a gone pick is never swapped |
 | 2026-12-25 | [new chat engine on by default](../../changes/2026-12-25-new-engine-on-by-default.md)                              | 1.153.0: the engine flip, goal spend, outside-text marking                       |
+| 2026-12-25 | [failure reports say where a run failed](../../changes/2026-12-25-useful-failure-reports.md)                       | 1.159.0: class, step and own frames; consent version 2                           |
 
 ## Latest releases
 

@@ -215,7 +215,7 @@
   "command.diagnosticReportsPreview.title": "Prévisualiser les rapports d'échec",
   "command.diagnosticReportsSent.title": "Voir les rapports d'échec envoyés",
   "command.diagnosticReportsDelete.title": "Supprimer les rapports d'échec",
-  "config.diagnosticReports": "Envoyer à ClawAI des rapports sur les exécutions échouées, après votre accord sur l'écran de consentement. Ils contiennent des codes d'échec, des noms d'outils intégrés, des versions et des nombres, jamais votre code, vos prompts, vos noms de fichiers, vos contenus ni vos jetons. Désactivé par défaut. Rien n'est envoyé quand la conservation zéro des données est active ou que la télémétrie de VS Code est désactivée.",
+  "config.diagnosticReports": "Envoyer à ClawAI des rapports sur les exécutions échouées, après votre accord sur l'écran de consentement. Ils contiennent des codes d'échec, le type et l'étape d'un échec, les noms des outils intégrés, les noms de fonctions et numéros de ligne de cette extension, des versions et des compteurs, jamais votre code, vos prompts, noms de fichiers, contenus ou jetons. Désactivé par défaut. Rien n'est envoyé tant que la conservation zéro des données est active ou que la télémétrie de VS Code est désactivée.",
   "command.saveMcpToken": "Enregistrer le jeton du serveur MCP (configuration avancée)",
   "command.removeMcpToken": "Supprimer le jeton du serveur MCP (configuration avancée)",
   "command.startPlatformWorkflow": "Démarrer un workflow de plateforme",
