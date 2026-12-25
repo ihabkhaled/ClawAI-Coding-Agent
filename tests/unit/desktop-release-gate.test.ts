@@ -7,6 +7,7 @@ import {
   casesInTitle,
   defaultIsOn,
   gateProblems,
+  reportProblems,
   resultsFromReports,
 } from '../../scripts/desktop-release-gate-lib.mjs';
 
@@ -127,5 +128,59 @@ describe('the default may be on only with 55 of 55 for this version', () => {
     expect(readFileSync('.github/workflows/ci.yml', 'utf8')).toContain(
       'node scripts/desktop-release-gate.mjs check',
     );
+  });
+});
+
+describe('a run proves the cases only when nothing was skipped or failed', () => {
+  const vitest = (status: string, success = true): unknown => ({
+    success,
+    testResults: [{ assertionResults: [{ title: 'case 1: a', status }] }],
+  });
+  const editor = (status: string | undefined, errors: unknown[] = []): unknown => ({
+    errors,
+    suites: [
+      { specs: [{ title: 'case 55: key', tests: [{ results: status ? [{ status }] : [] }] }] },
+    ],
+  });
+
+  it('accepts two clean reports', () => {
+    expect(reportProblems(vitest('passed'), editor('passed'))).toEqual([]);
+  });
+
+  it.each([
+    ['a skipped test', vitest('skipped'), editor('passed')],
+    ['a pending test', vitest('pending'), editor('passed')],
+    ['a failed test', vitest('failed'), editor('passed')],
+    ['an editor test that never ran', vitest('passed'), editor(undefined)],
+    ['a failing clean-up', vitest('passed', false), editor('passed')],
+    ['an editor error outside the test', vitest('passed'), editor('passed', [{}])],
+    ['no vitest report', undefined, editor('passed')],
+    ['no editor report', vitest('passed'), undefined],
+  ])('refuses %s', (_name, first, second) => {
+    expect(reportProblems(first, second)).not.toEqual([]);
+  });
+});
+
+describe('the CI job that runs the cases', () => {
+  const workflow = readFileSync('.github/workflows/ci.yml', 'utf8').replaceAll('\r\n', '\n');
+  const job = workflow.slice(
+    workflow.indexOf('  desktop-screen-gate:'),
+    workflow.indexOf('\n  package:'),
+  );
+
+  it('always runs them and demands the proof', () => {
+    expect(job).toContain('node scripts/desktop-abuse-lane.mjs inside');
+    expect(job).toContain('node scripts/desktop-release-gate.mjs proof');
+    expect(job).not.toContain('steps.gate');
+    expect(job).not.toContain('continue-on-error');
+    expect(workflow).toContain('- desktop-screen-gate');
+  });
+
+  it('holds no secret, only reads, and pins every action to a commit', () => {
+    expect(job).toContain('contents: read');
+    expect(job).not.toMatch(/: write|secrets\./u);
+    const actions = [...job.matchAll(/uses: (\S+)/gu)].map((match) => match[1]);
+    expect(actions.length).toBeGreaterThan(0);
+    for (const action of actions) expect(action).toMatch(/@[0-9a-f]{40}$/u);
   });
 });

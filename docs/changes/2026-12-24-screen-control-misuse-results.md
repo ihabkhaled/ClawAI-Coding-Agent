@@ -12,6 +12,8 @@
   20, 22, 48, 48b, 49 and 55 passed, all on a quiet machine. Then five more full runs in a row at 55 of 55 on the
   release commit `6ca510e4` (1.153.0), load 2.5 to 12. A heavily loaded machine (load 40 to 90) still breaks
   the editor setup (sign-in or model list time out). **CI has not run these cases; screen control stays off.**
+- **2026-12-25, 1.160.0:** CI now runs the cases on every build
+  ([note](2026-12-25-screen-control-cases-in-ci.md)). Its result is on each commit's CI run.
 - **2026-12-25, why the lab runs differed, and what changed in the measurement:**
   - Case 55 with no approval dialog: the test sent its prompt before the organization policy had loaded, so the run
     was not offered the tool (fails closed). The test now waits for the model list, which arrives in the same update.

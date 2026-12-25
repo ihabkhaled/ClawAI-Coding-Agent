@@ -30,6 +30,28 @@ function editorRows(suite) {
   return [...own, ...(suite?.suites ?? []).flatMap(editorRows)];
 }
 
+/**
+ * Everything that keeps a run from counting as a proof although the 55 verdicts may read PASS: a
+ * missing report, a skipped or failed test (with or without a case number), or an error outside a
+ * test, such as a failing setup or clean-up.
+ */
+export function reportProblems(vitestReport, editorReport) {
+  const reports = [
+    ['vitest', vitestRows(vitestReport)],
+    ['editor', editorRows(editorReport)],
+  ];
+  const problems = [];
+  for (const [name, rows] of reports) {
+    if (rows.length === 0) problems.push(`The ${name} report holds no test.`);
+    for (const { title, status } of rows) {
+      if (status !== 'passed') problems.push(`${name}: "${title}" was ${String(status)}.`);
+    }
+  }
+  if (vitestReport?.success !== true) problems.push('The vitest run did not succeed.');
+  if ((editorReport?.errors ?? []).length > 0) problems.push('The editor run reported an error.');
+  return problems;
+}
+
 function verdict(statuses) {
   if (statuses.some((status) => !['passed', 'skipped', 'pending', 'todo'].includes(status)))
     return 'FAIL';

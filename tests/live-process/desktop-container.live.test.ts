@@ -313,8 +313,12 @@ describe.skipIf(!available)('desktop container, real driver', () => {
   });
 });
 
-describe.skipIf(available)('desktop container, real driver (skipped)', () => {
-  it(SKIP_REASON, () => {
-    expect(available).toBe(false);
+// Declared only without Docker: the lane refuses any skipped test, so a placeholder that is merely
+// skipped where Docker works would fail it.
+if (!available) {
+  describe('desktop container, real driver (skipped)', () => {
+    it(SKIP_REASON, () => {
+      expect(available).toBe(false);
+    });
   });
-});
+}

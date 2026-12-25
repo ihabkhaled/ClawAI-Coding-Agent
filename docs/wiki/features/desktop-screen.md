@@ -28,9 +28,13 @@ The lead flips the constant only after all 55 abuse cases of the plan pass throu
   `publish` on main. The extension pins the digest and the source hash in `src/core/desktop-image.constants.ts` (both
   empty today), downloads only that pinned reference on first use (before the consent question, which names the image
   id), and a test fails when `resources/desktop` changes without a new image.
-- **Gate:** CI job `Screen control release gate`. When the default is on (the build constant, the setting's fallback or a
-  `package.json` default), it runs the 55 cases on the runner (`scripts/desktop-abuse-lane.mjs`) and fails unless
-  `builds/desktop-screen-results.json` shows 55 of 55 for that version and commit. No green CI, no release.
+- **Gate:** CI job `Screen control release gate`. Since 1.160.0 it runs the 55 cases on every push and pull request,
+  with the switch still off (`scripts/desktop-abuse-lane.mjs inside`, the switch is on only in that job's build).
+  `desktop-release-gate.mjs proof` then fails unless all 55 ran and passed, with no skipped or failed test and no error
+  outside a test. `desktop-release-gate.mjs check` stays as the release rule once the default is on. The package job
+  needs it: a red case blocks every release, not only screen control. The job has read-only permission, no secret, no
+  paid model and every action pinned to a commit. Before: it ran the cases only when the default was on, so CI had never
+  run them. Why: the owner orders the default on only after 55 of 55 in an isolated machine.
 - **Case 55:** `tests/vscode-e2e/desktop-killkey.e2e.ts` presses the real kill key (xdotool) in the real editor while it
   types. It runs only in that lane. Locally `node scripts/desktop-abuse-lane.mjs` uses a throwaway privileged container
   with its own Docker engine, never the host's socket.
@@ -83,7 +87,8 @@ Four faults only a real run could show, now fixed:
 
 ## What was NOT verified
 
-- The release gate: 55 of 55 in CI on the release commit. Five lab runs in a row were 55 of 55 on 2026-12-25. See [the results](../../changes/2026-12-24-screen-control-misuse-results.md).
+- The release gate: CI runs the cases from 1.160.0; read the result of the commit's own run, this page does not claim
+  one. Five lab runs in a row were 55 of 55 on 2026-12-25. See [the results](../../changes/2026-12-24-screen-control-misuse-results.md).
 - Case 29 used a drawn prompt, not a real OS one.
 - The base image digest pin was not compared with a registry; the build pulled it by that digest and it worked.
 - The Windows and macOS hosts only start the container through the host's engine; the real-editor path was not tried.

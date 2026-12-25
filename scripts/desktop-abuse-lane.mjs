@@ -49,7 +49,8 @@ function inside() {
   const lab = { ...env, CLAW_DESKTOP_LAB: '1' };
   const reports = { vitest: 'builds/desktop-vitest.json', editor: 'builds/desktop-editor.json' };
   mkdirSync('builds', { recursive: true });
-  rmSync(RESULTS, { force: true });
+  // A report left by an earlier run must never stand in for this one.
+  for (const stale of [RESULTS, ...Object.values(reports)]) rmSync(stale, { force: true });
   must('docker', ['build', '-q', '-t', 'clawai-desktop-t16:local', 'resources/desktop']);
   must('docker', [
     'build',

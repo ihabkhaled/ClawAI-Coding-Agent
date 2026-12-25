@@ -4,6 +4,7 @@ export declare function resultsFromReports(
   vitestReport: unknown,
   editorReport: unknown,
 ): Record<string, 'PASS' | 'FAIL' | 'NOT RUN'>;
+export declare function reportProblems(vitestReport: unknown, editorReport: unknown): string[];
 export declare function defaultIsOn(sources: {
   readonly constants: string;
   readonly feature: string;

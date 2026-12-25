@@ -2,6 +2,13 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.160.0
+
+Screen control is checked on every build. It is still switched off.
+
+- **The 55 misuse tests now run on every build**, on a fresh machine with a virtual screen. A build fails if one of them does not run, is skipped or fails.
+- Nothing changes in how you use the extension.
+
 ## 1.159.0
 
 Failure reports say where a run failed, and ask you to agree again.
