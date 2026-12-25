@@ -14,32 +14,32 @@ What this answers: what shipped, what is open and what is only proposed, at vers
 
 Recounted from the four audits (`docs/parity/AUDIT_*.md`) with the method in `docs/parity/HANDOVER.md`: **99 of 108 rows done, 9 partial**, none missing, blocked or in conflict. Recount before quoting a number.
 
-| Row                        | Blocked on | What is left                                                                                                                                                                                        |
-| -------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| F030 Computer use          | owner      | Built, but `DESKTOP_SCREEN_RELEASED` is false in `src/core/desktop-screen.constants.ts`. The release lead turns it on after the 55 abuse cases pass ([ADR 0010](adr/0010-desktop-computer-use.md)). |
-| F093 Prompt caching        | extension  | Backend shipped. Parsing and display done. Left: live proof with the per-model cache switch on (default off).                                                                                       |
-| F095 Resume cloud sessions | backend    | Workspace or repository on thread creation and runner capability reconciliation.                                                                                                                    |
-| F097 Mobile                | product    | A native app that uses the pairing credential. QR and link are done.                                                                                                                                |
-| F098 Cloud sessions        | backend    | Hosted runners, cloning, teardown. Handoff and stop are done.                                                                                                                                       |
-| F099 Routines              | backend    | Backend cron and repository-event triggers; secret isolation. Prompt routines and client cron parsing are done.                                                                                     |
-| F100 Runners               | backend    | Process isolation, attestation, an update channel, organization policy.                                                                                                                             |
-| F101 Integrations          | product    | JetBrains and a desktop app are separate products, not started. GitHub, GitLab and Slack are done.                                                                                                  |
-| F108 Telemetry             | backend    | Provider cost in runtime events (auth-service returns no cost at settlement).                                                                                                                       |
+| Row                        | Blocked on | What is left                                                                                                                                                                                                       |
+| -------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| F030 Computer use          | owner      | Released and on by default since 1.161.0 ([ADR 0010](adr/0010-desktop-computer-use.md)). Not usable by a normal user yet: publish and pin the desktop image, then an admin turns `agent.desktopControlAllowed` on. |
+| F093 Prompt caching        | extension  | Backend shipped. Parsing and display done. Left: live proof with the per-model cache switch on (default off).                                                                                                      |
+| F095 Resume cloud sessions | backend    | Workspace or repository on thread creation and runner capability reconciliation.                                                                                                                                   |
+| F097 Mobile                | product    | A native app that uses the pairing credential. QR and link are done.                                                                                                                                               |
+| F098 Cloud sessions        | backend    | Hosted runners, cloning, teardown. Handoff and stop are done.                                                                                                                                                      |
+| F099 Routines              | backend    | Backend cron and repository-event triggers; secret isolation. Prompt routines and client cron parsing are done.                                                                                                    |
+| F100 Runners               | backend    | Process isolation, attestation, an update channel, organization policy.                                                                                                                                            |
+| F101 Integrations          | product    | JetBrains and a desktop app are separate products, not started. GitHub, GitLab and Slack are done.                                                                                                                 |
+| F108 Telemetry             | backend    | Provider cost in runtime events (auth-service returns no cost at settlement).                                                                                                                                      |
 
 F067 (panel placement, 1.122.0) and F081 (plugin marketplaces, 2026-11-29) are done and left this table.
 
 ## Open next, in order
 
 1. **Live proof.** Run the bulk-release features, read-only SSH, contract checks and sub-agent files against real servers. They are unit tested only ([risks](wiki/risks/README.md)).
-2. **F030:** run the abuse-case list; the owner decides the switch.
+2. **F030:** publish the desktop image, pin its digest, turn the server setting on ([desktop control](wiki/features/desktop-screen.md)).
 3. **F093:** live proof of the cache-write display.
 4. **F108:** one backend field.
 5. **Old chat engine:** close the ten cases in the [check list](plans/2026-11-29-legacy-chat-retirement-checklist.md); `clawAI.chat.useRuntimeV2` is on by default from 1.153.0; the old engine and the switch go one release later.
-6. **Defaults that are off:** inline Tab completion (experimental), CodeLens and desktop control ship switched off until tested live (owner decision, 2026-12-24). The command sandbox is on by default since 1.150.0.
+6. **Defaults that are off:** inline Tab completion (experimental) and CodeLens ship switched off until tested live (owner decision, 2026-12-24). The command sandbox is on by default since 1.150.0.
 
 ## Owner decisions of 2026-12-24 on what comes next
 
-- **Screen control** is released on by default once all 55 misuse tests pass. Until then `DESKTOP_SCREEN_RELEASED` stays false. This replaces "desktop control stays off" above.
+- **Screen control** is released on by default once all 55 misuse tests pass. Done in 1.161.0 after the CI gate passed on `9400a996`.
 - **One chat engine.** All chat moves to Runtime V2. The old engine is removed only after many checks prove that nothing uses it.
 - **Self-healing** also prepares fixes. A prepared fix is never pushed before a person has reviewed it.
 - **Later:** cloud sessions, mobile, JetBrains and desktop apps.

@@ -40,7 +40,7 @@ function blockOf(host: FeatureHost): DesktopBlockCode | undefined {
   const mode = clampToOrganizationFloor(permissionMode, organizationCeilingOf(organizationPolicy));
   return desktopBlock({
     released: DESKTOP_SCREEN_RELEASED,
-    settingOn: userSetting('desktopUse.enabled', z.boolean(), false),
+    settingOn: userSetting('desktopUse.enabled', z.boolean(), true),
     workspaceTrusted: vscode.workspace.isTrusted,
     organizationPolicy,
     planMode: mode === 'PLAN' || agentMode === 'PLAN',
@@ -164,9 +164,9 @@ function watch(host: FeatureHost, service: DesktopScreenService): vscode.Disposa
 }
 
 /**
- * `desktop.screen` (F030, ADR 0010). It is not available to anyone yet: the build switch
- * `DESKTOP_SCREEN_RELEASED` is false, the tool is therefore not registered, and the user
- * setting behind it is hidden and off. The stop command always works.
+ * `desktop.screen` (F030, ADR 0010). Released and on by default. A run is offered the tool
+ * only while every gate is open: the user setting, workspace trust, the organization policy,
+ * plan mode and a desktop image. Every call asks them again. The stop command always works.
  */
 export const registerDesktopScreen: RegisterFeature = (host) => {
   const indicator = liveIndicator();

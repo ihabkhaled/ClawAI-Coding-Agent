@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 
 import { describe, expect, it } from 'vitest';
 
+import { DESKTOP_IMAGE } from '../../src/core/desktop-image.constants';
 import {
   holdsCardNumber,
   targetDenial,
@@ -256,8 +257,11 @@ describe('gates', () => {
     expect(desktopBlock({ ...open, ...change })).toBe(code);
   });
 
-  it('is not released', () => {
-    expect(DESKTOP_SCREEN_RELEASED).toBe(false);
+  it('is released, and a default install without a desktop image stays closed', () => {
+    expect(DESKTOP_SCREEN_RELEASED).toBe(true);
+    expect(desktopBlock({ ...open, image: DESKTOP_IMAGE.reference })).toBe(
+      DESKTOP_IMAGE.reference === '' ? 'IMAGE_NOT_SET' : undefined,
+    );
   });
 
   it.each([undefined, null, {}, 'allow', { desktopUse: 'deny' }, { desktopUse: true }])(

@@ -9,6 +9,7 @@ on:
     paths:
       - resources/desktop/**
       - .github/workflows/desktop-image.yml
+      - scripts/desktop-image-check.sh
   workflow_dispatch:
     inputs:
       publish:
@@ -28,54 +29,49 @@ env:
   PLATFORMS: linux/amd64,linux/arm64
 
 jobs:
-  image:
+  check:
+    name: Build, check and scan
+    if: ${{ !(inputs.publish && github.ref == 'refs/heads/main') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3
+
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      # Each platform is built, has no Node.js, runs unprivileged and has no known HIGH or CRITICAL
+      # vulnerability, or the job stops here.
+      - name: Build, check and scan each platform
+        run: bash scripts/desktop-image-check.sh
+
+  # The only job that may write a package, and only for a person who asked on main.
+  publish:
     name: Build, check, scan and publish
-    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     permissions:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3
 
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
 
-      - name: Build each platform
-        shell: bash
-        run: |
-          set -euo pipefail
-          for platform in ${PLATFORMS//,/ }; do
-            docker buildx build --platform "$platform" --pull --load \
-              --tag "clawai-desktop:${platform##*/}" resources/desktop
-          done
-
-      - name: No Node.js inside, and an unprivileged user
-        shell: bash
-        run: |
-          set -euo pipefail
-          for platform in ${PLATFORMS//,/ }; do
-            image="clawai-desktop:${platform##*/}"
-            user="$(docker image inspect --format '{{.Config.User}}' "$image")"
-            test "$user" = "10001:10001" || { echo "::error::$image runs as $user"; exit 1; }
-            found="$(docker run --rm --network=none --platform "$platform" --entrypoint /usr/bin/find "$image" \
-              / -xdev \( -name node -o -name nodejs -o -name npm -o -name node_modules \) -print -quit)"
-            test -z "$found" || { echo "::error::Node.js found in $image: $found"; exit 1; }
-          done
-
-      - name: Scan for known vulnerabilities
-        shell: bash
-        run: |
-          set -euo pipefail
-          for platform in ${PLATFORMS//,/ }; do
-            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$TRIVY_IMAGE" image \
-              --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed --scanners vuln,secret \
-              --platform "$platform" "clawai-desktop:${platform##*/}"
-          done
+      # Each platform is built, has no Node.js, runs unprivileged and has no known HIGH or CRITICAL
+      # vulnerability, or the job stops here.
+      - name: Build, check and scan each platform
+        run: bash scripts/desktop-image-check.sh
 
       - name: Publish
-        if: ${{ inputs.publish && github.ref == 'refs/heads/main' }}
         shell: bash
         env:
           TOKEN: ${{ github.token }}
@@ -94,5 +90,5 @@ jobs:
             echo "    DESKTOP_IMAGE.reference = '$repository@$digest'"
             echo "    DESKTOP_IMAGE.sourceSha256 = '$(node scripts/desktop-release-gate.mjs image-hash)'"
             echo
-            echo "Then make the package public once, or users cannot pull it."
+            echo "Then make the package public once, or users cannot pull it (ADR 0010)."
           } >> "$GITHUB_STEP_SUMMARY"

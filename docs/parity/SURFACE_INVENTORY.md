@@ -16,13 +16,13 @@ until a lane has actually exercised the row, and most rows start there.
 
 | Measure            | Count |
 | ------------------ | ----- |
-| Rows               | 323   |
+| Rows               | 326   |
 | No call path found | 11    |
 | No test found      | 25    |
 | PASS               | 100   |
 | FAIL               | 0     |
 | BLOCKED            | 2     |
-| NOT RUN            | 221   |
+| NOT RUN            | 224   |
 
 ## Rows
 
@@ -232,6 +232,9 @@ until a lane has actually exercised the row, and most rows start there.
 | Setting      | clawAI.reviewedAutoMode.model                      | string                                   | src/services/reviewed-auto-mode.constants.ts:8            | tests/unit/commands-reviewed-auto-mode.test.ts:100          | —           | NOT RUN | —                                                                                                                                                |
 | Setting      | clawAI.inlineCompletion.enabled                    | boolean                                  | src/services/inline-completion-controller.ts:121          | tests/unit/commands-inline-completion.test.ts:167           | —           | NOT RUN | —                                                                                                                                                |
 | Setting      | clawAI.inlineCompletion.maxRequestsPerDay          | integer                                  | src/services/inline-completion-controller.ts:196          | tests/unit/inline-completion-feature.test.ts:85             | —           | NOT RUN | —                                                                                                                                                |
+| Setting      | clawAI.desktopUse.enabled                          | boolean                                  | src/services/features/desktop-screen-feature.ts:43        | tests/live-process/desktop-abuse-approval.live.test.ts:162  | —           | NOT RUN | —                                                                                                                                                |
+| Setting      | clawAI.desktopUse.image                            | string                                   | src/services/features/desktop-screen-feature.ts:33        | tests/live-process/desktop-abuse-lab.ts:101                 | —           | NOT RUN | —                                                                                                                                                |
+| Setting      | clawAI.desktopUse.allowTerminals                   | boolean                                  | src/services/features/desktop-screen-feature.ts:35        | tests/live-process/desktop-abuse-screen.live.test.ts:415    | —           | NOT RUN | —                                                                                                                                                |
 | Setting      | clawAI.git.runRepositoryHooks                      | boolean                                  | src/services/feature-settings.ts:20                       | tests/unit/settings-feature-readers.test.ts:255             | —           | NOT RUN | —                                                                                                                                                |
 | Setting      | clawAI.ciWatch.enabled                             | boolean                                  | src/services/features/ci-watch-feature.ts:56              | tests/unit/ci-watch-feature.test.ts:111                     | —           | NOT RUN | —                                                                                                                                                |
 | Setting      | clawAI.ciWatch.maxAttempts                         | integer                                  | src/services/features/ci-watch-feature.ts:37              | tests/unit/settings-ci-and-review.test.ts:133               | —           | NOT RUN | —                                                                                                                                                |

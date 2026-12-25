@@ -151,6 +151,8 @@ describe('VS Code runtime target adapter', () => {
       'target:workspace',
       'target:container',
       'target:database',
+      // Released: listed with a container engine; the run's tool list still checks every gate.
+      'target:desktop-container',
       'target:browser',
     ]);
     expect(manifest.tools.map((tool) => tool.name)).toEqual(

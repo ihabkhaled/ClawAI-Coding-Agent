@@ -298,5 +298,8 @@
   "config.limits.commandTimeoutSeconds": "How long a command runs, in seconds, when the model gives no time. It never exceeds the maximum command time.",
   "config.limits.commandMaxTimeoutSeconds": "The longest time, in seconds, any command may be given.",
   "config.limits.commandOutputChars": "How many characters of command output are returned to the model.",
-  "config.chat.maxConcurrentRuns": "How many conversations may run at the same time in one window (1 to 8). Two prompts in the same conversation always wait for each other. The server's own limit still applies. Lowering this never stops a running conversation."
+  "config.chat.maxConcurrentRuns": "How many conversations may run at the same time in one window (1 to 8). Two prompts in the same conversation always wait for each other. The server's own limit still applies. Lowering this never stops a running conversation.",
+  "config.desktopUse.enabled": "Let the agent operate an app inside a separate container with its own virtual screen, never your own desktop. Every action asks you first. It works only with a desktop image and when your ClawAI server and organization allow it.",
+  "config.desktopUse.image": "The container image desktop control runs. Leave it empty to use the image this version pins. When there is none, desktop control stays off.",
+  "config.desktopUse.allowTerminals": "Let desktop control use terminal windows inside its container. Every action still asks you first."
 }

@@ -2,6 +2,14 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.161.0
+
+Screen control is released and on by default. **It does not work for anyone yet:** no desktop image is published, and a ClawAI admin must also allow it.
+
+- **The agent can operate an app inside a separate container** with its own virtual screen, never your own desktop. It asks before it starts and before every action.
+- **Three new settings:** Desktop Use: Enabled (on), Image (empty) and Allow Terminals (off). A project cannot change them. To switch it off, untick Enabled.
+- **Not offered until it can work:** without a desktop image or your server's and organization's permission, the model is not told about the tool.
+
 ## 1.160.0
 
 Screen control is checked on every build. It is still switched off.

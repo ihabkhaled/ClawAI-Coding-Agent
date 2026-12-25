@@ -165,9 +165,10 @@ See [Sandbox, redaction and secret handling](../wiki/features/sandbox-redaction-
 
 ## Desktop control
 
-A way for the agent to operate an app inside a separate container with its own virtual
-screen is built but **switched off for everyone** until its security tests pass. This is
-how it works once it is released.
+The agent can operate an app inside a separate container with its own virtual screen.
+It is released and on by default in your settings, but **it does not work yet**: no desktop
+image is published, and a ClawAI admin must also allow it (off by default). This is how
+it works once both are in place.
 
 **What it can see and do**
 
@@ -194,13 +195,14 @@ Stopping removes the container and cancels the run.
 **How to switch it off**
 
 - For yourself: add `"clawAI.desktopUse.enabled": false` to your **user** `settings.json`.
-  A project cannot change it. Removing the Docker image also leaves nothing to start.
+  A project cannot change it.
 - For an organization: give the organization policy a tool list without `desktop.screen`.
 - For everyone on a ClawAI server: an admin turns `agent.desktopControlAllowed` off.
 - Plan mode and an untrusted folder never offer it.
 
-The first use downloads the desktop image (it needs Docker). See
-[Desktop control](../wiki/features/desktop-screen.md).
+It needs Docker or Podman. The first use downloads the pinned desktop image once one is
+published. Until then you can name an image you built yourself in
+`clawAI.desktopUse.image`. See [Desktop control](../wiki/features/desktop-screen.md).
 
 ## Good habits
 

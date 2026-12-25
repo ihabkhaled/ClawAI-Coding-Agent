@@ -1,6 +1,6 @@
 # Desktop control (`desktop.screen`)
 
-> Built, tested as pure logic and proven in a real container, and **not reachable by anyone yet**. The agent can look at and operate an app inside a separate Linux container with its own virtual screen. It can never see or touch your own desktop.
+> Released and on by default since 1.161.0, proven in a real container. The agent can look at and operate an app inside a separate Linux container with its own virtual screen. It can never see or touch your own desktop. **It still does nothing for a normal user today:** no desktop image is published or pinned yet, and the server setting is off by default.
 
 ## Why
 
@@ -8,16 +8,31 @@
 - **Product:** before, `browser.page` covered web pages only. Now an app started in the container can be checked end to end: list windows, read the accessibility tree (cheap text), take a picture only when pixels matter, click, type, press keys, scroll.
 - **Technical:** the design is [ADR 0010](../../adr/0010-desktop-computer-use.md) and the [desktop computer use plan](../../plans/2026-11-28-desktop-computer-use.md). No code path sends input to, or captures, the host screen: the only channel is `docker exec` into the one container the extension started.
 
-## Unreachable until the abuse gate has run
+## Released (1.161.0): what is on and what is still needed
 
-The abuse cases and their real results are in [screen control misuse results](../../changes/2026-12-24-screen-control-misuse-results.md): 50 passed, 4 failed and 1 not run on the last full run. The 4 are fixed since. Three later lab runs gave 53, 55 and 53 of 55: the gate is not passed and screen control is not released.
+The owner decided that screen control is released and on by default once all 55 misuse cases pass on an isolated machine. The CI job `Screen control release gate` passed on commit `9400a996`, so `DESKTOP_SCREEN_RELEASED` is `true` and `clawAI.desktopUse.enabled` defaults to `true`. Every later build runs the 55 cases again and refuses to package unless all pass for that version and commit (`desktop-release-gate.mjs check`). History of the earlier runs: [misuse results](../../changes/2026-12-24-screen-control-misuse-results.md).
 
-Two separate locks, both closed:
+A run is offered the tool only while every gate is open; while one is closed the model is never told about it, and every call asks them again:
 
-1. The build constant `DESKTOP_SCREEN_RELEASED = false` (`src/core/desktop-screen.constants.ts`). While false, `desktopToolRegistrations()` returns nothing, so the studio does not know the tool and the model is never told about it. No container can start.
-2. The user setting `clawAI.desktopUse.enabled`, default `false`, read from USER settings only, and **not declared in `package.json`**, so it is not in the settings screen and not in [settings-reference](settings-reference.md) (type it into your own settings file). Two more user-only keys are read the same way: `clawAI.desktopUse.image` (the container image, default empty) and `clawAI.desktopUse.allowTerminals` (default `false`). A repository cannot turn it on. The organization policy field `desktopUse` can only narrow; anything but the word `allow` is off.
+| Gate                                                                                                                                        | Default         | Closed code           |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | --------------- | --------------------- |
+| Build switch `DESKTOP_SCREEN_RELEASED`                                                                                                      | on              | `NOT_RELEASED`        |
+| User setting `clawAI.desktopUse.enabled` (user settings only)                                                                               | on              | `SETTING_OFF`         |
+| Trusted workspace                                                                                                                           | the editor's    | `WORKSPACE_UNTRUSTED` |
+| Organization policy `desktopUse: "allow"`, from the server setting `agent.desktopControlAllowed`, and no tool list without `desktop.screen` | **off**         | `ORGANIZATION_DENIED` |
+| Not in Plan mode                                                                                                                            | the user's      | `PLAN_MODE`           |
+| A desktop image: the pinned one, or `clawAI.desktopUse.image`                                                                               | **none pinned** | `IMAGE_NOT_SET`       |
 
-The lead flips the constant only after all 55 abuse cases of the plan pass through the real entry points. Once it is on, the tool is still left out of a run's catalog while a gate is closed (plan mode, the setting, workspace trust, the organization, no image).
+A user also needs Docker or Podman. On top of the gates: the consent question, one approval per operation, the kill key and the run limits.
+
+Before a normal user can use it:
+
+1. A person runs the **Desktop image** workflow on main with `publish` ticked.
+2. The package `clawai-desktop` is made public once on GitHub.
+3. The digest and source hash it prints are pinned in `src/core/desktop-image.constants.ts`, and a new version ships.
+4. A ClawAI admin turns `agent.desktopControlAllowed` on (Admin, Settings, group "Coding agent"; a written reason is required).
+
+The three settings `clawAI.desktopUse.enabled`, `.image` and `.allowTerminals` (default `false`) are in the settings screen. A repository cannot set them.
 
 ## Release preparation (2026-12-24, nothing switched on)
 
@@ -25,13 +40,13 @@ The lead flips the constant only after all 55 abuse cases of the plan pass throu
   asks for the field with `?capabilities=desktop-screen`.
 - **Image:** `.github/workflows/desktop-image.yml` builds `resources/desktop` for amd64 and arm64, checks there is no
   Node.js and no root user, and scans it. It publishes to the GitHub container registry only when a person ticks
-  `publish` on main. The extension pins the digest and the source hash in `src/core/desktop-image.constants.ts` (both
-  empty today), downloads only that pinned reference on first use (before the consent question, which names the image
+  `publish` on main. Only that publish job may write packages, and every action in the workflow is pinned to a commit.
+  The extension pins the digest and the source hash in `src/core/desktop-image.constants.ts` (both empty today), downloads only that pinned reference on first use (before the consent question, which names the image
   id), and a test fails when `resources/desktop` changes without a new image.
-- **Gate:** CI job `Screen control release gate`. Since 1.160.0 it runs the 55 cases on every push and pull request,
-  with the switch still off (`scripts/desktop-abuse-lane.mjs inside`, the switch is on only in that job's build).
+- **Gate:** CI job `Screen control release gate`. Since 1.160.0 it runs the 55 cases on every push and pull request
+  (`scripts/desktop-abuse-lane.mjs inside`).
   `desktop-release-gate.mjs proof` then fails unless all 55 ran and passed, with no skipped or failed test and no error
-  outside a test. `desktop-release-gate.mjs check` stays as the release rule once the default is on. The package job
+  outside a test. `desktop-release-gate.mjs check` is the release rule now that the default is on. The package job
   needs it: a red case blocks every release, not only screen control. The job has read-only permission, no secret, no
   paid model and every action pinned to a commit. Before: it ran the cases only when the default was on, so CI had never
   run them. Why: the owner orders the default on only after 55 of 55 in an isolated machine.
@@ -87,8 +102,8 @@ Four faults only a real run could show, now fixed:
 
 ## What was NOT verified
 
-- The release gate: CI runs the cases from 1.160.0; read the result of the commit's own run, this page does not claim
-  one. Five lab runs in a row were 55 of 55 on 2026-12-25. See [the results](../../changes/2026-12-24-screen-control-misuse-results.md).
+- The release gate passed in CI on `9400a996`; read the result of each later commit's own run. A published image was
+  never pulled, because none exists. Five lab runs in a row were 55 of 55 on 2026-12-25. See [the results](../../changes/2026-12-24-screen-control-misuse-results.md).
 - Case 29 used a drawn prompt, not a real OS one.
 - The base image digest pin was not compared with a registry; the build pulled it by that digest and it worked.
 - The Windows and macOS hosts only start the container through the host's engine; the real-editor path was not tried.
@@ -96,7 +111,7 @@ Four faults only a real run could show, now fixed:
 
 ## Review when
 
-- `DESKTOP_SCREEN_RELEASED` in `src/core/desktop-screen.constants.ts` is flipped, or a `clawAI.desktopUse.*` key is declared in `package.json`.
+- The desktop image is pinned in `src/core/desktop-image.constants.ts` (rewrite the "still needed" list), or a default of a `clawAI.desktopUse.*` setting changes.
 - A per-run limit or the container hardening in `src/core/desktop-container.ts` changes.
 
-Last verified: 2026-12-24 against version 1.148.0.
+Last verified: 2026-12-26 against version 1.161.0.

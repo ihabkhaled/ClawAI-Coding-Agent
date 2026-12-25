@@ -298,5 +298,8 @@
   "config.limits.commandTimeoutSeconds": "Wie lange ein Befehl läuft (in Sekunden), wenn das Modell keine Zeit angibt. Nie mehr als die maximale Befehlszeit.",
   "config.limits.commandMaxTimeoutSeconds": "Die längste Zeit (in Sekunden), die ein Befehl bekommen darf.",
   "config.limits.commandOutputChars": "Wie viele Zeichen der Befehlsausgabe an das Modell zurückgehen.",
-  "config.chat.maxConcurrentRuns": "Wie viele Unterhaltungen in einem Fenster gleichzeitig laufen dürfen (1 bis 8). Zwei Eingaben in derselben Unterhaltung warten immer aufeinander. Das Limit des Servers gilt weiterhin. Ein niedrigerer Wert beendet keine laufende Unterhaltung."
+  "config.chat.maxConcurrentRuns": "Wie viele Unterhaltungen in einem Fenster gleichzeitig laufen dürfen (1 bis 8). Zwei Eingaben in derselben Unterhaltung warten immer aufeinander. Das Limit des Servers gilt weiterhin. Ein niedrigerer Wert beendet keine laufende Unterhaltung.",
+  "config.desktopUse.enabled": "Erlaubt dem Agenten, eine App in einem getrennten Container mit eigenem virtuellem Bildschirm zu bedienen, nie Ihren eigenen Desktop. Jede Aktion fragt zuerst. Funktioniert nur mit einem Desktop-Image und wenn Ihr ClawAI-Server und Ihre Organisation es erlauben.",
+  "config.desktopUse.image": "Das Container-Image, das die Desktopsteuerung ausführt. Leer lassen, um das in dieser Version festgelegte Image zu verwenden. Gibt es keines, bleibt die Desktopsteuerung aus.",
+  "config.desktopUse.allowTerminals": "Erlaubt der Desktopsteuerung, Terminalfenster in ihrem Container zu verwenden. Jede Aktion fragt weiterhin zuerst."
 }

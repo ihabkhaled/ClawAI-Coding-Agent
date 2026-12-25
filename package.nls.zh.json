@@ -298,5 +298,8 @@
   "config.limits.commandTimeoutSeconds": "模型未指定时间时命令运行的秒数，不会超过命令最长时间。",
   "config.limits.commandMaxTimeoutSeconds": "任何命令可获得的最长时间（秒）。",
   "config.limits.commandOutputChars": "返回给模型的命令输出字符数。",
-  "config.chat.maxConcurrentRuns": "单个窗口中可同时运行的对话数量（1 到 8）。同一对话中的两条提示始终依次执行。服务器自身的上限仍然有效。调低此值不会停止正在运行的对话。"
+  "config.chat.maxConcurrentRuns": "单个窗口中可同时运行的对话数量（1 到 8）。同一对话中的两条提示始终依次执行。服务器自身的上限仍然有效。调低此值不会停止正在运行的对话。",
+  "config.desktopUse.enabled": "允许代理操作独立容器（带有自己的虚拟屏幕）中的应用，绝不操作你自己的桌面。每个操作都会先询问你。仅当有桌面镜像且你的 ClawAI 服务器和组织允许时才可用。",
+  "config.desktopUse.image": "桌面控制运行的容器镜像。留空则使用此版本固定的镜像。没有镜像时，桌面控制保持关闭。",
+  "config.desktopUse.allowTerminals": "允许桌面控制使用其容器内的终端窗口。每个操作仍会先询问你。"
 }

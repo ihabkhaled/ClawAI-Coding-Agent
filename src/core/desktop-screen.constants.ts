@@ -3,12 +3,12 @@ import rules from '../../resources/desktop/desktop-rules.json';
 /**
  * The build switch of `desktop.screen` (ADR 0010, rollout stage 2).
  *
- * It stays false until the 55 abuse cases of
- * `docs/plans/2026-11-28-desktop-computer-use.md` have been run through the real
- * entry points. While it is false no tool is registered and no container can be
- * started, whatever the settings say.
+ * True since the 55 abuse cases of
+ * `docs/plans/2026-11-28-desktop-computer-use.md` ran and passed on an isolated machine
+ * (CI job `Screen control release gate`, which every later build runs again). False would
+ * register no tool and start no container, whatever the settings say.
  */
-export const DESKTOP_SCREEN_RELEASED = false;
+export const DESKTOP_SCREEN_RELEASED = true;
 
 export const DESKTOP_SCREEN_TOOL_NAME = 'desktop.screen';
 export const DESKTOP_TARGET_ID = 'target:desktop-container';

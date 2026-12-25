@@ -298,5 +298,8 @@
   "config.limits.commandTimeoutSeconds": "Durée d'exécution d'une commande en secondes quand le modèle n'en donne pas. Jamais au-delà du temps maximal de commande.",
   "config.limits.commandMaxTimeoutSeconds": "Le temps maximal, en secondes, accordé à une commande.",
   "config.limits.commandOutputChars": "Nombre de caractères de la sortie d'une commande renvoyés au modèle.",
-  "config.chat.maxConcurrentRuns": "Nombre de conversations pouvant s’exécuter en même temps dans une fenêtre (de 1 à 8). Deux messages de la même conversation s’attendent toujours. La limite du serveur s’applique toujours. Réduire cette valeur n’arrête jamais une conversation en cours."
+  "config.chat.maxConcurrentRuns": "Nombre de conversations pouvant s’exécuter en même temps dans une fenêtre (de 1 à 8). Deux messages de la même conversation s’attendent toujours. La limite du serveur s’applique toujours. Réduire cette valeur n’arrête jamais une conversation en cours.",
+  "config.desktopUse.enabled": "Autorise l'agent à piloter une application dans un conteneur séparé doté de son propre écran virtuel, jamais votre bureau. Chaque action vous demande d'abord. Fonctionne uniquement avec une image de bureau et si votre serveur ClawAI et votre organisation l'autorisent.",
+  "config.desktopUse.image": "L'image de conteneur exécutée par le contrôle du bureau. Laissez vide pour utiliser l'image épinglée par cette version. S'il n'y en a pas, le contrôle du bureau reste désactivé.",
+  "config.desktopUse.allowTerminals": "Autorise le contrôle du bureau à utiliser des fenêtres de terminal dans son conteneur. Chaque action vous demande toujours d'abord."
 }

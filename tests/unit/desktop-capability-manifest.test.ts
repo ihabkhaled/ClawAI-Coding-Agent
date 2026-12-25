@@ -4,7 +4,7 @@ vi.mock('vscode', () => ({}));
 const release = vi.hoisted(() => ({ on: true }));
 vi.mock('../../src/core/desktop-screen.constants', async (original) => ({
   ...(await original()),
-  // The source constant stays false; this file asks what a released build would advertise.
+  // The source constant is true; this file also asks what a build with it off would advertise.
   get DESKTOP_SCREEN_RELEASED() {
     return release.on;
   },

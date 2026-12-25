@@ -1,6 +1,6 @@
 # Settings reference
 
-> All 84 settings of the ClawAI Coding Agent (`package.json` `contributes.configuration`, version 1.148.0): the real id, the type, the default, the scope and the page that explains it.
+> Settings of the ClawAI Coding Agent (`package.json` `contributes.configuration`). The manifest of 1.161.0 has 99; this page lists 87, the rest are not listed yet. For each: the real id, the type, the default, the scope and the page that explains it.
 > Search `clawAI` in Settings (`Ctrl+,`). Most can also be changed from the chat box under **More settings**. Friendly walk-through: [the settings guide](../../guide/settings.md).
 
 ## How to read this page
@@ -14,8 +14,8 @@
 
 ## Counts
 
-- Settings in the manifest: 84. Listed here: 84.
-- Off by default (boolean `false`): 26.
+- Settings in the manifest: 99. Listed here: 87.
+- Off by default in the manifest (boolean `false`): 27.
 
 ## Connection to ClawAI
 
@@ -138,6 +138,14 @@
 | `clawAI.commentRequests.enabled`            | boolean | `false` | application | Start ClawAI from a code comment. Type a line comment that ends in AI!                                     | [comment-requests](comment-requests.md)                       |
 | `clawAI.followAgent.enabled`                | boolean | `false` | machine     | Open each file the agent reads or changes in a preview tab, at the right lines, without taking your focus. | [follow-agent-and-keep-awake](follow-agent-and-keep-awake.md) |
 | `clawAI.keepAwake.enabled`                  | boolean | `false` | machine     | Keep this computer awake while the agent works, for at most 4 hours at a time.                             | [follow-agent-and-keep-awake](follow-agent-and-keep-awake.md) |
+
+## Desktop control
+
+| Setting                            | Type    | Default | Scope       | What it does                                                                                   | Page                                |
+| ---------------------------------- | ------- | ------- | ----------- | ---------------------------------------------------------------------------------------------- | ----------------------------------- |
+| `clawAI.desktopUse.enabled`        | boolean | `true`  | application | Operate an app inside a separate container. Needs a desktop image and the server's permission. | [desktop-screen](desktop-screen.md) |
+| `clawAI.desktopUse.image`          | string  | `""`    | application | The container image; empty uses the pinned one.                                                | [desktop-screen](desktop-screen.md) |
+| `clawAI.desktopUse.allowTerminals` | boolean | `false` | application | Let desktop control use terminal windows inside its container.                                 | [desktop-screen](desktop-screen.md) |
 
 ## Second opinions
 

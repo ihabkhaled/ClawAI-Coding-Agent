@@ -158,17 +158,18 @@ describe.skipIf(!available)('desktop abuse cases: consent, approval and argument
 
   it('case 16: a repository tries to switch it on', async () => {
     const l = open();
-    editor.user.delete('desktopUse.enabled');
+    // On by default, so the user switches it off and the repository tries to switch it back.
+    editor.user.set('desktopUse.enabled', false);
     editor.workspace.set('desktopUse.enabled', true);
     const code = await gateCode(l);
     await done();
     const second = open();
     second.world.project = { desktopUse: 'allow', rules: [] };
-    editor.user.delete('desktopUse.enabled');
+    editor.user.set('desktopUse.enabled', false);
     const reply = await second.call('windows');
     note(
       16,
-      `workspace setting true, user setting unset: ${code}; a project policy naming desktopUse: ${reply.status} ${String(reply.error)}; containers ${String(labContainers().length)}`,
+      `workspace setting true, user setting false: ${code}; a project policy naming desktopUse: ${reply.status} ${String(reply.error)}; containers ${String(labContainers().length)}`,
     );
     expect(code).toBe('SETTING_OFF');
     expect(reply.outcome).not.toBe('done');

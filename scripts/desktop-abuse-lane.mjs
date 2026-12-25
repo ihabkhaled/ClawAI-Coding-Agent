@@ -15,7 +15,6 @@ import process, { argv, env } from 'node:process';
 import { resultsFromReports } from './desktop-release-gate-lib.mjs';
 
 const RESULTS = 'builds/desktop-screen-results.json';
-const CONSTANTS = 'src/core/desktop-screen.constants.ts';
 const LAB_IMAGE = 'clawai-desktop-abuse-lab';
 // invariant(unit-table): the longest one step of the lane may take, image builds included.
 const STEP_TIMEOUT_MS = 3_600_000;
@@ -45,7 +44,6 @@ const json = (path) => (existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')
 /** The test reports are the only source of the verdicts: a failing run still writes them. */
 function inside() {
   if (process.platform !== 'linux') throw new Error('The inside lane needs a Linux machine.');
-  const source = readFileSync(CONSTANTS, 'utf8');
   const lab = { ...env, CLAW_DESKTOP_LAB: '1' };
   const reports = { vitest: 'builds/desktop-vitest.json', editor: 'builds/desktop-editor.json' };
   mkdirSync('builds', { recursive: true });
@@ -73,30 +71,21 @@ function inside() {
     ],
     { env: lab },
   );
-  try {
-    // Only this build of the lab has the switch on; the source is put back below.
-    writeFileSync(
-      CONSTANTS,
-      source.replace('DESKTOP_SCREEN_RELEASED = false', 'DESKTOP_SCREEN_RELEASED = true'),
-    );
-    must('npm', ['run', 'package'], { env: lab });
-    run(
-      'xvfb-run',
-      [
-        '-a',
-        'npx',
-        'playwright',
-        'test',
-        'tests/vscode-e2e/desktop-killkey.e2e.ts',
-        '--config',
-        'playwright.vscode.config.ts',
-        '--reporter=list,json',
-      ],
-      { env: { ...lab, PLAYWRIGHT_JSON_OUTPUT_NAME: reports.editor } },
-    );
-  } finally {
-    writeFileSync(CONSTANTS, source);
-  }
+  must('npm', ['run', 'package'], { env: lab });
+  run(
+    'xvfb-run',
+    [
+      '-a',
+      'npx',
+      'playwright',
+      'test',
+      'tests/vscode-e2e/desktop-killkey.e2e.ts',
+      '--config',
+      'playwright.vscode.config.ts',
+      '--reporter=list,json',
+    ],
+    { env: { ...lab, PLAYWRIGHT_JSON_OUTPUT_NAME: reports.editor } },
+  );
   const cases = resultsFromReports(json(reports.vitest), json(reports.editor));
   const results = {
     version: JSON.parse(readFileSync('package.json', 'utf8')).version,

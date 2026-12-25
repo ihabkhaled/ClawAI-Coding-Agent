@@ -32,6 +32,6 @@ Requested by the owner, who asked on 2026-12-23 for the backlog to be finished i
 ## Consequences
 
 - Nothing in this list changes behavior for a user who does nothing. New users see fewer surprises and fewer features.
-- The desktop-control sandbox is built but released only by a build constant ([ADR 0010](0010-desktop-computer-use.md)).
+- **One exception, by the owner (2026-12-26, 1.161.0):** desktop control is on by default in the user's settings. It still starts nothing by itself: an admin's server setting is off by default, and it asks before the container starts, before pictures go to a provider and before every operation ([ADR 0010](0010-desktop-computer-use.md)).
 - Tests: `tests/unit/auto-review.test.ts`, `tests/unit/ci-watch.test.ts`, `tests/unit/model-team-feature.test.ts`,
   `tests/unit/pull-request-review-feature.test.ts`, `tests/unit/contributed-commands.test.ts`.

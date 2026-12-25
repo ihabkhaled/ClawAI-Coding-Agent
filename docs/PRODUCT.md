@@ -92,8 +92,8 @@ Each item links to its feature page. The full list is in the [feature pages inde
 
 Said the same way as the changelog, so nobody reads a promise as a feature:
 
-- Desktop control is built but switched off for everyone until its security tests have run
-  ([desktop control](wiki/features/desktop-screen.md)).
+- Desktop control is released and on by default, but does not work yet: no desktop image is
+  published, and an admin must allow it ([desktop control](wiki/features/desktop-screen.md)).
 - ClawAI provides no hosted runners today, and no mobile app uses phone pairing yet
   ([scheduler](wiki/features/scheduler-routines-cloud-runners.md), [channels](wiki/features/channels-mobile-pairing.md)).
 - Platform entries were checked against each vendor's pages, not by a full sign-in for every entry.
