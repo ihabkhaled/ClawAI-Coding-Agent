@@ -89,6 +89,7 @@ starts only when the composer shows local models only. See
 
 Since 1.157.0 the resume writes the route onto the registered request even when project notes hand the run a copy, and
 a `runtime.journal` save keeps the stored capsule ([record](../../changes/2026-12-25-resume-records-host-owned.md)).
+Since 1.158.0 a save on a resumable run takes only notes ([record](../../changes/2026-12-25-journal-host-owned.md)).
 
 ## Known gaps and risks
 

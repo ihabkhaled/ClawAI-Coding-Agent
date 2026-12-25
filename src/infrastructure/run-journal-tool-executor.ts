@@ -65,7 +65,7 @@ export class RunJournalToolExecutor implements RuntimeToolExecutorPort {
     throw new Error('Unknown journal operation');
   }
 
-  /** Receipts and the recovery capsule are the host's records, not something a tool call writes. */
+  /** A resumable run's journal is the host's record; a tool call writes notes on it, no more. */
   private async keepingHostRecords(candidate: unknown): Promise<unknown> {
     const parsed = durableRunJournalSchema.safeParse(candidate);
     // An invalid candidate goes to `save` as it is, which refuses it with its own error.

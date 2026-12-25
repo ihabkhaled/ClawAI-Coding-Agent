@@ -2,6 +2,12 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.158.0
+
+The run journal tool can no longer change what a resume relies on.
+
+- **Fixed: a journal save from the agent's tool could change a saved run's request, agent mode, state and tool call records.** On a run ClawAI can resume, the tool now writes only notes: labels, pin, references and the summary.
+
 ## 1.157.0
 
 Two fixes to resumed runs.

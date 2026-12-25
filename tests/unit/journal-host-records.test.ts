@@ -64,43 +64,43 @@ function journalService(): RunJournalService {
   );
 }
 
-describe('the recovery capsule and a journal tool call', () => {
-  const capsule = (routingMode: 'AUTO' | 'LOCAL_ONLY', model = 'AUTO') => ({
-    version: 1 as const,
-    start: {
-      turnId: 'turn:capsule-0001',
-      clientRequestId: 'request:capsule-0001',
-      idempotencyKey: 'request:capsule-0001',
-      manifestHash: hash,
-      toolCatalogHash: hash,
-      provider: model === 'AUTO' ? 'AUTO' : 'CLOUD',
-      model,
-      routingMode,
-      epochs: { account: 1, workspace: 1, target: 1, policy: 1 },
-      definitions: [],
+const capsule = (routingMode: 'AUTO' | 'LOCAL_ONLY', model = 'AUTO') => ({
+  version: 1 as const,
+  start: {
+    turnId: 'turn:capsule-0001',
+    clientRequestId: 'request:capsule-0001',
+    idempotencyKey: 'request:capsule-0001',
+    manifestHash: hash,
+    toolCatalogHash: hash,
+    provider: model === 'AUTO' ? 'AUTO' : 'CLOUD',
+    model,
+    routingMode,
+    epochs: { account: 1, workspace: 1, target: 1, policy: 1 },
+    definitions: [],
+  },
+  budgetState: {
+    budget: {
+      maxModelTurns: 1,
+      maxToolCalls: 1,
+      maxToolRounds: 1,
+      maxRepairAttempts: 1,
+      maxRuntimeMs: 60_000,
+      maxOutputBytes: 1_048_576,
+      maxToolResultBytes: 262_144,
     },
-    budgetState: {
-      budget: {
-        maxModelTurns: 1,
-        maxToolCalls: 1,
-        maxToolRounds: 1,
-        maxRepairAttempts: 1,
-        maxRuntimeMs: 60_000,
-        maxOutputBytes: 1_048_576,
-        maxToolResultBytes: 262_144,
-      },
-      startedAtMs: 1,
-      usage: {
-        modelTurns: 0,
-        toolCalls: 0,
-        toolRounds: 0,
-        repairAttempts: 0,
-        outputBytes: 0,
-        toolResultBytes: 0,
-      },
+    startedAtMs: 1,
+    usage: {
+      modelTurns: 0,
+      toolCalls: 0,
+      toolRounds: 0,
+      repairAttempts: 0,
+      outputBytes: 0,
+      toolResultBytes: 0,
     },
-  });
+  },
+});
 
+describe('the recovery capsule and a journal tool call', () => {
   it('cannot create, change or erase it', async () => {
     const journals = journalService();
     await journals.save({ ...oldJournal, recovery: capsule('LOCAL_ONLY') });
@@ -119,5 +119,78 @@ describe('the recovery capsule and a journal tool call', () => {
     expect(afterChange?.recovery).toEqual(capsule('LOCAL_ONLY'));
     expect(afterErasure?.recovery).toEqual(capsule('LOCAL_ONLY'));
     expect(await journals.load('runtime:never-stored')).not.toHaveProperty('recovery');
+  });
+});
+
+describe('a journal of a run the host can resume', () => {
+  const hosted: DurableRunJournal = {
+    ...oldJournal,
+    agentMode: 'PLAN',
+    recovery: capsule('LOCAL_ONLY'),
+  };
+  const annotations = {
+    labels: ['release'],
+    pinned: true,
+    evidenceReferences: ['evidence:note'],
+    planReference: 'plan:one',
+    planRevision: hash,
+    taskGraphReference: 'graph:one',
+    compactedContext: {
+      summary: 'So far',
+      sourceLinks: [],
+      decisions: [],
+      unresolvedQuestions: [],
+      activeTaskIds: [],
+      estimatedTokens: 1,
+    },
+  };
+
+  async function saved(change: Record<string, unknown>) {
+    const journals = journalService();
+    await journals.save(hosted);
+    await new RunJournalToolExecutor(journals).execute(
+      subAgentInvocation(runJournalToolDefinition.name, 'save', {
+        journal: { ...hosted, ...change } as never,
+      }),
+    );
+    return journals.load(hosted.runId);
+  }
+
+  it.each([
+    ['agentMode', 'AUTO'],
+    ['agentMode', undefined],
+    ['goal', 'Do something else'],
+    ['threadId', 'thread:another'],
+    ['lifecycle', 'completed'],
+    ['lastEventSequence', 99],
+    ['fingerprints', { ...oldJournal.fingerprints, files: `sha256:${'b'.repeat(64)}` }],
+    [
+      'invocations',
+      [
+        {
+          invocationId: 'invocation:forged-0001',
+          idempotencyKey: 'idempotency:forged-0001',
+          repeatability: 'idempotent',
+          effectState: 'committed',
+        },
+      ],
+    ],
+    ['processHandles', ['process:forged-0001']],
+    ['serviceHandles', ['service:forged-0001']],
+    ['fileTransactionIds', ['transaction:forged']],
+    ['budget', { modelTurns: 1 }],
+    ['policySnapshotHash', `sha256:${'b'.repeat(64)}`],
+    ['capabilitySnapshotHash', `sha256:${'b'.repeat(64)}`],
+    ['terminalReason', 'Done'],
+    ['createdAt', '2030-01-01T00:00:00.000Z'],
+    ['updatedAt', '2030-01-01T00:00:00.000Z'],
+    ['recovery', capsule('AUTO', 'other')],
+  ])('keeps its %s when a tool save says otherwise', async (field, value) => {
+    await expect(saved({ [field]: value })).resolves.toEqual(hosted);
+  });
+
+  it('takes the notes a tool save adds, and keeps them when one leaves them out', async () => {
+    await expect(saved(annotations)).resolves.toEqual({ ...hosted, ...annotations });
+    await expect(saved({})).resolves.toEqual(hosted);
   });
 });

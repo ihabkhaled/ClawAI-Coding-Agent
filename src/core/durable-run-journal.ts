@@ -217,15 +217,31 @@ export function appendApprovalReceipt(
   };
 }
 
+/** What a tool call may write on a run the host can resume: notes a resume never reads. */
+function journalNotes(candidate: DurableRunJournal): Partial<DurableRunJournal> {
+  const { compactedContext, planReference, planRevision, taskGraphReference } = candidate;
+  return {
+    labels: candidate.labels,
+    pinned: candidate.pinned,
+    evidenceReferences: candidate.evidenceReferences,
+    ...(compactedContext === undefined ? {} : { compactedContext }),
+    ...(planReference === undefined ? {} : { planReference }),
+    ...(planRevision === undefined ? {} : { planRevision }),
+    ...(taskGraphReference === undefined ? {} : { taskGraphReference }),
+  };
+}
+
 /**
- * A journal handed in by a tool call keeps what only the host writes: the
- * approval receipts, and the recovery capsule that says how a run is resumed
- * and routed. The model can neither author these nor change or erase them.
+ * What a tool call's save may change. A journal with a recovery capsule belongs
+ * to the host: everything a resume trusts stays as stored, and only the notes are
+ * taken. Any other journal is the model's, but it can never gain a capsule or
+ * approval receipts, or change or erase stored receipts.
  */
 export function withStoredHostRecords(
   candidate: DurableRunJournal,
   stored: DurableRunJournal | undefined,
 ): DurableRunJournal {
+  if (stored?.recovery !== undefined) return { ...stored, ...journalNotes(candidate) };
   const next: DurableRunJournal = { ...candidate };
   delete next.approvalReceipts;
   delete next.droppedApprovalReceipts;
@@ -234,7 +250,6 @@ export function withStoredHostRecords(
   if (stored?.droppedApprovalReceipts !== undefined) {
     next.droppedApprovalReceipts = stored.droppedApprovalReceipts;
   }
-  if (stored?.recovery !== undefined) next.recovery = stored.recovery;
   return next;
 }
 
