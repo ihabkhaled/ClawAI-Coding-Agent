@@ -1,4 +1,5 @@
 import { resolveModelSelection } from '../core/model-catalog';
+import { webText } from '../core/web-text';
 
 import { streamedAnswer } from './streamed-answer';
 
@@ -8,6 +9,7 @@ import type { ModelCatalogEntry } from '../core/model-catalog';
 import type { RunAgentInput } from './agent-coordinator.types';
 import type { RuntimeConfiguration } from './configuration-service';
 import type { LifecycleEventPort } from './lifecycle-hook.types';
+import type { OneAnswer } from './runtime-one-answer.types';
 
 /** Who hears that a conversation is about to be compacted, and where its size is read. */
 export interface CompactionAnnouncement {
@@ -48,6 +50,7 @@ export async function summarizeThread(
   threadId: string,
   instruction: string,
   announcement?: CompactionAnnouncement,
+  onRuntime?: OneAnswer,
 ): Promise<string> {
   if (announcement !== undefined) await announceCompaction(announcement, threadId);
   const selection = resolveModelSelection(
@@ -55,13 +58,16 @@ export async function summarizeThread(
     configuration.routingMode === 'MANUAL_MODEL' ? configuration.selectedModel : 'AUTO',
     catalog,
   );
-  return streamedAnswer(backend, {
+  const request = {
     threadId,
     content: instruction,
     routingMode: selection.routingMode,
     ...(selection.provider === undefined ? {} : { provider: selection.provider }),
     ...(selection.model === undefined ? {} : { model: selection.model }),
-  });
+  };
+  const summary = await streamedAnswer(backend, request, undefined, onRuntime);
+  if (webText.holds(threadId)) webText.carry(summary);
+  return summary;
 }
 
 /**

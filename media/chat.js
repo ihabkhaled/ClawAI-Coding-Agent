@@ -2162,7 +2162,9 @@ function renderApproval(request) {
     request.kind === 'workspaceContext' || request.kind === 'editGeneration'
       ? labels.alwaysAllow
       : labels.approve;
-  elements.approvalReview.hidden = !['finalDiff', 'protectedFinalDiff'].includes(request.kind);
+  elements.approvalReview.hidden =
+    !['finalDiff', 'protectedFinalDiff', 'webTextFinalDiff'].includes(request.kind) &&
+    request.reviewable !== true;
   elements.approvalKind.textContent = [
     request.kind.replaceAll(/([A-Z])/gu, ' $1').trim(),
     request.effect?.risk,

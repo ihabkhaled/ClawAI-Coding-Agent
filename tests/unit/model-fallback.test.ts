@@ -88,6 +88,22 @@ describe('startWithModelFallback and account limits', () => {
     expect(start).toHaveBeenCalledTimes(1);
   });
 
+  it.each([402, 429])(
+    'does not try another model when the monthly plan limit is refused with HTTP %i',
+    async (status) => {
+      const refusal = new RuntimeHttpError(
+        '/runtime',
+        status,
+        '',
+        undefined,
+        'PROVIDER_COST_BUDGET_EXCEEDED',
+      );
+      const start = vi.fn().mockRejectedValue(refusal);
+      await expect(startWithModelFallback(primary, [{ model: 'b' }], start)).rejects.toBe(refusal);
+      expect(start).toHaveBeenCalledTimes(1);
+    },
+  );
+
   it('still falls back when the credit is spent', async () => {
     const start = vi
       .fn()

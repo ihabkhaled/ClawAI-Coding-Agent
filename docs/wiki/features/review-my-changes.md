@@ -34,6 +34,8 @@
 - Not a trusted workspace, or an agent is running: it refuses before reading anything.
 - No shared commit with the base, not a Git repository, or no credit: the reason is shown.
 - A reviewer that did not finish: the result says the review is incomplete, never that it is clean.
+- No reviewer finished (signed out, server error, refused): the warning says the review did not run and gives the
+  first reason. It no longer opens with "0 findings" (2026-12-24).
 - A change over 1 MiB: the dialog says only part of it is reviewed.
 
 ## Limits and where it lives

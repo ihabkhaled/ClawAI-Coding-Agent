@@ -24,6 +24,9 @@ const HOST_FREE_ROOTS = [
   // The one launcher: Node and cross-spawn only.
   'src/infrastructure/spawn-from-path',
   'src/infrastructure/hardened-git',
+  // What git could run before a sandboxed command: Node and core only.
+  'src/infrastructure/git-hook-references',
+  'src/infrastructure/git-program-',
   'src/services/mcp-server-registry',
   // Only a type import: the report of a command set to run after a tool call.
   'src/services/runtime-after-tool',

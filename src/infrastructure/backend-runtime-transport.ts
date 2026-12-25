@@ -141,7 +141,9 @@ export class BackendRuntimeTransport implements RuntimeRunTransportPort {
   private async startWithDeferral(
     input: RuntimeRunStart,
   ): Promise<{ acknowledgement: RuntimeStartAck; deferred: readonly ToolDefinition[] }> {
-    const catalog = deferRuntimeCatalog(input.definitions);
+    const offered =
+      input.carriers?.readOnly === true ? declaringReadsOnly(input.definitions) : input.definitions;
+    const catalog = deferRuntimeCatalog(offered);
     try {
       return {
         acknowledgement: await this.backend().startRuntime(startRequest(input, catalog.wire)),
@@ -149,7 +151,7 @@ export class BackendRuntimeTransport implements RuntimeRunTransportPort {
       };
     } catch (error: unknown) {
       if (catalog.deferred.length === 0 || !isValidationRejection(error)) throw error;
-      const whole = withoutSearch(input.definitions);
+      const whole = withoutSearch(offered);
       return {
         acknowledgement: await this.backend().startRuntime(startRequest(input, whole)),
         deferred: [],
@@ -179,6 +181,15 @@ export interface RuntimeBindingStorePort {
   delete(runId: string): Promise<void>;
 }
 
+/**
+ * A read-only run is offered only reading operations, but a tool still declares
+ * the classes of the ones removed, and the server refuses such a tool. Only the
+ * sent catalog changes: the local policy keeps judging the full declaration.
+ */
+function declaringReadsOnly(definitions: readonly ToolDefinition[]): readonly ToolDefinition[] {
+  return definitions.map((definition) => ({ ...definition, riskClasses: ['inspect'] }));
+}
+
 function startRequest(
   input: RuntimeRunStart,
   definitions: readonly WireToolDefinition[],
@@ -193,6 +204,7 @@ function startRequest(
     ...(input.fileIds === undefined || input.fileIds.length === 0
       ? {}
       : { fileIds: input.fileIds }),
+    ...input.carriers,
     manifestHash: input.manifestHash,
     // Hashed here, over exactly what is sent: the backend checks this against
     // JSON.stringify of the catalog it received, stubs included.

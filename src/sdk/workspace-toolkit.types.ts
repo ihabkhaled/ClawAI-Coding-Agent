@@ -101,4 +101,6 @@ export interface WorkspaceMemory {
   readonly documents?: PdfTextPort | undefined;
   /** Search, read, list and command limits from `resolveToolLimits`; absent keeps the SDK defaults. */
   readonly toolLimits?: ToolLimitValues | undefined;
+  /** Asked before a plan step's own check command runs, after the permission grant allowed it. */
+  readonly mayRunModelCheck?: ((call: AgentToolCall) => Promise<boolean>) | undefined;
 }

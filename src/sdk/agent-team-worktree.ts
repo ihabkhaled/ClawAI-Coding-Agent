@@ -84,15 +84,22 @@ export function createWorktree(
   workspace: string,
   base: { readonly stateDirectory: string; readonly runKey: string; readonly name: string },
 ): TeamWorktree | string {
-  const top = git(workspace, ['rev-parse', '--show-toplevel']);
-  if (!top.ok) {
-    return 'isolation "worktree" needs the workspace to be inside a git repository.';
+  // One question, not three: each git call here costs several processes.
+  const where = git(workspace, [
+    'rev-parse',
+    '--show-toplevel',
+    '--show-prefix',
+    '--verify',
+    'HEAD',
+  ]);
+  if (!where.ok) {
+    return git(workspace, ['rev-parse', '--show-toplevel']).ok
+      ? 'isolation "worktree" needs at least one commit in the repository.'
+      : 'isolation "worktree" needs the workspace to be inside a git repository.';
   }
-  if (!git(workspace, ['rev-parse', '--verify', 'HEAD']).ok) {
-    return 'isolation "worktree" needs at least one commit in the repository.';
-  }
-  const repo = path.resolve(top.out.trim());
-  const prefix = git(workspace, ['rev-parse', '--show-prefix']).out.trim().replace(/\/$/u, '');
+  const [top = '', below = ''] = where.out.split('\n').map((line) => line.trim());
+  const repo = path.resolve(top);
+  const prefix = below.replace(/\/$/u, '');
   const directory = path.join(base.stateDirectory, TEAM_WORKTREE_DIRECTORY, base.runKey, base.name);
   sweepStaleWorktrees(base.stateDirectory, base.runKey, repo);
   mkdirSync(path.dirname(directory), { recursive: true });

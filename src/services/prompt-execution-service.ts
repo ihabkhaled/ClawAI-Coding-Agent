@@ -13,7 +13,7 @@ import {
 import { runCompare } from './compare-stream-collector';
 import { generationConcurrencyKey } from './generation-scheduler';
 import { enqueueRuntimeChat, planRuntimeChat } from './runtime-chat';
-import { buildAnalysisPrompt } from './workflow-service';
+import { buildAgentEditPrompt, buildAnalysisPrompt } from './workflow-service';
 import { refuseCompareUnderZeroRetention } from './zero-retention-compare-guard';
 
 import type { BackendClient } from '../backend/backend-client';
@@ -84,9 +84,18 @@ export class PromptExecutionService {
         admission,
         attachments: input.attachments ?? [],
         content: input.content,
+        researchMode: input.researchMode,
         modelLabel,
         requestId,
         selection,
+        collect: (signal) =>
+          this.dependencies.collect(
+            input.contextMode,
+            configuration,
+            session,
+            input.content,
+            signal,
+          ),
       },
       {
         contextMode: input.contextMode,
@@ -295,8 +304,10 @@ export class PromptExecutionService {
         ...(rules.length === 0 ? {} : { rules }),
       });
     };
+    const collect = (signal: AbortSignal): Promise<CollectedContext> =>
+      this.dependencies.collect(contextMode, configuration, session, request, signal);
     const routed = await this.sendOnRuntime(
-      { admission, attachments: [], content: request, modelLabel, requestId, selection },
+      { admission, attachments: [], content: request, collect, modelLabel, requestId, selection },
       { contextMode, requestId, selection, session, prompt: buildPrompt },
     );
     if (routed) return;
@@ -352,7 +363,56 @@ export class PromptExecutionService {
     );
   }
 
-  /** Sends the turn as a read-only V2 run when V2 carries all of it. False means: use the older path. */
+  /**
+   * Runs an edit command (fix, generate, tests, docs) as a V2 run that may
+   * write, with the usual approvals. False means: use the older reviewed plan.
+   */
+  async runEdit(
+    kind: WorkflowKind,
+    contextMode: ChatPromptInput['contextMode'],
+    request: string,
+  ): Promise<boolean> {
+    if (this.dependencies.runtimeChat?.enabled() !== true) return false;
+    const { admission, session } = await this.admit();
+    const configuration = this.dependencies.configuration.read();
+    const modelCatalog = [...this.dependencies.state.snapshot.models];
+    const selection = currentModelSelection(configuration, modelCatalog);
+    const requestId = randomUUID();
+    const modelKey =
+      configuration.routingMode === 'MANUAL_MODEL' ? configuration.selectedModel : 'AUTO';
+    const modelLabel = modelSelectionLabel(
+      modelCatalog,
+      selection.routingMode === 'AUTO' ? 'AUTO' : modelKey,
+    );
+    await this.prepareConversation(admission, undefined, requestId, request);
+    const prompt = async (): Promise<string> =>
+      buildAgentEditPrompt({
+        kind,
+        request,
+        rules: await this.dependencies.projectRules(request),
+        externalOutputRoots: admission.externalOutputRoots,
+      });
+    const collect = (signal: AbortSignal): Promise<CollectedContext> =>
+      this.dependencies.collect(contextMode, configuration, session, request, signal);
+    const routed = await this.sendOnRuntime(
+      {
+        admission,
+        attachments: [],
+        content: request,
+        collect,
+        modelLabel,
+        requestId,
+        selection,
+        writes: true,
+      },
+      { contextMode, requestId, selection, session, prompt, writes: true },
+    );
+    // The older path starts its own request, so this one gives the conversation back.
+    if (!routed) this.dependencies.conversations.forgetRequest(requestId);
+    return routed;
+  }
+
+  /** Sends the turn as a V2 run when V2 carries all of it. False means: use the older path. */
   private async sendOnRuntime(
     turn: Omit<RuntimeChatTurn, 'prompt'>,
     candidate: RuntimeChatCandidate,

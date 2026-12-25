@@ -153,6 +153,15 @@ export const LIMIT_REASON_BY_CODE: Readonly<Record<string, LimitReason>> = {
 /** The runtime's own admission refusal is a token window, so it is account wide. */
 export const RUNTIME_QUOTA_CODE = 'RUNTIME_QUOTA_EXCEEDED';
 
+/**
+ * Codes no other model can answer, although their reason does not say so for every code it covers: the
+ * runtime's token window, and the plan's monthly usage limit.
+ */
+export const ACCOUNT_WIDE_CODES: readonly string[] = [
+  RUNTIME_QUOTA_CODE,
+  'PROVIDER_COST_BUDGET_EXCEEDED',
+];
+
 /** Plan limits that have no sentence of their own. */
 export const GENERIC_PLAN_LIMIT_PATTERN =
   /^(?:PLAN_[A-Z_]*LIMIT_EXCEEDED|FEATURE_LIMIT_EXCEEDED|QUOTA_EXCEEDED)$/u;

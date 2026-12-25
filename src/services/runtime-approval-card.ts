@@ -151,6 +151,9 @@ export function describeRuntimeEffect(
       ...(subject?.protectedPaths === undefined
         ? []
         : [vscode.l10n.t('Writes a file that can run code later or change what ClawAI may do')]),
+      ...(subject?.webText === true
+        ? [vscode.l10n.t('Asked because this conversation holds text from the web')]
+        : []),
     ],
     reversibility: request.reversible ? 'reversible' : 'irreversible',
     ...(preview === '' ? {} : { sanitizedPreview: preview }),

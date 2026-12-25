@@ -2,7 +2,7 @@ import { RUNTIME_EFFECT_APPROVAL_KIND } from '../core/approval-broker';
 import { APPROVAL_RECEIPT_WRITE_FAILED_MESSAGE } from '../core/run-approval-receipt.constants';
 import { describeExternalOutputRoots } from '../core/runtime/external-output-catalog';
 import { executableToolDefinitions } from '../core/runtime/runtime-executable-tools';
-import { readOnlyToolDefinitions } from '../core/runtime/runtime-read-only';
+import { runDefinitions } from '../core/runtime/runtime-read-only';
 
 import { projectMemoryRun } from './project-memory-context';
 import { readOnlyToolPolicy } from './read-only-tool-policy';
@@ -75,7 +75,7 @@ export function vscodeRuntimeExecutionDependencies(
     epochs: host.epochs,
     router: host.router,
     definitions: describeExternalOutputRoots(
-      readOnly ? readOnlyToolDefinitions(offered) : offered,
+      runDefinitions(offered, input),
       host.externalOutputs.snapshot(),
     ),
     policy: readOnly ? readOnlyToolPolicy(host.policy) : host.policy,

@@ -1,4 +1,10 @@
+import { env } from 'node:process';
+
+import { useGitProgramBaselines } from '../infrastructure/git-program-baseline';
 import { createCommandSandbox } from '../sdk/command-confinement';
+
+import { gitProgramFileStore } from './git-program-file-store';
+import { headlessStateDirectory } from './headless-session-store';
 
 import type {
   AgentCommandSandbox,
@@ -19,6 +25,7 @@ export async function startHeadlessSandbox(
   if (options === undefined) return undefined;
   try {
     const sandbox = await create(options);
+    useGitProgramBaselines(gitProgramFileStore(headlessStateDirectory(env)));
     const { report } = sandbox;
     const warning = report.sandbox === 'none' ? 'WARNING: not sandboxed. ' : '';
     io.stderr(`[sandbox] ${warning}${report.detail}\n`);

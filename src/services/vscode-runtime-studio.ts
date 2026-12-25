@@ -64,8 +64,11 @@ import { ProcessSupervisorService } from './process-supervisor-service';
 import { ProjectPolicyService } from './project-policy-service';
 import { RunJournalService } from './run-journal-service';
 import { parentRunContext, RunScopedContext } from './run-scoped-context';
+import { RuntimeEditReview } from './runtime-edit-review';
 import { RuntimeEventStreamService } from './runtime-event-stream-service';
 import { assembleFlagshipDelivery } from './runtime-flagship-delivery';
+import { studioOneAnswer } from './runtime-one-answer';
+import { watchedRouter, type RuntimeToolRouter } from './runtime-outside-text';
 import { RuntimePolicyV2Adapter } from './runtime-policy-v2-adapter';
 import { browserOriginApproval, gitCommitApproval } from './runtime-studio-approvals';
 import { databaseToolRegistration } from './runtime-studio-database';
@@ -95,7 +98,6 @@ import {
 import { RuntimeStudioRuns } from './runtime-studio-runs';
 import { createRunScopedStores, type RunScopedStores } from './runtime-studio-stores';
 import { assembleSubAgents } from './runtime-studio-sub-agents';
-import { RuntimeToolRouter } from './runtime-tool-router';
 import { ScheduledTaskService } from './scheduled-task-service';
 import { ServerReadinessService } from './server-readiness-service';
 import { vscodeRuntimeExecutionDependencies } from './vscode-runtime-execution';
@@ -123,6 +125,8 @@ import type { WorkspaceScopeService } from './workspace-scope-service';
 export class VscodeRuntimeStudio implements vscode.Disposable {
   readonly files: VscodeFileTransactionAdapter;
   readonly transactions: FileTransactionService;
+  /** The diff and keep-or-reject list behind a file approval; the coordinator attaches them. */
+  readonly editReview = new RuntimeEditReview(() => this.files);
   readonly processes = new ProcessSupervisorService();
   readonly transport: BackendRuntimeTransport;
   private readonly bindingStore: VscodeRuntimeBindingStore;
@@ -135,9 +139,11 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
    */
   readonly hooks: ReturnType<typeof workspaceLifecycleHooks>;
 
-  private readonly backendTools: BackendToolPorts;
+  readonly backendTools: BackendToolPorts;
   private readonly advisor: AdvisorPort;
   readonly stream: RuntimeEventStreamService;
+  /** One answer with no tools, for the advisor, summaries and panel questions. */
+  readonly oneAnswer = studioOneAnswer(this);
   readonly router: RuntimeToolRouter;
   private readonly targets: ExecutionTargetRegistry;
   readonly policy: RuntimePolicyV2Adapter;
@@ -156,7 +162,7 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
   readonly stores: RunScopedStores;
   readonly browserArtifactRoot: string;
   private mcp: ReturnType<typeof mcpToolRegistration> | undefined;
-  private readonly runs = new RuntimeStudioRuns();
+  readonly runs = new RuntimeStudioRuns();
   readonly leases = this.runs.leases;
   private targetManifestHash: string | undefined;
   epochs: ToolInvocation['epochs'] = { account: 0, workspace: 0, target: 0, policy: 0 };
@@ -167,7 +173,7 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
     readonly configuration: ConfigurationService,
     readonly workspaceScope: WorkspaceScopeService,
     readonly externalOutputs: ExternalOutputGrantStore,
-    private readonly approvals: ApprovalBroker,
+    readonly approvals: ApprovalBroker,
     backend: () => BackendClient,
     readonly logger: OutputLogger,
   ) {
@@ -185,7 +191,7 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
     this.windowMail = createVscodeCrossWindowMailbox(context.globalStorageUri);
     void this.windowMail.start();
     this.backendTools = backendToolPorts(backend);
-    this.advisor = backendAdvisor(backend, this.state);
+    this.advisor = backendAdvisor(backend, this.state, this.oneAnswer);
     this.hooks = workspaceLifecycleHooks(
       workspaceScope,
       this.configuration,
@@ -221,6 +227,7 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
         ),
         userPresent: () => vscode.window.state.focused,
         ...protectedPathPorts(this.files),
+        reviewEdit: (invocation, signal, ask) => this.editReview.around(invocation, signal, ask),
         ...studioApprovalPorts(
           approvals,
           () => this.mcp,
@@ -358,6 +365,7 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
         media: this.backendTools.media,
         workspaceRoot: () => this.workspaceScope.selectedFolderPath(),
         leases: this.leases,
+        reviews: this.editReview,
       }),
       gitToolRegistration(this.git, this.workspaceScope),
       this.pullRequests.registration,
@@ -412,7 +420,7 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
       }),
       ...desktopToolRegistrations(),
     ];
-    this.router = new RuntimeToolRouter(registrations, this.policy);
+    this.router = watchedRouter(registrations, this.runs, this.policy);
   }
 
   async execute(input: RuntimeStudioInput): Promise<void> {

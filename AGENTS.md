@@ -26,6 +26,7 @@ and the obvious repair breaks `npm run build`.
 Runbooks: `skills/add-a-runtime-tool`, `add-a-command-or-view`, `add-a-translated-string`,
 `add-a-backend-client-with-fallback`, `run-live-rounds`, `land-a-release`,
 `handle-a-secret-alert` (any secret-scanning finding: revoke first, then clean).
+How to bump Node here: `skills/bump-node` (the version is written once, in `.nvmrc`).
 
 Using the agent's own tools (headless CLI and SDK) is documented once, here: `docs/TOOLS.md` (every tool, generated from the
 code: run `npm run docs:tools` after changing a tool definition, its category or the permission code), `docs/HEADLESS.md`
@@ -69,6 +70,9 @@ npm run test:host:installed <tmp>/extensions
 
 ## Blockers
 
+- Nobody waits idle for a release: one agent watches it, tested work is pushed at once (`docs/RULES.md` 38).
+- `git pull` before doing anything (owner, 2026-12-24). With unsaved work: fetch, move forward only and merge the files changed on both
+  sides three-way (ClawAI's `tools/slice/pull-main.mjs --repo <folder>`); never stash, `reset --hard` or checkout.
 - Never open a window on a person's desktop, minimized or not, and never set
   `CLAW_ALLOW_DESKTOP_WINDOWS` (`docs/RULES.md` 19).
 - Never store or log passwords, tokens, cookies, credentials, prompts, or
@@ -134,6 +138,7 @@ Skills (every runbook in `skills/`):
 - `skills/add-a-runtime-tool/SKILL.md`
 - `skills/add-a-translated-string/SKILL.md`
 - `skills/akinator/SKILL.md`
+- `skills/bump-node/SKILL.md`
 - `skills/deliver-a-flagship-with-the-agent/SKILL.md`
 - `skills/handle-a-secret-alert/SKILL.md`
 - `skills/land-a-release/SKILL.md`

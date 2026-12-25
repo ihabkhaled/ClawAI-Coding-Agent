@@ -42,6 +42,8 @@ function inspected(change: Record<string, unknown> = {}, user = '10001:10001'): 
   return `${JSON.stringify(user)} ${JSON.stringify({ ...HOST_CONFIG, ...change })}\n`;
 }
 
+const PINNED = `ghcr.io/example/clawai-desktop@sha256:${'a'.repeat(64)}`;
+
 describe('the isolation of the desktop container (cases 45 to 47, 50)', () => {
   it('asks for every hardening flag, with no way to pass another', () => {
     const args = desktopRunArguments('clawai-desktop-x', { owner: 'me' }, IMAGE_ID);
@@ -154,6 +156,26 @@ describe('the lifecycle on the container engine service', () => {
     await service().removeDesktop(receipt, '.');
     expect(calls.at(-1)).toEqual(['rm', '--force', CONTAINER_ID]);
     await expect(service('another').removeDesktop(receipt, '.')).rejects.toThrow('stale');
+  });
+
+  it('downloads the published image only when this machine does not have it', async () => {
+    await expect(service().publishedImageId(PINNED, '.')).resolves.toBe(IMAGE_ID);
+    expect(calls.map((args) => args[0])).toEqual(['image']);
+    calls.length = 0;
+    runner.runCommandSpec.mockResolvedValueOnce({
+      exitCode: 1,
+      stderr: 'No such image',
+      stdout: '',
+    });
+    await expect(service().publishedImageId(PINNED, '.')).resolves.toBe(IMAGE_ID);
+    expect(calls).toContainEqual(['pull', '--quiet', PINNED]);
+  });
+
+  it('never downloads an image that is not pinned by digest', async () => {
+    await expect(service().publishedImageId('clawai-desktop:latest', '.')).rejects.toThrow(
+      'digest',
+    );
+    expect(calls).toEqual([]);
   });
 
   it('counts a container that is already gone as removed, and fails on any other error', async () => {

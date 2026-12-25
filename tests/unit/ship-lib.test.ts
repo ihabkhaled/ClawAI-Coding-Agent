@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -126,7 +128,8 @@ describe('the Linux gate', () => {
   it('runs as the unprivileged node user, like the GitHub runner', () => {
     const args = dockerRunArgs();
     expect(args[args.indexOf('--user') + 1]).toBe('node');
-    expect(args).toContain('node:22-bookworm');
+    const pinned = readFileSync(new URL('../../.nvmrc', import.meta.url), 'utf8').trim();
+    expect(args).toContain(`node:${pinned}-bookworm`);
   });
 
   it('runs the steps CI runs, in the order CI runs them', () => {

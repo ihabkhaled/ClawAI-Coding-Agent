@@ -37,6 +37,7 @@ vitest.config.ts
 vitest.live.config.ts
 vitest.process.config.ts
 .gitleaks.toml
+.nvmrc
 .ai/**
 .claude/**
 .cursor/**

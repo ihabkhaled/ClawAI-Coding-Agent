@@ -37,6 +37,13 @@ F067 (panel placement, 1.122.0) and F081 (plugin marketplaces, 2026-11-29) are d
 5. **Old chat engine:** close the ten cases in the [check list](plans/2026-11-29-legacy-chat-retirement-checklist.md); `clawAI.chat.useRuntimeV2` stays off by default until then.
 6. **Defaults that are off:** inline Tab completion (experimental), CodeLens and desktop control ship switched off until tested live (owner decision, 2026-12-24). The command sandbox is on by default since 1.150.0.
 
+## Owner decisions of 2026-12-24 on what comes next
+
+- **Screen control** is released on by default once all 55 misuse tests pass. Until then `DESKTOP_SCREEN_RELEASED` stays false. This replaces "desktop control stays off" above.
+- **One chat engine.** All chat moves to Runtime V2. The old engine is removed only after many checks prove that nothing uses it.
+- **Self-healing** also prepares fixes. A prepared fix is never pushed before a person has reviewed it.
+- **Later:** cloud sessions, mobile, JetBrains and desktop apps.
+
 ## Proposals, never approved
 
 - The [2026-12-05 feature backlog](plans/2026-12-05-feature-backlog.md): 19 items: 15 are done, items 9, 17 and 18 are partial and 19 is built but off (see the register).

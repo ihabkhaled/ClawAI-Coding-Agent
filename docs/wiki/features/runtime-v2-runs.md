@@ -31,7 +31,8 @@
 
 ## How it works
 
-- Negotiation: `GET /agent/runtime/protocol` (authenticated, bodyless). V2 is chosen only when version 2.0, SSE, capability manifests and ordered events overlap; any expected failure falls back to V1; account/session errors and cancellation stay hard failures ([ARCHITECTURE](../../ARCHITECTURE.md)).
+- Negotiation: `GET /agent/runtime/protocol?include=start-fields` (authenticated, bodyless). Unknown fields in the
+  answer are ignored; a missing or wrong known field still falls back. V2 is chosen only when version 2.0, SSE, capability manifests and ordered events overlap; any expected failure falls back to V1; account/session errors and cancellation stay hard failures ([ARCHITECTURE](../../ARCHITECTURE.md)).
 - Run routes ([API_CONTRACTS](../../API_CONTRACTS.md)): `POST /chat-messages/runtime/runs`, `.../runs/:runId/results` (idempotent tool results), `.../steering`, `.../cancel`; deferred tool loading at `.../runs/:runId/tools`. Stream: `/chat-messages/stream/:threadId?protocol=v2&runId=...&generation=...&after=...` for ordered resume from the last accepted sequence.
 - Event reducer: one immutable reducer with global event identity, per-run ordering and epochs, replay handling and terminal-state protection (`src/core/runtime/runtime-event-reducer.ts`, 0.18.0 report).
 - Effort budget ([RUNTIME_ONBOARDING](../../RUNTIME_ONBOARDING.md)): `LOW` 6 turns, 10 tool calls, 5 min; `MEDIUM` 12, 25, 15 min; `HIGH` 20, 45, 30 min; `MAX` 28, 65, 60 min; `XHIGH` 34, 85, 90 min; `ULTRA` 40, 100, 120 min. `ULTRA` is byte-identical to the budget used before effort modes existed. Tests fail if two modes resolve to the same budget.
@@ -50,17 +51,58 @@
 - What: with `clawAI.chat.useRuntimeV2` on, a plain chat is answered by a V2 run that may only read the workspace.
 - Why, business: two chat engines cost twice to keep. This is the first step to retiring the old one without a big switch.
 - Why, product: the answer can look into the open project by itself. Why, technical: one protocol, one stream, one policy.
-- Before: chat always used the old engine. After: with the setting on, a chat with no attached context, no research and a
-  short request uses V2. Everything else, including today's Ask, review, audit and plan commands, still uses the old engine.
+- Before 2026-12-24: only a chat with no attached context, no research, automatic or one chosen model and a short
+  request used V2, so the Ask, review and similar commands never did. After: the context, the router mode, what was
+  typed and the read-only promise go on the run start, each only when the server names it in `startFields`, so those
+  turns use V2 too.
+- Added 2026-12-24 (owner: move every case to the new engine), all behind the same switch:
+  - Edit commands (fix, generate, tests, docs) run as a V2 run that may write, with the ordinary approvals.
+  - `@clawai` in the editor's chat answers through a read-only run.
+  - Web research with a chat or Ask goes to a server that runs it. An agent run with research keeps the old engine,
+    because web text in a run that may write is a prompt injection risk.
+  - The advisor, the conversation summary, panel questions and the runner hand-off note use a run with no tools, on
+    a server that takes one.
+- Since 2026-12-25: a request as long as an ordinary message (100,000 characters) and a question in an untrusted
+  workspace (no tools) use V2 too, on a server that names `longPrompt` or takes an empty catalog. The SDK image call
+  does with `vision.runtimeV2`.
+- Still on the old engine: a longer request (over 10,240 bytes on an older server), an edit command in an untrusted
+  workspace, an older server, an agent run with web research and media creation.
+- Since 2026-12-25 a question that writes nothing is marked as a chat turn, so the server can create files, pictures
+  or audio from a typed request and use connected apps, as the old engine does. Before: a V2 run answered such a request
+  in text. A server without the `chatTurn` flag keeps these questions on the old engine (reason `chat-features`). Deep
+  research is on neither engine here.
+- Since 2026-12-25 a change a connected app wants to make asks on a card in the chat panel: app, change, the server's
+  preview of what will be sent (the target is in it), then Allow once, Always allow or Deny, confirmed with Answer.
+  Before: the change was simply not made. Sent as `approvalCards: true` when the server names it; the card is the
+  server's consent request, answered on the route the website uses, so "always" means the same and is taken back there.
+  A deleting change never offers "always". Stop refuses; dismissing the card refuses; an unanswered one lapses and
+  nothing is changed. `@clawai`, headless, SDK and sub-agent runs show no card: the change is not made unless already
+  allowed, and the answer says so. Code: `src/services/runtime-app-approvals.ts`, `backend-app-consents.ts`.
+  Not proven on a live server.
 - How it fails: before the start, the turn falls back and the ClawAI output names the reason. After the start it never
   falls back, because the server may already have billed it; the error is shown instead.
-- Old server: one message asks to update it. Nothing is blocked. An unreachable server does not trigger it.
+- Old server: one message names the version needed (1.332.9 or newer) and the old engine answers. Nothing is blocked.
+  Since 2026-12-25 every chat question also stays there until the server names `chatTurn`; edit commands do not.
+  An unreachable server does not trigger it.
 - Security: the setting is read from user settings only. The run is offered only local reads (files, git, code
   intelligence, notebooks, knowledge), and any other call is refused before the normal policy, with no approval card.
 - Good to know: a V2 chat waits behind an agent run in the same window, runs your configured hooks, is kept in the
   encrypted run journal, and does not yet show a token receipt.
 - Not verified: no live server, model or editor was used. Open cases:
   [check list](../../plans/2026-11-29-legacy-chat-retirement-checklist.md).
+
+## Reviewing a file change on the approval card
+
+- What (2026-12-24): a Runtime V2 create, update, patch or delete shows **Review changes** and the list of separate
+  changes on its approval card. The right-hand side of the diff is editable; each change can be rejected.
+- Why, business: the old engine can only be removed once nothing it gave is missing. Why, product: the reviewer keeps
+  the last word on the text. Why, technical: it reuses the old engine's review (`SafeEditService.reviewProposal`,
+  `DiffPreviewProvider`, `HunkReviewBoard`) and writes through the same checked transaction.
+- Before: the card showed the call's arguments, approve or deny. After: the diff can be read, corrected and partly
+  rejected; the model is told which files were changed so it reads them again.
+- Applies to every V2 file write that asks, whatever the switch. Where the permission mode does not ask, nothing is
+  staged. One such review is open at a time in a window.
+- Proof: `tests/unit/runtime-edit-review.test.ts` (fake disk). Not verified in a real editor.
 
 ## Several conversations at once (in progress)
 
@@ -136,7 +178,8 @@
 - F095 resume cloud sessions and F098 hosted runners are PARTIAL and need backend work.
 - Tasks do not survive a restart (F015: "needs the run journal to carry them").
 - Duplicate guard counts apply to workspace calls, not to every tool; polling tools are excluded by design.
-- Research mode forces the legacy path because V2 has no carrier for it yet (1.77.0; 1.87.0 audit).
+- An agent run with research mode always takes the legacy path (1.77.0). A chat or Ask with research uses V2 only when
+  `clawAI.chat.useRuntimeV2` is on and the server runs the research of a read-only run (2026-12-24).
 
 ## Open questions
 

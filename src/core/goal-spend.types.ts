@@ -1,6 +1,6 @@
 /** What the account reports as used, at one moment. */
 export interface GoalSpendReading {
-  /** Weighted tokens used this month: one weighted token is one micro-USD. */
+  /** Tokens used this month, input plus output. A count, not money. */
   readonly tokens: { readonly used: number; readonly periodKey: string };
   /** The connector credit, when the server has a wallet for this account. */
   readonly wallet?: {

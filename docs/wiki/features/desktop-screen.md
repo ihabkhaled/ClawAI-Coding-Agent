@@ -10,12 +10,30 @@
 
 ## Unreachable until the abuse gate has run
 
+The abuse cases and their real results are in [screen control misuse results](../../changes/2026-12-24-screen-control-misuse-results.md): 50 passed, 4 failed and 1 not run on the last full run. The 4 are fixed since. Three later lab runs gave 53, 55 and 53 of 55: the gate is not passed and screen control is not released.
+
 Two separate locks, both closed:
 
 1. The build constant `DESKTOP_SCREEN_RELEASED = false` (`src/core/desktop-screen.constants.ts`). While false, `desktopToolRegistrations()` returns nothing, so the studio does not know the tool and the model is never told about it. No container can start.
 2. The user setting `clawAI.desktopUse.enabled`, default `false`, read from USER settings only, and **not declared in `package.json`**, so it is not in the settings screen and not in [settings-reference](settings-reference.md) (type it into your own settings file). Two more user-only keys are read the same way: `clawAI.desktopUse.image` (the container image, default empty) and `clawAI.desktopUse.allowTerminals` (default `false`). A repository cannot turn it on. The organization policy field `desktopUse` can only narrow; anything but the word `allow` is off.
 
-The lead flips the constant only after the 55 abuse cases of the plan have been run through the real entry points.
+The lead flips the constant only after all 55 abuse cases of the plan pass through the real entry points. Once it is on, the tool is still left out of a run's catalog while a gate is closed (plan mode, the setting, workspace trust, the organization, no image).
+
+## Release preparation (2026-12-24, nothing switched on)
+
+- **Server:** `desktopUse: "allow"` comes from the admin setting `agent.desktopControlAllowed` (default off). The client
+  asks for the field with `?capabilities=desktop-screen`.
+- **Image:** `.github/workflows/desktop-image.yml` builds `resources/desktop` for amd64 and arm64, checks there is no
+  Node.js and no root user, and scans it. It publishes to the GitHub container registry only when a person ticks
+  `publish` on main. The extension pins the digest and the source hash in `src/core/desktop-image.constants.ts` (both
+  empty today), downloads only that pinned reference on first use (before the consent question, which names the image
+  id), and a test fails when `resources/desktop` changes without a new image.
+- **Gate:** CI job `Screen control release gate`. When the default is on (the build constant, the setting's fallback or a
+  `package.json` default), it runs the 55 cases on the runner (`scripts/desktop-abuse-lane.mjs`) and fails unless
+  `builds/desktop-screen-results.json` shows 55 of 55 for that version and commit. No green CI, no release.
+- **Case 55:** `tests/vscode-e2e/desktop-killkey.e2e.ts` presses the real kill key (xdotool) in the real editor while it
+  types. It runs only in that lane. Locally `node scripts/desktop-abuse-lane.mjs` uses a throwaway privileged container
+  with its own Docker engine, never the host's socket.
 
 ## How it works
 
@@ -27,7 +45,7 @@ The lead flips the constant only after the 55 abuse cases of the plan have been 
 - **Screen text is data.** Window titles and tree names are cleaned, cut to 120 characters, made visible if they hide characters, and flagged if they look like instructions; a flag makes the next action high risk.
 - **Pictures** are redacted in the container, verified by the extension (a picture that was not redacted ends the session), uploaded, and only the file id goes to the model. Only a model the user pinned, that can see, and not under zero retention, ever gets pixels.
 - **Receipts** keep the operation, targets and counts. No pixels, no typed text (length and a salted hash only), no window text.
-- **Stop:** a status bar item, the command `clawAI.stopDesktopControl` and Ctrl+Alt+Shift+Escape. It cuts the driver off in the same tick, then removes the container. A lost driver ends the session.
+- **Stop:** a status bar item, the command `clawAI.stopDesktopControl` and Ctrl+Alt+Shift+Escape. It cuts the driver off in the same tick, then removes the container. A lost driver ends the session, and so does a frozen one: the driver answers each one-second ping, and after 3 unanswered ones the container is removed.
 
 ## How it fails
 
@@ -57,7 +75,8 @@ Four faults only a real run could show, now fixed:
 
 ## What was NOT verified
 
-- Not run: abuse cases 2, 6, 10 and 17 (pixel text, QR, hook and prompt-injection paths), 29 (a real OS security prompt), 36 (secret-shaped text, unit tests only), the memory-hog half of 50 (the limit is read back, not pushed), the secret-file half of 46 (nothing is mounted, so there is nothing to read) and 55 with the real kill key (the stop path is timed, the key and the editor are not).
+- Not rerun since the fixes of 2026-12-24: all 55 abuse cases. See [the results](../../changes/2026-12-24-screen-control-misuse-results.md).
+- Never run: case 55 with the real kill key in a real editor (the stop path is timed, the key is not). Case 29 used a drawn prompt, not a real OS one.
 - The base image digest pin was not compared with a registry; the build pulled it by that digest and it worked.
 - The Windows and macOS hosts only start the container through the host's engine; the real-editor path was not tried.
 - Timing: the container is gone within 5 s of a closed connection (about 1 s in practice). A silent connection ends it after the 5 s heartbeat plus Docker's removal (about 6 s).

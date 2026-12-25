@@ -8,6 +8,7 @@ import type { RuntimeProtocolSelection } from './runtime-negotiation';
 export type RuntimeChatFallbackReason =
   | 'old-server'
   | 'research-mode'
+  | 'chat-features'
   | 'context-mode'
   | 'router-mode'
   | 'no-read-tools'
@@ -22,4 +23,6 @@ export interface RuntimeChatRouteInput {
   readonly readiness: WorkspaceReadiness | undefined;
   readonly researchMode: ResearchMode | undefined;
   readonly routingMode: RoutingMode;
+  /** An edit command: it needs tools. */
+  readonly writes?: boolean | undefined;
 }

@@ -79,7 +79,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
 
       # Development tools count too: a compromised build or test tool reaches the VSIX.
       - name: npm audit (all dependencies)

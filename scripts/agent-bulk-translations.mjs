@@ -545,8 +545,6 @@ export const agentBulkTranslations = {
     'This window was not opened by the agent.': 'لم يفتح الوكيل هذه النافذة.',
     'Used so far: {0} screenshots, {1} actions': 'المستخدَم حتى الآن: {0} لقطات شاشة، {1} إجراءات',
     'Window: {0}': 'النافذة: {0}',
-    'Your ClawAI server is out of date. Chat and edits still work, but the newer agent needs a server update. Update your server, or ask the person who runs it.':
-      'خادم ClawAI لديك قديم. لا تزال الدردشة والتعديلات تعمل، لكن الوكيل الأحدث يحتاج إلى تحديث الخادم. حدِّث الخادم أو اطلب ذلك من المسؤول عن تشغيله.',
     'Send failure reports to ClawAI?': 'هل تريد إرسال تقارير الأعطال إلى ClawAI؟',
     'Sent: the kind of failure and its code, the built-in tool involved, the number of tries, the time, the extension version, your operating system family, a random installation number, and how many runs and tool calls succeeded.':
       'يُرسل: نوع العطل ورمزه، والأداة المدمجة المعنية، وعدد المحاولات، والوقت، وإصدار الإضافة، وعائلة نظام التشغيل، ورقم تثبيت عشوائي، وعدد عمليات التشغيل واستدعاءات الأدوات الناجحة.',
@@ -1615,8 +1613,6 @@ export const agentBulkTranslations = {
       'عدد جولات الأسئلة في المراجعة الواحدة، جولتان على الأكثر.',
     'The most seconds one review may take.': 'أقصى عدد من الثواني للمراجعة الواحدة.',
     'Stop Desktop Control': 'إيقاف التحكم في سطح المكتب',
-    'Answer plain chat with the newer agent engine, which may only read your workspace. A question with attached context, web research or an older server still uses the previous engine; the ClawAI output shows the reason. Read from your user settings only.':
-      'الإجابة عن الدردشة العادية بمحرك الوكيل الأحدث، الذي يمكنه قراءة مساحة العمل فقط. الأسئلة التي تتضمن سياقًا مرفقًا أو بحثًا على الويب، أو عند استخدام خادم أقدم، تظل تستخدم المحرك السابق، ويظهر السبب في مخرجات ClawAI. يُقرأ من إعدادات المستخدم فقط.',
     'Turn Failure Reports On or Off': 'تشغيل تقارير الأعطال أو إيقافها',
     'Preview Failure Reports': 'معاينة تقارير الأعطال',
     'View Sent Failure Reports': 'عرض تقارير الأعطال المرسلة',
@@ -2301,8 +2297,6 @@ export const agentBulkTranslations = {
     'This window was not opened by the agent.': 'Dieses Fenster wurde nicht vom Agenten geöffnet.',
     'Used so far: {0} screenshots, {1} actions': 'Bisher verbraucht: {0} Screenshots, {1} Aktionen',
     'Window: {0}': 'Fenster: {0}',
-    'Your ClawAI server is out of date. Chat and edits still work, but the newer agent needs a server update. Update your server, or ask the person who runs it.':
-      'Ihr ClawAI-Server ist veraltet. Chat und Bearbeitungen funktionieren weiterhin, aber der neuere Agent benötigt ein Server-Update. Aktualisieren Sie den Server oder wenden Sie sich an die Person, die ihn betreibt.',
     'Send failure reports to ClawAI?': 'Fehlerberichte an ClawAI senden?',
     'Sent: the kind of failure and its code, the built-in tool involved, the number of tries, the time, the extension version, your operating system family, a random installation number, and how many runs and tool calls succeeded.':
       'Gesendet werden: die Art des Fehlers und sein Code, das beteiligte integrierte Werkzeug, die Anzahl der Versuche, die Uhrzeit, die Version der Erweiterung, Ihre Betriebssystemfamilie, eine zufällige Installationsnummer und wie viele Läufe und Werkzeugaufrufe erfolgreich waren.',
@@ -3430,8 +3424,6 @@ export const agentBulkTranslations = {
       'Anzahl der Fragerunden pro Prüfung, höchstens zwei.',
     'The most seconds one review may take.': 'Höchstdauer einer Prüfung in Sekunden.',
     'Stop Desktop Control': 'Desktop-Steuerung beenden',
-    'Answer plain chat with the newer agent engine, which may only read your workspace. A question with attached context, web research or an older server still uses the previous engine; the ClawAI output shows the reason. Read from your user settings only.':
-      'Einfache Chats mit der neueren Agent-Engine beantworten, die Ihren Arbeitsbereich nur lesen darf. Fragen mit angehängtem Kontext, Webrecherche oder ein älterer Server nutzen weiterhin die bisherige Engine; der Grund steht in der ClawAI-Ausgabe. Wird nur aus Ihren Benutzereinstellungen gelesen.',
     'Turn Failure Reports On or Off': 'Fehlerberichte ein- oder ausschalten',
     'Preview Failure Reports': 'Vorschau der Fehlerberichte',
     'View Sent Failure Reports': 'Gesendete Fehlerberichte anzeigen',
@@ -4123,8 +4115,6 @@ export const agentBulkTranslations = {
     'This window was not opened by the agent.': 'El agente no abrió esta ventana.',
     'Used so far: {0} screenshots, {1} actions': 'Usado hasta ahora: {0} capturas, {1} acciones',
     'Window: {0}': 'Ventana: {0}',
-    'Your ClawAI server is out of date. Chat and edits still work, but the newer agent needs a server update. Update your server, or ask the person who runs it.':
-      'Su servidor de ClawAI está desactualizado. El chat y las ediciones siguen funcionando, pero el agente más reciente necesita una actualización del servidor. Actualice el servidor o pídaselo a quien lo administra.',
     'Send failure reports to ClawAI?': '¿Enviar informes de fallos a ClawAI?',
     'Sent: the kind of failure and its code, the built-in tool involved, the number of tries, the time, the extension version, your operating system family, a random installation number, and how many runs and tool calls succeeded.':
       'Se envía: el tipo de fallo y su código, la herramienta integrada implicada, el número de intentos, la hora, la versión de la extensión, la familia de tu sistema operativo, un número de instalación aleatorio y cuántas ejecuciones y llamadas a herramientas tuvieron éxito.',
@@ -5240,8 +5230,6 @@ export const agentBulkTranslations = {
       'Rondas de consultas por revisión, dos como máximo.',
     'The most seconds one review may take.': 'Máximo de segundos que puede durar una revisión.',
     'Stop Desktop Control': 'Detener el control del escritorio',
-    'Answer plain chat with the newer agent engine, which may only read your workspace. A question with attached context, web research or an older server still uses the previous engine; the ClawAI output shows the reason. Read from your user settings only.':
-      'Responder al chat sencillo con el motor de agente más reciente, que solo puede leer el área de trabajo. Las preguntas con contexto adjunto, la investigación web o un servidor antiguo siguen usando el motor anterior; la salida de ClawAI indica el motivo. Solo se lee de la configuración de usuario.',
     'Turn Failure Reports On or Off': 'Activar o desactivar los informes de fallos',
     'Preview Failure Reports': 'Previsualizar los informes de fallos',
     'View Sent Failure Reports': 'Ver los informes de fallos enviados',
@@ -5909,8 +5897,6 @@ export const agentBulkTranslations = {
     'This window was not opened by the agent.': 'این پنجره را عامل باز نکرده است.',
     'Used so far: {0} screenshots, {1} actions': 'تاکنون استفاده شده: {0} تصویر صفحه، {1} اقدام',
     'Window: {0}': 'پنجره: {0}',
-    'Your ClawAI server is out of date. Chat and edits still work, but the newer agent needs a server update. Update your server, or ask the person who runs it.':
-      'سرور ClawAI شما قدیمی است. گفت‌وگو و ویرایش‌ها همچنان کار می‌کنند، اما عامل جدیدتر به به‌روزرسانی سرور نیاز دارد. سرور را به‌روزرسانی کنید یا از مسئول آن بخواهید.',
     'Send failure reports to ClawAI?': 'گزارش‌های خطا به ClawAI ارسال شود؟',
     'Sent: the kind of failure and its code, the built-in tool involved, the number of tries, the time, the extension version, your operating system family, a random installation number, and how many runs and tool calls succeeded.':
       'ارسال می‌شود: نوع خطا و کد آن، ابزار داخلی مربوط، تعداد تلاش‌ها، زمان، نسخهٔ افزونه، خانوادهٔ سیستم‌عامل شما، یک شمارهٔ نصب تصادفی، و تعداد اجراها و فراخوانی‌های ابزار موفق.',
@@ -6995,8 +6981,6 @@ export const agentBulkTranslations = {
       'تعداد دورهای پرسش در هر بازبینی، حداکثر دو دور.',
     'The most seconds one review may take.': 'بیشترین زمان هر بازبینی به ثانیه.',
     'Stop Desktop Control': 'توقف کنترل دسکتاپ',
-    'Answer plain chat with the newer agent engine, which may only read your workspace. A question with attached context, web research or an older server still uses the previous engine; the ClawAI output shows the reason. Read from your user settings only.':
-      'پاسخ به گفت‌وگوی ساده با موتور جدیدتر عامل که فقط می‌تواند فضای کاری شما را بخواند. پرسش‌های دارای زمینهٔ پیوست‌شده، پژوهش وب یا سرور قدیمی همچنان از موتور قبلی استفاده می‌کنند و دلیل آن در خروجی ClawAI نشان داده می‌شود. فقط از تنظیمات کاربر خوانده می‌شود.',
     'Turn Failure Reports On or Off': 'روشن یا خاموش کردن گزارش‌های خطا',
     'Preview Failure Reports': 'پیش‌نمایش گزارش‌های خطا',
     'View Sent Failure Reports': 'مشاهده گزارش‌های خطای ارسال‌شده',
@@ -7689,8 +7673,6 @@ export const agentBulkTranslations = {
     'Used so far: {0} screenshots, {1} actions':
       "Utilisé jusqu'ici : {0} captures d'écran, {1} actions",
     'Window: {0}': 'Fenêtre : {0}',
-    'Your ClawAI server is out of date. Chat and edits still work, but the newer agent needs a server update. Update your server, or ask the person who runs it.':
-      'Votre serveur ClawAI n’est pas à jour. La discussion et les modifications fonctionnent toujours, mais le nouvel agent nécessite une mise à jour du serveur. Mettez votre serveur à jour ou demandez-le à la personne qui le gère.',
     'Send failure reports to ClawAI?': "Envoyer les rapports d'échec à ClawAI ?",
     'Sent: the kind of failure and its code, the built-in tool involved, the number of tries, the time, the extension version, your operating system family, a random installation number, and how many runs and tool calls succeeded.':
       "Envoyé : le type d'échec et son code, l'outil intégré concerné, le nombre de tentatives, l'heure, la version de l'extension, la famille de votre système d'exploitation, un numéro d'installation aléatoire et le nombre d'exécutions et d'appels d'outils réussis.",
@@ -8821,8 +8803,6 @@ export const agentBulkTranslations = {
       'Nombre de tours de questions par relecture, deux au maximum.',
     'The most seconds one review may take.': 'Durée maximale d’une relecture, en secondes.',
     'Stop Desktop Control': 'Arrêter le contrôle du bureau',
-    'Answer plain chat with the newer agent engine, which may only read your workspace. A question with attached context, web research or an older server still uses the previous engine; the ClawAI output shows the reason. Read from your user settings only.':
-      'Répondre aux discussions simples avec le nouveau moteur d’agent, qui peut uniquement lire votre espace de travail. Une question avec du contexte joint, une recherche web ou un serveur plus ancien utilise toujours le moteur précédent ; la sortie ClawAI en indique la raison. Lu uniquement dans vos paramètres utilisateur.',
     'Turn Failure Reports On or Off': "Activer ou désactiver les rapports d'échec",
     'Preview Failure Reports': "Prévisualiser les rapports d'échec",
     'View Sent Failure Reports': "Voir les rapports d'échec envoyés",
@@ -9494,8 +9474,6 @@ export const agentBulkTranslations = {
     'This window was not opened by the agent.': 'यह विंडो एजेंट ने नहीं खोली थी।',
     'Used so far: {0} screenshots, {1} actions': 'अब तक उपयोग: {0} स्क्रीनशॉट, {1} कार्रवाइयाँ',
     'Window: {0}': 'विंडो: {0}',
-    'Your ClawAI server is out of date. Chat and edits still work, but the newer agent needs a server update. Update your server, or ask the person who runs it.':
-      'आपका ClawAI सर्वर पुराना है। चैट और संपादन अब भी काम करते हैं, लेकिन नए एजेंट के लिए सर्वर अपडेट ज़रूरी है। अपना सर्वर अपडेट करें या उसे चलाने वाले व्यक्ति से कहें।',
     'Send failure reports to ClawAI?': 'विफलता रिपोर्ट ClawAI को भेजें?',
     'Sent: the kind of failure and its code, the built-in tool involved, the number of tries, the time, the extension version, your operating system family, a random installation number, and how many runs and tool calls succeeded.':
       'भेजा जाता है: विफलता का प्रकार और उसका कोड, संबंधित अंतर्निहित टूल, प्रयासों की संख्या, समय, एक्सटेंशन संस्करण, आपके ऑपरेटिंग सिस्टम का परिवार, एक यादृच्छिक इंस्टॉलेशन संख्या, और कितने रन और टूल कॉल सफल हुए।',
@@ -10584,8 +10562,6 @@ export const agentBulkTranslations = {
       'एक समीक्षा में प्रश्नों के दौर, अधिकतम दो।',
     'The most seconds one review may take.': 'एक समीक्षा में लगने वाले अधिकतम सेकंड।',
     'Stop Desktop Control': 'डेस्कटॉप नियंत्रण रोकें',
-    'Answer plain chat with the newer agent engine, which may only read your workspace. A question with attached context, web research or an older server still uses the previous engine; the ClawAI output shows the reason. Read from your user settings only.':
-      'साधारण चैट का उत्तर नए एजेंट इंजन से दें, जो आपके वर्कस्पेस को केवल पढ़ सकता है। संलग्न संदर्भ वाले प्रश्न, वेब शोध या पुराना सर्वर अब भी पिछले इंजन का उपयोग करते हैं; कारण ClawAI आउटपुट में दिखता है। केवल आपकी उपयोगकर्ता सेटिंग्स से पढ़ा जाता है।',
     'Turn Failure Reports On or Off': 'विफलता रिपोर्ट चालू या बंद करें',
     'Preview Failure Reports': 'विफलता रिपोर्ट का पूर्वावलोकन करें',
     'View Sent Failure Reports': 'भेजी गई विफलता रिपोर्ट देखें',
@@ -11275,8 +11251,6 @@ export const agentBulkTranslations = {
     'This window was not opened by the agent.': "Questa finestra non è stata aperta dall'agente.",
     'Used so far: {0} screenshots, {1} actions': 'Usato finora: {0} schermate, {1} azioni',
     'Window: {0}': 'Finestra: {0}',
-    'Your ClawAI server is out of date. Chat and edits still work, but the newer agent needs a server update. Update your server, or ask the person who runs it.':
-      'Il server ClawAI non è aggiornato. Chat e modifiche funzionano ancora, ma l’agente più recente richiede un aggiornamento del server. Aggiorna il server o chiedi a chi lo gestisce.',
     'Send failure reports to ClawAI?': 'Inviare le segnalazioni di errore a ClawAI?',
     'Sent: the kind of failure and its code, the built-in tool involved, the number of tries, the time, the extension version, your operating system family, a random installation number, and how many runs and tool calls succeeded.':
       "Inviati: il tipo di errore e il suo codice, lo strumento integrato coinvolto, il numero di tentativi, l'ora, la versione dell'estensione, la famiglia del sistema operativo, un numero di installazione casuale e quante esecuzioni e chiamate agli strumenti sono riuscite.",
@@ -12394,8 +12368,6 @@ export const agentBulkTranslations = {
       'Numero di turni di domande per revisione, al massimo due.',
     'The most seconds one review may take.': 'Durata massima di una revisione, in secondi.',
     'Stop Desktop Control': 'Interrompi il controllo del desktop',
-    'Answer plain chat with the newer agent engine, which may only read your workspace. A question with attached context, web research or an older server still uses the previous engine; the ClawAI output shows the reason. Read from your user settings only.':
-      'Rispondi alle chat semplici con il motore dell’agente più recente, che può solo leggere l’area di lavoro. Le domande con contesto allegato, la ricerca web o un server meno recente usano ancora il motore precedente; l’output di ClawAI ne indica il motivo. Letto solo dalle impostazioni utente.',
     'Turn Failure Reports On or Off': 'Attiva o disattiva le segnalazioni di errore',
     'Preview Failure Reports': 'Anteprima delle segnalazioni di errore',
     'View Sent Failure Reports': 'Visualizza le segnalazioni di errore inviate',
@@ -13078,8 +13050,6 @@ export const agentBulkTranslations = {
     'Used so far: {0} screenshots, {1} actions':
       'これまでの使用量: スクリーンショット {0} 枚、操作 {1} 回',
     'Window: {0}': 'ウィンドウ: {0}',
-    'Your ClawAI server is out of date. Chat and edits still work, but the newer agent needs a server update. Update your server, or ask the person who runs it.':
-      'お使いの ClawAI サーバーは古いバージョンです。チャットと編集は引き続き利用できますが、新しいエージェントを使うにはサーバーの更新が必要です。サーバーを更新するか、管理者に依頼してください。',
     'Send failure reports to ClawAI?': '障害レポートを ClawAI に送信しますか？',
     'Sent: the kind of failure and its code, the built-in tool involved, the number of tries, the time, the extension version, your operating system family, a random installation number, and how many runs and tool calls succeeded.':
       '送信するもの: 障害の種類とコード、関係する組み込みツール、試行回数、時刻、拡張機能のバージョン、オペレーティング システムの系統、ランダムなインストール番号、成功した実行とツール呼び出しの件数。',
@@ -14183,8 +14153,6 @@ export const agentBulkTranslations = {
       '1 回のレビューの質問ラウンド数 (最大 2)。',
     'The most seconds one review may take.': '1 回のレビューにかけられる最大秒数。',
     'Stop Desktop Control': 'デスクトップ操作を停止',
-    'Answer plain chat with the newer agent engine, which may only read your workspace. A question with attached context, web research or an older server still uses the previous engine; the ClawAI output shows the reason. Read from your user settings only.':
-      '通常のチャットに、ワークスペースの読み取りのみが可能な新しいエージェントエンジンで回答します。コンテキストを添付した質問、Web リサーチ、古いサーバーでは引き続き以前のエンジンを使用し、理由は ClawAI の出力に表示されます。ユーザー設定からのみ読み取られます。',
     'Turn Failure Reports On or Off': '障害レポートのオン/オフを切り替える',
     'Preview Failure Reports': '障害レポートをプレビュー',
     'View Sent Failure Reports': '送信済みの障害レポートを表示',
@@ -14871,8 +14839,6 @@ export const agentBulkTranslations = {
     'This window was not opened by the agent.': 'Esta janela não foi aberta pelo agente.',
     'Used so far: {0} screenshots, {1} actions': 'Usado até agora: {0} capturas de tela, {1} ações',
     'Window: {0}': 'Janela: {0}',
-    'Your ClawAI server is out of date. Chat and edits still work, but the newer agent needs a server update. Update your server, or ask the person who runs it.':
-      'Seu servidor ClawAI está desatualizado. O chat e as edições continuam funcionando, mas o agente mais recente precisa de uma atualização do servidor. Atualize o servidor ou peça a quem o administra.',
     'Send failure reports to ClawAI?': 'Enviar relatórios de falhas ao ClawAI?',
     'Sent: the kind of failure and its code, the built-in tool involved, the number of tries, the time, the extension version, your operating system family, a random installation number, and how many runs and tool calls succeeded.':
       'Enviado: o tipo de falha e seu código, a ferramenta integrada envolvida, o número de tentativas, a hora, a versão da extensão, a família do seu sistema operacional, um número de instalação aleatório e quantas execuções e chamadas de ferramentas deram certo.',
@@ -15982,8 +15948,6 @@ export const agentBulkTranslations = {
       'Rodadas de perguntas por revisão, no máximo duas.',
     'The most seconds one review may take.': 'Máximo de segundos que uma revisão pode levar.',
     'Stop Desktop Control': 'Parar o controle da área de trabalho',
-    'Answer plain chat with the newer agent engine, which may only read your workspace. A question with attached context, web research or an older server still uses the previous engine; the ClawAI output shows the reason. Read from your user settings only.':
-      'Responder ao chat simples com o motor de agente mais recente, que só pode ler o espaço de trabalho. Perguntas com contexto anexado, pesquisa na web ou um servidor mais antigo continuam usando o motor anterior; a saída do ClawAI mostra o motivo. Lido apenas das suas configurações de usuário.',
     'Turn Failure Reports On or Off': 'Ativar ou desativar os relatórios de falhas',
     'Preview Failure Reports': 'Pré-visualizar os relatórios de falhas',
     'View Sent Failure Reports': 'Ver os relatórios de falhas enviados',
@@ -16656,8 +16620,6 @@ export const agentBulkTranslations = {
     'Used so far: {0} screenshots, {1} actions':
       'Использовано: снимков экрана — {0}, действий — {1}',
     'Window: {0}': 'Окно: {0}',
-    'Your ClawAI server is out of date. Chat and edits still work, but the newer agent needs a server update. Update your server, or ask the person who runs it.':
-      'Ваш сервер ClawAI устарел. Чат и правки по-прежнему работают, но новому агенту требуется обновление сервера. Обновите сервер или попросите того, кто им управляет.',
     'Send failure reports to ClawAI?': 'Отправлять отчёты о сбоях в ClawAI?',
     'Sent: the kind of failure and its code, the built-in tool involved, the number of tries, the time, the extension version, your operating system family, a random installation number, and how many runs and tool calls succeeded.':
       'Отправляется: вид сбоя и его код, задействованный встроенный инструмент, число попыток, время, версия расширения, семейство вашей операционной системы, случайный номер установки и количество успешных запусков и вызовов инструментов.',
@@ -17759,8 +17721,6 @@ export const agentBulkTranslations = {
       'Число раундов вопросов за одну проверку, не более двух.',
     'The most seconds one review may take.': 'Максимальная длительность одной проверки в секундах.',
     'Stop Desktop Control': 'Остановить управление рабочим столом',
-    'Answer plain chat with the newer agent engine, which may only read your workspace. A question with attached context, web research or an older server still uses the previous engine; the ClawAI output shows the reason. Read from your user settings only.':
-      'Отвечать в обычном чате с помощью нового движка агента, который может только читать рабочую область. Вопросы с прикреплённым контекстом, веб-исследование или старый сервер по-прежнему используют прежний движок; причина указана в выводе ClawAI. Читается только из пользовательских настроек.',
     'Turn Failure Reports On or Off': 'Включить или выключить отчёты о сбоях',
     'Preview Failure Reports': 'Предпросмотр отчётов о сбоях',
     'View Sent Failure Reports': 'Показать отправленные отчёты о сбоях',
@@ -18419,8 +18379,6 @@ export const agentBulkTranslations = {
     'This window was not opened by the agent.': 'หน้าต่างนี้ไม่ได้ถูกเปิดโดยเอเจนต์',
     'Used so far: {0} screenshots, {1} actions': 'ใช้ไปแล้ว: ภาพหน้าจอ {0} ภาพ, {1} การดำเนินการ',
     'Window: {0}': 'หน้าต่าง: {0}',
-    'Your ClawAI server is out of date. Chat and edits still work, but the newer agent needs a server update. Update your server, or ask the person who runs it.':
-      'เซิร์ฟเวอร์ ClawAI ของคุณเป็นรุ่นเก่า แชตและการแก้ไขยังใช้งานได้ แต่เอเจนต์รุ่นใหม่ต้องอัปเดตเซิร์ฟเวอร์ก่อน โปรดอัปเดตเซิร์ฟเวอร์หรือแจ้งผู้ดูแล',
     'Send failure reports to ClawAI?': 'ส่งรายงานข้อผิดพลาดไปยัง ClawAI หรือไม่',
     'Sent: the kind of failure and its code, the built-in tool involved, the number of tries, the time, the extension version, your operating system family, a random installation number, and how many runs and tool calls succeeded.':
       'สิ่งที่ส่ง: ประเภทและรหัสของข้อผิดพลาด เครื่องมือในตัวที่เกี่ยวข้อง จำนวนครั้งที่ลอง เวลา เวอร์ชันส่วนขยาย ตระกูลระบบปฏิบัติการของคุณ หมายเลขการติดตั้งแบบสุ่ม และจำนวนการรันกับการเรียกเครื่องมือที่สำเร็จ',
@@ -19489,8 +19447,6 @@ export const agentBulkTranslations = {
       'จำนวนรอบคำถามต่อการตรวจทาน สูงสุดสองรอบ',
     'The most seconds one review may take.': 'จำนวนวินาทีสูงสุดต่อการตรวจทานหนึ่งครั้ง',
     'Stop Desktop Control': 'หยุดการควบคุมเดสก์ท็อป',
-    'Answer plain chat with the newer agent engine, which may only read your workspace. A question with attached context, web research or an older server still uses the previous engine; the ClawAI output shows the reason. Read from your user settings only.':
-      'ตอบแชตทั่วไปด้วยเอนจินเอเจนต์รุ่นใหม่ซึ่งอ่านพื้นที่ทำงานของคุณได้เท่านั้น คำถามที่แนบบริบท การค้นคว้าบนเว็บ หรือเซิร์ฟเวอร์รุ่นเก่าจะยังใช้เอนจินเดิม โดยดูเหตุผลได้ในเอาต์พุตของ ClawAI อ่านจากการตั้งค่าผู้ใช้ของคุณเท่านั้น',
     'Turn Failure Reports On or Off': 'เปิดหรือปิดรายงานข้อผิดพลาด',
     'Preview Failure Reports': 'ดูตัวอย่างรายงานข้อผิดพลาด',
     'View Sent Failure Reports': 'ดูรายงานข้อผิดพลาดที่ส่งแล้ว',
@@ -20124,8 +20080,6 @@ export const agentBulkTranslations = {
     'This window was not opened by the agent.': '此窗口不是由代理打开的。',
     'Used so far: {0} screenshots, {1} actions': '目前已使用：{0} 张截图，{1} 次操作',
     'Window: {0}': '窗口：{0}',
-    'Your ClawAI server is out of date. Chat and edits still work, but the newer agent needs a server update. Update your server, or ask the person who runs it.':
-      '您的 ClawAI 服务器版本过旧。聊天和编辑仍可使用，但较新的代理需要更新服务器。请更新服务器，或联系其管理员。',
     'Send failure reports to ClawAI?': '要向 ClawAI 发送故障报告吗？',
     'Sent: the kind of failure and its code, the built-in tool involved, the number of tries, the time, the extension version, your operating system family, a random installation number, and how many runs and tool calls succeeded.':
       '会发送：故障类型及其代码、涉及的内置工具、尝试次数、时间、扩展版本、您的操作系统系列、一个随机安装编号，以及成功的运行和工具调用次数。',
@@ -21149,8 +21103,6 @@ export const agentBulkTranslations = {
       '单次审查的提问轮数，最多两轮。',
     'The most seconds one review may take.': '单次审查最多可用的秒数。',
     'Stop Desktop Control': '停止桌面控制',
-    'Answer plain chat with the newer agent engine, which may only read your workspace. A question with attached context, web research or an older server still uses the previous engine; the ClawAI output shows the reason. Read from your user settings only.':
-      '使用较新的代理引擎回答普通聊天，该引擎只能读取您的工作区。附带上下文的问题、网络研究或旧版服务器仍使用之前的引擎，原因会显示在 ClawAI 输出中。仅从您的用户设置中读取。',
     'Turn Failure Reports On or Off': '开启或关闭故障报告',
     'Preview Failure Reports': '预览故障报告',
     'View Sent Failure Reports': '查看已发送的故障报告',

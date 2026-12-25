@@ -11,6 +11,7 @@ import { findSecretInCommandOutput } from '../core/staged-secret-scan';
 import { advertisedWorkspaceRootIndex } from '../core/workspace-scope';
 import { runCommandSpec } from '../infrastructure/bounded-command-runner';
 import { readCommitChange } from '../infrastructure/commit-change-reader';
+import { guardGitPrograms } from '../infrastructure/git-program-baseline';
 import { unlinkWorktreeLinks } from '../infrastructure/worktree-links';
 import { worktreePreparation } from '../infrastructure/worktree-preparation';
 
@@ -49,6 +50,8 @@ export class GitAgentService {
       throw new Error('newRootKey cannot reuse an advertised workspace folder key');
     }
     const root = this.files.workspaceRootUri(operation.rootKey);
+    // Even a status can run a program a sandboxed command configured, so this comes first.
+    await guardGitPrograms(root.fsPath);
     const before = await this.identity(root.fsPath, signal);
     let stagedDiffHash: string | undefined;
     if (operation.operation === 'commit') {
@@ -490,6 +493,8 @@ export class GitAgentService {
     hooks: boolean,
     signal?: AbortSignal,
   ): Promise<string> {
+    // Again: a command still running may have written while the review card waited.
+    if (GIT_HOOK_OPERATIONS.has(operation)) await guardGitPrograms(cwd, hooks);
     const result = await this.run(cwd, arguments_, hooks, signal);
     if (result.exitCode === 0) return result.stdout;
     if (result.cancelled) throw new Error(`git ${operation} was cancelled.`);

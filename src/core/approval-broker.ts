@@ -40,6 +40,8 @@ export interface ApprovalRequestInput {
   message: string;
   title: string;
   effect?: ApprovalEffectSummary;
+  /** A diff is staged for this question, so the card offers to open it. */
+  reviewable?: boolean;
 }
 
 export interface ApprovalRequest extends ApprovalRequestInput {

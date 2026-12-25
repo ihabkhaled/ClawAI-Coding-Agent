@@ -17,6 +17,7 @@ const usable: RuntimeChatRouteInput = {
     mode: 'runtime-v2',
     version: '2.0',
     descriptor: {
+      startFields: { chatTurn: true },
       versions: ['2.0'],
       preferred: '2.0',
       transports: ['sse'],
@@ -68,6 +69,12 @@ describe('which chat turns a V2 run start can carry', () => {
         readiness: { hasActiveFile: true, hasSelection: false, hasWorkspace: true, trusted: true },
       }),
     ).toBe('context-mode');
+  });
+
+  it('keeps a question on the older path where the server cannot give it what chat gives', () => {
+    const protocol = { ...usable.protocol, descriptor: {} } as RuntimeChatRouteInput['protocol'];
+    expect(runtimeChatFallback({ ...usable, protocol })).toBe('chat-features');
+    expect(runtimeChatFallback({ ...usable, protocol, writes: true })).toBeUndefined();
   });
 
   it('keeps a router mode the run start has no field for', () => {

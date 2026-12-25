@@ -8,6 +8,8 @@ import {
   sessionUsageAttribution,
   type UsageAttributionLedger,
 } from '../core/usage-attribution';
+import { webText } from '../core/web-text';
+import { WEB_TEXT_EVENT_PREFIXES } from '../core/web-text.constants';
 import { threadTitleFor } from '../core/zero-retention';
 import { zeroRetentionPosture } from '../core/zero-retention-posture';
 
@@ -134,6 +136,12 @@ export function normalizeStreamEvent(event: Record<string, unknown>): Record<str
     ...event,
     type: event.type.replaceAll('-', '_').toUpperCase(),
   };
+}
+
+function bringsServerText(type: unknown): boolean {
+  return (
+    typeof type === 'string' && WEB_TEXT_EVENT_PREFIXES.some((prefix) => type.startsWith(prefix))
+  );
 }
 
 function boundedEventString(value: unknown): string | undefined {
@@ -353,6 +361,9 @@ export class ChatService {
     if (message.contextReceipt !== undefined) {
       this.publishContextReceipt(message.contextReceipt);
     }
+    // Marked before it is sent: a stopped turn still leaves its research in the history.
+    if (input.researchMode !== undefined && input.researchMode !== 'NONE') webText.mark(threadId);
+    webText.receive(threadId, message.request.content);
     const response = await this.backend.openStream(threadId, signal);
     let streamConsumed = false;
     try {
@@ -365,7 +376,11 @@ export class ChatService {
         throw new Error(vscode.l10n.t('ClawAI stream did not provide a response body.'));
       }
       streamConsumed = true;
-      const result = await consumeStream(body, onEvent);
+      const result = await consumeStream(body, (event) => {
+        // The server also searches, reads links and runs tools without being asked to.
+        if (bringsServerText(event.type)) webText.mark(threadId);
+        onEvent(event);
+      });
       signal?.throwIfAborted();
 
       const completed = completedChatResult(

@@ -74,6 +74,15 @@ This page does not copy the ADRs. Titles and status are read from each file; the
 
 The requester of the CHANGELOG-only decisions is not in the sources. _Unknown - ask the owner and record the answer._
 
+## Owner decisions of 2026-12-24 on release order
+
+| Date       | Decision                                                                                              | Replaces                                                 |
+| ---------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| 2026-12-24 | Screen control is released on by default once all 55 misuse tests pass                                | "desktop control stays off until tested live" (same day) |
+| 2026-12-24 | All chat moves to the new engine; the old engine is removed only after many checks prove it is unused | The open question of when to retire it                   |
+| 2026-12-24 | Self-healing also prepares fixes; a fix is never pushed before review                                 | Self-healing that only detects and reports               |
+| 2026-12-24 | Cloud sessions, mobile, JetBrains and desktop apps come later                                         | Confirms the earlier later-phase decision                |
+
 ## Decisions inside feature pages (current)
 
 All 38 pages in [Features](../features/README.md) have a "Decisions" section: what was decided, why, and what was rejected. The ones that matter most for security and delivery:

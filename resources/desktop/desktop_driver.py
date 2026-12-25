@@ -116,14 +116,20 @@ class Desktop:
     # windows
 
     def windows(self):
-        """Every managed window, bottom first."""
+        """Every managed window of this user's own processes, bottom first.
+
+        A window of another user, or one that does not say which process owns it, is not the
+        app under test: it is left out, so it is never listed, read, shown or clicked (case 31).
+        """
         atom = self.display.intern_atom("_NET_CLIENT_LIST_STACKING")
         listed = self.root.get_full_property(atom, self.x.AnyPropertyType)
         found = []
         for window_id in list(listed.value) if listed is not None else []:
             try:
-                found.append(self.window(int(window_id)))
-            except Exception:  # a window that closed while it was being read
+                window = self.window(int(window_id))
+                if window["pid"] and os.stat("/proc/%d" % window["pid"]).st_uid == os.getuid():
+                    found.append(window)
+            except Exception:  # a window or a process that closed while it was being read
                 continue
         return found[-50:]
 
@@ -590,8 +596,11 @@ def end():
     os._exit(0)
 
 
-def read_requests(connection, requests, last_seen):
-    """Its own thread, so a lost connection stops the driver in the middle of an action."""
+def read_requests(connection, requests, last_seen, sending):
+    """Its own thread, so a lost connection stops the driver in the middle of an action.
+
+    It also answers every ping, so the extension can tell a driver that is busy from one that is frozen.
+    """
     with connection.makefile("rb") as lines:
         while True:
             line = lines.readline(MAX_LINE)
@@ -600,10 +609,18 @@ def read_requests(connection, requests, last_seen):
             last_seen[0] = time.monotonic()
             try:
                 request = json.loads(line)
-                if request["op"] != "ping":
+                if request["op"] == "ping":
+                    send(connection, sending, {"id": 0, "ok": True, "result": {}})
+                else:
                     requests.put(request)
-            except (KeyError, TypeError, ValueError):
+            except (KeyError, OSError, TypeError, ValueError):
                 end()
+
+
+def send(connection, sending, reply):
+    """One whole line at a time: the reader thread and the desktop thread both answer."""
+    with sending:
+        connection.sendall(json.dumps(reply).encode("ascii") + b"\n")
 
 
 def watch_heartbeat(last_seen):
@@ -628,7 +645,9 @@ def serve():
     connection.settimeout(None)
     requests = queue.Queue(maxsize=16)
     last_seen = [time.monotonic()]
-    threading.Thread(target=read_requests, args=(connection, requests, last_seen), daemon=True).start()
+    sending = threading.Lock()
+    reader = (connection, requests, last_seen, sending)
+    threading.Thread(target=read_requests, args=reader, daemon=True).start()
     threading.Thread(target=watch_heartbeat, args=(last_seen,), daemon=True).start()
     desktop = Desktop()
     greeted = False
@@ -651,7 +670,7 @@ def serve():
             reply.update(ok=False, code=refusal.code)
         except Exception:  # the reason may quote the screen, so only the code leaves
             reply.update(ok=False, code="DRIVER_REFUSED")
-        connection.sendall(json.dumps(reply).encode("ascii") + b"\n")
+        send(connection, sending, reply)
 
 
 def connect():

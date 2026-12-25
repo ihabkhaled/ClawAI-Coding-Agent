@@ -42,6 +42,11 @@ function approvalMessage(operation: PermissionOperation): string {
       'Some of these files can run code later or change what ClawAI may do. Read each change before you allow it.',
     );
   }
+  if (operation === 'webTextFinalDiff') {
+    return vscode.l10n.t(
+      'This conversation holds text from the web, which can carry instructions. Read each change before you allow it.',
+    );
+  }
   return vscode.l10n.t('Allow ClawAI to apply the reviewed file changes?');
 }
 

@@ -210,7 +210,7 @@
   "config.modelTeam.maxTokens": "Máximo de tokens por revisión, estimado por la longitud del texto. No empieza ninguna consulta nueva sin margen para ella.",
   "config.modelTeam.maxRounds": "Rondas de consultas por revisión, dos como máximo.",
   "config.modelTeam.maxSeconds": "Máximo de segundos que puede durar una revisión.",
-  "config.chat.useRuntimeV2": "Responder al chat sencillo con el motor de agente más reciente, que solo puede leer el área de trabajo. Las preguntas con contexto adjunto, la investigación web o un servidor antiguo siguen usando el motor anterior; la salida de ClawAI indica el motivo. Solo se lee de la configuración de usuario.",
+  "config.chat.useRuntimeV2": "Usar el motor de agente más nuevo para el chat, @clawai y los comandos de edición. El chat solo puede leer tu espacio de trabajo; los comandos de edición preguntan como siempre. Una solicitud muy larga, un espacio de trabajo no confiable o un servidor anterior a 1.332.9 siguen usando el motor anterior. Solo desde tus ajustes de usuario.",
   "command.diagnosticReportsToggle.title": "Activar o desactivar los informes de fallos",
   "command.diagnosticReportsPreview.title": "Previsualizar los informes de fallos",
   "command.diagnosticReportsSent.title": "Ver los informes de fallos enviados",

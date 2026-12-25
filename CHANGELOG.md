@@ -2,6 +2,20 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.152.0
+
+Text from outside can no longer change your files without you, git is safe after sandboxed commands, and the newer chat engine can do more.
+
+- **Text from the web needs your approval before changes.** Once the agent has read a web page, a search result, a connected app, a pull request or a remote server, every edit and every command asks you first, in every mode, in the editor, on the command line and in the SDK. Where nobody can answer, the change is refused. Summaries, branches, resumed runs and helper agents keep this rule. Text you paste yourself cannot be recognised.
+- **Security: git after sandboxed commands.** A sandboxed command could leave a git hook, filter or setting that later ran outside the sandbox. Unchanged hooks still run. If something changed since the agent's commands started, the editor asks you first and the command line refuses, naming the files. This covers every git and `gh` start, and the repository scripts your hooks begin with. Scripts that those scripts call are not checked.
+- **Newer chat engine (still off by default).** With `clawAI.chat.useRuntimeV2` on, it also answers `@clawai` and runs the edit commands, takes long requests, searches the web, and works with your files, pictures, audio and connected apps. Before it changes something in a connected app, a card shows what will be sent: allow once, always allow, or deny. In a private run, nothing of that card is kept after the run. A server that is too old keeps the previous engine and says so.
+- **Review changes on approval cards.** Edit the diff, or keep and reject single changes, before a file is written.
+- **Fixed: `--max-spend` counted tokens, not money.** It now stops at the amount you give. For calls included in your plan the amount is an estimate.
+- **Fixed: a review where every reviewer failed looked clean.** It now says the review did not run, and why.
+- **Plan usage limit:** when the monthly limit is reached, the agent no longer tries other models.
+- **For contributors:** the Node version is written once, in `.nvmrc`.
+- **Screen control stays off.** It is not released; the safety work on it continues.
+
 ## 1.151.0
 
 Signing in to your own server is safer, and a helper agent no longer stops when its model is unavailable.

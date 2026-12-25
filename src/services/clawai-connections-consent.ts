@@ -9,17 +9,19 @@ import type {
 import type { UserQuestionInput } from '../core/user-question';
 import type { ClawAiConnectionPorts } from './clawai-connections.types';
 
-/** What is shown of the redacted arguments; the question text itself may hold 1000 characters. */
-const PREVIEW_CHARACTERS = 500;
+/** What is shown of the redacted arguments; the server's preview is shorter, and a cut is always marked. */
+const PREVIEW_CHARACTERS = 800; // invariant(display): the card stays readable in a narrow panel
 
 export type ConsentVerdict = 'ALLOWED' | 'DENIED' | 'EXPIRED';
 
 interface ConsentAsk {
-  readonly source: AgentSource;
-  readonly tool: AgentTool;
-  readonly consent: NonNullable<AgentInvokeResponse['consent']>;
+  readonly source: Pick<AgentSource, 'name'>;
+  readonly tool: Pick<AgentTool, 'name' | 'riskLevel'>;
+  readonly consent: Pick<NonNullable<AgentInvokeResponse['consent']>, 'argsPreview' | 'options'>;
   readonly requestId: string;
 }
+
+type ConsentPorts = Pick<ClawAiConnectionPorts, 'ask' | 'decide' | 'labels' | 'conversationId'>;
 
 interface OptionRow {
   readonly label: string;
@@ -27,7 +29,7 @@ interface OptionRow {
   readonly choice: AgentConsentChoice;
 }
 
-function optionRows(ask: ConsentAsk, ports: ClawAiConnectionPorts): OptionRow[] {
+function optionRows(ask: ConsentAsk, ports: ConsentPorts): OptionRow[] {
   const { question } = ports.labels;
   const offered = ask.consent.options;
   const conversation = ports.conversationId?.();
@@ -62,12 +64,13 @@ function optionRows(ask: ConsentAsk, ports: ClawAiConnectionPorts): OptionRow[] 
  */
 export async function askConsent(
   ask: ConsentAsk,
-  ports: ClawAiConnectionPorts,
+  ports: ConsentPorts,
   signal: AbortSignal,
 ): Promise<ConsentVerdict> {
   const rows = optionRows(ask, ports);
   const { question } = ports.labels;
-  const preview = reviewText(ask.consent.argsPreview).slice(0, PREVIEW_CHARACTERS);
+  const full = reviewText(ask.consent.argsPreview);
+  const preview = full.length > PREVIEW_CHARACTERS ? `${full.slice(0, PREVIEW_CHARACTERS)}…` : full;
   const input: UserQuestionInput = {
     header: question.header,
     question: question.text(

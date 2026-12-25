@@ -9,6 +9,7 @@ import process from 'node:process';
 import { setTimeout as delay } from 'node:timers/promises';
 
 import {
+  CI_NODE_IMAGE,
   PUSH_ARGS,
   dockerRunArgs,
   gateVerdict,
@@ -89,7 +90,7 @@ function checkOutgoingSecrets() {
 }
 
 function runLinuxGate() {
-  step('Linux gate: install, localization, check, audit (node 22, non-root, like GitHub)');
+  step(`Linux gate: install, localization, check, audit (${CI_NODE_IMAGE}, non-root, like GitHub)`);
   if (!capture('docker', ['info']).ok) fail('Docker is required: the Linux gate is not optional.');
   return new Promise((resolve) => {
     const archive = spawn('git', ['archive', 'HEAD'], { stdio: ['ignore', 'pipe', 'inherit'] });

@@ -10,6 +10,12 @@ import { knowledgeToolkit } from './knowledge-toolkit';
 import { mcpToolkit } from './mcp-toolkit';
 import { httpMediaCreation } from './media-creation-http';
 import { mediaCreationToolkit } from './media-creation-toolkit';
+import {
+  allowedAfterOutsideText,
+  guardOutsideText,
+  outsideTextMark,
+  rememberingApprovals,
+} from './outside-text';
 import { permissionsForMode } from './permission-modes';
 import { prToolkit } from './pr-toolkit';
 import { processWatchToolkit } from './process-watch-toolkit';
@@ -28,6 +34,7 @@ import type { PdfTextPort } from '../backend/pdf-text-client';
 import type { AgentToolkit } from './agent-sdk.types';
 import type { AgentTeam } from './agent-team-tool.types';
 import type { AgentConfig } from './create-agent.types';
+import type { OutsideTextGuard } from './outside-text.types';
 import type { AgentPermissions, WorkspaceMemory } from './workspace-toolkit.types';
 
 /**
@@ -49,9 +56,12 @@ export function agentToolkit(
   token: () => string | undefined = () => undefined,
   team?: AgentTeam,
 ): AgentToolkit {
-  const permissions = effectivePermissions(config);
+  const remembered = rememberingApprovals(config.permissions);
+  const permissions = effectivePermissions({ ...config, permissions: remembered.permissions });
+  const guard = outsideTextGuard(config, remembered.asked);
   const workspace = workspaceToolkit(config.workspaceRoot, permissions, {
     ...memory,
+    mayRunModelCheck: (call) => allowedAfterOutsideText(guard, call),
     secretEnvironment: config.secretEnvironment,
     toolLimits: config.toolLimits,
     documents: documentPort(config, memory, token),
@@ -78,7 +88,16 @@ export function agentToolkit(
   // A profile narrows what the model is offered and may call; it grants nothing.
   const profiled =
     profile?.allow === undefined ? filtered : restrictToolkit(filtered, { allow: profile.allow });
-  return withinAgentFile(profiled, config.teamLink?.tools);
+  return guardOutsideText(withinAgentFile(profiled, config.teamLink?.tools), guard);
+}
+
+/** The person asked about a change once web text is in this agent's conversation. */
+function outsideTextGuard(config: AgentConfig, asked: Set<string>): OutsideTextGuard {
+  return {
+    mark: config.outsideText ?? outsideTextMark(),
+    approve: config.confirmOutsideText ?? config.permissions?.approve,
+    asked,
+  };
 }
 
 /** The toolkits that exist only when their option, grant or research mode asks for them. */
@@ -118,7 +137,9 @@ function researchParts(
           workspace: config.workspaceRoot,
           permissions,
           model: config.vision.model,
-          port: config.vision.port ?? httpVision(backendUrl, token),
+          port:
+            config.vision.port ??
+            httpVision(backendUrl, token, fetch, {}, { runtimeV2: config.vision.runtimeV2 }),
         }),
   ];
 }

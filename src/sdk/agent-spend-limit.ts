@@ -1,6 +1,7 @@
 import { headlessExitCode } from '../core/headless-outcome';
 import { accountSpendReader, createSpendGuard } from '../headless/spend-guard';
 import { SPEND_MAX_USD } from '../headless/spend-guard.constants';
+import { accountTokenRateReader } from '../headless/spend-rate';
 
 import { AGENT_SDK_DEFAULTS } from './agent-sdk.constants';
 
@@ -29,14 +30,25 @@ function limitMicroUsd(maxSpendUsd: number): number {
  * unknown spend is not zero. With no limit given the run is left alone.
  */
 export async function withSpendLimit(
-  config: Pick<AgentConfig, 'auth' | 'backendUrl'>,
+  config: Pick<AgentConfig, 'auth' | 'backendUrl' | 'model' | 'provider' | 'fallbackModels'>,
   options: AgentRunCallOptions,
   run: (options: AgentRunCallOptions) => Promise<AgentResult>,
 ): Promise<AgentResult> {
   if (options.maxSpendUsd === undefined) return run(options);
+  const limit = limitMicroUsd(options.maxSpendUsd);
+  const backendUrl = config.backendUrl ?? AGENT_SDK_DEFAULTS.backendUrl;
+  const microUsdPerToken = await accountTokenRateReader(
+    backendUrl,
+    config.auth,
+  )(
+    config.model === undefined
+      ? []
+      : [{ provider: config.provider, model: config.model }, ...(config.fallbackModels ?? [])],
+  );
   const guard = createSpendGuard({
-    limitMicroUsd: limitMicroUsd(options.maxSpendUsd),
-    read: accountSpendReader(config.backendUrl ?? AGENT_SDK_DEFAULTS.backendUrl, config.auth),
+    limitMicroUsd: limit,
+    read: accountSpendReader(backendUrl, config.auth),
+    microUsdPerToken,
   });
   try {
     await guard.begin();

@@ -1,3 +1,4 @@
+import { backendAppConsents } from './backend-app-consents';
 import { backendArtifactPublisher } from './backend-artifact-publisher';
 import { backendFileCreation } from './backend-file-creation';
 import { backendMediaCreation } from './backend-media-creation';
@@ -12,6 +13,7 @@ import type { MediaCreationPort } from '../backend/media-creation-client.types';
 import type { PdfTextPort } from '../backend/pdf-text-client';
 import type { RemoteJobPort } from '../backend/remote-job.types';
 import type { WebResearchPort } from '../backend/research-client';
+import type { AppApprovalPorts } from './runtime-app-approvals.types';
 
 /** The tool ports that talk to the backend on the agent's behalf. */
 export interface BackendToolPorts {
@@ -24,6 +26,8 @@ export interface BackendToolPorts {
   readonly media: MediaCreationPort;
   /** Finished documents made from text by the server. */
   readonly fileCreation: FileCreationPort;
+  /** The server's permission questions for changes in connected apps. */
+  readonly appConsents: Pick<AppApprovalPorts, 'decide' | 'pending'>;
 }
 
 /**
@@ -43,5 +47,6 @@ export function backendToolPorts(backend: () => BackendClient): BackendToolPorts
     remoteJobs: backendRemoteJobs(backend),
     media: backendMediaCreation(backend),
     fileCreation: backendFileCreation(backend),
+    appConsents: backendAppConsents(backend),
   };
 }

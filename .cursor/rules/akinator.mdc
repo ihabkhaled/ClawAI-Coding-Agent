@@ -57,6 +57,7 @@ Skills (every runbook in `skills/`):
 - `skills/add-a-runtime-tool/SKILL.md`
 - `skills/add-a-translated-string/SKILL.md`
 - `skills/akinator/SKILL.md`
+- `skills/bump-node/SKILL.md`
 - `skills/deliver-a-flagship-with-the-agent/SKILL.md`
 - `skills/handle-a-secret-alert/SKILL.md`
 - `skills/land-a-release/SKILL.md`

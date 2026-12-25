@@ -115,6 +115,8 @@ export function childConfig(input: {
     webResearch: parent.webResearch,
     toolLimits: parent.toolLimits,
     teamLink: input.link,
+    outsideText: parent.outsideText,
+    confirmOutsideText: parent.confirmOutsideText,
     ...childPresence(parent, auth),
   };
 }

@@ -36,15 +36,18 @@ and SDK, on Node `>=22.13.0`. Tests use Vitest 5, Playwright and the VS Code tes
 
 ## Runtimes
 
-| What                | Version               | Where it is set                                                                                            |
-| ------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Node, build and CLI | `>=22.13.0`           | `engines.node` in `package.json`                                                                           |
-| Node in CI          | 22                    | `node-version: 22` in every job of `ci.yml`, and in `release.yml`, `security-scan.yml`, `publish-wiki.yml` |
-| Node in ship gate   | `node:22-bookworm`    | `CI_NODE_IMAGE` in `scripts/ship-lib.mjs`                                                                  |
-| Node types          | `@types/node ^24.0.0` | `package.json` devDependencies                                                                             |
-| VS Code engine      | `^1.106.0`            | `engines.vscode` in `package.json`; `@types/vscode ^1.106.0` (locked 1.106.0) matches                      |
-| Bundle target       | `node20`              | `target` in every esbuild option in `esbuild.mjs`                                                          |
+| What                | Version                 | Where it is set                                                                       |
+| ------------------- | ----------------------- | ------------------------------------------------------------------------------------- |
+| Node, build and CLI | `>=22.13.0`             | `engines.node` in `package.json`                                                      |
+| Node in CI          | 22.24.0                 | `.nvmrc`, read by every `setup-node` step (`node-version-file`)                       |
+| Node in ship gate   | `node:22.24.0-bookworm` | `CI_NODE_IMAGE` in `scripts/ship-lib.mjs`, from `.nvmrc`                              |
+| Node types          | `@types/node ^24.0.0`   | `package.json` devDependencies                                                        |
+| VS Code engine      | `^1.106.0`              | `engines.vscode` in `package.json`; `@types/vscode ^1.106.0` (locked 1.106.0) matches |
+| Bundle target       | `node20`                | `target` in every esbuild option in `esbuild.mjs`                                     |
 
+- **One place for the build Node (2026-12-24).** `.nvmrc` holds the exact release that CI and the ship gate use. Before,
+  both took a floating Node 22. A unit test refuses a second copy or a release below the security floor (22.24.0);
+  to change it, [bump-node](../../../skills/bump-node/SKILL.md). `engines.node` is separate: it describes the editor's Node.
 - **Node 22.13 or later** is needed to build and by the headless CLI and SDK (`dist/headless.mjs`, `dist/sdk.mjs`), against the
   same `/api/v1` backend ([SUPPORT_MATRIX](../../SUPPORT_MATRIX.md)). The extension itself runs on the Node that VS Code ships.
   Why the floor is 22.13 and not an earlier 22 release, and why bundles target `node20`:

@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { MAX_APPROVAL_RECEIPTS_PER_RUN } from './run-approval-receipt.constants';
 import { approvalReceiptSchema } from './run-approval-receipt.schema';
+import { RUNTIME_START_LONG_PROMPT_CHARACTERS } from './runtime/runtime-chat-route.constants';
 import { runBudgetSchema, toolDefinitionSchema } from './runtime/runtime-tool-contracts';
 
 import type { ApprovalReceipt } from './run-approval-receipt.types';
@@ -84,7 +85,8 @@ export const durableRunJournalSchema = z
       'cancelled',
       'abandoned',
     ]),
-    goal: z.string().min(1).max(50_000),
+    // The request itself, so it takes as much as the longest one a run start takes.
+    goal: z.string().min(1).max(RUNTIME_START_LONG_PROMPT_CHARACTERS),
     planReference: z.string().max(4_096).optional(),
     /**
      * The mode the run started in, so resuming cannot silently widen it.

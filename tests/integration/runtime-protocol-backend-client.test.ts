@@ -57,7 +57,7 @@ describe('BackendClient runtime protocol', () => {
     await expect(backend.getRuntimeProtocol()).resolves.toMatchObject({ preferred: '3.0' });
     expect(fetcher).toHaveBeenCalledOnce();
     expect(fetcher.mock.calls[0]?.[0].toString()).toBe(
-      'https://client.claw.example/api/v1/agent/runtime/protocol',
+      'https://client.claw.example/api/v1/agent/runtime/protocol?include=start-fields',
     );
     expect(fetcher.mock.calls[0]?.[1]).toMatchObject({ method: 'GET' });
     expect(fetcher.mock.calls[0]?.[1]).not.toHaveProperty('body');

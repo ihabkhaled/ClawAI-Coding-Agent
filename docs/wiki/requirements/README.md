@@ -150,6 +150,17 @@ Source: `docs/plans/2026-11-29-legacy-chat-retirement-checklist.md`, owner decis
 | 2026-12-24 | A follow-up never gets stuck; the agent unblocks itself and continues                                                      | Fixed in 1.149 and 1.150; a long follow-up test is still to be run on a cheap model |
 | 2026-12-24 | Every detail is documented in every repository, with no command typed                                                      | Rule 17, the commit check, and this audit                                           |
 
+## Owner decisions of 2026-12-24 (later the same day)
+
+Each is a requirement, not a proposal. "State" says what the code holds today.
+
+| Decision                                                                                                             | State                                                                                                                                    |
+| -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Screen control (desktop computer use) is released, **on by default**, once all 55 misuse tests pass                  | Not released: `DESKTOP_SCREEN_RELEASED` is false. It changes only after all 55 pass. Replaces the earlier "stays off" wording            |
+| All chat moves to the new engine (Runtime V2); the old one is removed only after many checks prove that it is unused | Not done. Removal needs that proof first; see section 5 and the [check list](../../plans/2026-11-29-legacy-chat-retirement-checklist.md) |
+| Self-healing also prepares fixes. A prepared fix is never pushed before a person has reviewed it                     | Not built in this repository                                                                                                             |
+| Cloud sessions, mobile, JetBrains and desktop apps come later                                                        | Not started or partial (F097, F098, F101)                                                                                                |
+
 ## Where the code and tests are
 
 `package.json`, `src/services/register-features.ts`, `src/services/features/`, `schemas/`, `tests/unit/` (feature tests named like the feature), `docs/parity/SURFACE_INVENTORY.md`.

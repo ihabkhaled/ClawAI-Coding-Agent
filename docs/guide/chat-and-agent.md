@@ -113,6 +113,9 @@ There are two controls under **More settings**.
 | **Autonomous Scoped** | Low-risk work inside the workspace goes through. Publishing, deleting and similar still ask.                        |
 | **Strict**            | Asks every time and never reuses an earlier yes. Deleting, production and admin-level actions are refused outright. |
 
+When a conversation has read something from the web, ClawAI asks before it changes a file or runs a command, in
+every mode. A page can hold instructions that are not yours.
+
 Some rules never change, whichever level you pick: untrusted workspaces are
 read-only, secret-looking and private files are off limits, and your organization's
 rules (if you belong to one) can lower the level you may choose but never raise it.

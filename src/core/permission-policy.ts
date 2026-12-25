@@ -15,6 +15,10 @@ function finalDiffDecision(input: PermissionInput): PermissionDecision | undefin
   if (input.operation === 'protectedFinalDiff') {
     return { outcome: 'ask', reason: 'protectedFinalDiffRequired' };
   }
+  // Web text can carry instructions, so the write it led to is asked in every mode.
+  if (input.operation === 'webTextFinalDiff') {
+    return { outcome: 'ask', reason: 'webTextFinalDiffRequired' };
+  }
   if (input.operation !== 'finalDiff') return undefined;
   return effectiveMode(input.permissionMode) === 'AUTONOMOUS_SCOPED'
     ? { outcome: 'allow', reason: 'scopedAccess' }

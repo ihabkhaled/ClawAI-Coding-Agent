@@ -27,6 +27,7 @@
 - Blocked routes, refused before sending with a non-retryable 403 (`ZeroRetentionRefusedError`): `POST /files/upload`, `POST /artifacts`, `POST /chat-messages/parallel` (compare), `POST /chat-threads/:id/branch` (a branch is a second stored copy), `POST /file-generations/export`.
 - Storage: the run journal store keeps new writes in an in-memory map while retention is on; reads still see both so a run journaled this session can be searched and resumed in this session.
 - Services: `src/services/zero-retention-controller.ts`, `src/services/zero-retention-compare-guard.ts`, `src/services/show-usage-retention.ts`, the status bar controller. The blocked routes are listed in `src/core/zero-retention.constants.ts`.
+- Permission card for a change in a connected app (newer chat engine, 2026-12-25): the server never writes the card's details into the run journal of a private run. It lends them for 15 seconds at a time while the card waits, so they are gone when the card is answered, the run is stopped or the server dies. The card is therefore not shown again after the window reloads: the change is not made, ask again. A card that arrives without its details is never shown (`src/services/runtime-app-approvals.ts`).
 - Mailbox: cross-window messages are refused under zero retention ([ADR 0005](../../adr/0005-cross-window-mailbox.md)).
 - The backend redacts content after a turn or run ends; "that half cannot be verified from this repository" ([API_CONTRACTS](../../API_CONTRACTS.md)).
 

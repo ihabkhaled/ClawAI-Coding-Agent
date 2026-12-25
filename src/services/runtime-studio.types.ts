@@ -6,9 +6,11 @@ import type { RemoteJobPort } from '../backend/remote-job.types';
 import type { AgentMailbox } from '../core/agent-mailbox.types';
 import type { CrossWindowMailboxPort } from '../core/cross-window-mailbox.types';
 import type { FileLeaseService } from '../core/file-lease';
+import type { ReviewedChangeSource } from '../core/reviewed-transaction.types';
 import type { DeferredToolLoaderPort } from '../core/runtime/runtime-deferred-tools.types';
 import type { RuntimeEvent } from '../core/runtime/runtime-protocol.schemas';
 import type { ToolInvocation } from '../core/runtime/runtime-tool-contracts';
+import type { RuntimeStartCarriers } from '../core/runtime-start-carriers.types';
 import type { AdvisorPort } from '../infrastructure/advisor-tool-executor.types';
 import type { UserQuestionPort } from '../infrastructure/ask-user-tool-executor';
 import type { ConversationEndPort } from '../infrastructure/end-conversation-tool-executor';
@@ -58,6 +60,8 @@ export interface RuntimeStudioWorkspaceTools {
   readonly workspaceRoot: () => string | undefined;
   /** Who is writing which file; with it, two conversations never change one file at once. */
   readonly leases?: FileLeaseService;
+  /** What the reviewer changed or refused on a file approval. */
+  readonly reviews?: ReviewedChangeSource;
 }
 
 export interface RuntimeStudioAnalysisTools {
@@ -114,6 +118,8 @@ export interface ModelFallbackInfo {
 
 export interface RuntimeStudioInput {
   readonly prompt: string;
+  /** The user's own words, when the prompt was composed around them. */
+  readonly request?: string;
   /**
    * The files the user attached to this request.
    *
@@ -125,6 +131,10 @@ export interface RuntimeStudioInput {
   readonly fileIds?: readonly string[];
   /** Limits the run to local reads: a narrower catalog and a policy no mode can widen. */
   readonly readOnly?: boolean;
+  /** Offers no tool at all: the workspace has no read tool. */
+  readonly noTools?: boolean;
+  /** Extra run-start fields the server said it accepts. */
+  readonly carriers?: RuntimeStartCarriers;
   readonly threadId: string;
   readonly requestId: string;
   readonly provider?: string;
@@ -139,6 +149,8 @@ export interface RuntimeStudioInput {
    * can attribute an approval to the request that asked for it.
    */
   readonly onApproval?: (phase: RuntimeApprovalPhase, effect: string) => void;
+  /** Recovery only: the conversation of the run being resumed. */
+  readonly onResumedThread?: (threadId: string) => void;
   /** Recovery only: a restart cut a tool call short, so its effect is unknown. Called at most once. */
   readonly onToolCallInterrupted?: () => void;
 }

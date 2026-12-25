@@ -14,9 +14,10 @@ vi.mock('vscode', () => ({
   },
 }));
 
+import { runsResearch } from '../../src/core/runtime/runtime-chat-route';
 import { runtimeProtocolFallback } from '../../src/core/runtime/runtime-negotiation';
 import { PromptExecutionService } from '../../src/services/prompt-execution-service';
-import { runtimeChatEnabled } from '../../src/services/runtime-chat';
+import { chatCarriers, runtimeChatEnabled } from '../../src/services/runtime-chat';
 import { testRuntimeConfiguration } from '../helpers/runtime-configuration';
 
 import type { RuntimeStudioInput } from '../../src/services/runtime-studio.types';
@@ -96,7 +97,11 @@ function harness(options: Options = {}) {
           protocolSelection:
             options.oldServer === true
               ? runtimeProtocolFallback('unsupported-version')
-              : { mode: 'runtime-v2', version: '2.0' },
+              : {
+                  mode: 'runtime-v2',
+                  version: '2.0',
+                  descriptor: { startFields: { chatTurn: true } },
+                },
           capabilityManifest: { targets: [{ capabilities: ['workspace.files'] }] },
         },
       },
@@ -120,6 +125,35 @@ function harness(options: Options = {}) {
 }
 
 const plain = { content: 'What is a monad?', contextMode: 'none' as const, requestId: 'request-1' };
+
+describe('research is only ever sent with a read-only run', () => {
+  const state = (startFields: Record<string, boolean>) =>
+    ({
+      snapshot: {
+        runtime: { protocolSelection: { mode: 'runtime-v2', descriptor: { startFields } } },
+      },
+    }) as never;
+  const offered = { research: true, readOnly: true, emptyReadOnlyCatalog: true };
+  const turn = { content: 'q', selection: {}, researchMode: 'SEARCH' } as never;
+  const nothing = { files: [], receipt: {} } as never;
+
+  it('sends it with a read-only run', () => {
+    expect(chatCarriers(state(offered), turn, nothing)).toMatchObject({
+      researchMode: 'SEARCH',
+      readOnly: true,
+    });
+  });
+
+  it('never sends it with a run that may write', () => {
+    const writing = { ...(turn as object), writes: true } as never;
+    expect(chatCarriers(state(offered), writing, nothing)).not.toHaveProperty('researchMode');
+  });
+
+  it('counts a server that cannot mark a run read-only as one that runs no research', () => {
+    expect(runsResearch({ research: true, emptyReadOnlyCatalog: true })).toBe(false);
+    expect(runsResearch(offered)).toBe(true);
+  });
+});
 
 describe('the user setting', () => {
   beforeEach(() => {
@@ -247,5 +281,39 @@ describe('read-only workflows through Runtime V2', () => {
     );
     expect(subject.forgetRequest).toHaveBeenCalledOnce();
     expect(subject.releaseRequest).toHaveBeenCalledOnce();
+  });
+});
+
+describe('a plain question is marked as a chat turn', () => {
+  const state = (startFields: Record<string, boolean>) =>
+    ({
+      snapshot: {
+        runtime: { protocolSelection: { mode: 'runtime-v2', descriptor: { startFields } } },
+      },
+    }) as never;
+  const offered = { readOnly: true, chatTurn: true };
+  const turn = { content: 'make me a PDF', selection: {} } as never;
+  const nothing = { files: [], receipt: {} } as never;
+
+  it('asks the server for what chat does: apps, files and media', () => {
+    expect(chatCarriers(state(offered), turn, nothing)).toMatchObject({
+      chatTurn: true,
+      readOnly: true,
+    });
+  });
+
+  it('asks for a permission card only where one can be shown and the server can ask', () => {
+    const cards = { ...offered, approvalCards: true };
+    const panel = { ...(turn as object), cards: true } as never;
+    expect(chatCarriers(state(cards), panel, nothing)).toMatchObject({ approvalCards: true });
+    expect(chatCarriers(state(cards), turn, nothing)).not.toHaveProperty('approvalCards');
+    expect(chatCarriers(state(offered), panel, nothing)).not.toHaveProperty('approvalCards');
+    const writing = { ...(panel as object), writes: true } as never;
+    expect(chatCarriers(state(cards), writing, nothing)).not.toHaveProperty('approvalCards');
+  });
+
+  it('never marks a run that may write', () => {
+    const writing = { ...(turn as object), writes: true } as never;
+    expect(chatCarriers(state(offered), writing, nothing)).not.toHaveProperty('chatTurn');
   });
 });

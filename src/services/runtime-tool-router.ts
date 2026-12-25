@@ -11,6 +11,8 @@ import type {
 export interface RuntimeToolRegistration {
   readonly definition: ToolDefinition;
   readonly executor: RuntimeToolExecutorPort;
+  /** False leaves the tool out of the catalog for now, so the model is not told about it. */
+  readonly offered?: () => boolean;
 }
 
 /**
@@ -37,7 +39,9 @@ export class RuntimeToolRouter implements RuntimeToolExecutorPort {
   }
 
   definitions(): readonly ToolDefinition[] {
-    return [...this.registrations.values()].map(({ definition }) => definition);
+    return [...this.registrations.values()]
+      .filter(({ offered }) => offered?.() !== false)
+      .map(({ definition }) => definition);
   }
 
   async execute(

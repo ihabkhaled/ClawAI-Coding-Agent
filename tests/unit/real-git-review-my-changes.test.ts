@@ -41,11 +41,7 @@ function realDiffSource(root: string): InstanceType<typeof ReviewDiffSource> {
       execute: async (candidate) => {
         const { operation, ref } = candidate as { operation: string; ref?: string };
         if (operation === 'diff') return receipt(await runGit(root, ['diff', ref ?? 'HEAD']));
-        return receipt(
-          await runGit(root, ['status', '--porcelain=v2', '--untracked-files=all']).then((text) =>
-            text.replace(/^\? /gmu, '? '),
-          ),
-        );
+        return receipt(await runGit(root, ['status', '--porcelain=v2', '--untracked-files=all']));
       },
     },
     isRepositoryTop: async () => {

@@ -33,9 +33,10 @@ export async function executeGitTool(
   args: Readonly<Record<string, unknown>>,
   workspace: string,
   signal?: AbortSignal,
+  commandsConfined?: boolean,
 ): Promise<unknown> {
   assertNoHookBypass(operation, args);
-  const context: GitToolContext = { workspace, signal, args };
+  const context: GitToolContext = { workspace, signal, args, commandsConfined };
   const read = await readOperation(operation, context);
   if (read !== undefined) return read;
   const stage = await stagingOperation(operation, context);

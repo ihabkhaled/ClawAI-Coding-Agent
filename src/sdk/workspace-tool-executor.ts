@@ -94,9 +94,9 @@ function guardedGit(
   signal: AbortSignal | undefined,
 ): unknown {
   const scope = limits.writeScope;
-  if (scope === undefined) return runGitTool(operation, args, limits.workspace, signal);
+  if (scope === undefined) return runGitTool(operation, args, limits, signal);
   const guard = captureWriteGuard(limits.workspace);
-  const result = runGitTool(operation, args, limits.workspace, signal);
+  const result = runGitTool(operation, args, limits, signal);
   if (!(result instanceof Promise)) {
     enforceGuard(guard, scope, 'workspace.git');
     return result;
@@ -116,10 +116,13 @@ function guardedGit(
 function runGitTool(
   operation: string,
   args: Readonly<Record<string, unknown>>,
-  workspace: string,
+  limits: ToolLimits,
   signal: AbortSignal | undefined,
 ): unknown {
-  if (isGitToolOperation(operation)) return executeGitTool(operation, args, workspace, signal);
+  const { workspace, commandsConfined } = limits;
+  if (isGitToolOperation(operation)) {
+    return executeGitTool(operation, args, workspace, signal, commandsConfined);
+  }
   return spawnBounded('git', gitArguments(operation, args, workspace), workspace);
 }
 

@@ -85,6 +85,10 @@ These rules supplement `AGENTS.md` and `CLAUDE.md`. Each says where it is enforc
 36. README, CHANGELOG, Marketplace text and `docs/guide` are for ordinary users: what it does, how to use it, what they gain. No internal routes, feature ids or decision numbers; those go in the rest of `docs/`. Added 2026-12-24. Enforced by: review of every changelog and README change.
 37. Features seen in other coding agents are built from public documentation only: no copied code, no decompiling. Added 2026-12-24. Enforced by: review.
 
+## Waiting for a release
+
+38. Nobody waits idle for a release. One agent waits for it and checks it (CI, Release, the installed VSIX); the others keep coding, testing, committing and pushing. Work that passed its local tests is committed and pushed at once, one landing at a time. When a newer version appears while the waiting agent is still watching, it checks that one, which contains the older ones. A red run is still fixed before other work (`skills/ship-to-main-safely`). Added 2026-12-25 (owner order). Enforced by: review; `npm run ship` reports a superseded run and names the newer commit to watch.
+
 ## Enforcement
 
 Use `skills/verify-coding-agent-readiness/SKILL.md`, installed-host tests, runtime-resume tests, Playwright suites, package audit, release-parity checks and the release workflow. Update this file and the readiness pack when a repeatable constraint is discovered.

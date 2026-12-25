@@ -4,6 +4,7 @@ import type { RoutingMode } from '../core/configuration';
 import type { ResearchMode } from '../core/research-mode';
 import type { WireToolDefinition } from '../core/runtime/runtime-deferred-tools.types';
 import type { RunBudget, ToolInvocation } from '../core/runtime/runtime-tool-contracts';
+import type { RuntimeStartCarriers } from '../core/runtime-start-carriers.types';
 import type { SessionVault } from '../core/session-vault';
 import type { BackendRetryTuning } from './backend-retry.types';
 
@@ -28,7 +29,7 @@ export const runtimeMutationAckSchema = z
 export type RuntimeStartAck = z.infer<typeof runtimeStartAckSchema>;
 export type RuntimeMutationAck = z.infer<typeof runtimeMutationAckSchema>;
 
-export interface RuntimeStartRequest {
+export interface RuntimeStartRequest extends RuntimeStartCarriers {
   readonly schemaVersion: '2.0';
   readonly threadId: string;
   readonly clientRequestId: string;

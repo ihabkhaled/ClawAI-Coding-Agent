@@ -60,14 +60,28 @@ export function advanceGoalSpendMeter(
   };
 }
 
+/** Tokens used since the meter started. */
+export function goalSpendTokens(meter: GoalSpendMeter): number {
+  return counted(meter.tokens);
+}
+
+/** Connector credit actually spent since the meter started, in micro-USD. */
+export function goalSpendCreditMicroUsd(meter: GoalSpendMeter): number {
+  return meter.wallet === undefined
+    ? 0
+    : counted(meter.wallet.grant) + counted(meter.wallet.purchased);
+}
+
 /**
- * Micro-USD used since the meter started.
- *
- * A request on connector credit is counted in the token quota as well, so the
- * larger of the two is the spend; adding them would count it twice.
+ * Micro-USD used since the meter started: the tokens at `microUsdPerToken`, or
+ * the credit spent when that is larger. A request on connector credit is counted
+ * in the tokens as well, so adding them would count it twice. With no price the
+ * count is one micro-USD per token, which is strict for every model listed at a
+ * dollar per million tokens or less.
  */
-export function goalSpendMicroUsd(meter: GoalSpendMeter): number {
-  const wallet =
-    meter.wallet === undefined ? 0 : counted(meter.wallet.grant) + counted(meter.wallet.purchased);
-  return Math.max(counted(meter.tokens), wallet);
+export function goalSpendMicroUsd(meter: GoalSpendMeter, microUsdPerToken = 1): number {
+  return Math.max(
+    Math.ceil(goalSpendTokens(meter) * microUsdPerToken),
+    goalSpendCreditMicroUsd(meter),
+  );
 }

@@ -44,6 +44,8 @@ export class DesktopSession {
   readonly limits: DesktopRunLimits;
   readonly consentedProviders = new Set<string>();
   readonly typedInto = new Set<string>();
+  /** Security prompt windows the user was already asked about. */
+  readonly askedPrompts = new Set<string>();
   typedTail = '';
   frame: DesktopFrame | undefined;
 
@@ -67,6 +69,11 @@ export class DesktopSession {
 
   get state(): DesktopSessionState {
     return this.stateValue;
+  }
+
+  /** Settles once the container of a stopped session is removed. */
+  get ending(): Promise<void> | undefined {
+    return this.stopping;
   }
 
   /** Aborts when the session stops, so a pending question or upload stops with it. */

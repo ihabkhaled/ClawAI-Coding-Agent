@@ -147,3 +147,19 @@ describe('a queued agent run tells the hooks', () => {
     expect(emit).toHaveBeenCalledWith({ event: 'interrupt', reason: 'error' });
   });
 });
+
+describe('a queued agent run with research', () => {
+  it('stays on the older engine even on a server that runs research: this run may write', async () => {
+    const harness = parts({});
+    Object.assign(harness.parts.state.snapshot.runtime.protocolSelection, {
+      descriptor: { startFields: { research: true, readOnly: true, emptyReadOnlyCatalog: true } },
+    });
+    const queued = input([]);
+    Object.assign(queued.queuedInput, { researchMode: 'SEARCH' });
+
+    await runQueuedAgent(harness.parts, view, queued);
+
+    expect(harness.legacyExecute).toHaveBeenCalledOnce();
+    expect(harness.studioExecute).not.toHaveBeenCalled();
+  });
+});

@@ -295,6 +295,37 @@ describe('offerFollowUp and stop', () => {
     expect(revealThread).toHaveBeenCalledWith('agent-1', 'Existing');
   });
 
+  it('posts the note on the new engine when the server takes it, and only once', async () => {
+    const { dependencies, backend, revealThread } = setup({});
+    const oneAnswer = vi.fn(async () => 'noted');
+    window.withProgress.mockImplementation((_options: unknown, task: () => unknown) => task());
+    window.showInformationMessage.mockResolvedValueOnce('Open in Chat');
+    window.showQuickPick.mockImplementation(firstPick);
+
+    await offerFollowUp({ ...dependencies, oneAnswer }, done, 'build-box');
+
+    expect(oneAnswer).toHaveBeenCalledWith(
+      expect.objectContaining({ threadId: 'new-thread', routingMode: 'AUTO' }),
+    );
+    expect(backend.sendMessage).not.toHaveBeenCalled();
+    expect(revealThread).toHaveBeenCalledOnce();
+  });
+
+  it('posts the note the older way when the new engine cannot take it', async () => {
+    const { dependencies, backend } = setup({});
+    window.withProgress.mockImplementation((_options: unknown, task: () => unknown) => task());
+    window.showInformationMessage.mockResolvedValueOnce('Open in Chat');
+    window.showQuickPick.mockImplementation(firstPick);
+
+    await offerFollowUp(
+      { ...dependencies, oneAnswer: vi.fn(async () => undefined) },
+      done,
+      'build-box',
+    );
+
+    expect(backend.sendMessage).toHaveBeenCalledOnce();
+  });
+
   it('does nothing when the thread pick is dismissed', async () => {
     const { dependencies, backend } = setup({});
     window.showInformationMessage.mockResolvedValueOnce('Open in Chat');

@@ -101,7 +101,8 @@ const FEATURES: readonly RegisterFeature[] = [
 
 /** Wires every self-contained feature; one that throws is logged and never stops activation. */
 export function registerFeatures(input: Omit<FeatureHost, 'models'>): FeatureDisposable[] {
-  const host: FeatureHost = { ...input, models: createModelHelper(input.backend, input.state) };
+  const models = createModelHelper(input.backend, input.state, input.studio.oneAnswer);
+  const host: FeatureHost = { ...input, models };
   host.chatView.extras.onUnhandled((id) => {
     host.logger.warn(`The panel sent a message for the extra "${id}", and no feature answers it.`);
   });

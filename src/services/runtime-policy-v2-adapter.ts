@@ -41,6 +41,7 @@ import {
   policySubject,
   subjectCommand,
 } from './runtime-policy-v2-adapter-subject';
+import { followsWebText, noteWebText, webTextCard } from './runtime-policy-v2-adapter-web';
 
 import type { PermissionMode } from '../core/permission-policy.types';
 import type { PolicyRule, PolicyV2Decision, ProjectPolicy } from '../core/policy-v2';
@@ -67,6 +68,12 @@ interface RuntimePolicyContext extends RuntimeProtectedPathContext {
   readonly repository?: () => string | undefined;
   /** Extra text for the card only, such as what an MCP server would start. Rules never see it. */
   readonly describeApproval?: (invocation: ToolInvocation) => Promise<string | undefined>;
+  /** Puts a file change up for review around the question; absent, the question is asked bare. */
+  readonly reviewEdit?: (
+    invocation: ToolInvocation,
+    signal: AbortSignal | undefined,
+    ask: () => Promise<boolean>,
+  ) => Promise<boolean>;
   /** True when a user hook refuses this approval; asked before a reviewer so its refusal is final. */
   readonly hookRefuses?: (
     request: PolicyRequest,
@@ -75,6 +82,8 @@ interface RuntimePolicyContext extends RuntimeProtectedPathContext {
   ) => Promise<boolean>;
   /** The conversation's run id behind a helper agent's own; absent, every id is its own. */
   readonly ownerRun?: (runId: string) => string;
+  /** The conversation a run belongs to, so web text read earlier in it still counts. */
+  readonly threadOfRun?: (runId: string) => string | undefined;
   /** `runId` is the run that asked, so several runs in one window each get their own card. */
   readonly approve: (
     request: PolicyRequest,
@@ -406,17 +415,38 @@ export class RuntimePolicyV2Adapter implements RuntimeToolPolicyPort {
     if (outrunsCommandRules(invocation, ruled, organization)) {
       return denied('COMMAND_TOO_LONG_FOR_RULES');
     }
-    const code = this.askCode(invocation, decision, held);
+    const scope = this.webTextScope(invocation.runId);
+    const fromWeb = followsWebText(request, scope);
+    const code =
+      this.askCode(invocation, decision, held) ??
+      (fromWeb ? 'WEB_TEXT_APPROVAL_REQUIRED' : undefined);
     if (code !== undefined) {
       // Whatever else insists on a person must be named here: the mode's own code can hide it.
-      const personRequired =
-        held !== undefined ||
-        project.requireApproval.includes(request.effect) ||
-        request.subject?.protectedPaths !== undefined;
-      return this.askUser(invocation, request, code, personRequired, signal);
+      const personRequired = fromWeb || held !== undefined || this.insists(request, project);
+      const ask = { personRequired, fromWeb };
+      return noteWebText(
+        invocation,
+        scope,
+        await this.askUser(invocation, request, code, ask, signal),
+      );
     }
     signal?.throwIfAborted();
-    return allowed(decision.code);
+    return noteWebText(invocation, scope, allowed(decision.code));
+  }
+
+  /** A helper agent's reading counts as its conversation's. */
+  private webTextScope(runId: string): { owner: string; thread: string | undefined } {
+    return {
+      owner: this.context.ownerRun?.(runId) ?? runId,
+      thread: this.context.threadOfRun?.(this.context.ownerRun?.(runId) ?? runId),
+    };
+  }
+
+  private insists(request: PolicyRequest, project: ProjectPolicy): boolean {
+    return (
+      project.requireApproval.includes(request.effect) ||
+      request.subject?.protectedPaths !== undefined
+    );
   }
 
   /**
@@ -428,12 +458,12 @@ export class RuntimePolicyV2Adapter implements RuntimeToolPolicyPort {
     invocation: ToolInvocation,
     request: PolicyRequest,
     code: string,
-    personRequired: boolean,
+    { personRequired, fromWeb }: { personRequired: boolean; fromWeb: boolean },
     signal: AbortSignal | undefined,
   ): Promise<RuntimeToolPolicyDecision> {
     const detail = await this.context.describeApproval?.(invocation);
     signal?.throwIfAborted();
-    const card = approvalRequest(invocation, request);
+    const card = webTextCard(approvalRequest(invocation, request), fromWeb);
     if (cannotBeShown(invocation, card, detail)) {
       return {
         decision: 'deny',
@@ -455,11 +485,15 @@ export class RuntimePolicyV2Adapter implements RuntimeToolPolicyPort {
         refusedByHook: () =>
           this.context.hookRefuses?.(card, signal, invocation.runId) ?? Promise.resolve(false),
         askPerson: (hookChecked) => {
-          const runId = invocation.runId;
-          if (hookChecked === true) {
-            return this.context.approve(card, signal, detail, true, runId);
-          }
-          return this.context.approve(card, signal, detail, undefined, runId);
+          const ask = (): Promise<boolean> =>
+            this.context.approve(
+              card,
+              signal,
+              detail,
+              hookChecked === true ? true : undefined,
+              invocation.runId,
+            );
+          return this.context.reviewEdit?.(invocation, signal, ask) ?? ask();
         },
         leftToPerson: () =>
           this.recordReceipt(receiptFor(invocation, request, 'deferred', Date.now())),

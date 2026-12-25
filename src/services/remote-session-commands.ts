@@ -8,6 +8,7 @@ import { resumeConversation } from './resume-conversation-command';
 import type { BackendClient } from '../backend/backend-client';
 import type { ExtensionState } from '../core/extension-state';
 import type { RemoteSessionDependencies } from './remote-session-commands.types';
+import type { OneAnswer } from './runtime-one-answer.types';
 
 /**
  * Registers the commands for work that started outside this window: resuming
@@ -18,12 +19,14 @@ export function registerRemoteSessionCommands(
   backend: () => BackendClient,
   state: Pick<ExtensionState, 'snapshot'>,
   view: { revealThread(threadId: string, title: string): Promise<unknown> },
+  oneAnswer?: OneAnswer,
 ): vscode.Disposable[] {
   const dependencies: RemoteSessionDependencies = {
     request: () => backend().remoteRequest,
     backend,
     agentHistory: () => state.snapshot.history,
     revealThread: (threadId, title) => view.revealThread(threadId, title),
+    ...(oneAnswer === undefined ? {} : { oneAnswer }),
   };
   return [
     vscode.commands.registerCommand('clawAI.resumeConversation', () =>

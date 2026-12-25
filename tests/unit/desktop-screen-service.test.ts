@@ -197,6 +197,17 @@ describe('acting', () => {
     expect(h.acted()).toEqual([]);
   });
 
+  it('case 29: listing a security prompt that appeared pauses and asks, once per prompt', async () => {
+    const h = harness();
+    h.approvals.resume.mockResolvedValue(true);
+    await h.call('windows');
+    h.world.windows = [WINDOW, { ...WINDOW, id: 'w2', title: 'Authentication Required' }];
+    expect(await h.call('windows')).toMatchObject({ code: 'SECURITY_PROMPT' });
+    expect(h.approvals.resume).toHaveBeenCalledTimes(1);
+    expect(await h.call('windows')).toMatchObject({ outcome: 'done' });
+    expect(h.approvals.resume).toHaveBeenCalledTimes(1);
+  });
+
   it('passes on what the driver refused at the last moment', async () => {
     await h.call('windows');
     h.driver.request.mockImplementation(async (operation: string) => {

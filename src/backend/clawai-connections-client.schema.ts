@@ -54,5 +54,24 @@ export const agentInvokeSchema = z.object({
   consent: consentSchema.nullable(),
 });
 
+/** `GET /plugins/consent-requests`: the open questions, as the web chat reads them after a reload. */
+export const agentPendingConsentsSchema = z
+  .array(
+    z.object({
+      id: z.uuid(),
+      pluginName: z.string().max(200),
+      toolName: z.string().max(128),
+      toolTitle: z.string().max(200),
+      riskLevel: z.enum(['READ', 'WRITE', 'DESTRUCTIVE']),
+      argsPreview: z.string().max(4_000),
+      options: z.object({
+        allowChat: z.boolean(),
+        always: z.boolean(),
+        alwaysNeedsConfirmation: z.boolean(),
+      }),
+    }),
+  )
+  .max(100);
+
 /** The decision answer carries nothing the client needs; it is read only to be sure it parsed. */
 export const agentDecisionSchema = z.object({ status: z.string().max(40).optional() });

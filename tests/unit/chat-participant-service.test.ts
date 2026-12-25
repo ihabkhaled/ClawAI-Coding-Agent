@@ -264,3 +264,100 @@ describe('ChatParticipantService', () => {
     );
   });
 });
+
+describe('ChatParticipantService on Runtime V2', () => {
+  function lab(enabled: boolean, terminal: 'run.completed' | 'run.failed' = 'run.completed') {
+    const context = {
+      collect: vi.fn(async () => ({
+        files: [],
+        receipt: { excluded: [], included: [], totalBytes: 0, truncated: false },
+      })),
+      freezeWorkspaceFolder: vi.fn(),
+      resolve: vi.fn(() => 'none'),
+      scopeSnapshot: vi.fn(() => ({ folders: [], selectedFolderKey: 'folder-a' })),
+    };
+    const { admissions } = admissionHarness(context);
+    const chat = {
+      createThread: vi.fn(async () => 'thread-v2'),
+      send: vi.fn(async () => ({ content: 'older answer' })),
+    };
+    const execute = vi.fn(async (input: { onEvent: (event: unknown) => void }) => {
+      input.onEvent({ type: 'model.delta', payload: { text: 'new answer' } });
+      input.onEvent({ type: terminal, payload: {} });
+    });
+    const service = new ChatParticipantService(
+      {
+        snapshot: {
+          connected: true,
+          models: [],
+          runtime: {
+            protocolSelection: {
+              mode: 'runtime-v2',
+              descriptor: { startFields: { readOnly: true, clientIntent: true, chatTurn: true } },
+            },
+            capabilityManifest: { targets: [{ capabilities: ['workspace.files'] }] },
+          },
+        },
+        update: vi.fn(),
+      } as never,
+      { error: vi.fn(), info: vi.fn(), warn: vi.fn() } as never,
+      { read: vi.fn(testRuntimeConfiguration) } as never,
+      { ...context, resolve: vi.fn(() => 'none') } as never,
+      chat as never,
+      admissions,
+      generationHarness() as never,
+      vi.fn(),
+      vi.fn(async () => undefined),
+      vi.fn(),
+      {
+        enabled: () => enabled,
+        logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } as never,
+        studio: { execute } as never,
+      },
+    );
+    const response = responseStream();
+    const send = () =>
+      service.send(
+        'what does this do',
+        response as never,
+        { onCancellationRequested: vi.fn(() => ({ dispose: vi.fn() })) } as never,
+      );
+    return { chat, execute, response, send };
+  }
+
+  it('answers through a read-only run when the switch is on', async () => {
+    const { chat, execute, response, send } = lab(true);
+
+    await send();
+
+    expect(chat.send).not.toHaveBeenCalled();
+    expect(execute).toHaveBeenCalledWith(
+      expect.objectContaining({
+        readOnly: true,
+        threadId: 'thread-v2',
+        carriers: { readOnly: true, chatTurn: true, clientIntent: 'what does this do' },
+      }),
+    );
+    expect(response.markdown).toHaveBeenCalledWith('new answer');
+  });
+
+  it('keeps the older path while the switch is off', async () => {
+    const { execute, response, send } = lab(false);
+
+    await send();
+
+    expect(execute).not.toHaveBeenCalled();
+    expect(response.markdown).toHaveBeenCalledWith('older answer');
+  });
+
+  it('says that a failed run failed, and never sends it again on the older path', async () => {
+    const { chat, response, send } = lab(true, 'run.failed');
+
+    await send();
+
+    expect(chat.send).not.toHaveBeenCalled();
+    expect(response.markdown).toHaveBeenCalledWith(
+      expect.stringContaining('ClawAI could not complete the request'),
+    );
+  });
+});

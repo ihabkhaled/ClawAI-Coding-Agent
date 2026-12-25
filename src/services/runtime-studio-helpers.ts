@@ -16,6 +16,7 @@ import {
   runtimeApprovalDetail,
 } from './runtime-approval-card';
 import { askWithFullText } from './runtime-approval-document';
+import { isReviewableEdit } from './runtime-edit-review';
 import { sendInSteeringOrder } from './runtime-steering-sender';
 import { TargetAwareToolRouter } from './target-aware-tool-router';
 
@@ -65,6 +66,10 @@ export async function approveRuntimeEffect(
           kind: 'runtimeEffect',
           title: vscode.l10n.t('Approve agent effect'),
           message: vscode.l10n.t('Review the exact scope before this operation runs.'),
+          ...(request.subject !== undefined &&
+          isReviewableEdit(request.subject.tool, request.subject.operation)
+            ? { reviewable: true }
+            : {}),
           effect: {
             ...describeRuntimeEffect(request, detail),
             ...(preview === '' ? {} : { sanitizedPreview: preview }),
@@ -336,6 +341,7 @@ export function studioApprovalPorts(
   pageOrigin?: BrowserPageOrigin,
 ): {
   readonly ownerRun: (runId: string) => string;
+  readonly threadOfRun: (runId: string) => string | undefined;
   readonly describeApproval: (invocation: ToolInvocation) => Promise<string | undefined>;
   readonly hookRefuses: (
     request: PolicyRequest,
@@ -352,6 +358,7 @@ export function studioApprovalPorts(
 } {
   return {
     ownerRun: (runId) => runs.ownerOf(runId),
+    threadOfRun: (runId) => runs.inputOf(runId)?.threadId,
     describeApproval: async (invocation) => {
       if (invocation.toolName === MCP_TOOL_NAME) {
         const server = await mcp()?.approvalDetail(invocation);

@@ -1,4 +1,5 @@
 import {
+  ACCOUNT_WIDE_CODES,
   GENERIC_PLAN_LIMIT_PATTERN,
   LIMIT_REASON_BY_CODE,
   LIMIT_REFUSAL_PROFILES,
@@ -27,7 +28,7 @@ export function limitRefusal(code: string | undefined): LimitRefusal | undefined
     ...profile,
     code,
     reason,
-    accountWide: profile.accountWide || code === RUNTIME_QUOTA_CODE,
+    accountWide: profile.accountWide || ACCOUNT_WIDE_CODES.includes(code),
   };
 }
 

@@ -1,11 +1,15 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { env, platform } from 'node:process';
 
 import { GIT_MESSAGE_ENVIRONMENT } from '../core/git-failure.constants';
+import { GIT_SCRIPT_RUNNING_SUBCOMMANDS } from '../core/hook-references.constants';
 import { inheritedEnvironment } from '../core/inherited-environment';
 import { stripTerminalCodes } from '../core/terminal-codes';
+import { reviewGitPrograms } from '../infrastructure/git-program-baseline';
+import { gitProgramSnapshot } from '../infrastructure/git-program-snapshot';
 import {
   assertRepositoryConfigSafe,
   prepareGitSpawn,
@@ -154,6 +158,10 @@ export function ghOnPath(environment: Readonly<Record<string, string | undefined
  * trusted variant: hooks run, because the caller has granted `git-write` by the
  * time this is reached. Both refuse an untrusted repository whose config names
  * a program: granting a write does not hand the repository's config a launcher.
+ *
+ * While a sandbox confines the run's commands, those commands can still write
+ * `.git`, and this git runs outside the sandbox. A write is then refused when a
+ * hook or setting differs from what was there before the first command.
  */
 export function runGit(
   context: GitToolContext,
@@ -167,7 +175,8 @@ export function runGit(
     : prepareGitSpawn('git', gitArguments, context.workspace, base);
   const credentials =
     invocation.credentials === true && ghOnPath(base) ? GIT_GH_CREDENTIAL_ARGUMENTS : [];
-  const config = (invocation.config ?? []).flatMap((pair) => ['-c', pair]);
+  const confined = invocation.write ? confinedWriteConfig(context, gitArguments) : [];
+  const config = [...(invocation.config ?? []), ...confined].flatMap((pair) => ['-c', pair]);
   return runGitProcess([...credentials, ...config, ...prepared.arguments], {
     cwd: context.workspace,
     environment: {
@@ -178,6 +187,32 @@ export function runGit(
     timeoutMs: invocation.timeoutMs,
     signal: context.signal,
   });
+}
+
+/**
+ * Refuses when a hook or setting changed since the confined commands started.
+ * With no hook, or no folder remote, at all, the call also pins that route shut,
+ * so one added between this check and git does not run.
+ */
+function confinedWriteConfig(context: GitToolContext, gitArguments: readonly string[]): string[] {
+  if (context.commandsConfined !== true) return [];
+  const subcommand = gitArguments.find((argument) => !argument.startsWith('-')) ?? '';
+  const review = reviewGitPrograms(
+    context.workspace,
+    GIT_SCRIPT_RUNNING_SUBCOMMANDS.has(subcommand),
+  );
+  const changed = review === undefined ? ['(nothing was recorded)'] : review.changed;
+  if (changed.length > 0) {
+    throw new Error(
+      `Git was not run: hooks, files they run or settings changed since the sandboxed commands started: ${changed.join(', ')}. ` +
+        'It would run outside the command sandbox. Look at these files, then run this git operation yourself.',
+    );
+  }
+  const { hasHooks, hasFolderRemote } = gitProgramSnapshot(context.workspace);
+  return [
+    ...(hasHooks ? [] : [`core.hooksPath=${os.devNull}`]),
+    ...(hasFolderRemote ? [] : ['protocol.file.allow=never']),
+  ];
 }
 
 /** A run as the bounded JSON a tool returns, with `extra` fields beside it. */

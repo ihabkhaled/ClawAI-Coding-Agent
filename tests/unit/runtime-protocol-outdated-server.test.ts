@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 const showWarningMessage = vi.hoisted(() => vi.fn(async () => undefined));
 
 vi.mock('vscode', () => ({
-  l10n: { t: (message: string) => message },
+  l10n: { t: (message: string, value?: string) => message.replace('{0}', value ?? '') },
   window: { showWarningMessage },
 }));
 
@@ -70,7 +70,7 @@ describe('the "update your server" notice', () => {
   it('informs without blocking anything', () => {
     showOutdatedServerNotice();
     expect(showWarningMessage).toHaveBeenCalledWith(
-      expect.stringContaining('Your ClawAI server is out of date.'),
+      expect.stringContaining('is updated to version 1.332.9 or newer.'),
     );
   });
 });

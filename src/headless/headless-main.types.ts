@@ -13,6 +13,8 @@ export interface ToolRequestPayload {
 export interface ToolLimits {
   readonly workspace: string;
   readonly allowedExecutables: readonly string[];
+  /** A sandbox confines this run's commands; git writes must not run what they could plant. */
+  readonly commandsConfined?: boolean | undefined;
   /** When set, every file and git change is checked against it; see `write-scope.ts`. */
   readonly writeScope?: WriteScope | undefined;
   /** The user's `exclude` globs: files they name are private, like those in an ignore file. */

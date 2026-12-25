@@ -41,8 +41,8 @@ function extraTools(invocation: HeadlessInvocation): Partial<AgentConfig> {
 /** The grants of one invocation; a permission mode is what brings the approval question. */
 function permissionsOf(
   invocation: HeadlessInvocation,
-  io: HeadlessIo,
   sandbox: AgentCommandSandbox | undefined,
+  approve: ReturnType<typeof approvalFrom>,
 ): NonNullable<AgentConfig['permissions']> {
   return {
     allow: invocation.allowTools,
@@ -53,7 +53,7 @@ function permissionsOf(
     writeDeny: invocation.writeDeny,
     privateExclude: invocation.privateExclude,
     httpAllowHosts: invocation.httpAllowHosts,
-    ...(invocation.permissionMode === undefined ? {} : { approve: approvalFrom(io) }),
+    ...(invocation.permissionMode === undefined ? {} : { approve }),
   };
 }
 
@@ -84,11 +84,14 @@ export function agentConfigFor(input: {
   readonly sandbox?: AgentCommandSandbox | undefined;
 }): AgentConfig {
   const { invocation, inputs } = input;
+  const approve = approvalFrom(input.io);
   return {
     auth: input.auth,
     workspaceRoot: invocation.workspace,
     ...connectionOf(invocation),
-    permissions: permissionsOf(invocation, input.io, input.sandbox),
+    permissions: permissionsOf(invocation, input.sandbox, approve),
+    // Asked in every mode once web text is in the conversation; with no terminal it refuses.
+    confirmOutsideText: approve,
     permissionMode: invocation.permissionMode,
     allowedTools: invocation.allowedTools,
     disallowedTools: invocation.disallowedTools,

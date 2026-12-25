@@ -17,6 +17,7 @@ import type { BackendClient } from '../backend/backend-client';
 import type { ExtensionState } from '../core/extension-state';
 import type { ResolvedModelSelection } from '../core/model-catalog';
 import type { ModelHelper, ModelHelperRequest } from './feature-host.types';
+import type { OneAnswer } from './runtime-one-answer.types';
 
 function selectionFor(state: ExtensionState, modelKey: string | undefined): ResolvedModelSelection {
   const { models, routingMode, selectedModel } = state.snapshot;
@@ -89,7 +90,10 @@ async function askOnThread(
   prompt: string,
   selection: ResolvedModelSelection,
   signal: AbortSignal,
+  onRuntime: OneAnswer | undefined,
 ): Promise<string> {
+  const answered = await onRuntime?.({ threadId, content: prompt, ...selection }, signal);
+  if (answered !== undefined) return answered;
   try {
     // The answer is read from the stream: the POST returns the stored question, not the reply.
     const result = await new ChatService(client).send(
@@ -117,6 +121,7 @@ async function askOnThread(
 export function createModelHelper(
   backend: () => BackendClient,
   state: ExtensionState,
+  onRuntime?: OneAnswer,
 ): ModelHelper {
   return {
     ask: async (input: ModelHelperRequest, signal?: AbortSignal): Promise<string> => {
@@ -129,7 +134,7 @@ export function createModelHelper(
       const client = backend();
       try {
         const threadId = await openHelperThread(client, input.title, selection, bounded);
-        return await askOnThread(client, threadId, input.prompt, selection, bounded);
+        return await askOnThread(client, threadId, input.prompt, selection, bounded, onRuntime);
       } catch (error: unknown) {
         // The caller's own stop stays an abort, so it is not shown as a failure.
         signal?.throwIfAborted();

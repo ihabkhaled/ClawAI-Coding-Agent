@@ -49,7 +49,7 @@ import { compareModels } from './compare-models-command';
 import { ConfigurationService } from './configuration-service';
 import { continueInNewConversation, summarizeThread } from './conversation-compaction';
 import { ConversationSessionService } from './conversation-session-service';
-import { userProtectedPaths } from './feature-settings';
+import { coordinatorSafeEdits } from './coordinator-safe-edits';
 import { GenerationScheduler } from './generation-scheduler';
 import { interviewPorts, planModeForInterview } from './interview-plan-mode';
 import { ModelService } from './model-service';
@@ -61,8 +61,6 @@ import { runQueuedAgent } from './run-queued-agent';
 import { runtimeChatPort } from './runtime-chat';
 import { RuntimeProtocolService } from './runtime-protocol-service';
 import { RuntimeRecoveryLauncher } from './runtime-recovery-launcher';
-import { confirmSafeEdits } from './safe-edit-confirmation';
-import { SafeEditService } from './safe-edit-service';
 import { SessionControlService } from './session-control-service';
 import { SideQuestionThread } from './side-question-thread';
 import { expandSkillPrompt } from './skill-expansion';
@@ -76,6 +74,7 @@ import type { SessionVault } from '../core/session-vault';
 import type { WorkspaceApprovalMemory } from '../core/workspace-approval-memory';
 import type { CheckpointDependencies } from './checkpoint-command.types';
 import type { OutputStyleCatalog } from './output-style-catalog';
+import type { SafeEditService } from './safe-edit-service';
 import type { SkillCatalogService } from './skill-catalog-service';
 import type { WorkspaceContextService } from './workspace-context-service';
 import type { WorkspaceScopeService } from './workspace-scope-service';
@@ -247,6 +246,7 @@ export class AgentCoordinator implements vscode.Disposable {
       this.sessionControls,
       externalOutputs,
     );
+    const runtimeChat = runtimeChatPort(this.logger, this.runtimeStudio, showOutdatedServerNotice);
     this.promptExecutions = new PromptExecutionService({
       activateThread: (threadId, requestId) => {
         this.activeThreads.record(requestId, threadId);
@@ -272,7 +272,7 @@ export class AgentCoordinator implements vscode.Disposable {
       conversations: this.conversations,
       generations: this.generations,
       projectRules: () => this.context.projectRules(),
-      runtimeChat: runtimeChatPort(this.logger, this.runtimeStudio),
+      runtimeChat,
       state: this.state,
       beforeSend: this.panel.beforeSend,
       view: () => this.view,
@@ -290,16 +290,13 @@ export class AgentCoordinator implements vscode.Disposable {
       },
       (requestId) => this.cancel(requestId),
       () => this.boundaries.account(),
+      runtimeChat,
     );
-    this.safeEdits = new SafeEditService(this.editAdapter, (previews, summary, session, signal) =>
-      confirmSafeEdits(
-        this.diffPreview,
-        session ?? this.sessionControls,
-        previews,
-        summary,
-        signal,
-        userProtectedPaths(),
-      ),
+    this.safeEdits = coordinatorSafeEdits(
+      this.editAdapter,
+      this.diffPreview,
+      this.sessionControls,
+      this.runtimeStudio,
     );
     const agentExecutions = new AgentExecutionPresenter(
       new AgentRunService(this.context, this.sessionControls, this.chat, this.safeEdits),
@@ -500,6 +497,7 @@ export class AgentCoordinator implements vscode.Disposable {
         threadId,
         instruction,
         { hooks: this.runtimeStudio.hooks, history: this.state.snapshot.history },
+        this.runtimeStudio.oneAnswer,
       ),
     startContinuation: () => (seed) => continueInNewConversation(this, seed),
   });

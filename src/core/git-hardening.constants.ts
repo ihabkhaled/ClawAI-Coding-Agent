@@ -83,6 +83,61 @@ export const GIT_CONFIG_LIST_ARGUMENTS: readonly string[] = [
   '-z',
 ];
 
+/**
+ * The hooks git runs on this machine during an operation an agent can ask for.
+ * Server-side hooks of a local remote are covered by refusing that transport.
+ * // invariant(protocol): git's own hook names.
+ */
+export const GIT_CLIENT_HOOK_NAMES: ReadonlySet<string> = new Set([
+  'applypatch-msg',
+  'pre-applypatch',
+  'post-applypatch',
+  'pre-commit',
+  'pre-merge-commit',
+  'prepare-commit-msg',
+  'commit-msg',
+  'post-commit',
+  'pre-rebase',
+  'post-checkout',
+  'post-merge',
+  'pre-push',
+  'pre-auto-gc',
+  'post-rewrite',
+  'post-index-change',
+  'reference-transaction',
+]);
+
+/**
+ * The most files of a hooks folder one fingerprint reads. More is refused.
+ * // invariant(security): a bound on reading a folder a command can fill.
+ */
+export const GIT_FINGERPRINT_MAX_FILES = 500;
+
+/** Repository config that moves where hooks, or a remote's hooks, come from. */
+export const GIT_REDIRECTING_CONFIG: readonly RegExp[] = [
+  /^core\.hookspath$/u,
+  /^url\..+\.(?:insteadof|pushinsteadof)$/u,
+  /^core\.(?:sshcommand|fsmonitor)$/u,
+  // Where git reads and writes the work tree: outside the workspace, if a command says so.
+  /^core\.worktree$/u,
+];
+
+/** The snapshot entry naming which git directory the folder uses. */
+export const GIT_DIRECTORY_ENTRY = 'git directory';
+
+/** Snapshot entries a hook-less call cannot run: each of these keys is pinned on its command line. */
+export const GIT_PINNED_ENTRY = /(?:^|: )config core\.(?:hookspath|fsmonitor|sshcommand)$/u;
+
+/**
+ * Config handed to the git that `gh` starts itself. Only the monitor program is pinned: pinning
+ * the hooks too would skip a repository's checks when `gh` pushes.
+ */
+export const GH_GIT_PINNED_ENVIRONMENT: Readonly<Record<string, string>> = {
+  GIT_CONFIG_COUNT: '1',
+  GIT_CONFIG_KEY_0: 'core.fsmonitor',
+  GIT_CONFIG_VALUE_0: 'false',
+};
+
 /** Bounds of each question the check asks git; a big index needs a big buffer. */
 export const GIT_CHECK_TIMEOUT_MS = 15_000;
 export const GIT_CHECK_MAX_BUFFER = 64 * 1024 * 1024;

@@ -8,6 +8,7 @@ what is specific to Codex.
   fallback. Where each station lands: [`context/akinator-station-map.md`](context/akinator-station-map.md).
 - Engineering policy, layers and the never-list: [`CLAUDE.md`](CLAUDE.md) applies to every agent.
 - The living wiki is `docs/wiki/`; the GitHub wiki is its mirror.
+- How to bump Node here: [`skills/bump-node`](skills/bump-node/SKILL.md) (`.nvmrc` is the one place).
 - Main is reached only through `npm run ship`; never push by hand, never bypass a hook.
 
 ## Core knowledge (identical in every router)
@@ -51,6 +52,7 @@ Skills (every runbook in `skills/`):
 - `skills/add-a-runtime-tool/SKILL.md`
 - `skills/add-a-translated-string/SKILL.md`
 - `skills/akinator/SKILL.md`
+- `skills/bump-node/SKILL.md`
 - `skills/deliver-a-flagship-with-the-agent/SKILL.md`
 - `skills/handle-a-secret-alert/SKILL.md`
 - `skills/land-a-release/SKILL.md`

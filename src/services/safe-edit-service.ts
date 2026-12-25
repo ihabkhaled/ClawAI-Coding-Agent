@@ -137,6 +137,35 @@ export class SafeEditService {
     };
   }
 
+  /**
+   * The same review for a change another engine will write: each change can be
+   * kept or rejected, under the same lock, so one review is open at a time.
+   * Undefined when the reviewer said no.
+   */
+  reviewProposal(
+    proposed: ReviewedPlan,
+    ask: () => Promise<{ approved: boolean; edits: PreviewEdits }>,
+    signal?: AbortSignal,
+  ): Promise<{ aligned: ReviewedPlan; settled: ReviewedPlan; rejected: number } | undefined> {
+    return this.mutationGate.runExclusive(signal ?? new AbortController().signal, async () => {
+      const aligned = alignReviewedPlan(proposed.plan, proposed.review);
+      const changes = splitReviewChanges(aligned.review.previews);
+      const reviewId = this.hunkReviews.open(changes);
+      try {
+        const { approved, edits } = await ask();
+        if (!approved) return undefined;
+        const rejected = this.hunkReviews.rejectedIn(reviewId);
+        return {
+          aligned,
+          settled: settleReviewedPlan(aligned, changes, rejected, edits),
+          rejected: rejected.size,
+        };
+      } finally {
+        this.hunkReviews.close(reviewId);
+      }
+    });
+  }
+
   execute(
     command: WorkspaceCommand,
     signal: AbortSignal,

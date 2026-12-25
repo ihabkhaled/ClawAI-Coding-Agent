@@ -220,10 +220,14 @@ export class CodeBlockActions implements vscode.Disposable {
       warn(vscode.l10n.t('The file would be too large to review.'));
       return;
     }
-    const { applied } = await this.dependencies.safeEdits.previewAndApply({
-      summary: vscode.l10n.t('Code from an answer: {0}', path),
-      files: [{ path, operation, content }],
-    });
+    const { applied } = await this.dependencies.safeEdits.previewAndApply(
+      {
+        summary: vscode.l10n.t('Code from an answer: {0}', path),
+        files: [{ path, operation, content }],
+      },
+      undefined,
+      this.dependencies.webTextReview?.(),
+    );
     void vscode.window.showInformationMessage(
       applied
         ? vscode.l10n.t('The code is in {0}. Check it, then save the file.', path)

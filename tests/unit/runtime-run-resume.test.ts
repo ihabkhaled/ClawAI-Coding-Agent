@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { webText } from '../../src/core/web-text';
 import {
   backendEvent,
   journaledInvocation,
@@ -8,6 +9,7 @@ import {
   resumeEpochs,
   resumeHost,
   RUN_ID,
+  THREAD_ID,
   toolCompleted,
   toolRequested,
   toolStarted,
@@ -19,6 +21,17 @@ const NEW_TURN = 'turn:model-after';
 const OLD_TURN = 'turn:model-before';
 
 describe('a run recovered after a restart', () => {
+  it('still holds the web text of its conversation', async () => {
+    webText.use(undefined);
+    webText.mark(THREAD_ID);
+    const host = resumeHost({ replay: [backendEvent(7, 'run.completed')] });
+
+    await host.recover(resumableJournal(6));
+
+    expect(webText.holds(RUN_ID)).toBe(true);
+    webText.use(undefined);
+  });
+
   it('dispatches a new tool call, follows a new turn and finishes', async () => {
     const host = resumeHost({
       replay: [toolRequested(7, 'after'), toolStarted(8, 'after')],

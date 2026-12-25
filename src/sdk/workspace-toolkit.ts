@@ -1,6 +1,7 @@
 import path from 'node:path';
 
 import { allowedExecutables } from '../headless/headless-command-policy';
+import { rememberGitPrograms } from '../infrastructure/git-program-baseline';
 
 import { createCommandTool, sandboxedCommandRuntime } from './command-tool';
 import { redactingCommandTool, secretCommandRuntime } from './command-tool-secrets';
@@ -56,18 +57,19 @@ export function workspaceToolkit(
     (granted.includes('write') || granted.includes('git-write') || granted.includes('shell'))
       ? createWriteScope({}, { alwaysGuard: true, onViolation: memory.onWriteScopeViolation })
       : undefined;
+  const commandRuntime = sandboxedCommandRuntime(permissions.sandbox, path.resolve(workspaceRoot));
+  // Before any command can run: what git could run now is what it may still run later.
+  if (commandRuntime.confine !== undefined) rememberGitPrograms(path.resolve(workspaceRoot));
   const limits = {
     workspace: path.resolve(workspaceRoot),
+    commandsConfined: commandRuntime.confine !== undefined,
     allowedExecutables: allowedExecutables(permissions.allowedExecutables ?? []),
     writeScope: writeScope ?? guard,
     privateExclude: permissions.privateExclude,
     privateAbove: permissions.privateAbove,
     toolLimits: memory.toolLimits,
   };
-  const baseCommands = baseCommandTool(
-    memory.secretEnvironment,
-    sandboxedCommandRuntime(permissions.sandbox, limits.workspace),
-  );
+  const baseCommands = baseCommandTool(memory.secretEnvironment, commandRuntime);
   const commands =
     writeScope === undefined ? baseCommands : scopeCommandTool(baseCommands, writeScope);
   const store =

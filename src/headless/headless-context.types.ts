@@ -3,6 +3,7 @@ import type { RuntimeTransportPort } from '../sdk/agent-sdk.types';
 import type { HeadlessSessionStore } from './headless-session-store.types';
 import type { McpLoginContext } from './mcp/mcp-login.types';
 import type { PipedInput, PipedInputRequest } from './piped-input.types';
+import type { SpendModelChoice } from './spend-guard.types';
 
 /** What the process gives a command besides its arguments, environment and output. */
 export interface HeadlessContext {
@@ -24,4 +25,6 @@ export interface HeadlessContext {
   readonly readPiped?: (request: PipedInputRequest) => Promise<PipedInput>;
   /** Replaces the account read behind `--max-spend`. */
   readonly readSpend?: () => Promise<GoalSpendReading>;
+  /** Replaces the price read behind `--max-spend`. */
+  readonly readTokenRate?: (models: readonly SpendModelChoice[]) => Promise<number | undefined>;
 }

@@ -12,3 +12,14 @@ export const SPEND_MAX_USD = 100_000;
 
 /** Statuses that mean this server or account has no credit wallet. */
 export const NO_WALLET_STATUSES: readonly number[] = [403, 404];
+
+/** The model list with its published prices, the same one the model picker shows. */
+export const SPEND_MODELS_PATH = '/connectors/available-models';
+
+/** Every listed text price; the dearest one is used, so an estimate is never low. */
+export const SPEND_PRICE_FIELDS = [
+  'inputUsdPerMillion',
+  'outputUsdPerMillion',
+  'longContextInputUsdPerMillion',
+  'longContextOutputUsdPerMillion',
+] as const;

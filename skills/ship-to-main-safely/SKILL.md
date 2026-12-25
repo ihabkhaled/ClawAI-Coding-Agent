@@ -31,7 +31,7 @@ The change stays local or on a branch that does not target `main`.
       (`docs/CI_FAILURES.md` row 18);
    3. the outgoing diff (`git diff origin/main..HEAD`) has no secret-shaped literal GitHub push
       protection would refuse (GH013); build test tokens from joined parts;
-   4. the Linux gate: `git archive HEAD` in a `node:22-bookworm` container as an unprivileged
+   4. the Linux gate: `git archive HEAD` in a `node:<.nvmrc>-bookworm` container (`skills/bump-node`) as an unprivileged
       user: `npm ci --ignore-scripts`, `npm run l10n:build` plus a diff, `npm run check`,
       `npm audit --omit=dev --audit-level=high`;
    5. (ship only) the push through the `gh` credential helper to `main`; the pre-push hook
@@ -53,6 +53,8 @@ The change stays local or on a branch that does not target `main`.
    Visual Studio Marketplace. Marketplace publication is required. If it fails
    partway, re-run that Release run on GitHub: it resumes only for the same commit.
 7. Do not report done until both workflows are terminal green.
+
+Who waits while a release runs, and which version to check: `docs/RULES.md` 38.
 
 If a gate is red, fix it before doing unrelated work. Do not commit generated
 `builds/` release artifacts; CI owns release artifact generation.

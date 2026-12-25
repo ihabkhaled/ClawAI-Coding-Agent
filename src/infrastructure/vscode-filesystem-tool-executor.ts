@@ -5,7 +5,7 @@ import { FORMATTED_NOTE } from '../core/after-edit-checks.constants';
 import { deliveredArtifactsFromReceipt } from '../core/delivered-artifact';
 import { unreadableReadMessage } from '../core/document-read-format';
 import { leaseOperations } from '../core/file-lease';
-import { fileTransactionSchema } from '../core/file-transaction';
+import { fileTransactionSchema, type FileTransaction } from '../core/file-transaction';
 import { normalizeTransactionEncoding } from '../core/file-transaction-encoding';
 import {
   isMissingPathError,
@@ -13,6 +13,7 @@ import {
   transactionCandidate,
   withTransactionDefaults,
 } from '../core/file-transaction-flat';
+import { reviewerNote, settleTransaction } from '../core/reviewed-transaction';
 import {
   MAX_RUNTIME_JSON_ENTRIES,
   MAX_RUNTIME_JSON_STRING_LENGTH,
@@ -46,9 +47,13 @@ import { fileMatches, patternForTypes } from './workspace-search-matches';
 import type { PdfTextPort } from '../backend/pdf-text-client';
 import type { DeliveredArtifact } from '../core/delivered-artifact';
 import type { FileLeaseService } from '../core/file-lease';
+import type { ReviewedChangeSource } from '../core/reviewed-transaction.types';
 import type { ToolDefinition, ToolInvocation } from '../core/runtime/runtime-tool-contracts';
 import type { ToolLimitValues } from '../core/tool-limits.types';
-import type { FileTransactionService } from '../services/file-transaction-service';
+import type {
+  FileTransactionPreview,
+  FileTransactionService,
+} from '../services/file-transaction-service';
 import type {
   RuntimeToolExecutionOutput,
   RuntimeToolExecutorPort,
@@ -228,6 +233,37 @@ export const workspaceFilesystemToolDefinition: ToolDefinition = {
   inputSchema: runtimeToolInputSchemas.files,
 };
 
+/**
+ * The transaction a file call asks for, checked and normalized. A private file
+ * is not opened, changed, moved or copied, and nothing is copied into one.
+ */
+export function toolTransaction(
+  invocation: ToolInvocation,
+  adapter: Pick<VscodeFileTransactionAdapter, 'rootUri'>,
+): FileTransaction {
+  // Count the operations BEFORE the schema runs. A model that sent four
+  // creates in one transaction used to get back a per-operation Zod failure
+  // ("operations[3].beforeHash: expected string, received undefined") and
+  // would then try to invent a hash for a file that did not exist yet,
+  // burning its whole turn budget without ever learning the real rule.
+  const candidate = transactionCandidate(invocation.operation, invocation.arguments);
+  if (candidate === undefined) throw new Error(missingTransactionMessage(invocation.operation));
+  assertOperationCount(candidate);
+  assertUpdatesCarryReadHash(candidate);
+  const transaction = fileTransactionSchema.parse(
+    normalizeTransactionEncoding(withTransactionDefaults(candidate, invocation.operation)),
+  );
+  assertAllOperationsMatch(transaction, invocation.operation);
+  assertNoDuplicatePaths(transaction);
+  // A private file is not opened, changed, moved or copied, and nothing is copied into one.
+  for (const step of transaction.operations) {
+    const guard = editorPrivateGuard(adapter.rootUri(step.rootKey), 'tool');
+    guard.assertAllowed(step.path);
+    if ('destination' in step) guard.assertAllowed(step.destination);
+  }
+  return transaction;
+}
+
 /** Where delivered artifacts are recorded so something can offer to open them. */
 export interface DeliveredArtifactSink {
   record(delivered: readonly DeliveredArtifact[]): unknown;
@@ -245,6 +281,8 @@ export class VscodeFilesystemToolExecutor implements RuntimeToolExecutorPort {
     private readonly limits: () => ToolLimitValues = () => DEFAULT_TOOL_LIMITS,
     // Several conversations can run in one window; a file one is changing is not another's to change.
     private readonly leases?: FileLeaseService,
+    // Holds what the reviewer changed on the approval card.
+    private readonly reviews?: ReviewedChangeSource,
   ) {}
 
   /** The read-only operations; undefined for one that changes files. */
@@ -261,6 +299,17 @@ export class VscodeFilesystemToolExecutor implements RuntimeToolExecutorPort {
     return undefined;
   }
 
+  /** The prepared write, refused when it breaks a limit set in the user's request. */
+  private async previewWithinRequest(
+    runId: string,
+    transaction: FileTransaction,
+    signal: AbortSignal | undefined,
+  ): Promise<FileTransactionPreview> {
+    const preview = await this.transactions.preview(transaction, signal);
+    this.reviews?.assertWithinRequest?.(runId, preview.prepared);
+    return preview;
+  }
+
   async execute(
     invocation: ToolInvocation,
     signal?: AbortSignal,
@@ -270,33 +319,16 @@ export class VscodeFilesystemToolExecutor implements RuntimeToolExecutorPort {
     signal?.throwIfAborted();
     const reading = this.inspect(invocation, signal);
     if (reading !== undefined) return reading;
-    // Count the operations BEFORE the schema runs. A model that sent four
-    // creates in one transaction used to get back a per-operation Zod failure
-    // ("operations[3].beforeHash: expected string, received undefined") and
-    // would then try to invent a hash for a file that did not exist yet,
-    // burning its whole turn budget without ever learning the real rule.
-    const candidate = transactionCandidate(invocation.operation, invocation.arguments);
-    if (candidate === undefined) throw new Error(missingTransactionMessage(invocation.operation));
-    assertOperationCount(candidate);
-    assertUpdatesCarryReadHash(candidate);
-    const transaction = fileTransactionSchema.parse(
-      normalizeTransactionEncoding(withTransactionDefaults(candidate, invocation.operation)),
-    );
-    assertAllOperationsMatch(transaction, invocation.operation);
-    assertNoDuplicatePaths(transaction);
-    // A private file is not opened, changed, moved or copied, and nothing is copied into one.
-    for (const step of transaction.operations) {
-      const guard = editorPrivateGuard(this.adapter.rootUri(step.rootKey), 'tool');
-      guard.assertAllowed(step.path);
-      if ('destination' in step) guard.assertAllowed(step.destination);
-    }
+    // What the reviewer changed or refused on the approval card, if anything.
+    const reviewed = this.reviews?.take(invocation.invocationId);
+    const transaction = settleTransaction(toolTransaction(invocation, this.adapter), reviewed);
     const refusal =
       this.leases === undefined
         ? undefined
         : leaseOperations(this.leases, invocation.runId, transaction.operations);
     if (refusal !== undefined) throw new Error(refusal);
     const watch = await this.transactions.watch(transaction.operations, invocation.runId, signal);
-    const preview = await this.transactions.preview(transaction, signal);
+    const preview = await this.previewWithinRequest(invocation.runId, transaction, signal);
     const receipt = await this.transactions.apply(preview, signal, { format: true });
     // An artifact is written for the user, not for the tree. Recording it here
     // is what turns a file nobody was told about into one the Artifacts view
@@ -311,6 +343,7 @@ export class VscodeFilesystemToolExecutor implements RuntimeToolExecutorPort {
       structured: {
         receipt,
         ...(receipt.formatted === undefined ? {} : { formatNote: FORMATTED_NOTE }),
+        ...(reviewed === undefined ? {} : { reviewerNote: reviewerNote(reviewed) }),
         ...(afterEdit === undefined ? {} : { afterEdit }),
       },
     };

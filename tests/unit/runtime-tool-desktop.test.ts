@@ -9,6 +9,7 @@ import {
   attachDesktopScreen,
   desktopToolRegistrations,
 } from '../../src/services/desktop-screen-registry';
+import { RuntimeToolRouter } from '../../src/services/runtime-tool-router';
 
 import type { ToolInvocation } from '../../src/core/runtime/runtime-tool-contracts';
 import type { DesktopScreenService } from '../../src/services/desktop-screen-service';
@@ -61,6 +62,23 @@ describe('desktop tool registration', () => {
     expect(registrations).toHaveLength(1);
     expect(registrations[0]?.definition).toBe(desktopToolDefinition);
     expect(registrations[0]?.definition.name).toBe(DESKTOP_SCREEN_TOOL_NAME);
+  });
+
+  it('case 21: is left out of the catalog while the service says it is blocked', () => {
+    let reason: 'PLAN_MODE' | undefined = 'PLAN_MODE';
+    const service = { blockedBy: () => reason } as unknown as DesktopScreenService;
+    detach.push(attachDesktopScreen(service));
+    const router = new RuntimeToolRouter(desktopToolRegistrations(true), {} as never);
+
+    expect(router.definitions()).toEqual([]);
+    reason = undefined;
+    expect(router.definitions()).toEqual([desktopToolDefinition]);
+  });
+
+  it('case 21: is left out of the catalog while no service is attached', () => {
+    const router = new RuntimeToolRouter(desktopToolRegistrations(true), {} as never);
+
+    expect(router.definitions()).toEqual([]);
   });
 
   it('refuses a call while no service is attached', async () => {

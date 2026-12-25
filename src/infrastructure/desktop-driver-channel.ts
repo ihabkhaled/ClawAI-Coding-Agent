@@ -22,13 +22,17 @@ interface PendingRequest {
 /**
  * One line of JSON out, one line back, over the stdio of `docker exec`. No port is
  * opened on either side. A driver that is late, silent or speaks anything else is cut
- * off, and it ends its container when it is: that is the dead-man switch.
+ * off, and it ends its container when it is: that is the dead-man switch. A frozen driver
+ * cannot end anything, so it must answer each ping, and the session removes its container
+ * when it stops answering (case 48).
  */
 export class DesktopDriverChannel {
   private readonly pending = new Map<number, PendingRequest>();
   private readonly closedListeners: (() => void)[] = [];
   private readonly heartbeat: NodeJS.Timeout;
   private buffer = '';
+  /** Pings sent since the driver last said anything. Undefined until it has said something. */
+  private unanswered: number | undefined;
   private nextId = 1;
   private closed = false;
 
@@ -40,6 +44,14 @@ export class DesktopDriverChannel {
       this.close();
     });
     this.heartbeat = setInterval(() => {
+      // Counted in pings, not in time: a busy editor host that sends late is not a silent driver.
+      if (this.unanswered !== undefined) {
+        if (this.unanswered >= DESKTOP_RULES.heartbeatMissedLimit) {
+          this.close();
+          return;
+        }
+        this.unanswered += 1;
+      }
       this.pipe.write(`${JSON.stringify({ id: 0, op: 'ping', args: {} })}\n`);
     }, HEARTBEAT_MS);
     this.heartbeat.unref();
@@ -83,6 +95,7 @@ export class DesktopDriverChannel {
 
   private receive(text: string): void {
     if (this.closed) return;
+    this.unanswered = 0;
     this.buffer += text;
     for (let end = this.buffer.indexOf('\n'); end >= 0; end = this.buffer.indexOf('\n')) {
       const line = this.buffer.slice(0, end);
@@ -106,6 +119,8 @@ export class DesktopDriverChannel {
     }
     const reply = driverReplySchema.safeParse(candidate);
     if (!reply.success) return false;
+    // The answer to a ping.
+    if (reply.data.id === 0) return reply.data.ok;
     const request = this.pending.get(reply.data.id);
     if (request === undefined) return false;
     this.pending.delete(reply.data.id);

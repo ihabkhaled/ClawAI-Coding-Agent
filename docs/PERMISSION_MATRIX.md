@@ -16,6 +16,8 @@ Every operation below is `D` (`WORKSPACE_UNTRUSTED`) in every mode and under eve
 
 Full runs routine work without asking: workspace edits and `workspace.command.run` (the `A` in the Full column). It still asks for R3 and R4 work: commit, push, delete, MCP calls. It does **not** widen where a tool may write. A path outside the workspace is refused in every mode, before the policy is consulted, so it is never offered for approval. The message depends on the path: with a write scope active (headless `--write-scope`/`--write-deny` or the default deny list) the write scope refuses it first (`denied by the write scope. You may change anything except: .git/**`, or `outside the write scope. You may only change: ...` when allow-globs are set); with no write scope, workspace containment refuses it (`src/core/workspace-containment.ts`, "Path escapes the workspace"). The older edit-proposal flow (`src/core/permission-policy.ts`) is separate and still asks before commands.
 
+The table is each operation on its own. After web text enters a conversation (a web, connected-app or pull request tool, a browser or HTTP call off this machine, or a server answer that searched or ran a tool), every operation that is not a read is `Q` in every mode, and the question goes to the person, never to the safety reviewer. See [SECURITY](SECURITY.md#text-from-the-web).
+
 ## Per-operation decisions
 
 | Operation | Risk | Effect | Plan | Strict | Ask | Auto | Full | Plan / Plan | Strict / Plan | Ask / Plan | Auto / Plan | Full / Plan | Plan / Ask | Strict / Ask | Ask / Ask | Auto / Ask | Full / Ask |

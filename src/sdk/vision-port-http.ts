@@ -4,6 +4,7 @@ import { RuntimeHttpError } from '../headless/runtime-http-error';
 import { RuntimeLimitReachedError } from '../headless/runtime-limit-reached-error';
 
 import { VisionModelError } from './vision-errors';
+import { askAsRun, takesVisionRun } from './vision-run-http';
 import {
   VISION_ANSWER_TIMEOUT_MS,
   VISION_POLL_INTERVAL_MS,
@@ -12,7 +13,13 @@ import {
   VISION_THREAD_TITLE,
 } from './vision-tool.constants';
 
-import type { VisionAskInput, VisionCatalogModel, VisionPort } from './vision-tool.types';
+import type { VisionRunParts } from './vision-run-http.types';
+import type {
+  VisionAskInput,
+  VisionCatalogModel,
+  VisionHttpOptions,
+  VisionPort,
+} from './vision-tool.types';
 
 /** Waiting knobs, shortened in tests. */
 export interface VisionHttpTiming {
@@ -44,6 +51,7 @@ export function httpVision(
   token: () => string | undefined,
   fetcher: typeof fetch = fetch,
   timing: VisionHttpTiming = {},
+  options: VisionHttpOptions = {},
 ): VisionPort {
   const call = async (path: string, options: Call = {}): Promise<Json> => {
     const bearer = token();
@@ -63,7 +71,20 @@ export function httpVision(
   };
   return {
     models: async (signal) => catalogFrom(await callList(call, signal)),
-    ask: (input, signal) => askInThrowawayThread(call, input, timing, signal),
+    ask: (input, signal) => {
+      const run =
+        options.runtimeV2 === true
+          ? {
+              baseUrl,
+              token,
+              fetcher,
+              call,
+              answerTimeoutMs: timing.answerTimeoutMs ?? VISION_ANSWER_TIMEOUT_MS,
+              signal,
+            }
+          : undefined;
+      return askInThrowawayThread(call, input, timing, signal, run);
+    },
   };
 }
 
@@ -110,6 +131,7 @@ async function askInThrowawayThread(
   input: VisionAskInput,
   timing: VisionHttpTiming,
   signal: AbortSignal | undefined,
+  run: VisionRunParts | undefined,
 ): Promise<string> {
   const cleanup: { fileId?: string; threadId?: string } = {};
   try {
@@ -135,6 +157,9 @@ async function askInThrowawayThread(
     });
     cleanup.threadId = idOf(thread.data === undefined ? thread : (thread.data as Json), 'thread');
     await switchMemoryOff(call, cleanup.threadId, signal);
+    if (run !== undefined && (await takesVisionRun(run))) {
+      return await askAsRun(run, { threadId: cleanup.threadId, fileId: cleanup.fileId, input });
+    }
     const sent = await call('/chat-messages', {
       method: 'POST',
       signal,

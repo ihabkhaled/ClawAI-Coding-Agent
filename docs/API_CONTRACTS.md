@@ -16,7 +16,7 @@ for the fields consumed by the extension.
 | GET      | `/auth/me`                                    | Current user profile                                                                                                                                          |
 | GET      | `/auth/me/entitlements`                       | Plan, model/provider grants, quota                                                                                                                            |
 | GET      | `/auth/me/usage`                              | Day/week/month and feature usage                                                                                                                              |
-| GET      | `/agent/runtime/protocol`                     | Authenticated V1/V2 runtime negotiation descriptor                                                                                                            |
+| GET      | `/agent/runtime/protocol`                     | V1/V2 negotiation; `?include=start-fields` adds `startFields`                                                                                                 |
 | POST     | `/chat-messages/runtime/runs`                 | Start one authenticated Runtime V2 run                                                                                                                        |
 | POST     | `/chat-messages/runtime/runs/:runId/results`  | Submit an idempotent tool result                                                                                                                              |
 | POST     | `/chat-messages/runtime/runs/:runId/steering` | Add bounded steering to an active run                                                                                                                         |
@@ -56,6 +56,13 @@ The extension, CLI and web app share one meter. What this client relies on:
   `clientKind`) is retried as `VSCODE`, then without a label. Then `authorize/init`, `approve`, `exchange`, then
   `POST /auth/logout` with the login's token. **Gap on the server:** the exchanged session is created with the
   `VSCODE` kind, so the server cannot yet tell a CLI session from the extension's.
+- **Run start optional fields**: `workspaceContext`, `routingMode`, `clientIntent` and `readOnly` are sent only when
+  the server names them in `startFields` (an older server refuses an unknown field). A read-only run declares only the
+  `inspect` risk class in the catalog it sends. `researchMode` is sent only with `readOnly: true` and only when
+  `startFields` names `research`, `readOnly` and `emptyReadOnlyCatalog` (releases 1.332.9 to 1.334 name `research`
+  but only store the mode; a run that may write never carries it). `toolDefinitions: []`
+  is sent only with `readOnly: true` and only when `emptyReadOnlyCatalog` is named (advisor, summary, panel question).
+  Flags inside `startFields` that the client does not know are ignored; one of the wrong type counts as not offered.
 - **Run start refusals** (`POST /chat-messages/runtime/runs`): `429` `QUOTA_DAILY_EXCEEDED`,
   `QUOTA_WEEKLY_EXCEEDED`, `QUOTA_MONTHLY_EXCEEDED`, `PLAN_DAILY_MESSAGE_LIMIT_EXCEEDED` (no run is created); `403`
   `PLAN_TRIAL_EXPIRED` or `RUNTIME_ADMISSION_DENIED`; `429 RUNTIME_QUOTA_EXCEEDED` from an older server. None of

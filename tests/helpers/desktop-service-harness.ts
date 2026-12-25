@@ -58,7 +58,7 @@ export function harness() {
   const driver = {
     request: vi.fn(async (operation: string, arguments_: unknown): Promise<unknown> => {
       sent.push({ operation, arguments_ });
-      if (operation === 'hello') return { protocol: 1 };
+      if (operation === 'hello') return { protocol: 2 };
       if (operation === 'probe') return world.target;
       if (operation === 'windows') return { windows: world.windows };
       if (operation === 'screenshot')

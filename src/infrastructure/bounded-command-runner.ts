@@ -12,6 +12,7 @@ import { INHERITED_ENVIRONMENT_KEYS } from '../core/inherited-environment.consta
 import { redactText } from '../core/redaction';
 
 import { planCommandLaunch } from './command-launch-plan';
+import { guardGitSpawn } from './git-program-baseline';
 import { prepareGitSpawn, prepareHookedGitSpawn } from './hardened-git';
 import { terminateProcess } from './process-terminator';
 import { spawnFromPath } from './spawn-from-path';
@@ -211,6 +212,8 @@ export async function runCommandSpec(
   if (specification.elevation) throw new Error('ELEVATION_NOT_AVAILABLE');
   const rawEnvironment = boundedEnvironment(specification.environment);
   for (const [key, value] of Object.entries(trustedEnvironment)) rawEnvironment[key] = value;
+  // A hooked write was already put to its own, fuller check by the caller.
+  if (!gitHooks) await guardGitSpawn(specification.executable, specification.arguments, cwd);
   const prepared =
     gitHooks && specification.executable === 'git'
       ? prepareHookedGitSpawn(specification.arguments, rawEnvironment)
@@ -219,6 +222,7 @@ export async function runCommandSpec(
           shellArguments(specification),
           cwd,
           rawEnvironment,
+          true,
         );
   const environment: NodeJS.ProcessEnv = prepared.environment;
   const launch = await planCommandLaunch(

@@ -2,6 +2,8 @@ import { commandSandboxReport, sandboxRefusesCommand } from '../core/command-san
 import { usesEgressProxy } from '../core/command-sandbox-egress';
 import { wrapForSandbox } from '../core/command-sandbox-wrappers';
 
+import { rememberGitPrograms } from './git-program-baseline';
+
 import type { CommandSandboxMechanism, SandboxEgressRoute } from '../core/command-sandbox.types';
 import type {
   CommandLaunch,
@@ -55,6 +57,8 @@ export async function planCommandLaunch(
   }
   const inner =
     mechanism === 'docker' ? input.executable : await resolve(input.executable, input.environment);
+  // Before the confined command starts: what git could run now is what it may still run later.
+  rememberGitPrograms(workspaceRoot);
   const route = await egressRoute(input.sandbox, mechanism);
   const wrapped = wrapForSandbox(
     mechanism,

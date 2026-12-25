@@ -1,7 +1,13 @@
-// Pure helpers behind `npm run ship` / `npm run preflight`. No I/O here, so every
+// Pure helpers behind `npm run ship` / `npm run preflight`. No other I/O here, so every
 // rule that has ever turned a push red on GitHub can be tested without GitHub.
+// The one read is `.nvmrc`, at load time.
+import { readFileSync } from 'node:fs';
+import { URL } from 'node:url';
 
-export const CI_NODE_IMAGE = 'node:22-bookworm';
+// The Node version is written once, in `.nvmrc`; the workflows read the same file.
+const NODE_VERSION = readFileSync(new URL('../.nvmrc', import.meta.url), 'utf8').trim();
+
+export const CI_NODE_IMAGE = `node:${NODE_VERSION}-bookworm`;
 
 // The Linux gate, in the order CI runs it. It runs as the unprivileged `node`
 // user because the GitHub runner is not root: a test that writes to `/global`

@@ -166,9 +166,40 @@ See [Sandbox, redaction and secret handling](../wiki/features/sandbox-redaction-
 ## Desktop control
 
 A way for the agent to operate an app inside a separate container with its own virtual
-screen (never your own desktop) is built but switched off for everyone until its
-security tests have run. If it ever turns on, it asks for every action, and
-**ClawAI: Stop Desktop Control** (`Ctrl+Alt+Shift+Escape`) stops it at once. See
+screen is built but **switched off for everyone** until its security tests pass. This is
+how it works once it is released.
+
+**What it can see and do**
+
+- Only the container it starts: an app running inside it, its windows and their text,
+  pictures of that virtual screen, and mouse and keyboard input into it.
+- Never your own desktop, your files or the network: the container has no network, no
+  folders and no privileges.
+- It asks before it starts, again before pictures go to a model provider, and for every
+  single action. There is no "always allow".
+- It refuses password and payment fields, card numbers, secrets, CAPTCHAs, security
+  prompts, system windows, terminals (unless you allow them) and lock or shutdown keys.
+- Pictures are blanked where a password or card field is known. A field the app does not
+  label cannot be recognised, so do not show secrets in the app.
+- Each run stops after 10 minutes, 60 pictures or 200 actions.
+
+**How to stop it**
+
+- Press `Ctrl+Alt+Shift+Escape` (`Cmd+Alt+Shift+Escape` on macOS) while it runs.
+- Or run **ClawAI: Stop Desktop Control**, click **Desktop control ON** in the status bar,
+  press Stop in the chat, or answer "no" to any question.
+
+Stopping removes the container and cancels the run.
+
+**How to switch it off**
+
+- For yourself: add `"clawAI.desktopUse.enabled": false` to your **user** `settings.json`.
+  A project cannot change it. Removing the Docker image also leaves nothing to start.
+- For an organization: give the organization policy a tool list without `desktop.screen`.
+- For everyone on a ClawAI server: an admin turns `agent.desktopControlAllowed` off.
+- Plan mode and an untrusted folder never offer it.
+
+The first use downloads the desktop image (it needs Docker). See
 [Desktop control](../wiki/features/desktop-screen.md).
 
 ## Good habits

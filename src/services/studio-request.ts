@@ -1,6 +1,8 @@
 import { RunLifecycleWatch } from './run-lifecycle-watch';
+import { withStudioAppApprovals } from './runtime-app-approvals';
 import { RuntimeUiProjector } from './runtime-ui-projection';
 
+import type { RuntimeStudioInput } from './runtime-studio.types';
 import type { StudioRequest, StudioRequestParts } from './studio-request.types';
 
 /**
@@ -28,10 +30,13 @@ export async function runStudioRequest(
     signal.throwIfAborted();
     const threadId = await parts.thread();
     signal.throwIfAborted();
-    await parts.studio.execute({
+    const input: RuntimeStudioInput = {
       prompt: request.prompt,
+      ...(request.request === undefined ? {} : { request: request.request }),
       ...(lease === undefined ? {} : { fileIds: lease.fileIds }),
       ...(request.readOnly === true ? { readOnly: true } : {}),
+      ...(request.noTools === true ? { noTools: true } : {}),
+      ...(request.carriers === undefined ? {} : { carriers: request.carriers }),
       threadId,
       requestId,
       ...(selection.provider === undefined ? {} : { provider: selection.provider }),
@@ -48,7 +53,9 @@ export async function runStudioRequest(
         watch.modelFallback(info);
         projector.modelFallback(info.from, info.to, info.reason);
       },
-    });
+    };
+    // Cards appear only for a question the server sends, and only to a run that asked for them.
+    await withStudioAppApprovals(parts.studio, input, (next) => parts.studio.execute(next));
   } catch (error: unknown) {
     watch.finished(true);
     await lease?.rollback();

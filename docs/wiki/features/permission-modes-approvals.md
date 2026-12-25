@@ -36,6 +36,7 @@
 ## Decisions
 
 - ADR 0003: modes belong to the user; the organization policy is a ceiling no mode can exceed. "Enterprise Locked" renamed Strict in UI only, no migration. Alternative rejected: leaving the misleading label; removing the mode.
+- After text from the web enters a conversation, writes and commands are asked in every mode, in the editor, the command line and the SDK; with nobody to ask they are refused (2026-12-24, [SECURITY](../../SECURITY.md#text-from-the-web)).
 - Strict sits between Plan and Ask; legacy aliases `MANUAL`, `EDIT_AUTOMATICALLY`, `BYPASS_PERMISSIONS` rank with the mode they mean.
 - ADR 0007: workspace plugins off by default, hooks approved per digest, plugin fetches refuse private addresses, git neutralised for plugin clones, failure closed.
 - Failing open is allowed for exactly one endpoint, the organization policy, because it can only tighten ([SECURITY](../../SECURITY.md)).

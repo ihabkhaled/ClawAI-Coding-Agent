@@ -302,6 +302,7 @@ export function workspaceToolRegistrations(
         parts.pdfText,
         currentToolLimits,
         parts.leases,
+        parts.reviews,
       ),
     },
     {

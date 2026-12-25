@@ -29,6 +29,8 @@ export interface GitToolContext {
   readonly workspace: string;
   readonly signal?: AbortSignal | undefined;
   readonly args: Readonly<Record<string, unknown>>;
+  /** A sandbox confines this run's commands, so nothing they could write may run on the host. */
+  readonly commandsConfined?: boolean | undefined;
 }
 
 /** One remote as `git remote -v` reports it, credentials removed. */

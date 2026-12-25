@@ -34,6 +34,10 @@ export interface FakeInit {
 export interface FakeState {
   answer: string;
   runCount: number;
+  /** False plays a server from before the optional run-start fields. */
+  startFields: boolean;
+  /** True plays a server that runs the research of a run (it also takes a run with no tools). */
+  researchRuns?: boolean;
   init?: FakeInit;
   readonly codes: Map<string, string>;
 }
@@ -58,7 +62,7 @@ const API = '/api/v1';
 const ZERO_EPOCHS = { account: 0, workspace: 0, target: 0, policy: 0 };
 
 export function createFakeState(answer = 'This is the scripted fake answer.'): FakeState {
-  return { answer, runCount: 0, codes: new Map() };
+  return { answer, runCount: 0, startFields: true, codes: new Map() };
 }
 
 /** The user settings that point a launched editor at the fake and keep it off the real site. */
@@ -230,6 +234,23 @@ const PROTOCOL = {
   limits: { maxEventBytes: 1_048_576, maxActiveRuns: 8 },
 };
 
+/** Named only when the client asks, as the real server does, so an older strict client is unaffected. */
+const START_FIELDS = {
+  chatTurn: true,
+  clientIntent: true,
+  readOnly: true,
+  research: true,
+  routingMode: true,
+  workspaceContext: true,
+};
+
+function protocolReply(request: FakeRequest, state: FakeState): FakeReply {
+  const asked = new URLSearchParams(request.search).get('include') === 'start-fields';
+  const fields =
+    state.researchRuns === true ? { ...START_FIELDS, emptyReadOnlyCatalog: true } : START_FIELDS;
+  return ok(asked && state.startFields ? { ...PROTOCOL, startFields: fields } : PROTOCOL);
+}
+
 type Handler = (request: FakeRequest, state: FakeState) => FakeReply;
 
 const ok = (body: unknown): FakeReply => ({ status: 200, body });
@@ -248,7 +269,7 @@ const FIXED_ROUTES: Readonly<Record<string, Handler>> = {
   'GET /ollama/models': () => ok(EMPTY_PAGE),
   'GET /chat-threads': () => ok(EMPTY_PAGE),
   'GET /llamacpp/catalog': () => ok({ data: [], total: 0, nextCursor: null }),
-  'GET /agent/runtime/protocol': () => ok(PROTOCOL),
+  'GET /agent/runtime/protocol': protocolReply,
   'POST /chat-threads': () => ({ status: 201, body: { id: 'thread-fake-0001', title: null } }),
   'POST /chat-messages/runtime/runs': (_request, state) => {
     state.runCount += 1;

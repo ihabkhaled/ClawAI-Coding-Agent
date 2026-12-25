@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 
+import { DESKTOP_SCREEN_RELEASED, DESKTOP_TARGET_ID } from '../core/desktop-screen.constants';
 import {
   buildCapabilityManifest,
   type CapabilityManifest,
@@ -17,6 +18,7 @@ import { containerToolDefinition } from './container-tool-executor';
 import { contractToolDefinition } from './contract-tool-executor';
 import { DATABASE_CLIENT_PROGRAMS } from './database-clients.constants';
 import { databaseToolDefinition } from './database-tool-executor';
+import { desktopToolDefinition } from './desktop-tool-executor';
 import { developmentServiceToolDefinition } from './development-service-tool-executor';
 import { diagramToolDefinition } from './diagram-tool-executor';
 import { editorToolDefinition } from './editor-tool-executor';
@@ -225,6 +227,11 @@ function manifestTool(
   };
 }
 
+/** The build switch is a parameter so it reads as a flag, not as the constant it is today. */
+function offersDesktop(probe: RuntimeHostProbe, released: boolean = DESKTOP_SCREEN_RELEASED) {
+  return released && probe.prerequisites.container;
+}
+
 export function buildRuntimeCapabilityManifest(
   probe: RuntimeHostProbe,
   identity: RuntimeManifestIdentity,
@@ -270,6 +277,16 @@ export function buildRuntimeCapabilityManifest(
               id: 'target:database',
               label: 'Approved database profiles',
               definition: databaseToolDefinition,
+            },
+          ]
+        : []),
+      // A target of its own: a tool with none is filtered out of every run (case 55).
+      ...(offersDesktop(probe)
+        ? [
+            {
+              id: DESKTOP_TARGET_ID,
+              label: 'Isolated desktop container',
+              definition: desktopToolDefinition,
             },
           ]
         : []),

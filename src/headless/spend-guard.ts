@@ -2,7 +2,13 @@ import { usageSchema } from '../backend/contracts';
 import { CREDIT_WALLET_PATH } from '../backend/credit-wallet-client.constants';
 import { creditWalletSchema } from '../backend/credit-wallet-client.schema';
 import { formatMicroUsd } from '../core/account-usage';
-import { advanceGoalSpendMeter, goalSpendMicroUsd, startGoalSpendMeter } from '../core/goal-spend';
+import {
+  advanceGoalSpendMeter,
+  goalSpendCreditMicroUsd,
+  goalSpendMicroUsd,
+  goalSpendTokens,
+  startGoalSpendMeter,
+} from '../core/goal-spend';
 import { adoptRefreshableSession } from '../sdk/session-credentials';
 
 import { ACCOUNT_USAGE_PATH, CLI_LOCALE } from './headless-account-usage.constants';
@@ -67,14 +73,29 @@ async function inTime<T>(work: Promise<T>): Promise<T> {
   }
 }
 
+/** Says which figure the limit was reached on, so an estimate is never read as a bill. */
+function spendText(meter: GoalSpendMeter, spent: number, price: number | undefined): string {
+  const money = formatMicroUsd(spent, CLI_LOCALE);
+  if (goalSpendCreditMicroUsd(meter) >= spent) {
+    return `the account spent ${money} of connector credit since the start`;
+  }
+  const tokens = String(goalSpendTokens(meter));
+  return price === undefined
+    ? `the account spent ${money} by the token count since the start (${tokens} tokens; the model's price is unknown, so name a listed model with --model)`
+    : `the account spent an estimated ${money} since the start (${tokens} tokens at the model's listed price)`;
+}
+
 /**
  * Stops work that has cost more than the caller allowed.
  *
- * The event stream carries no cost, so the account is read instead: the same
- * meter goal mode uses in the editor. It counts everything the account spends in
- * that time, so other work makes it stop early, never late. It sees a cost only
- * after the server has booked it, so the last model turn can go over the limit.
- * Figures that cannot be read stop the work too: an unknown spend is not zero.
+ * The account is read while the run lasts, with the meter goal mode uses in the
+ * editor. Connector credit spent is real money. The account also reports tokens,
+ * which are not money: they are priced at the run model's dearest listed price,
+ * so the figure is an estimate that is high rather than low. With no price they
+ * count one micro-USD each. Everything the account uses in that time counts. A
+ * use is seen only after the server has booked it, so the last model turn can go
+ * over the limit. Figures that cannot be read stop the work too: an unknown
+ * spend is not zero.
  */
 export function createSpendGuard(options: SpendGuardOptions): SpendGuard {
   const limit = formatMicroUsd(options.limitMicroUsd, CLI_LOCALE);
@@ -91,9 +112,9 @@ export function createSpendGuard(options: SpendGuardOptions): SpendGuard {
       return;
     }
     meter = advanced;
-    const spent = goalSpendMicroUsd(advanced);
+    const spent = goalSpendMicroUsd(advanced, options.microUsdPerToken);
     if (spent >= options.limitMicroUsd) {
-      reason = `Stopped: the account spent ${formatMicroUsd(spent, CLI_LOCALE)} since the start; --max-spend is ${limit}.`;
+      reason = `Stopped: ${spendText(advanced, spent, options.microUsdPerToken)}; --max-spend is ${limit}.`;
     }
   };
 

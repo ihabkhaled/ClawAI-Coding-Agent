@@ -2869,6 +2869,14 @@ body[data-view-density='focus'] .conversation {
 /* Options stack rather than sit in a row: the sidebar can be 320px wide, and a
    label plus its description has to stay readable at 200% zoom. Logical
    properties keep the layout correct under RTL without a mirrored rule. */
+/* A question may carry a payload: keep its lines, and let each line take its own direction. */
+#questionMessage {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  unicode-bidi: plaintext;
+  text-align: start;
+}
+
 .question-options {
   display: flex;
   flex-direction: column;

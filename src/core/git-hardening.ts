@@ -22,6 +22,12 @@ export function isGitExecutable(executable: string): boolean {
   return name === 'git' || name === 'git.exe';
 }
 
+/** True for the GitHub CLI, which runs git itself. */
+export function isGhExecutable(executable: string): boolean {
+  const name = (executable.split(/[\\/]/u).pop() ?? '').toLowerCase();
+  return name === 'gh' || name === 'gh.exe';
+}
+
 /** The `-c key=value` pairs that stop a repository choosing what git runs. */
 export function gitNeutralisingArguments(hooksPath: string): string[] {
   return [...GIT_NEUTRALISING_CONFIG, `core.hooksPath=${hooksPath}`].flatMap((pair) => [
@@ -41,6 +47,11 @@ function subcommandIndex(args: readonly string[]): number {
     index += separate ? 2 : 1;
   }
   return index;
+}
+
+/** The git subcommand of an argument list, past the leading options. */
+export function gitSubcommand(args: readonly string[]): string {
+  return args[subcommandIndex(args)] ?? '';
 }
 
 /** The subcommand's read-safety flags, inserted straight after it. */
@@ -123,19 +134,29 @@ export function gitRepositorySelectors(args: readonly string[]): string[] {
  * files and followed their includes; only the repository's own scopes count.
  */
 export function programConfigKeys(listing: string): string[] {
-  const fields = listing.split('\0');
   const found = new Set<string>();
+  for (const { key, value } of repositoryConfigEntries(listing)) {
+    if (namesAProgram(key, value)) found.add(key);
+  }
+  return [...found];
+}
+
+/** The entries the repository itself controls; keys lower case. */
+export function repositoryConfigEntries(listing: string): { key: string; value: string }[] {
+  const fields = listing.split('\0');
+  const found: { key: string; value: string }[] = [];
   for (let index = 0; index + 1 < fields.length; index += 2) {
     if (!GIT_REPOSITORY_SCOPES.includes(fields[index] ?? '')) continue;
     const entry = fields[index + 1] ?? '';
     const split = entry.indexOf('\n');
     const key = (split === -1 ? entry : entry.slice(0, split)).toLowerCase();
-    if (namesAProgram(key, split === -1 ? '' : entry.slice(split + 1))) found.add(key);
+    found.push({ key, value: split === -1 ? '' : entry.slice(split + 1) });
   }
-  return [...found];
+  return found;
 }
 
-function namesAProgram(key: string, value: string): boolean {
+/** True when git would run `value` of `key` as a program. */
+export function namesAProgram(key: string, value: string): boolean {
   // An alias beginning with `!` is a shell line; any other alias is git again.
   if (key.startsWith('alias.')) return value.trimStart().startsWith('!');
   // git-lfs installs its own filter into repo config; only those exact lines pass.

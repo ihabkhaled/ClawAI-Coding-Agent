@@ -44,6 +44,8 @@ type Request = <T>(
  */
 const RUNTIME_COMMAND_TIMEOUT_MS = 330_000;
 
+const RUNTIME_PROTOCOL_PATH = '/agent/runtime/protocol?include=start-fields';
+
 export class BackendRuntimeClient {
   constructor(
     private readonly request: Request,
@@ -54,7 +56,8 @@ export class BackendRuntimeClient {
   ) {}
 
   getProtocol(signal?: AbortSignal): Promise<RuntimeProtocolWireDescriptor> {
-    return this.request('/agent/runtime/protocol', runtimeProtocolWireDescriptorSchema, {
+    // `startFields` is sent only when asked for, so a strict older client is never given it.
+    return this.request(RUNTIME_PROTOCOL_PATH, runtimeProtocolWireDescriptorSchema, {
       retry: 'read',
       ...(signal === undefined ? {} : { signal }),
     });

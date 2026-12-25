@@ -80,6 +80,27 @@ export class ContainerEngineService {
   }
 
   /**
+   * The content id of the published desktop image, downloading it the first time. Only a
+   * reference pinned by digest is ever pulled, so the registry cannot swap what runs.
+   */
+  async publishedImageId(image: string, cwd: string, signal?: AbortSignal): Promise<string> {
+    if (!/@sha256:[a-f0-9]{64}$/u.test(image))
+      throw new Error('The published desktop image must be pinned by digest');
+    try {
+      return await this.localImageId(image, cwd, signal);
+    } catch {
+      signal?.throwIfAborted();
+      await this.command(
+        'docker',
+        ['pull', '--quiet', desktopImageNameSchema.parse(image)],
+        cwd,
+        signal,
+      );
+      return this.localImageId(image, cwd, signal);
+    }
+  }
+
+  /**
    * Starts one desktop container (ADR 0010). The caller names it and nothing else: every
    * flag is fixed in `desktopRunArguments`, and a container the engine started with other
    * settings than those is removed before anyone can use it.
@@ -95,12 +116,10 @@ export class ContainerEngineService {
       'com.clawai.run': this.runId(),
       'com.clawai.workspace': this.workspaceId(),
     };
-    const started = await this.command(
-      'docker',
-      desktopRunArguments(name, labels, imageId),
-      cwd,
-      signal,
-    );
+    signal?.throwIfAborted();
+    // Without the signal: a `run` client killed by the stop key can leave a container whose id
+    // nobody learns. The id is taken first, and the check below then removes it (case 55).
+    const started = await this.command('docker', desktopRunArguments(name, labels, imageId), cwd);
     const resourceId = desktopContainerIdSchema.parse(started.trim());
     try {
       const inspected = await this.command(

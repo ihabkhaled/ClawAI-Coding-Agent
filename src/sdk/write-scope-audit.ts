@@ -64,8 +64,11 @@ export function audited(
 ): unknown {
   if (!isRecord(result)) return result;
   const after = before === undefined ? undefined : dirtyEntries(workspace);
-  if (before === undefined || after === undefined) {
+  if (before === undefined) {
     return { ...result, writeScopeCheck: 'skipped: the workspace is not in a git repository' };
+  }
+  if (after === undefined) {
+    return { ...result, writeScopeCheck: 'skipped: git was not run after this command' };
   }
   const offenders = newViolations(scope, before, after);
   if (offenders.length === 0) return result;

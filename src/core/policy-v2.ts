@@ -70,6 +70,8 @@ export const policySubjectSchema = z
      * out by the host. Any entry makes the call ask, in every mode.
      */
     protectedPaths: z.array(z.string().max(4_096)).max(200).optional(),
+    /** Set on the card when this is asked because the run holds text from the web. */
+    webText: z.boolean().optional(),
   })
   .strict();
 

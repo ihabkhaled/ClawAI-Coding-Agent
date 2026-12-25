@@ -3,6 +3,7 @@ import * as vscode from 'vscode';
 import { ChatService } from './chat-service';
 
 import type { ChatBackendPort, ChatSendInput } from './chat-service';
+import type { OneAnswer } from './runtime-one-answer.types';
 
 /**
  * The model's answer to one message, read from the thread's stream.
@@ -14,7 +15,10 @@ export async function streamedAnswer(
   backend: ChatBackendPort,
   request: Omit<ChatSendInput, 'context' | 'threadId'> & { readonly threadId: string },
   signal?: AbortSignal,
+  onRuntime?: OneAnswer,
 ): Promise<string> {
+  const answered = await onRuntime?.(request, signal);
+  if (answered !== undefined) return answered;
   const result = await new ChatService(backend).send(
     { ...request, context: [] },
     () => undefined,

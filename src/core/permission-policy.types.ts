@@ -15,6 +15,7 @@ export type PermissionOperation =
   | 'externalFinalDiff'
   | 'finalDiff'
   | 'protectedFinalDiff'
+  | 'webTextFinalDiff'
   | 'workspaceContext';
 export type PermissionOutcome = 'allow' | 'ask' | 'deny';
 export type PermissionReason =
@@ -22,6 +23,7 @@ export type PermissionReason =
   | 'finalDiffRequired'
   | 'externalFinalDiffRequired'
   | 'protectedFinalDiffRequired'
+  | 'webTextFinalDiffRequired'
   | 'scopedAccess'
   | 'manualApproval'
   | 'planReadContext'

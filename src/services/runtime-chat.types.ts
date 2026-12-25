@@ -1,4 +1,5 @@
 import type { ChatAttachment } from '../core/chat-attachment';
+import type { CollectedContext } from '../core/context-collector';
 import type { ContextMode } from '../core/context-mode';
 import type { ExtensionState } from '../core/extension-state';
 import type { ResolvedModelSelection } from '../core/model-catalog';
@@ -19,6 +20,8 @@ export interface RuntimeChatPort {
   readonly enabled: () => boolean;
   readonly logger: OutputLogger;
   readonly studio: Pick<VscodeRuntimeStudio, 'execute'>;
+  /** Says once that the server is too old to carry this turn. */
+  readonly oldServer?: () => void;
 }
 
 /** One chat turn asking whether it can go through Runtime V2. */
@@ -30,6 +33,8 @@ export interface RuntimeChatCandidate {
   readonly session: Pick<SessionControlPort, 'preparePrompt'>;
   /** Built only when the turn qualifies, because it may read the project rules. */
   readonly prompt: () => Promise<string>;
+  /** An edit command: the run may change files. */
+  readonly writes?: boolean;
 }
 
 /** One chat turn that qualified. */
@@ -38,10 +43,16 @@ export interface RuntimeChatTurn {
   readonly attachments: ChatAttachment[];
   /** What the user typed: the queue entry and the conversation's title. */
   readonly content: string;
+  /** Reads the chosen context when the turn's turn comes, as the older path does. */
+  readonly collect: (signal: AbortSignal) => Promise<CollectedContext>;
   readonly modelLabel: string;
   readonly prompt: string;
+  /** Web research chosen in the composer, on a server that runs it. */
+  readonly researchMode?: ResearchMode | undefined;
   readonly requestId: string;
   readonly selection: ResolvedModelSelection;
+  /** An edit command: the run may change files and run commands, with the usual approvals. */
+  readonly writes?: boolean;
 }
 
 export interface RuntimeChatHost {

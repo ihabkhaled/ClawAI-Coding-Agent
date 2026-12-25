@@ -11,8 +11,9 @@ import type { QueuedAgentInput, QueuedAgentParts, QueuedAgentView } from './run-
  * The coordinator sits on a 500-line ceiling that every new command pushes
  * against, and this was the largest thing in it that was not coordination.
  *
- * Research mode forces the legacy path: Runtime V2 has no carrier for it, so
- * sending it down there would silently drop what the user asked for.
+ * Research mode forces the legacy path. The server researches only for a
+ * read-only run, because web text in a run that may write is a prompt injection
+ * risk, and this run may write.
  *
  * Attachments used to do the same, and no longer do. The run start now carries
  * `fileIds`, so a dropped file reaches the model without costing the user the

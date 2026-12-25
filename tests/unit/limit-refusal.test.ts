@@ -65,6 +65,8 @@ describe('limitRefusal', () => {
     'PLAN_DAILY_CHAT_LIMIT_EXCEEDED',
     'PLAN_TRIAL_EXPIRED',
     'RUNTIME_QUOTA_EXCEEDED',
+    // The plan's monthly usage limit: the server refuses every model once it is reached.
+    'PROVIDER_COST_BUDGET_EXCEEDED',
   ])('marks %s as account wide: no other model can help', (code) => {
     expect(limitRefusal(code)).toMatchObject({ kind: 'plan', accountWide: true });
   });

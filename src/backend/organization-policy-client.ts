@@ -18,7 +18,11 @@ export async function fetchOrganizationPolicy(
   request: Requester,
 ): Promise<OrganizationPolicy | undefined> {
   try {
-    return await request('/agent/organizations/policy/effective', organizationPolicySchema);
+    // Without the query the server never sends `desktopUse`, and screen control stays off.
+    return await request(
+      '/agent/organizations/policy/effective?capabilities=desktop-screen',
+      organizationPolicySchema,
+    );
   } catch {
     return undefined;
   }

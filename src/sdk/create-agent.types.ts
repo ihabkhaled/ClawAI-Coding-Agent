@@ -18,6 +18,7 @@ import type { AgentBrowserOptions } from './browser-tool.types';
 import type { DoneCheck, DoneCheckSummary } from './done-checks.types';
 import type { AgentMcpOptions } from './mcp-toolkit.types';
 import type { AgentMediaOptions } from './media-creation-tool.types';
+import type { OutsideTextMark } from './outside-text.types';
 import type { AgentPermissionMode } from './permission-modes.types';
 import type { RunBudgetKind } from './run-budget.types';
 import type { PlanStepInput } from './task-plan-tool.types';
@@ -203,6 +204,16 @@ export interface AgentConfig {
   readonly toolLimits?: ToolLimitValues | undefined;
   /** Set by a parent that starts this agent as a child; not for callers. */
   readonly teamLink?: TeamLink | undefined;
+  /**
+   * Set by the SDK: whether this agent's conversation holds text from the web.
+   * A sub-agent is given its parent's, so what a child reads counts for the parent.
+   */
+  readonly outsideText?: OutsideTextMark | undefined;
+  /**
+   * The person to ask before a change once web text is in the conversation.
+   * Without it `permissions.approve` is asked, and with neither the change is refused.
+   */
+  readonly confirmOutsideText?: AgentPermissions['approve'];
 }
 
 export interface AgentRunCallOptions {

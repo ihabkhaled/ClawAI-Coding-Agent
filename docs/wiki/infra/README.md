@@ -39,7 +39,7 @@ _Unknown - ask the owner and record the answer._
 
 ## CI
 
-[.github/workflows/ci.yml](../../../.github/workflows/ci.yml) runs on every push to `main` and every pull request. Permissions are `contents: read`. A newer run on the same ref cancels the older one. Every job uses Node 22. Every job except Version runs `npm ci --ignore-scripts`.
+[.github/workflows/ci.yml](../../../.github/workflows/ci.yml) runs on every push to `main` and every pull request. Permissions are `contents: read`. A newer run on the same ref cancels the older one. Every job uses the exact Node in `.nvmrc`, the one place it is written ([bump-node](../../../skills/bump-node/SKILL.md)). Every job except Version runs `npm ci --ignore-scripts`.
 
 | Job                      | What it runs                                                                                                                                            |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -95,7 +95,7 @@ Re-run the failed Release workflow run once the cause (for example an expired `V
 1. Requires a committed tree (a CRLF-only difference does not count) that is not behind `origin/main`.
 2. Checks the release version: the tag `v<version>` must be free on the remote and the version exactly one minor above the parent commit's (`releaseGateProblems` in `scripts/ship-lib.mjs`).
 3. Scans the outgoing diff for secret-shaped additions (`ship-lib.mjs`).
-4. Runs the Linux gate in Docker (`node:22-bookworm`, unprivileged `node` user, `git archive HEAD`): `l10n:build` plus a diff, `npm run check`, `npm audit --omit=dev --audit-level=high`. Docker is required.
+4. Runs the Linux gate in Docker (`node:<.nvmrc>-bookworm`, unprivileged `node` user, `git archive HEAD`): `l10n:build` plus a diff, `npm run check`, `npm audit --omit=dev --audit-level=high`. Docker is required.
 5. Pushes `HEAD:main` through the `gh` credential helper.
 6. Polls GitHub for up to 40 minutes. A cancelled run is "superseded", not red. A red run prints the tail of the failed log.
 
@@ -135,7 +135,7 @@ For users ([README](../../../README.md), "Quick start"; [installation](installat
 
 For developers ([CONTRIBUTING](../../../CONTRIBUTING.md), [skills/setup-a-fresh-worktree](../../../skills/setup-a-fresh-worktree/SKILL.md)):
 
-- Node 22 and VS Code 1.106 or newer. Run `npm ci --ignore-scripts`, then `npm run check` and `npm run test:host`. Press F5 for an Extension Development Host.
+- The Node in `.nvmrc` and VS Code 1.106 or newer. Run `npm ci --ignore-scripts`, then `npm run check` and `npm run test:host`. Press F5 for an Extension Development Host.
 - Plain `npm ci` fails on Windows with Node 24 (a native postinstall raises `EINVAL`). Never supply a native pty build: a `.node` file in the tree breaks the esbuild bundle.
 - For `npm run ship`: Docker, and `gh` signed in. A hanging Git credential manager is why the push uses the `gh` helper ([CLAUDE.md](../../../CLAUDE.md)).
 - Optional locally: gitleaks, so the hooks scan before CI does.

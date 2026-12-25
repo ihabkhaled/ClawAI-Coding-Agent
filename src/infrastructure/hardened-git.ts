@@ -9,10 +9,12 @@ import {
   hardenedGitArguments,
   hardenedGitEnvironment,
   hardenedGitWriteArguments,
+  isGhExecutable,
   isGitExecutable,
   programConfigKeys,
 } from '../core/git-hardening';
 import {
+  GH_GIT_PINNED_ENVIRONMENT,
   GIT_CHECK_MAX_BUFFER,
   GIT_CHECK_TIMEOUT_MS,
   GIT_CONFIG_LIST_ARGUMENTS,
@@ -25,9 +27,11 @@ import { inheritedEnvironment } from '../core/inherited-environment';
 import { trustedExecutable } from './spawn-from-path';
 
 import type { HardenedGitCommand } from '../core/git-hardening.types';
+import type { GitSpawnGate, RepositoryConfigListing } from './hardened-git.types';
 import type { SpawnSyncReturns } from 'node:child_process';
 
 let trustProbe: () => boolean = () => false;
+let spawnGate: GitSpawnGate = () => undefined;
 
 /**
  * Wired once at activation to `vscode.workspace.isTrusted`. Until then, and in
@@ -35,6 +39,23 @@ let trustProbe: () => boolean = () => false;
  */
 export function setGitWorkspaceTrustProbe(probe: () => boolean): void {
   trustProbe = probe;
+}
+
+/**
+ * Wired by the module that records what git could run before a confined command: it throws when
+ * a call would run something a command may have planted. A setter, so the two do not import each other.
+ */
+export function setGitSpawnGate(gate: GitSpawnGate): void {
+  spawnGate = gate;
+}
+
+/** The folder git works in once every leading `-C` is applied. */
+export function gitFolder(cwd: string, selectors: readonly string[]): string {
+  return selectors.reduce(
+    (current, value, index) =>
+      selectors[index - 1] === '-C' ? path.resolve(current, value) : current,
+    cwd,
+  );
 }
 
 /** The environment of the config check: ours, plus the caller's choice of repository. */
@@ -53,7 +74,7 @@ function configCheckEnvironment(
  * Runs one question to git that starts no program: config, the top folder, or
  * the index. `core.fsmonitor` is pinned because reading the index would run it.
  */
-function askGit(
+export function askGit(
   cwd: string,
   args: readonly string[],
   base: Readonly<Record<string, string | undefined>>,
@@ -84,6 +105,26 @@ function checkedOutput(finished: SpawnSyncReturns<string>): string {
 }
 
 /**
+ * The work tree's top and the common git directory, asked in one process: every
+ * git call is preceded by this check, and each process costs. Empty outside a
+ * repository; a bare one has no top.
+ */
+function repositoryFolders(
+  cwd: string,
+  selectors: readonly string[],
+  base: Readonly<Record<string, string | undefined>>,
+): { readonly common: string; readonly top: string } {
+  const asked = askGit(
+    cwd,
+    [...selectors, 'rev-parse', '--git-common-dir', '--show-toplevel'],
+    base,
+  );
+  // Git prints in order, so a bare repository answers the first and then fails.
+  const [common = '', top = ''] = asked.stdout.split('\n').map((line) => line.trim());
+  return { common, top: asked.status === 0 ? top : '' };
+}
+
+/**
  * The checked-out submodules of the work tree at `cwd`: status and diff run git
  * inside each, under that repository's own config. No work tree, no submodules.
  */
@@ -91,9 +132,8 @@ function submoduleFolders(
   cwd: string,
   selectors: readonly string[],
   base: Readonly<Record<string, string | undefined>>,
+  root: string,
 ): string[] {
-  const top = askGit(cwd, [...selectors, 'rev-parse', '--show-toplevel'], base);
-  const root = top.status === 0 ? top.stdout.trim() : '';
   if (root.length === 0) return [];
   const staged = askGit(
     cwd,
@@ -112,19 +152,14 @@ function submoduleFolders(
  * not: a `switch` with `submodule.recurse` runs git in one the check of the
  * checked-out submodules never sees.
  */
-function storedModuleDirectories(
+export function storedModuleDirectories(
   cwd: string,
   selectors: readonly string[],
   base: Readonly<Record<string, string | undefined>>,
+  common = repositoryFolders(cwd, selectors, base).common,
 ): string[] {
-  const common = askGit(cwd, [...selectors, 'rev-parse', '--git-common-dir'], base);
-  if (common.status !== 0) return [];
-  const folder = selectors.reduce(
-    (current, value, index) =>
-      selectors[index - 1] === '-C' ? path.resolve(current, value) : current,
-    cwd,
-  );
-  const pending = [path.resolve(folder, common.stdout.trim(), 'modules')];
+  if (common.length === 0) return [];
+  const pending = [path.resolve(gitFolder(cwd, selectors), common, 'modules')];
   const found: string[] = [];
   for (let index = 0; index < pending.length; index += 1) {
     if (index > GIT_MAX_CHECKED_SUBMODULES * 10) {
@@ -145,36 +180,47 @@ function storedModuleDirectories(
 }
 
 /**
- * Every program key of the repository at `cwd` and of its submodules, as git
- * itself reads them, so includes, continuations and one-line sections cannot
- * hide one.
+ * The config of the repository at `cwd` and of every submodule of it, as git itself reads them,
+ * so includes, continuations and one-line sections cannot hide an entry.
  */
-function repositoryProgramKeys(
+export function repositoryConfigListings(
   cwd: string,
   selectors: readonly string[],
   base: Readonly<Record<string, string | undefined>>,
-): string[] {
-  const found = new Set<string>();
+): RepositoryConfigListing[] {
+  const found: RepositoryConfigListing[] = [];
   const pending = [{ cwd, selectors, base }];
+  const own = repositoryFolders(cwd, selectors, base);
   for (let index = 0; index < pending.length; index += 1) {
     if (index > GIT_MAX_CHECKED_SUBMODULES) {
       throw new Error('Git was not run: too many submodules to check in an untrusted workspace.');
     }
     const next = pending[index] ?? { cwd, selectors, base };
     const listing = askGit(next.cwd, [...next.selectors, ...GIT_CONFIG_LIST_ARGUMENTS], next.base);
-    for (const key of programConfigKeys(checkedOutput(listing))) found.add(key);
-    for (const folder of submoduleFolders(next.cwd, next.selectors, next.base)) {
+    found.push({ folder: next.cwd, listing: checkedOutput(listing) });
+    const { top } = index === 0 ? own : repositoryFolders(next.cwd, next.selectors, next.base);
+    for (const folder of submoduleFolders(next.cwd, next.selectors, next.base, top)) {
       // A submodule is its own repository: the caller's choice does not apply.
       pending.push({ cwd: folder, selectors: [], base: {} });
     }
   }
-  for (const directory of storedModuleDirectories(cwd, selectors, base)) {
+  for (const directory of storedModuleDirectories(cwd, selectors, base, own.common)) {
     // The work tree is overridden: the one its config names may not exist.
     const named = [`--git-dir=${directory}`, `--work-tree=${cwd}`];
     const listing = askGit(cwd, [...named, ...GIT_CONFIG_LIST_ARGUMENTS], {});
-    for (const key of programConfigKeys(checkedOutput(listing))) found.add(key);
+    found.push({ folder: directory, listing: checkedOutput(listing) });
   }
-  return [...found];
+  return found;
+}
+
+/** Every program key of the repository at `cwd` and of its submodules. */
+function repositoryProgramKeys(
+  cwd: string,
+  selectors: readonly string[],
+  base: Readonly<Record<string, string | undefined>>,
+): string[] {
+  const listings = repositoryConfigListings(cwd, selectors, base);
+  return [...new Set(listings.flatMap(({ listing }) => programConfigKeys(listing)))];
 }
 
 /**
@@ -197,23 +243,36 @@ export function assertRepositoryConfigSafe(
 }
 
 /**
- * Every spawn of git in this extension goes through here (or through
- * `runCommandSpec` / `runBoundedCommand`, which call it). Non-git executables
- * pass through unchanged.
+ * Every spawn of git or `gh` in this extension goes through here (or through
+ * `runCommandSpec` / `runBoundedCommand`, which call it). Other executables
+ * pass through unchanged. `gh` runs git itself, so it gets the same refusals.
  */
 export function prepareGitSpawn(
   executable: string,
   args: readonly string[],
   cwd: string,
   base: Readonly<Record<string, string | undefined>>,
+  gated = false,
 ): HardenedGitCommand {
-  if (!isGitExecutable(executable)) {
+  const git = isGitExecutable(executable);
+  const gh = isGhExecutable(executable);
+  if (git || gh) {
+    const gitArguments = git ? args : [];
+    assertRepositoryConfigSafe(cwd, trustProbe(), gitArguments, base);
+    // `gated`: the caller has just put this call to `guardGitSpawn`, which may ask the person.
+    if (!gated) {
+      spawnGate(executable, gitArguments, gitFolder(cwd, gitRepositorySelectors(gitArguments)));
+    }
+  }
+  if (!git) {
     const environment: Record<string, string> = {};
     for (const [key, value] of Object.entries(base))
       if (value !== undefined) environment[key] = value;
-    return { arguments: [...args], environment };
+    return {
+      arguments: [...args],
+      environment: gh ? { ...environment, ...GH_GIT_PINNED_ENVIRONMENT } : environment,
+    };
   }
-  assertRepositoryConfigSafe(cwd, trustProbe(), args, base);
   return {
     arguments: hardenedGitArguments(args, os.devNull),
     environment: hardenedGitEnvironment(base),

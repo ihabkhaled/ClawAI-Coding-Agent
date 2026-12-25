@@ -28,6 +28,20 @@ const jsonPrimitiveSchema = z.union([
 ]);
 const jsonKeySchema = z.string().min(1).max(MAX_JSON_KEY_LENGTH);
 
+/**
+ * A record that refuses an own `__proto__` key. `z.record` skips that key without saying so,
+ * and a call whose arguments lost a key must not run as if nothing happened.
+ */
+function jsonRecord<T>(child: z.ZodType<T>): z.ZodType<Record<string, T>> {
+  return z
+    .custom((value) => typeof value !== 'object' || value === null || !hasProtoKey(value), {
+      error: 'Runtime JSON cannot carry a __proto__ key',
+    })
+    .pipe(z.record(jsonKeySchema, child));
+}
+
+const hasProtoKey = (value: object): boolean => Object.hasOwn(value, '__proto__');
+
 function jsonValueAtDepth(depth: number): z.ZodType<RuntimeJsonValue> {
   if (depth === 0) {
     return jsonPrimitiveSchema;
@@ -36,22 +50,20 @@ function jsonValueAtDepth(depth: number): z.ZodType<RuntimeJsonValue> {
   return z.union([
     jsonPrimitiveSchema,
     z.array(child).max(MAX_RUNTIME_JSON_ARRAY_ITEMS),
-    z
-      .record(jsonKeySchema, child)
-      .refine(
-        (value) => Object.keys(value).length <= MAX_RUNTIME_JSON_ENTRIES,
-        'Runtime JSON object has too many entries',
-      ),
+    jsonRecord(child).refine(
+      (value) => Object.keys(value).length <= MAX_RUNTIME_JSON_ENTRIES,
+      'Runtime JSON object has too many entries',
+    ),
   ]);
 }
 
 export const runtimeJsonValueSchema: z.ZodType<RuntimeJsonValue> = jsonValueAtDepth(MAX_JSON_DEPTH);
-export const runtimeJsonObjectSchema: z.ZodType<RuntimeJsonObject> = z
-  .record(jsonKeySchema, runtimeJsonValueSchema)
-  .refine(
-    (value) => Object.keys(value).length <= MAX_RUNTIME_JSON_ENTRIES,
-    'Runtime JSON object has too many entries',
-  );
+export const runtimeJsonObjectSchema: z.ZodType<RuntimeJsonObject> = jsonRecord(
+  runtimeJsonValueSchema,
+).refine(
+  (value) => Object.keys(value).length <= MAX_RUNTIME_JSON_ENTRIES,
+  'Runtime JSON object has too many entries',
+);
 
 export function boundedRuntimeJsonObject(maxBytes: number): z.ZodType<RuntimeJsonObject> {
   return runtimeJsonObjectSchema.superRefine((value, context) => {

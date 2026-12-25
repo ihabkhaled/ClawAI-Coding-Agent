@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 
 import { branchThread, fetchThreadLineage } from '../backend/thread-branch-client';
 import { chronological, messagePreview } from '../core/conversation-rewind';
+import { webText } from '../core/web-text';
 
 import type { ConversationLink, ConversationLinksMessage } from '../core/conversation-branch.types';
 import type { FeatureHost } from './feature-host.types';
@@ -42,6 +43,8 @@ export class ConversationBranchService {
       const branch = await branchThread(this.host.backend().remoteRequest, threadId, messageId);
       // Another account must not be shown a panel of this one.
       if (this.accountId() !== account) return;
+      // A branch copies the history, web text included.
+      if (webText.holds(threadId)) webText.mark(branch.id);
       await this.host.chatView.revealThread(branch.id, titleOf(branch.title));
       await this.host.chatView.postExtra(CONVERSATION_BRANCH_EXTRA_ID, {
         type: 'branched',

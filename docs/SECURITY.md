@@ -47,6 +47,32 @@ are not opened, searched, listed, changed or sent by the agent's own file tools 
 still read them). In the command line and SDK the setting comes from `--private-exclude` and the workspace's
 `settings.json` in its `.vscode` folder; a settings file that cannot be read stops the run. See [private files](wiki/features/private-files.md).
 
+### Text from the web
+
+Pages, search results, connected apps and pull request threads can carry instructions written for the agent. Once such
+text is in a conversation, the writes and commands that follow are put to a person, whatever the approval mode. No
+approval mode means "never ask": `BYPASS_PERMISSIONS` is an old name of Autonomous Scoped, which already asks for some
+work.
+
+- **What marks a conversation:** web research (asked for, or reported by the server); a tool the server ran for the
+  answer; the agent's web, connected-app (MCP), pull request and remote-server tools; the browser and HTTP tools when
+  the address, or where a redirect led, is not this machine; a sub-agent doing any of these.
+- **What keeps the mark:** reopening the window, resuming a run or a command line thread, branching, and continuing
+  from a summary of a marked conversation. A mark is never removed.
+- **In the editor:** every operation that is not a read is asked. "Apply" on code from an answer shows the review.
+- **Command line and SDK:** an interactive terminal asks. The SDK asks its approval callback. With neither, the
+  operation is refused and the run ends `blocked` with the reason. No flag turns this off.
+- **Tests:** `tests/unit/web-text-approval.test.ts`, `web-text-carried.test.ts`, `sdk-web-text-approval.test.ts`.
+
+**Limits.** The mark records where text came from, so it cannot see text that arrives by another route:
+
+- Text a person pastes, types, attaches or saves into the workspace cannot be recognised.
+- The output of a command is not treated as web text.
+- A search run on the same conversation outside this extension, and a result handed back from a runner session, do
+  not mark it.
+- Marks are kept on one computer.
+- Reading is not asked about, and that includes opening a web address.
+
 ### Untrusted attachments
 
 Composer attachments are untrusted input. The webview rejects oversized
@@ -105,9 +131,10 @@ in-extension review even in Full Access. In Runtime V2 the decision comes from t
 Autonomous Scoped (Full) `workspace.command.run` runs without asking, `workspace.shell.run` always asks, and R3 and
 R4 work (commit, push, delete, MCP calls) asks
 ([PERMISSION_MATRIX.md](PERMISSION_MATRIX.md)). Executables use a development-tool allowlist.
-Inline interpreter programs, outside-workspace arguments, shell chaining,
+In the edit-proposal flow only, inline interpreter programs, outside-workspace arguments, shell chaining,
 redirection, substitution, environment expansion, privilege tools, destructive
-utilities, and mutating Git commands are rejected. Working directories must be
+utilities, and mutating Git commands are rejected. The command tools (command line, SDK and agent runs) match the
+program name only, so an allowed `node` can start other programs; the command sandbox is the containment there. Working directories must be
 safe relative workspace paths; assignment-form and canonical filesystem paths
 must remain inside the frozen workspace. In the edit-proposal flow commands run in a visible VS Code task
 terminal and are cancellable.
@@ -446,7 +473,23 @@ Known gaps:
   refused (`src/services/runtime-approval-document.ts`, 1.147.0). An approval card is still only as honest as the
   text it can show: the SSH card shows the name from the user's inventory, not its address.
 - Git: a caller environment that moves `HOME` is not judged; a nested repository that is not a submodule is checked only
-  when git runs in it; hooks run on granted headless writes.
+  when git runs in it; hooks run on granted headless writes. While a sandbox confines commands (editor and `--sandbox`), what git could run is
+  fingerprinted before the first confined command: hooks folder (with husky's scripts), submodule hooks, program and
+  redirecting config, folder remotes. A difference is put to the person in the editor (no yes, no git) and refused on
+  the command line, naming the files (2026-12-24, `git-planted-by-sandbox`, `git-agent-hook-guard`). Baselines live in
+  the editor's storage or the headless state folder, never where a command can write; an SDK host keeps them in
+  memory. Before an operation that runs hooks, what the hooks name is compared too: repository scripts, the
+  `package.json` scripts they start (with `pre`/`post`), and the lint-staged and lefthook settings
+  (`git-hook-references`). It reads words, not a shell: not followed are scripts calling scripts, names built from
+  variables, another package's scripts (`--prefix`, `-w`, `cd`), `run-s` and `concurrently` shorthands, source files a
+  linter or test run loads, and installed tools. Still open: those; a command still running can write between the check and git; the editor's own Git extension is not
+  checked.
+- Git and `gh` started by the extension, command line or SDK itself (panel reads, CI watch, worktrees, pull requests,
+  the write-scope revert) pass one gate (`prepareGitSpawn`). Once a command has been sandboxed in a repository, a call is
+  refused (the editor's command runner asks first) when config that names a program or moves the work tree
+  (`core.worktree`), a submodule's such config, or the git directory differs from the record; a push or `gh` also when a
+  folder remote differs. Hooks do not stop a read, which runs none. `gh` starts its own git: it gets the same refusals
+  and `core.fsmonitor=false` (2026-12-24, `git-planted-host-calls`).
 - `clawAI.pluginMarketplaces` and `clawAI.zeroDataRetention` are declared with application scope and
   `clawAI.allowPrivatePluginSources` with machine scope, so a workspace file cannot set them. `clawAI.selectedModel`
   has resource scope; a folder's value, effort and non-private routing modes wait for one yes in the workspace

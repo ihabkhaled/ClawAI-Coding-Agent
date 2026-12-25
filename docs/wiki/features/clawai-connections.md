@@ -43,6 +43,12 @@ Flow of one call:
 5. The answer goes to the decision route. A "no", a dismissed card, a stopped run or a failed send runs nothing. A "yes" repeats the call once with the same call id and the request id.
 6. The server's answer comes back as untrusted text (redacted, cut at 48,000 characters). A refusal is shown by its code, never by the server's own message.
 
+## Connected apps chosen by the server (chat questions)
+
+A plain chat question on the newer engine can also use connected apps without this setting: the server picks them, as
+on the website, and a change asks on the same card with the same words (no "Allow in this chat"). See
+[Runtime V2 runs](runtime-v2-runs.md).
+
 ## Decisions
 
 - **Server-side execution, not token release.** An earlier design handed the access token to the extension. It was dropped: plugin-service already holds connections, sign-in, consent and the invoke path, so the token never has to leave the server. Rejected: a token endpoint, stored consent columns and a new setting in workspace-service.

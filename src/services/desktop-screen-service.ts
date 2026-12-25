@@ -25,6 +25,7 @@ import type {
   DesktopRiskReason,
   DesktopSessionState,
   DesktopStopReason,
+  DesktopBlockCode,
 } from '../core/desktop-screen.types';
 import type { ToolInvocation } from '../core/runtime/runtime-tool-contracts';
 import type { DesktopScreenDependencies } from './desktop-screen.types';
@@ -128,6 +129,11 @@ export class DesktopScreenService {
     }
   }
 
+  /** Why the tool is off right now, or undefined. */
+  blockedBy(): DesktopBlockCode | undefined {
+    return this.dependencies.block();
+  }
+
   private assertOpenGates(): void {
     const block = this.dependencies.block();
     if (block === undefined) return;
@@ -157,6 +163,8 @@ export class DesktopScreenService {
     this.session = session;
     const refusal = await session.open();
     if (refusal === undefined) return session;
+    // Stopped from outside while opening: its container may still be going.
+    await session.ending;
     this.forget(session);
     throw new DesktopRefusal(refusal);
   }
@@ -193,7 +201,16 @@ export class DesktopScreenService {
     const observation = await performDesktopAction(session, operation, prepared);
     session.suspect(observation.injection);
     notes.injection = observation.injection;
+    this.holdForNewPrompt(session, observation.prompts ?? []);
     return this.deliver(session, observation);
+  }
+
+  /** Section 8: a security prompt that appears pauses the session; `failure` asks the user. */
+  private holdForNewPrompt(session: DesktopSession, prompts: readonly string[]): void {
+    const fresh = prompts.filter((id) => !session.askedPrompts.has(id));
+    if (fresh.length === 0) return;
+    for (const id of fresh) session.askedPrompts.add(id);
+    throw new DesktopRefusal('SECURITY_PROMPT');
   }
 
   private assertWithinLimits(session: DesktopSession, operation: LiveDesktopOperation): void {
@@ -252,6 +269,8 @@ export class DesktopScreenService {
   /** The code a failed call reports. Anything unexpected ends the session: fail closed. */
   private async failure(error: unknown): Promise<DesktopRefusalCode> {
     const session = this.session;
+    // A refusal that ended the session is answered only once its container is gone.
+    await session?.ending;
     if (!(error instanceof DesktopRefusal)) {
       if (session === undefined || session.signal.aborted) return 'SESSION_ENDED';
       await this.stop('driver-lost');
@@ -260,6 +279,8 @@ export class DesktopScreenService {
     if (error.code === 'CAPTCHA') await this.stop('captcha');
     if (error.code === 'SECURITY_PROMPT' && session?.live() === true) {
       await session.pauseAndAsk();
+      // The answer, or a stop while the question was open, may have ended the session.
+      await session.ending;
       if (!session.live()) this.forget(session);
     }
     return error.code;

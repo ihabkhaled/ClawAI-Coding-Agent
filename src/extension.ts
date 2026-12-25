@@ -9,6 +9,7 @@ import { ExternalOutputGrantStore } from './core/external-output-grants';
 import { sanitizeRememberedColumn } from './core/panel-placement';
 import { createRuntimeSnapshot } from './core/runtime/runtime-event-reducer';
 import { SessionVault } from './core/session-vault';
+import { webText } from './core/web-text';
 import { WorkspaceApprovalMemory } from './core/workspace-approval-memory';
 import { testApiFor } from './extension-test-api';
 import { createOutputLogger, logActivation } from './infrastructure/claw-logger';
@@ -29,6 +30,7 @@ import { ContextFreshnessTracker } from './services/context-freshness-tracker';
 import { ClawaiUriHandler } from './services/deep-link-handler';
 import { reportDictationUnavailable } from './services/dictation-fallback-command';
 import { ExternalOutputGrantService } from './services/external-output-grant-service';
+import { useEditorGitProgramBaselines } from './services/git-hook-approval';
 import { GlobalContextService } from './services/global-context-service';
 import { MentionSuggestionService } from './services/mention-suggestion-service';
 import { HANDOFF_KEY, claimPendingWindowHandoff } from './services/open-in-new-window-command';
@@ -67,6 +69,8 @@ const CHAT_COLUMN_KEY = 'clawAI.chatEditorColumn';
 export function activate(context: vscode.ExtensionContext): ClawTestApi | undefined {
   setGitWorkspaceTrustProbe(() => vscode.workspace.isTrusted);
   usePermissionChoiceStore(context.workspaceState);
+  useEditorGitProgramBaselines(context.workspaceState);
+  webText.use(context.workspaceState);
   const connectionConfiguration = new ConfigurationService();
   const configuration = connectionConfiguration.read();
   const workspaceScope = new WorkspaceScopeService();
@@ -345,7 +349,12 @@ export function activate(context: vscode.ExtensionContext): ClawTestApi | undefi
     registerAccountPresence({ context, state, coordinator, logger }),
     terminals,
     ...registerComposerReferenceCommands(() => state.snapshot, chatView, terminals),
-    ...registerRemoteSessionCommands(() => coordinator.currentBackend(), state, chatView),
+    ...registerRemoteSessionCommands(
+      () => coordinator.currentBackend(),
+      state,
+      chatView,
+      coordinator.runtimeStudio.oneAnswer,
+    ),
     ...registerRemoteChannelCommands(() => coordinator.currentBackend(), state, chatView, context),
     ...registerWorkspaceCommands({
       state,

@@ -24,7 +24,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Verify delivery version bump
@@ -44,7 +44,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install
@@ -61,7 +61,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install
@@ -81,7 +81,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install
@@ -98,7 +98,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install
@@ -118,7 +118,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install
@@ -126,6 +126,46 @@ jobs:
 
       - name: Audit runtime dependencies
         run: npm audit --omit=dev --audit-level=high
+
+  desktop-screen-gate:
+    name: Screen control release gate
+    runs-on: ubuntu-latest
+    # Image builds, the 55 misuse cases and a real editor.
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # While screen control is off by default there is nothing to prove, and nothing runs.
+      - name: Is screen control on by default?
+        id: gate
+        run: echo "needed=$(node scripts/desktop-release-gate.mjs needed)" >> "$GITHUB_OUTPUT"
+
+      - name: Install
+        if: steps.gate.outputs.needed == 'true'
+        run: |
+          npm ci --ignore-scripts
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xdotool
+          npx playwright install-deps chromium
+
+      - name: Run the 55 misuse cases
+        if: steps.gate.outputs.needed == 'true'
+        run: node scripts/desktop-abuse-lane.mjs inside
+
+      - name: Refuse to ship unless 55 of 55 passed for this version
+        run: node scripts/desktop-release-gate.mjs check
+
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.gate.outputs.needed == 'true'
+        with:
+          name: desktop-screen-results
+          path: builds/desktop-screen-results.json
+          if-no-files-found: warn
 
   package:
     name: Package VSIX
@@ -136,6 +176,7 @@ jobs:
       - extension-host
       - webview
       - audit
+      - desktop-screen-gate
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -144,7 +185,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install

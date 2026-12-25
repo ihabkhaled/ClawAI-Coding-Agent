@@ -39,6 +39,7 @@ export class AgentCoordinatorWorkflowActions {
   async runEdit(kind: WorkflowKind, contextMode: ContextMode): Promise<void> {
     const request = await promptWorkflowRequest(kind);
     if (request === null) return;
+    if (await this.promptExecutions.runEdit(kind, contextMode, request)) return;
     const requestId = randomUUID();
     const queuedInput = await this.agentWorkflows.snapshot({ content: request, contextMode, kind });
     const sessionId = await this.agentWorkflows.prepare(queuedInput, requestId);

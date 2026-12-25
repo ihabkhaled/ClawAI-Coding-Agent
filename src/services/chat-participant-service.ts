@@ -11,6 +11,7 @@ import { refusalCodeOf } from '../core/limit-refusal';
 import { isPasswordChangeRequired } from '../core/password-change';
 
 import { currentModelSelection, modelSelectionLabel } from './agent-coordinator-prompts';
+import { answerOnRuntime } from './chat-participant-runtime';
 import { limitBillingLink } from './limit-refusal-notice';
 import { passwordChangeLink } from './password-change-notice';
 
@@ -21,6 +22,7 @@ import type { ChatService } from './chat-service';
 import type { ConfigurationService } from './configuration-service';
 import type { GenerationScheduler } from './generation-scheduler';
 import type { RequestAdmissionService } from './request-admission-service';
+import type { RuntimeChatPort } from './runtime-chat.types';
 import type { WorkspaceContextService } from './workspace-context-service';
 
 function linkedSignal(primary: AbortSignal, boundary: AbortSignal) {
@@ -55,6 +57,8 @@ export class ChatParticipantService {
     private readonly activateThread: (threadId: string, requestId: string) => void,
     private readonly cancelRequest: (requestId: string) => Promise<void>,
     private readonly accountBoundary: () => Promise<void> | void,
+    /** Absent, or switched off, every participant turn takes the older path. */
+    private readonly runtime?: RuntimeChatPort,
   ) {}
 
   async send(
@@ -140,6 +144,16 @@ export class ChatParticipantService {
       const collected = await this.context.collect(contextMode, configuration);
       this.admissions.assert(admission);
       this.state.update({ contextReceipt: collected.receipt });
+      const answer = await answerOnRuntime(
+        { runtime: this.runtime, state: this.state, chat: this.chat },
+        { content, collected, contextMode, requestId, selection, session, signal: linked.signal },
+        this.activateThread,
+      );
+      if (answer !== undefined) {
+        this.admissions.assert(admission);
+        response.markdown(answer);
+        return;
+      }
       const result = await this.chat.send(
         {
           content: session.preparePrompt(content),

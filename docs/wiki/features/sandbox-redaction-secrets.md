@@ -119,3 +119,9 @@ the model. Redaction stays pattern based. Requested by the owner (coding agent w
 - `src/core/redaction.ts` gains or loses a pattern, or the inherited-environment allowlist changes.
 
 Last verified: 2026-12-24 against version 1.148.0.
+
+## Git after sandboxed commands (2026-12-24)
+
+- **What.** Git that ClawAI starts itself, outside the sandbox, is compared with what the repository held before the first sandboxed command.
+- **Before.** Only commits and git writes were compared. **After.** Reads, CI watch, worktrees, the write-scope revert and `gh` are too.
+- **Why.** A sandboxed command can write `.git`; a planted filter or work tree would act outside the sandbox. Rule: [SECURITY](../../SECURITY.md).

@@ -1,3 +1,4 @@
+import { DESKTOP_IMAGE } from '../core/desktop-image.constants';
 import { openDesktopDriver } from '../infrastructure/desktop-driver-channel';
 
 import { ContainerEngineService } from './container-engine-service';
@@ -25,7 +26,12 @@ export function desktopContainers(options: DesktopContainerOptions): DesktopCont
   const current = (runId: string): ContainerEngineService =>
     engine(runId, options.accountId(), options.workspaceId());
   return {
-    imageId: (image, signal) => current('desktop-image').localImageId(image, options.cwd, signal),
+    imageId: (image, signal) => {
+      const engine = current('desktop-image');
+      return image === DESKTOP_IMAGE.reference && image !== ''
+        ? engine.publishedImageId(image, options.cwd, signal)
+        : engine.localImageId(image, options.cwd, signal);
+    },
     start: (sessionId, imageId, signal) =>
       current(sessionId).runDesktop(`clawai-desktop-${sessionId}`, imageId, options.cwd, signal),
     connect: (container) => openDesktopDriver(container, options.cwd),

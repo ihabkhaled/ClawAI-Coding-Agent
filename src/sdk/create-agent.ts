@@ -27,6 +27,7 @@ import { limitFailureOfEvent } from './limit-failure';
 import { createNotesStore } from './notes-store';
 import { promptWithNotes } from './notes-tool';
 import { observedToolkit } from './observed-toolkit';
+import { outsideTextConversation } from './outside-text-session';
 import { loadPromptImages } from './prompt-images';
 import { createRepetitionGuard } from './repetition-guard';
 import { guardedOutcome, stuckEvent, stuckFields } from './repetition-guard-result';
@@ -80,7 +81,9 @@ interface AgentSession {
  * The agent is one conversation: the first run's thread (or the `threadId`
  * given) is reused by every later run, and is readable as `agent.threadId`.
  */
-export function createAgent(config: AgentConfig): Agent {
+export function createAgent(given: AgentConfig): Agent {
+  const conversation = outsideTextConversation(given, () => session.threadId);
+  const { config } = conversation;
   assertAgentInputs(config);
   const profileIssue =
     config.toolsProfile === undefined ? undefined : toolsProfileProblem(config.toolsProfile);
@@ -153,7 +156,9 @@ export function createAgent(config: AgentConfig): Agent {
       return session.threadId;
     },
     run: (prompt, options = {}) =>
-      withSpendLimit(config, options, (limited) => runLimited(prompt, limited)),
+      conversation.judged(() =>
+        withSpendLimit(config, options, (limited) => runLimited(prompt, limited)),
+      ),
   };
 }
 

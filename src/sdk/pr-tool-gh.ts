@@ -5,6 +5,7 @@ import { summarizeChecks, tailOf } from '../core/pull-request';
 import { summarizePullRequest } from '../core/pull-request-actions';
 import { PULL_REQUEST_VIEW_FIELDS } from '../core/pull-request-actions.constants';
 import { redactText } from '../core/redaction';
+import { prepareGitSpawn } from '../infrastructure/hardened-git';
 
 import { runGitProcess } from './git-tools-run';
 import { PR_DETAIL_CHARS, PR_GH_ENVIRONMENT, PR_GH_TIMEOUT_MS } from './pr-tool.constants';
@@ -16,14 +17,26 @@ import type { GhRunner } from './pr-tool.types';
 import type { z } from 'zod';
 
 /** The real runner: `gh`, no shell, a minimal environment, bounded output, killed on timeout or abort. */
-export const runGh: GhRunner = (args, cwd, signal) =>
-  runGitProcess(args, {
+export const runGh: GhRunner = async (args, cwd, signal) => {
+  let environment: Record<string, string>;
+  try {
+    // `gh` runs git in this folder: the same refusals as for git itself.
+    environment = prepareGitSpawn('gh', args, cwd, {
+      ...inheritedEnvironment(env),
+      ...PR_GH_ENVIRONMENT,
+    }).environment;
+  } catch (error) {
+    const stderr = error instanceof Error ? error.message : 'gh was not run';
+    return { exitCode: -1, stdout: '', stderr, timedOut: false, aborted: false };
+  }
+  return runGitProcess(args, {
     executable: 'gh',
     cwd,
-    environment: { ...inheritedEnvironment(env), ...PR_GH_ENVIRONMENT },
+    environment,
     timeoutMs: PR_GH_TIMEOUT_MS,
     signal,
   });
+};
 
 /** A refusal's detail: the error words of a failed run, redacted and bounded. */
 export function failureDetail(result: GitRunResult, fallback: string): string {

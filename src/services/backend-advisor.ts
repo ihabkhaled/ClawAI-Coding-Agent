@@ -4,6 +4,7 @@ import type { BackendClient } from '../backend/backend-client';
 import type { AdvisorSelection } from '../core/advisor.types';
 import type { ExtensionState } from '../core/extension-state';
 import type { AdvisorPort } from '../infrastructure/advisor-tool-executor.types';
+import type { OneAnswer } from './runtime-one-answer.types';
 
 /**
  * The advisor's one call, bound to whichever backend client is current.
@@ -18,7 +19,11 @@ import type { AdvisorPort } from '../infrastructure/advisor-tool-executor.types'
  * reusing one advisor thread across consultations would let one question's
  * answer colour the next.
  */
-export function backendAdvisor(backend: () => BackendClient, state: ExtensionState): AdvisorPort {
+export function backendAdvisor(
+  backend: () => BackendClient,
+  state: ExtensionState,
+  onRuntime?: OneAnswer,
+): AdvisorPort {
   return {
     catalog: () => state.snapshot.models,
     runningModelKey: () =>
@@ -42,6 +47,7 @@ export function backendAdvisor(backend: () => BackendClient, state: ExtensionSta
           attribution: { kind: 'subagent', name: 'advisor' },
         },
         signal,
+        onRuntime,
       );
     },
   };

@@ -74,6 +74,25 @@ describe('DesktopDriverChannel', () => {
     expect(written).toHaveLength(3);
   });
 
+  it('case 48: a driver that stops answering the heartbeat is cut off, with nothing asked', () => {
+    const { channel, closed, say } = fixture();
+    say('{"id":0,"ok":true,"result":{}}\n');
+    vi.advanceTimersByTime(2_000);
+    say('{"id":0,"ok":true,"result":{}}\n');
+    vi.advanceTimersByTime(3_000);
+    expect(closed).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1_000);
+    expect(closed).toHaveBeenCalledOnce();
+    channel.close();
+  });
+
+  it('waits for the first answer before it counts silence: the display is still starting', () => {
+    const { channel, closed } = fixture();
+    vi.advanceTimersByTime(20_000);
+    expect(closed).not.toHaveBeenCalled();
+    channel.close();
+  });
+
   it('case 48: a hung driver is cut off when its time is up', async () => {
     const { channel, closed, end } = fixture();
     const answer = channel.request('windows', {}, 1_000);

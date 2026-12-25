@@ -32,6 +32,8 @@ export interface DesktopObservation {
   readonly structured: Readonly<Record<string, unknown>>;
   readonly injection: readonly DesktopInjectionCategory[];
   readonly png?: Uint8Array;
+  /** Listed windows that are OS security prompts: the user is asked before the run goes on. */
+  readonly prompts?: readonly string[];
 }
 
 /** `stop` ends the session and never reaches the driver. */
@@ -190,6 +192,9 @@ function readWindows(session: DesktopSession, reply: unknown): DesktopObservatio
   const { windows } = driverWindowsSchema.parse(reply);
   session.listWindows(windows);
   return {
+    prompts: windows
+      .filter((window) => windowDenial(window, true) === 'SECURITY_PROMPT')
+      .map(({ id }) => id),
     injection: injectionCategories(windows.flatMap(({ app, title }) => [app, title])),
     structured: {
       frame: wholeFrame(session),

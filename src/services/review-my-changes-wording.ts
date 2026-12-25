@@ -1,5 +1,9 @@
 import * as vscode from 'vscode';
 
+import { redactText } from '../core/redaction';
+
+import { plainNotice } from './merge-conflict-messages';
+
 import type { ReviewDimension } from '../core/code-review.types';
 import type { ModelCostBand } from '../core/model-catalog';
 import type { ReviewModelChoice } from './register-review-my-changes.types';
@@ -83,7 +87,19 @@ export function nothingToReview(preview: ReviewCostPreview): string {
   return [vscode.l10n.t('Nothing to review.'), ...omissionLines(preview)].join(' ');
 }
 
+/** Every reviewer failed, so nothing was looked at and "0 findings" would read as a clean result. */
+function nothingRan({ findings, incomplete, preview }: ReviewMyChangesResult): boolean {
+  return findings.length === 0 && incomplete.length === preview.dimensions.length;
+}
+
 export function reviewResult(result: ReviewMyChangesResult): string {
+  const [first] = result.incomplete;
+  if (first !== undefined && nothingRan(result)) {
+    return vscode.l10n.t(
+      'The review did not run: no reviewer could finish. Reason: {0}',
+      plainNotice(redactText(first.reason)),
+    );
+  }
   const found = vscode.l10n.t(
     'Review found {0} finding(s) in the Problems panel.',
     result.findings.length,

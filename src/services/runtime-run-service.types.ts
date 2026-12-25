@@ -5,6 +5,7 @@ import type {
   ToolInvocation,
   ToolResult,
 } from '../core/runtime/runtime-tool-contracts';
+import type { RuntimeStartCarriers } from '../core/runtime-start-carriers.types';
 import type { LifecycleHookPort } from './lifecycle-hook.types';
 import type { RuntimeToolExecutorPort, RuntimeToolPolicyPort } from './runtime-tool-dispatcher';
 
@@ -20,6 +21,7 @@ export interface RuntimeRunStart {
   readonly prompt: string;
   /** The uploaded files the user attached to this request. */
   readonly fileIds?: readonly string[];
+  readonly carriers?: RuntimeStartCarriers;
   readonly manifestHash: string;
   readonly toolCatalogHash: string;
   readonly provider: string;

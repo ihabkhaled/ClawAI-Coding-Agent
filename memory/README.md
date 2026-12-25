@@ -228,3 +228,5 @@ GitHub keeps `refs/pull/*` of closed pull requests: only GitHub Support can purg
 - A driven editor run waits on Approve inside the ClawAI panel while the card says Running: click it on each poll; a commit asks twice.
 - Long inline scripts with quotes or backslashes get mangled by the Windows shells. Write the script to a file, run it, check the result.
 - The largest gap an audit found (2026-12-24): owner orders were kept in private notes and never written here. Rule 17 now says where.
+- Guarding the commit is not enough: `status`, `restore`, `worktree add` and `gh` also run a repository's programs. Put a git
+  check in front of the spawn (`prepareGitSpawn`), never beside one caller (2026-12-24).

@@ -8,6 +8,7 @@ import { HANDOFF_THREAD_CHOICES } from './session-handoff.constants';
 import type { CloudTask } from '../backend/remote-session-contracts';
 import type { RepositoryRef } from '../core/repository-ref.types';
 import type { RemoteSessionDependencies } from './remote-session-commands.types';
+import type { OneAnswerRequest } from './runtime-one-answer.types';
 
 interface ThreadChoice extends vscode.QuickPickItem {
   readonly threadId: string | undefined;
@@ -36,6 +37,20 @@ async function chooseThread(
   });
 }
 
+/** True when the new engine took the note; its run already stored it in the thread. */
+async function answeredOnRuntime(
+  { oneAnswer }: RemoteSessionDependencies,
+  note: OneAnswerRequest,
+  title: string,
+): Promise<boolean> {
+  if (oneAnswer === undefined) return false;
+  const answer = await vscode.window.withProgress(
+    { location: vscode.ProgressLocation.Window, title },
+    () => oneAnswer(note),
+  );
+  return answer !== undefined;
+}
+
 /**
  * Hands a runner session's result to a chat thread: a redacted summary is
  * posted as the next message, so the conversation continues with the result in
@@ -60,11 +75,14 @@ export async function handOffToThread(
           ...(repositoryRef === undefined ? {} : { repositoryRef }),
         })
       ).id;
-    await backend.sendMessage({
+    const note = {
       threadId,
       content: buildHandoffSummary({ task, runnerName }),
-      routingMode: 'AUTO',
-    });
+      routingMode: 'AUTO' as const,
+    };
+    if (!(await answeredOnRuntime(dependencies, note, choice.label))) {
+      await backend.sendMessage(note);
+    }
     await dependencies.revealThread(threadId, choice.label);
     return true;
   } catch (error) {

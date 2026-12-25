@@ -25,3 +25,15 @@ export function readOnlyToolDefinitions(
     return operations.length === 0 ? [] : [{ ...definition, operations }];
   });
 }
+
+/**
+ * The catalog one run is offered: nothing where the workspace offers no read tool,
+ * the local reads of a read-only run, and everything otherwise.
+ */
+export function runDefinitions(
+  offered: readonly ToolDefinition[],
+  run: { readonly readOnly?: boolean | undefined; readonly noTools?: boolean | undefined },
+): readonly ToolDefinition[] {
+  if (run.noTools === true) return [];
+  return run.readOnly === true ? readOnlyToolDefinitions(offered) : offered;
+}

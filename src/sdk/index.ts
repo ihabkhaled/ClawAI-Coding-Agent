@@ -157,3 +157,4 @@ export type {
 } from './orchestrate.types';
 export type { OrchestrateOutcome } from './orchestrate';
 export type { BrowserResolver } from './browser-egress.types';
+export type { OutsideTextMark } from './outside-text.types';

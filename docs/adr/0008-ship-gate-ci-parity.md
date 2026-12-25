@@ -1,6 +1,13 @@
 # ADR 0008: `npm run ship` is the only way to main, and its gate mirrors CI
 
 - Status: accepted
+- Note, 2026-12-24: the image is `node:<.nvmrc>-bookworm` (first value 22.24.0), no longer the
+  floating `node:22-bookworm` named below. Before: CI and the gate took whatever Node 22 was current
+  or cached, so the two could differ and an unpatched release could be used. Now: `.nvmrc` is the one
+  place, the workflows read it (`node-version-file`), and
+  `tests/unit/node-version-source.test.ts` refuses a second copy or a release below the security
+  floor. Why: the Node security release 22.24.0; the owner ordered one place for the version.
+  `engines.node` is unchanged: it describes the editor's Node, which we do not ship.
 - Date: 2026-09-30
 - Relates to: `docs/CI_FAILURES.md`, `docs/RULES.md` rule 30 (once numbered 22),
   `skills/ship-to-main-safely/SKILL.md`

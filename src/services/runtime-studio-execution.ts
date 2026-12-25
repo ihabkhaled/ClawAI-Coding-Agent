@@ -8,6 +8,7 @@ import { outputStylePreamble } from '../core/output-style';
 import { composePrompt } from '../core/prompt-composition';
 import { RunTelemetryRecorder } from '../core/run-telemetry';
 import { isRuntimeRunEnded } from '../core/runtime/runtime-event-reducer';
+import { webText } from '../core/web-text';
 
 import { RuntimeJournalTracker } from './runtime-journal-tracker';
 import { RuntimeRunService } from './runtime-run-service';
@@ -22,6 +23,7 @@ import type { ApprovalReceiptSink } from '../core/run-approval-receipt.types';
 import type { CapabilityManifest } from '../core/runtime/capability-manifest';
 import type { RuntimeEvent } from '../core/runtime/runtime-protocol.schemas';
 import type { ToolDefinition, ToolInvocation } from '../core/runtime/runtime-tool-contracts';
+import type { RuntimeStartCarriers } from '../core/runtime-start-carriers.types';
 import type { BackendRuntimeTransport } from '../infrastructure/backend-runtime-transport';
 import type { RuntimeConfiguration } from './configuration-service';
 import type { FlagshipDeliveryService } from './flagship-delivery-service';
@@ -109,6 +111,21 @@ export async function executeRuntimeStudio(
   await executeWithModelFallback(dependencies, executeRuntimeStudioOnModel);
 }
 
+/** A fallback model is a chosen model, and a chosen model cannot also name a router mode. */
+function startCarriers(input: RuntimeStudioInput): { carriers?: RuntimeStartCarriers } {
+  if (input.carriers === undefined) return {};
+  const { routingMode, ...rest } = input.carriers;
+  return input.provider === undefined && routingMode !== undefined
+    ? { carriers: { ...rest, routingMode } }
+    : { carriers: rest };
+}
+
+/** The server researches before the first turn, and the answer stays in the conversation. */
+function noteServerResearch(input: RuntimeStudioInput): void {
+  webText.mark(input.carriers?.researchMode === undefined ? undefined : input.threadId);
+  webText.receive(input.threadId, input.prompt);
+}
+
 async function executeRuntimeStudioOnModel(
   dependencies: RuntimeStudioExecutionDependencies,
 ): Promise<void> {
@@ -121,6 +138,7 @@ async function executeRuntimeStudioOnModel(
   // catalog hash below, so the description the model reads is the one this run
   // committed to.
   const admission = flagshipAdmission(input.prompt);
+  noteServerResearch(input);
   const definitions = withFlagshipRequirement(baseDefinitions, admission);
   // Read once and reuse: the run and the journal entry that describes it must
   // agree on what this run was allowed to spend, and the setting can change
@@ -211,6 +229,7 @@ async function executeRuntimeStudioOnModel(
       ...(input.fileIds === undefined || input.fileIds.length === 0
         ? {}
         : { fileIds: [...input.fileIds] }),
+      ...startCarriers(input),
       manifestHash: dependencies.hash(manifest),
       toolCatalogHash: dependencies.hash(definitions),
       provider: input.provider ?? 'AUTO',
@@ -349,6 +368,9 @@ export async function recoverRuntimeStudio(
     receiptId: () => `receipt:${randomUUID()}`,
     transport: dependencies.transport,
   });
+  // A resumed run is in no conversation the policy can look up, so it carries the mark itself.
+  if (webText.holds(journal.threadId)) webText.mark(journal.runId);
+  dependencies.input.onResumedThread?.(journal.threadId);
   const tracker = new RuntimeJournalTracker(dependencies.journals);
   tracker.resume(journal);
   runtime.recover(

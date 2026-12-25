@@ -40,17 +40,15 @@ function planDeps(
     modelChecks: {
       allowed: permissions.allow.includes('command'),
       executables: allowedExecutables(permissions.allowedExecutables ?? []),
-      approve: (check, id) =>
-        authorizeWithProtectedPaths(
-          {
-            toolName: 'workspace.command',
-            operation: 'run',
-            arguments: { executable: check.executable, arguments: check.args, plan: id },
-          },
-          'command',
-          workspace,
-          permissions,
-        ),
+      approve: async (check, id) => {
+        const call = {
+          toolName: 'workspace.command',
+          operation: 'run',
+          arguments: { executable: check.executable, arguments: check.args, plan: id },
+        };
+        const granted = await authorizeWithProtectedPaths(call, 'command', workspace, permissions);
+        return granted && (await memory.mayRunModelCheck?.(call)) !== false;
+      },
     },
   };
 }

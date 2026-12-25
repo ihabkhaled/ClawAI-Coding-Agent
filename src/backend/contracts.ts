@@ -9,26 +9,40 @@ const runtimeVersionSchema = z
   .regex(/^\d+\.\d+$/u)
   .max(20);
 
+/** An optional run-start field: one this client cannot read is simply not offered. */
+const offered = z.boolean().optional().catch(undefined);
+
 export const runtimeProtocolWireDescriptorSchema: z.ZodType<RuntimeProtocolWireDescriptor> = z
+  // Not `.strict()`: a newer server adds fields, and refusing one moved every installed client to
+  // the older engine. An unknown field is dropped; a known one that is missing or wrong still fails.
   .object({
+    startFields: z
+      .object({
+        approvalCards: offered,
+        chatTurn: offered,
+        clientIntent: offered,
+        emptyReadOnlyCatalog: offered,
+        longPrompt: offered,
+        readOnly: offered,
+        research: offered,
+        routingMode: offered,
+        workspaceContext: offered,
+      })
+      .optional()
+      .catch(undefined),
     versions: z.array(runtimeVersionSchema).min(1).max(8),
     preferred: runtimeVersionSchema,
     transports: z.array(z.string().min(1).max(30)).min(1).max(8),
-    features: z
-      .object({
-        capabilityManifest: z.boolean(),
-        orderedRunEvents: z.boolean(),
-        toolExecution: z.boolean(),
-      })
-      .strict(),
-    limits: z
-      .object({
-        maxEventBytes: z.number().int().min(1_024).max(16_777_216),
-        maxActiveRuns: z.number().int().min(1).max(256),
-      })
-      .strict(),
+    features: z.object({
+      capabilityManifest: z.boolean(),
+      orderedRunEvents: z.boolean(),
+      toolExecution: z.boolean(),
+    }),
+    limits: z.object({
+      maxEventBytes: z.number().int().min(1_024).max(16_777_216),
+      maxActiveRuns: z.number().int().min(1).max(256),
+    }),
   })
-  .strict()
   .superRefine((descriptor, context) => {
     if (!descriptor.versions.includes(descriptor.preferred)) {
       context.addIssue({

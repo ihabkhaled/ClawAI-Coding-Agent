@@ -1,4 +1,22 @@
+/** The optional run-start fields a server says it accepts; absent on an older one. */
+export interface RuntimeStartFieldSupport {
+  /** A chat question may ask for permission cards for changes in connected apps. */
+  readonly approvalCards?: boolean | undefined;
+  /** A read-only run marked as a chat question gets chat's connected apps, files and media. */
+  readonly chatTurn?: boolean | undefined;
+  readonly clientIntent?: boolean | undefined;
+  /** A run start with no tools is taken when it is also read-only. */
+  readonly emptyReadOnlyCatalog?: boolean | undefined;
+  /** `prompt` takes as much text as an ordinary chat message. */
+  readonly longPrompt?: boolean | undefined;
+  readonly readOnly?: boolean | undefined;
+  readonly research?: boolean | undefined;
+  readonly routingMode?: boolean | undefined;
+  readonly workspaceContext?: boolean | undefined;
+}
+
 export interface RuntimeProtocolWireDescriptor {
+  readonly startFields?: RuntimeStartFieldSupport | undefined;
   readonly features: {
     readonly capabilityManifest: boolean;
     readonly orderedRunEvents: boolean;

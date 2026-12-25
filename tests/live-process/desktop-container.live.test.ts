@@ -92,7 +92,7 @@ describe.skipIf(!available)('desktop container, real driver', () => {
   });
 
   it('greets, lists the window and reads the accessibility tree (cases 31, 38 setup)', async () => {
-    expect(await ask('hello', { allowTerminals: false })).toEqual({ protocol: 1 });
+    expect(await ask('hello', { allowTerminals: false })).toEqual({ protocol: 2 });
     const found = await until(async () => {
       const { windows } = (await ask('windows')) as { windows: Listed[] };
       return windows.find((w) => w.title === 'Demo form');

@@ -25,6 +25,8 @@ interface StreamRequest {
   readonly retry: RetryContext;
   /** When present the token is asked for on every connect and the stream is rotated before it expires. */
   readonly auth?: StreamAuth | undefined;
+  /** A caller with its own HTTP seam; the global fetch otherwise. */
+  readonly fetcher?: typeof fetch | undefined;
 }
 
 interface ParsedFrame {
@@ -234,7 +236,7 @@ async function* connectedFrames(
     generation: request.run.generation,
     after: String(after),
   });
-  const response = await fetch(
+  const response = await (request.fetcher ?? fetch)(
     `${request.baseUrl}/chat-messages/stream/${encodeURIComponent(request.run.threadId)}?${query.toString()}`,
     {
       headers: { Authorization: `Bearer ${token}`, Accept: 'text/event-stream' },

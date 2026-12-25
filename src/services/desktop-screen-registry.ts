@@ -19,12 +19,20 @@ export function attachDesktopScreen(service: DesktopScreenService): () => void {
 
 /**
  * The studio's registration of `desktop.screen`. Empty while the build switch is off, so
- * the router does not know the tool and the model is never told about it.
+ * the router does not know the tool and the model is never told about it. With the switch
+ * on, the tool is still left out of a run's catalog while any gate is closed (plan mode,
+ * the setting, the organization, case 21). Every call asks the gates again.
  */
 export function desktopToolRegistrations(
   released = DESKTOP_SCREEN_RELEASED,
 ): RuntimeToolRegistration[] {
   return released
-    ? [{ definition: desktopToolDefinition, executor: new DesktopToolExecutor(() => attached) }]
+    ? [
+        {
+          definition: desktopToolDefinition,
+          executor: new DesktopToolExecutor(() => attached),
+          offered: () => attached !== undefined && attached.blockedBy() === undefined,
+        },
+      ]
     : [];
 }

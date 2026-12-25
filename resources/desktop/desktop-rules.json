@@ -1,8 +1,9 @@
 {
-  "protocol": 1,
+  "protocol": 2,
   "display": { "width": 1280, "height": 720 },
   "uid": 10001,
   "heartbeatTimeoutMs": 5000,
+  "heartbeatMissedLimit": 3,
   "connectTimeoutMs": 20000,
   "maximumImageBytes": 750000,
   "keys": {

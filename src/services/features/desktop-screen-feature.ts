@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { z } from 'zod';
 
 import { desktopImageNameSchema } from '../../core/desktop-container';
+import { DESKTOP_IMAGE } from '../../core/desktop-image.constants';
 import { desktopBlock, desktopVisionModel } from '../../core/desktop-screen-gate';
 import { DESKTOP_SCREEN_RELEASED } from '../../core/desktop-screen.constants';
 import {
@@ -28,7 +29,8 @@ import type { FeatureHost, RegisterFeature } from '../feature-host.types';
 const STOP_COMMAND = 'clawAI.stopDesktopControl';
 const LIVE_CONTEXT = 'clawAI.desktopControlLive';
 
-const imageSetting = (): string => userSetting('desktopUse.image', desktopImageNameSchema, '');
+const imageSetting = (): string =>
+  userSetting('desktopUse.image', desktopImageNameSchema, DESKTOP_IMAGE.reference);
 const terminalsSetting = (): boolean =>
   userSetting('desktopUse.allowTerminals', z.boolean(), false);
 

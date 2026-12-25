@@ -1,3 +1,4 @@
+import { webText } from '../../src/core/web-text';
 import { RuntimePolicyV2Adapter } from '../../src/services/runtime-policy-v2-adapter';
 
 import type { PermissionMode } from '../../src/core/permission-policy.types';
@@ -95,6 +96,8 @@ export async function decide(
     },
     { load: async () => ({ ...EMPTY_PROJECT, ...scenario.project }) },
   );
+  // Each cell is one operation on its own: a web call must not mark the next cell's run.
+  webText.use(undefined);
   const result = await adapter.evaluate(invocationOf(tool, operation, scenario.arguments ?? {}));
   if (result.decision === 'deny') return { verdict: 'deny', code: result.code };
   return { verdict: state.asked ? 'ask' : 'allow', code: result.code };

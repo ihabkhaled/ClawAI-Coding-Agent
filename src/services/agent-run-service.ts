@@ -1,6 +1,5 @@
 import { createAgentRunSnapshot } from '../core/agent-run';
 import { EMPTY_CONTEXT } from '../core/empty-context';
-import { addTokenReceipts } from '../core/token-telemetry';
 
 import { sendAgentRunChat } from './agent-run-chat-retry';
 import {
@@ -9,8 +8,10 @@ import {
   isConversationalRequest,
   shouldRunCommands,
 } from './agent-run-guards';
+import { combineTokens, runMetadata, transportedContext } from './agent-run-metadata';
 import { RejectedChangeNotes } from './rejected-change-notes';
 import { buildToolResultPrompt, isDiagnosticToolPlan } from './tool-result-prompt';
+import { askingForWebText } from './web-text-session';
 import {
   buildAnalysisPrompt,
   buildEditPlanRepairPrompt,
@@ -63,39 +64,6 @@ function commandMetadata(
 
 function commandOutcomeApplied(outcome: CommandExecutionOutcome): boolean {
   return outcome.commandsExecuted === true || (outcome.commandsCompleted ?? 0) > 0;
-}
-
-function runMetadata(
-  threadId: string | undefined,
-  tokens: AgentRunResult['tokens'],
-): Partial<Pick<AgentRunResult, 'threadId' | 'tokens'>> {
-  return {
-    ...(threadId === undefined ? {} : { threadId }),
-    ...(tokens === undefined ? {} : { tokens }),
-  };
-}
-
-function combineTokens(
-  first: AgentRunResult['tokens'],
-  second: AgentRunResult['tokens'],
-): AgentRunResult['tokens'] {
-  if (first === undefined) {
-    return second;
-  }
-  if (second === undefined) {
-    return first;
-  }
-  // The second call sent the conversation again, so it alone fills the window.
-  return { ...addTokenReceipts(first, second), context: second.context ?? second.total };
-}
-
-function transportedContext(
-  context: CollectedContext,
-  response: Awaited<ReturnType<AgentRunChatPort['send']>>,
-): CollectedContext {
-  return response.contextReceipt === undefined
-    ? context
-    : { ...context, receipt: response.contextReceipt };
 }
 
 async function collectContext(
@@ -373,7 +341,12 @@ export class AgentRunService {
     const editResult: SafeEditResult =
       plan.files.length === 0
         ? { applied: true, previews: [] }
-        : await this.edits.previewAndApply(plan, signal, session, prompt);
+        : await this.edits.previewAndApply(
+            plan,
+            signal,
+            askingForWebText(session, threadId),
+            prompt,
+          );
     this.rejectedChanges.record(threadId, editResult.rejected, editResult.modelNote);
     const filesApplied = plan.files.length > 0 && editResult.applied;
     enforcePostEditCancellation(signal, filesApplied);

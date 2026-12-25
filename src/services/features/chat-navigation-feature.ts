@@ -21,6 +21,7 @@ import {
   pickConversationToPin,
   setConversationPinned,
 } from '../conversation-pin';
+import { webTextReview } from '../web-text-session';
 
 import type { ChatExtraReply } from '../../webview/chat-extras.types';
 import type { FeatureDisposable, FeatureHost, RegisterFeature } from '../feature-host.types';
@@ -121,6 +122,8 @@ export const registerChatNavigation: RegisterFeature = (host) => {
   const codeBlocks = new CodeBlockActions({
     safeEdits: host.safeEdits,
     scope: host.workspaceScope,
+    webTextReview: () =>
+      webTextReview(host.coordinator.sessionControls, host.chatView.activeThreadId()),
   });
 
   const handle = async (request: ChatNavigationRequest, panel: ChatExtraReply): Promise<void> => {

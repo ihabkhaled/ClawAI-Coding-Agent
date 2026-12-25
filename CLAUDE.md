@@ -51,9 +51,11 @@ actually run. The GitHub wiki is a mirror of `docs/wiki/`; never edit it by hand
 extension-host, Playwright, and dependency audit into independent jobs so they
 can run in parallel. The Package VSIX job depends on all of them and runs last.
 Before every push use `npm run preflight` or `npm run ship`.
+Nobody waits idle for a release; one agent watches it (`docs/RULES.md` 38).
 
 ## Known traps
 
+- The Node version is written only in `.nvmrc`; to bump Node here, `skills/bump-node`.
 - `coverage:scope` reads git-TRACKED files: `git add` a new file before running it.
 - A new file under `src/core/runtime/` must also be listed in `vitest.config.ts` coverage `include`, or `coverage:scope` fails the Linux gate (1.121.0, 2026-11-28).
 - `l10n:verify` diffs against git: regenerate (`l10n:build`) and stage, else it fails.
@@ -71,7 +73,7 @@ Before every push use `npm run preflight` or `npm run ship`.
 `land-a-release`, `ship-to-main-safely`, `add-a-backend-client-with-fallback`, `run-live-rounds`,
 `deliver-a-flagship-with-the-agent`, `test-a-ui-with-the-browser-tool`, `test-an-api-with-http-request`,
 `run-long-commands-with-process-watch`, `orchestrate-parallel-agents`, `write-a-plan-file`,
-`handle-a-secret-alert`, `secure-every-change`.
+`handle-a-secret-alert`, `secure-every-change`, `bump-node`.
 Every main-bound change is a release and advances the delivery minor version.
 The repository pre-commit hook prepares the bump automatically and CI verifies
 it. Release artifacts are generated after all CI gates pass, then the triggered
@@ -119,6 +121,7 @@ Skills (every runbook in `skills/`):
 - `skills/add-a-runtime-tool/SKILL.md`
 - `skills/add-a-translated-string/SKILL.md`
 - `skills/akinator/SKILL.md`
+- `skills/bump-node/SKILL.md`
 - `skills/deliver-a-flagship-with-the-agent/SKILL.md`
 - `skills/handle-a-secret-alert/SKILL.md`
 - `skills/land-a-release/SKILL.md`
