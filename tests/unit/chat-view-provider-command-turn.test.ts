@@ -98,4 +98,22 @@ describe('a command turn for a tab that is still loading', () => {
     await provider.postResult({ content: 'again' }, REQUEST);
     expect(turns()).toEqual(['commandTurn', 'result', 'result']);
   });
+
+  it('drops a turn cancelled while the tab loads after showing it, never before', async () => {
+    panel.posted.length = 0;
+    const provider = new ChatViewProvider({ path: '/ext' } as never, state(), {
+      openThread: vi.fn(async () => undefined),
+    } as never);
+    provider.bindRequest(REQUEST, await provider.reveal());
+
+    await provider.postCommandTurn(REQUEST, 'find bugs', 'Auto');
+    provider.dropRequest(REQUEST);
+    panel.receive?.({ type: 'ready' });
+
+    await vi.waitFor(() => {
+      expect(
+        panel.posted.filter((type) => type === 'commandTurn' || type === 'requestDropped'),
+      ).toEqual(['commandTurn', 'requestDropped']);
+    });
+  });
 });

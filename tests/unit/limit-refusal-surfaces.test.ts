@@ -44,8 +44,8 @@ import { httpVision } from '../../src/sdk/vision-port-http';
 import { AgentExecutionPresenter } from '../../src/services/agent-execution-presenter';
 import { withFailureNotice, withLimitNotice } from '../../src/services/command-failure-notice';
 import { offerLimitAction } from '../../src/services/limit-refusal-notice';
-import { describeSubAgentFailure } from '../../src/services/runtime-sub-agent-executor';
 import { RuntimeUiProjector } from '../../src/services/runtime-ui-projection';
+import { describeSubAgentFailure } from '../../src/services/sub-agent-handover';
 import { subAgentEndStatus } from '../../src/services/sub-agent-limit';
 
 import type { BackendRequestError } from '../../src/backend/backend-errors';

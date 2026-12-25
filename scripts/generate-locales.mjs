@@ -43,6 +43,7 @@ import { usageBreakdownTranslations } from './usage-breakdown-translations.mjs';
 import { sideBarPlacementTranslations } from './side-bar-placement-translations.mjs';
 import { sharedMeterTranslations } from './shared-meter-translations.mjs';
 import { engineReviewTranslations } from './engine-review-translations.mjs';
+import { modelChoiceTranslations } from './model-choice-translations.mjs';
 
 const root = cwd();
 const localeNames = {
@@ -4915,6 +4916,7 @@ function translate(locale, message) {
     firstRunTranslations[locale][message] ??
     modelCostTranslations[locale][message] ??
     walkthroughMarkdownTranslations[locale][message] ??
+    modelChoiceTranslations[locale][message] ??
     engineReviewTranslations[locale][message] ??
     message
   );

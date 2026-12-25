@@ -85,6 +85,25 @@ test('snapshots the selected model into a prompt sent immediately after changing
     });
 });
 
+for (const [name, selectedModel, sent] of [
+  ['nothing was picked', '', 'AUTO'],
+  ['the picked model is gone, never another one', 'OLLAMA:removed', 'OLLAMA:removed'],
+] as const) {
+  test(`sends a named model when ${name}`, async ({ page }) => {
+    await sendState(page, { routingMode: 'MANUAL_MODEL', selectedModel });
+
+    await page.locator('#prompt').fill('Say hello');
+    await page.locator('#composer').evaluate((form: HTMLFormElement) => {
+      form.requestSubmit();
+    });
+
+    await expect
+      .poll(() => page.evaluate(() => window.__clawMock.messages.at(-1)))
+      .toMatchObject({ modelKey: sent });
+    await expect(page.locator('#modelSelect')).toHaveValue(sent);
+  });
+}
+
 test('pastes screenshots and files into the composer and sends immutable attachment bytes', async ({
   browserName,
   page,

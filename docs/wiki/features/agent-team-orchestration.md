@@ -30,6 +30,10 @@
 - Key files: `src/infrastructure/sub-agent-tool-executor.ts`, `src/services/sub-agent-coordinator-service.ts`, `src/services/runtime-sub-agent-executor.ts`, `src/core/multi-agent-dag.ts`, `src/services/file-lease-manager.ts`, `src/services/sub-agent-worktree-service.ts`, `src/sdk/agent-team*.ts`, `src/sdk/orchestrate*.ts`, `src/headless/orchestrate-cli.ts`.
 - Security: a sub-agent "cannot spend its parent's budget twice or reach outside its folders" (1.99.0); sub-agent diagnostics are redacted before writing to disk (2026-08-16); a sub-agent worktree is released on in-band failure too (2026-08-15).
 
+- Editor sub-agents (1.154.0): a child runs on the parent's picked model or router mode, never one the parent model
+  names. Its final answer returns to the parent, marked when partial or shortened; outside text it read marks the
+  parent. Code: `src/services/sub-agent-handover.ts`.
+
 ## Decisions
 
 - Children get strictly less than parents (narrowing, not extending).
@@ -97,3 +101,7 @@ Test: `tests/unit/agent-team-file.test.ts`. Not verified: the author ran no chec
 - The live baseline comparison in [ORCHESTRATION](../../ORCHESTRATION.md) is run, or a new `agent.team` operation is added.
 
 Last verified: 2026-12-24 against version 1.148.0.
+
+Known edge (1.154.0): Review My Changes runs its reviewers on the chat's route. If you change the
+picked model while a chat request is still running, the reviewers follow the running request, not the
+model shown on the review's confirmation.

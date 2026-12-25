@@ -205,6 +205,9 @@ export function enqueueRuntimeChat(
           acquireAttachments: (attachments, requestSignal, id) =>
             host.attachments.acquire(attachments, requestSignal, id),
           thread: () => chatThread(host, turn),
+          answered: (threadId) => {
+            if (turn.writes !== true) host.offerFile?.(threadId);
+          },
         },
         {
           prompt: turn.prompt,

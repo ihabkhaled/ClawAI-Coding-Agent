@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 
+vi.mock('vscode', () => ({
+  l10n: {
+    t: (message: string, value: string) => message.replace('{0}', value),
+  },
+}));
+
 import { AccountEpoch } from '../../src/core/account-epoch';
 import { ExtensionState } from '../../src/core/extension-state';
 import { createRuntimeSnapshot } from '../../src/core/runtime/runtime-event-reducer';
@@ -14,7 +20,7 @@ function deferred<T>() {
 }
 
 describe('refreshAgentData', () => {
-  it('falls back in view state without mutating a newer persisted model selection', async () => {
+  it('keeps a picked model that is gone, says so, and switches to nothing', async () => {
     const state = new ExtensionState({
       agentMode: 'AUTO',
       viewDensity: 'full',
@@ -77,7 +83,11 @@ describe('refreshAgentData', () => {
     );
 
     expect(selectAuto).not.toHaveBeenCalled();
-    expect(state.snapshot).toMatchObject({ routingMode: 'AUTO', selectedModel: '' });
+    expect(state.snapshot).toMatchObject({
+      routingMode: 'MANUAL_MODEL',
+      selectedModel: 'OLLAMA:removed',
+    });
+    expect(state.snapshot.modelWarnings.join(' ')).toContain('OLLAMA:removed');
   });
 
   it('cannot repopulate old-account state after an account boundary', async () => {

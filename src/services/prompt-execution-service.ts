@@ -10,6 +10,7 @@ import {
   formatCompareResponse,
   modelSelectionLabel,
 } from './agent-coordinator-prompts';
+import { offerChatFile } from './chat-file-offer';
 import { runCompare } from './compare-stream-collector';
 import { generationConcurrencyKey } from './generation-scheduler';
 import { enqueueRuntimeChat, planRuntimeChat } from './runtime-chat';
@@ -58,6 +59,10 @@ interface PromptExecutionDependencies {
 
 export class PromptExecutionService {
   constructor(private readonly dependencies: PromptExecutionDependencies) {}
+
+  private readonly offerFile = (threadId: string): void => {
+    void offerChatFile(() => this.dependencies.backend(), threadId);
+  };
 
   async send(input: ChatPromptInput): Promise<void> {
     await this.dependencies.beforeSend?.();
@@ -155,6 +160,7 @@ export class PromptExecutionService {
             this.dependencies.state.update({ contextReceipt: result.contextReceipt });
           }
           await this.dependencies.view()?.postResult(result, requestId);
+          this.offerFile(result.threadId);
         } catch (error: unknown) {
           await attachmentLease.rollback();
           throw error;
@@ -466,7 +472,10 @@ export class PromptExecutionService {
     }
     if (prompt === undefined) return false;
     await onRouted?.();
-    await enqueueRuntimeChat(this.dependencies, runtimeChat, { ...turn, prompt });
+    await enqueueRuntimeChat({ ...this.dependencies, offerFile: this.offerFile }, runtimeChat, {
+      ...turn,
+      prompt,
+    });
     return true;
   }
 

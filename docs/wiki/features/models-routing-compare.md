@@ -31,6 +31,10 @@
 - Compare files: `src/services/compare-stream-collector.ts`, `src/core/compare-lane-accumulator.ts`, `src/core/compare-verdict.ts`, `src/webview/chat-compare-message.ts`, `src/services/compare-models-command.ts`.
 - Compare is two to five models. Zero data retention mode refuses comparisons client-side (`src/services/zero-retention-compare-guard.ts`, F055).
 
+- Since 1.154.0 a picked model that is not in the catalog stays picked: a warning names it and the send is refused,
+  never swapped for AUTO. Nothing picked sends AUTO. A pick counts while the settings are still being written. The
+  router catalog is read page by page (200 per page, at most 25 pages).
+
 ## Decisions
 
 - Capability truth comes from the execution target, not from model-specific UI branches ([RUNTIME_ONBOARDING](../../RUNTIME_ONBOARDING.md)).

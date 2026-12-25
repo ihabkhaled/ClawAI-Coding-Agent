@@ -54,6 +54,21 @@ describe('ConfigurationService model selection', () => {
     ]);
   });
 
+  it('counts a pick the moment it is made, before the settings are written', async () => {
+    const service = new ConfigurationService();
+
+    const picked = service.selectManual('OLLAMA:qwen3:coder');
+
+    expect(service.read()).toMatchObject({
+      routingMode: 'MANUAL_MODEL',
+      selectedModel: 'OLLAMA:qwen3:coder',
+    });
+    await picked;
+    const automatic = service.selectRoutingMode('AUTO');
+    expect(service.read()).toMatchObject({ routingMode: 'AUTO', selectedModel: '' });
+    await automatic;
+  });
+
   it('normalizes a legacy MANUAL workspace value when reading configuration', () => {
     vscodeConfiguration.values.set('routingMode', 'MANUAL');
     vscodeConfiguration.values.set('selectedModel', 'OLLAMA:qwen3:coder');

@@ -63,4 +63,6 @@ export interface RuntimeChatHost {
   readonly generations: GenerationScheduler;
   readonly state: ExtensionState;
   view(): ChatViewProvider | null;
+  /** Offers the file a finished chat answer is having made. */
+  offerFile?(threadId: string): void;
 }

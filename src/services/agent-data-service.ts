@@ -1,3 +1,5 @@
+import * as vscode from 'vscode';
+
 import { fetchCreditWallet } from '../backend/credit-wallet-client';
 
 import type { BackendClient } from '../backend/backend-client';
@@ -95,18 +97,27 @@ export async function refreshAgentData(
     return;
   }
   const current = configuration.read();
-  const selectedExists = models.catalog.some((model) => model.key === current.selectedModel);
-  const useAuto = current.routingMode === 'MANUAL_MODEL' && !selectedExists;
+  const { routingMode, selectedModel } = current;
+  // The pick is kept, never swapped for automatic: that could spend money on a
+  // model the user did not choose. Sending with it is refused until they pick.
+  const gone =
+    routingMode === 'MANUAL_MODEL' &&
+    selectedModel !== '' &&
+    !models.catalog.some((model) => model.key === selectedModel);
+  const goneWarning = vscode.l10n.t(
+    'Your picked model {0} is not available now. Pick another model: nothing is sent to a different one.',
+    selectedModel,
+  );
   state.update({
     backendStatus: 'connected',
     connected: true,
     entitlements: models.entitlements,
     history,
-    modelWarnings: models.warnings,
+    modelWarnings: gone ? [...models.warnings, goneWarning] : models.warnings,
     models: models.catalog,
     organizationPolicy,
-    routingMode: useAuto ? 'AUTO' : current.routingMode,
-    selectedModel: useAuto ? '' : current.selectedModel,
+    routingMode,
+    selectedModel,
     usage,
     wallet,
   });

@@ -270,7 +270,10 @@ export function advancedToolRegistrations(
         parts.developmentServices,
       ),
     },
-    { definition: subAgentToolDefinition, executor: new SubAgentToolExecutor(parts.subAgents) },
+    {
+      definition: subAgentToolDefinition,
+      executor: new SubAgentToolExecutor(parts.subAgents, parts.toolResultBytes),
+    },
     {
       definition: integrationToolDefinition,
       executor: new IntegrationToolExecutor(parts.integration),

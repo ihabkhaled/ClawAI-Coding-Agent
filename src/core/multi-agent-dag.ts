@@ -165,6 +165,14 @@ export interface SubAgentOutcome {
   /** What a reviewer reported, structured rather than written into prose. */
   readonly findings: readonly Finding[];
   readonly blocker?: string;
+  /** What the child said at the end: the reason the parent delegated at all. */
+  readonly answer?: string;
+  /** The run did not succeed, so the answer may stop short. */
+  readonly answerPartial?: boolean;
+  /** Shortened to fit the parent's tool result limit; the text says where. */
+  readonly answerCut?: boolean;
+  /** The child read text from outside, so the parent has too. */
+  readonly outsideText?: boolean;
   readonly graph?: SubAgentGraph;
   /** How many attempts the coordinator spent before this terminal outcome. */
   readonly attempts?: number;

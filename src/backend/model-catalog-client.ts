@@ -14,6 +14,11 @@ import {
 
 export type Requester = <T>(path: string, schema: z.ZodType<T>) => Promise<T>;
 
+/** The most one page of the route gives. */
+const ROUTER_CATALOG_PAGE = 200; // invariant(protocol): the server's own page limit
+/** 5000 models: far past any real catalog, so a wrong answer cannot loop for ever. */
+const ROUTER_CATALOG_MAX_PAGES = 25; // invariant(safety): bounds the paging loop
+
 /**
  * The four catalogs a model picker is assembled from.
  *
@@ -25,11 +30,17 @@ export type Requester = <T>(path: string, schema: z.ZodType<T>) => Promise<T>;
  */
 export const modelCatalogClient = {
   async routerModels(request: Requester): Promise<RouterModel[]> {
-    const result = await request(
-      '/routing/models?limit=200&isExecutionCapable=true',
-      paginatedSchema(routerModelSchema),
-    );
-    return result.data;
+    const models: RouterModel[] = [];
+    let pages = 1;
+    for (let page = 1; page <= Math.min(pages, ROUTER_CATALOG_MAX_PAGES); page += 1) {
+      const result = await request(
+        `/routing/models?limit=${String(ROUTER_CATALOG_PAGE)}&page=${String(page)}&isExecutionCapable=true`,
+        paginatedSchema(routerModelSchema),
+      );
+      models.push(...result.data);
+      pages = result.meta.totalPages;
+    }
+    return models;
   },
 
   async connectorModels(request: Requester): Promise<ConnectorModel[]> {

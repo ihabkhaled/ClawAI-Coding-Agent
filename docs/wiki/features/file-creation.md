@@ -26,6 +26,9 @@
 - In the editor the file is written by the undoable transaction service and shown in the Artifacts view.
 - No model is called for the conversion. The job counts against the server's limit of jobs at once.
 
+- A file the server makes for a chat answer (1.154.0): when it is ready a message offers Open and Save as
+  (`src/services/chat-file-offer.ts`). Dismissed, the file stays on the web; `@clawai` does not offer it.
+
 ## Before and after
 
 - Before: the agent could write only text files, so a PDF or Word file meant leaving the editor.

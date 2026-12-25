@@ -392,6 +392,7 @@ export function renderChatMarkup(input: ChatMarkupInput): string {
     data-operation-delete="${translated('Delete')}"
     data-operation-update="${translated('Update')}"
     data-local="${translated('local')}"
+    data-model-gone="${translated('not available')}"
     data-logout="${translated('Log out')}"
     data-new-chat="${translated('New ClawAI chat')}"
     data-setup-unreachable="${translated('ClawAI cannot reach the backend. Check that it is running, then try again.')}"

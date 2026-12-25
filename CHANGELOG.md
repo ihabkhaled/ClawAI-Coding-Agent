@@ -2,6 +2,17 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.154.0
+
+Sub-agents now work with your model and report back, and a picked model is never swapped.
+
+- **Fixed: sub-agents ignored your picked model.** They now run with your model or router mode, as the main agent does. A model named by the main model is ignored.
+- **Fixed: a sub-agent's answer never reached the main agent.** It does now; a partial or shortened answer says so, and text a sub-agent read from outside this machine makes later writes ask.
+- **Fixed: a picked model that is gone was replaced without telling you.** It stays picked, a warning names it and nothing is sent until you choose another. A send never carries an empty model, and a new pick counts at once.
+- **A file made in chat can be opened or saved from the editor,** from a message shown when the file is ready. A copy made to open it is readable only by you.
+- **Fixed: an app question showed two cards,** and the model list stopped at 200 models.
+- **Known, not new:** a delegated task can be refused as "Runtime identity changed after task admission" when the main model writes the wrong identity numbers for it.
+
 ## 1.153.0
 
 The newer chat engine is now on for everybody, and goal mode counts real money.

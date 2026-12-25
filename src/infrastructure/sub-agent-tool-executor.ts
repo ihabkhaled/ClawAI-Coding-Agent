@@ -1,4 +1,6 @@
+import { effortBudget } from '../core/effort-mode';
 import { runtimeToolInputSchemas } from '../core/runtime/runtime-tool-input-schemas';
+import { fitAnswers } from '../services/sub-agent-handover';
 
 import type { ToolDefinition, ToolInvocation } from '../core/runtime/runtime-tool-contracts';
 import type {
@@ -19,7 +21,11 @@ export const subAgentToolDefinition: ToolDefinition = {
 };
 
 export class SubAgentToolExecutor implements RuntimeToolExecutorPort {
-  constructor(private readonly coordinator: SubAgentCoordinatorService) {}
+  constructor(
+    private readonly coordinator: SubAgentCoordinatorService,
+    /** The parent run's tool result limit; the lowest effort's when unsaid. */
+    private readonly resultBytes: () => number = () => effortBudget('LOW').maxToolResultBytes,
+  ) {}
 
   async execute(
     invocation: ToolInvocation,
@@ -29,6 +35,6 @@ export class SubAgentToolExecutor implements RuntimeToolExecutorPort {
       throw new Error('Unknown sub-agent operation');
     }
     const outcomes = await this.coordinator.run(invocation.arguments.graph, signal);
-    return { structured: { outcomes } };
+    return { structured: { outcomes: fitAnswers(outcomes, this.resultBytes()) } };
   }
 }

@@ -70,11 +70,25 @@ function offThisMachine(address: string): boolean {
 }
 
 /** Whether this call, or what it returned, brought text in from outside this machine. */
+function holdsOutsideAnswer(result: unknown): boolean {
+  if (result === null || typeof result !== 'object' || !('outcomes' in result)) return false;
+  const { outcomes } = result;
+  return (
+    Array.isArray(outcomes) &&
+    outcomes.some(
+      (outcome: unknown) =>
+        outcome !== null && typeof outcome === 'object' && 'outsideText' in outcome,
+    )
+  );
+}
+
 export function carriesOutsideText(
   call: Pick<AgentToolCall, 'toolName' | 'operation' | 'arguments'>,
   result?: unknown,
 ): boolean {
   if (OUTSIDE_TEXT_TOOLS.includes(call.toolName)) return true;
+  // A helper's answer is outside text when the helper read some.
+  if (call.toolName === 'runtime.agents') return holdsOutsideAnswer(result);
   const local = OUTSIDE_TEXT_LOCAL_OPERATIONS[call.toolName];
   if (local !== undefined) return !local.includes(call.operation);
   if (!OUTSIDE_TEXT_ADDRESS_TOOLS.includes(call.toolName)) return false;

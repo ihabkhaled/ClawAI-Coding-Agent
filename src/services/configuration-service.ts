@@ -334,6 +334,21 @@ export function userBrowserOrigins(configuration: vscode.WorkspaceConfiguration)
 }
 
 export class ConfigurationService {
+  /** A pick still being written to the settings; it counts from the moment it is made. */
+  private picking: Pick<RuntimeConfiguration, 'routingMode' | 'selectedModel'> | undefined;
+
+  private async pick(
+    choice: Pick<RuntimeConfiguration, 'routingMode' | 'selectedModel'>,
+    write: () => Promise<void>,
+  ): Promise<void> {
+    this.picking = choice;
+    try {
+      await write();
+    } finally {
+      if (this.picking === choice) this.picking = undefined;
+    }
+  }
+
   /** The user-level setting only: a workspace `settings.json` is repository content. */
   mcpServers(): unknown {
     return vscode.workspace.getConfiguration('clawAI').inspect<unknown>('mcpServers')?.globalValue;
@@ -508,8 +523,10 @@ export class ConfigurationService {
       frontendEnvironment,
       frontendUrl: resolveConnectionEndpoint('frontend', frontendEnvironment, frontendCustomUrl),
       requestTimeoutMs: numberSetting(configuration, 'requestTimeoutMs', 60_000),
-      routingMode: effectiveRoutingMode(configuration),
-      selectedModel: stringOr(appliedValue(folderAware, 'selectedModel')),
+      ...(this.picking ?? {
+        routingMode: effectiveRoutingMode(configuration),
+        selectedModel: stringOr(appliedValue(folderAware, 'selectedModel')),
+      }),
       fallbackModels: stringList(appliedValue(folderAware, 'fallbackModels')),
       maxContextBytes: numberSetting(configuration, 'maxContextBytes', DEFAULT_MAX_CONTEXT_BYTES),
       maxContextFiles: numberSetting(configuration, 'maxContextFiles', DEFAULT_MAX_CONTEXT_FILES),
@@ -586,21 +603,29 @@ export class ConfigurationService {
    * mode was picked to avoid.
    */
   async selectRoutingMode(mode: RoutingMode): Promise<void> {
-    const configuration = vscode.workspace.getConfiguration('clawAI');
-    await permissionChoices?.update(ROUTING_MODE_CHOICE_KEY, mode);
-    await configuration.update('routingMode', mode, vscode.ConfigurationTarget.Workspace);
-    await configuration.update('selectedModel', '', vscode.ConfigurationTarget.Workspace);
-    await clearSelectedModelFolderOverride();
-    await this.acceptOwnChoice(['routingMode', 'selectedModel']);
+    await this.pick({ routingMode: mode, selectedModel: '' }, async () => {
+      const configuration = vscode.workspace.getConfiguration('clawAI');
+      await permissionChoices?.update(ROUTING_MODE_CHOICE_KEY, mode);
+      await configuration.update('routingMode', mode, vscode.ConfigurationTarget.Workspace);
+      await configuration.update('selectedModel', '', vscode.ConfigurationTarget.Workspace);
+      await clearSelectedModelFolderOverride();
+      await this.acceptOwnChoice(['routingMode', 'selectedModel']);
+    });
   }
 
   async selectManual(modelKey: string): Promise<void> {
-    const configuration = vscode.workspace.getConfiguration('clawAI');
-    await permissionChoices?.update(ROUTING_MODE_CHOICE_KEY, 'MANUAL_MODEL');
-    await clearSelectedModelFolderOverride();
-    await configuration.update('selectedModel', modelKey, vscode.ConfigurationTarget.Workspace);
-    await configuration.update('routingMode', 'MANUAL_MODEL', vscode.ConfigurationTarget.Workspace);
-    await this.acceptOwnChoice(['routingMode', 'selectedModel']);
+    await this.pick({ routingMode: 'MANUAL_MODEL', selectedModel: modelKey }, async () => {
+      const configuration = vscode.workspace.getConfiguration('clawAI');
+      await permissionChoices?.update(ROUTING_MODE_CHOICE_KEY, 'MANUAL_MODEL');
+      await clearSelectedModelFolderOverride();
+      await configuration.update('selectedModel', modelKey, vscode.ConfigurationTarget.Workspace);
+      await configuration.update(
+        'routingMode',
+        'MANUAL_MODEL',
+        vscode.ConfigurationTarget.Workspace,
+      );
+      await this.acceptOwnChoice(['routingMode', 'selectedModel']);
+    });
   }
 
   /** Model and effort choices this folder's settings name that nobody has said yes or no to yet. */

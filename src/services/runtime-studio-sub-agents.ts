@@ -8,17 +8,21 @@ import { VscodeSubAgentWorktreeAdapter } from '../infrastructure/vscode-sub-agen
 import { FileAgentCatalogService } from './file-agent-catalog-service';
 import { FileLeaseManager } from './file-lease-manager';
 import { HookedSubAgentExecutor } from './hooked-sub-agent-executor';
+import { parentRunContext } from './run-scoped-context';
 import { RuntimeSubAgentExecutor } from './runtime-sub-agent-executor';
 import { SubAgentCoordinatorService } from './sub-agent-coordinator-service';
 import { SubAgentDefinitionsService } from './sub-agent-definitions-service';
 import { SubAgentFindingsObserver } from './sub-agent-findings-observer';
+import { parentRoute } from './sub-agent-handover';
 import { SubAgentWorktreeService } from './sub-agent-worktree-service';
 import { pluginAgents, workspacePluginStore } from './workspace-plugins';
 
+import type { ExtensionState } from '../core/extension-state';
 import type { OutputLogger } from '../infrastructure/output-logger';
 import type { RuntimeRootRegistry } from '../infrastructure/vscode-sub-agent-worktree-adapter';
 import type { FindingsService } from './findings-service';
 import type { LifecycleEventPort } from './lifecycle-hook.types';
+import type { RuntimeStudioRuns } from './runtime-studio-runs';
 import type { RuntimeSubAgentDependencies } from './runtime-sub-agent-executor';
 
 export interface SubAgentAssembly {
@@ -37,6 +41,18 @@ interface SubAgentAssemblyInput {
   readonly logger: OutputLogger;
   /** The user's hooks, told when each sub-agent starts and ends; a start can be refused. */
   readonly hooks?: LifecycleEventPort;
+}
+
+/** What a helper is told of the work that delegates to it, read when it starts. */
+export function parentPorts(
+  runs: Pick<RuntimeStudioRuns, 'inputOf' | 'newestInput'>,
+  state: Pick<ExtensionState, 'snapshot'>,
+): Pick<RuntimeSubAgentDependencies, 'parentContext' | 'parentRoute'> {
+  return {
+    parentContext: () =>
+      parentRunContext(runs.newestInput()?.prompt ?? '', state.snapshot, state.snapshot.agentRun),
+    parentRoute: () => parentRoute(runs.inputOf(), state.snapshot),
+  };
 }
 
 /** The selected root, or none when no folder is open. */

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { FileCreationError, isFileOfFormat } from '../core/file-creation';
+import { FileCreationError, fileCreationFormats, isFileOfFormat } from '../core/file-creation';
 import {
   FILE_CREATION_FORMATS,
   FILE_CREATION_MAX_FILE_BYTES,
@@ -20,6 +20,7 @@ import {
   FILE_CREATION_WAIT_MS,
 } from './file-creation-client.constants';
 
+import type { FileCreationFormat } from '../core/file-creation.types';
 import type {
   FileCreationClock,
   FileCreationPort,
@@ -36,6 +37,7 @@ const startedSchema = z.object({ generationId: idSchema }).loose();
 const jobSchema = z
   .object({
     status: z.string(),
+    format: z.string().optional(),
     assets: z
       .array(z.object({ id: idSchema, sizeBytes: z.number().nullable().optional() }).loose())
       .default([]),
@@ -100,7 +102,7 @@ async function finishedAsset(
   jobPath: string,
   signal: AbortSignal | undefined,
   clock: FileCreationClock,
-): Promise<FinishedAsset> {
+): Promise<FinishedAsset & { readonly format: string | undefined }> {
   const deadline = clock.now() + FILE_CREATION_WAIT_MS;
   let pause = FILE_CREATION_POLL_FIRST_MS;
   let failures = 0;
@@ -115,7 +117,7 @@ async function finishedAsset(
       const [asset] = job.assets;
       if (job.status === 'COMPLETED') {
         if (asset === undefined) throw new FileCreationError('failed');
-        return asset;
+        return { ...asset, format: job.format };
       }
     } catch (error: unknown) {
       signal?.throwIfAborted();
@@ -173,6 +175,27 @@ export async function createFileOnServer(
   const jobPath = `${FILE_CREATION_JOB_PATH}/${generationId}`;
   const asset = await finishedAsset(transport, jobPath, signal, clock);
   return download(transport, `${jobPath}/assets/${asset.id}/download`, asset, request, signal);
+}
+
+/**
+ * The file the server is already making for a chat answer. Its kind is taken
+ * from the known list only, so no word from the server ever names a local file.
+ */
+export async function fetchCreatedFile(
+  transport: FileCreationTransport,
+  generationId: string,
+  signal?: AbortSignal,
+  clock: FileCreationClock = SYSTEM_CLOCK,
+): Promise<{ readonly format: FileCreationFormat; readonly bytes: Uint8Array }> {
+  const jobPath = `${FILE_CREATION_JOB_PATH}/${idSchema.parse(generationId)}`;
+  const asset = await finishedAsset(transport, jobPath, signal, clock);
+  const format = fileCreationFormats().find(
+    (name) => FILE_CREATION_FORMATS[name].server === asset.format,
+  );
+  if (format === undefined) throw new FileCreationError('bad-file');
+  const request = { content: '', title: '', format };
+  const path = `${jobPath}/assets/${asset.id}/download`;
+  return { format, bytes: await download(transport, path, asset, request, signal) };
 }
 
 export function fileCreationPort(transport: FileCreationTransport): FileCreationPort {

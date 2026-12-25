@@ -16,6 +16,8 @@ export interface StudioRequestParts extends QueuedAgentView {
   ): Promise<AttachmentLease>;
   /** The conversation the run belongs to, created when there is none yet. */
   thread(): Promise<string>;
+  /** Told once a chat answer is in, for what the server makes after it. */
+  answered?(threadId: string): void;
 }
 
 export interface StudioRequest {

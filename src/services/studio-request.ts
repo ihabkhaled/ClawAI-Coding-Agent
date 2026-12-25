@@ -5,6 +5,10 @@ import { RuntimeUiProjector } from './runtime-ui-projection';
 import type { RuntimeStudioInput } from './runtime-studio.types';
 import type { StudioRequest, StudioRequestParts } from './studio-request.types';
 
+function announce(parts: StudioRequestParts, threadId: string): void {
+  parts.answered?.(threadId);
+}
+
 /**
  * Sends one request through Runtime V2 and shows it in the panel.
  *
@@ -24,11 +28,13 @@ export async function runStudioRequest(
       : await parts.acquireAttachments(attachments, signal, requestId);
   const watch = new RunLifecycleWatch(parts.studio.hooks, signal);
   const projector = new RuntimeUiProjector(parts.view, parts.logger, requestId);
+  let answeredThread = '';
   // Every exit below calls `finished` exactly once, so a run-end follows this.
   watch.started();
   try {
     signal.throwIfAborted();
     const threadId = await parts.thread();
+    answeredThread = threadId;
     signal.throwIfAborted();
     const input: RuntimeStudioInput = {
       prompt: request.prompt,
@@ -66,4 +72,5 @@ export async function runStudioRequest(
   // Only the non-throwing path settles here: a thrown failure is already
   // reported, and cancelled, by the generation failure boundary.
   await projector.settle();
+  announce(parts, answeredThread);
 }

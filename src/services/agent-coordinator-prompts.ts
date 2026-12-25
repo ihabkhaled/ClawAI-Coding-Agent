@@ -17,9 +17,10 @@ export function currentModelSelection(
   models: ModelCatalogEntry[],
   requestModelKey?: string,
 ) {
-  const configuredModelExists = models.some((model) => model.key === configuration.selectedModel);
+  // Only nothing picked becomes automatic. A pick that is gone is refused below:
+  // swapping it for another model could spend money the user did not choose to.
   const configuredRoutingMode =
-    configuration.routingMode === 'MANUAL_MODEL' && !configuredModelExists
+    configuration.routingMode === 'MANUAL_MODEL' && configuration.selectedModel === ''
       ? 'AUTO'
       : configuration.routingMode;
   const configuredSelectedModel =

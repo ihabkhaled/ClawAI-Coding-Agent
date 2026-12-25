@@ -105,3 +105,20 @@ test('hides free text when the question does not allow it, and dismisses on Esca
   const message = await page.evaluate(() => window.__clawMock.messages.at(-1));
   expect(message).toMatchObject({ type: 'resolveApproval', approved: false });
 });
+
+test('shows one card for a question, never the yes/no card beside it', async ({ page }) => {
+  const id = '7a1f0f3e-2b1e-4a9c-9a2a-9d1f5a2c8e13';
+  await sendState(page, {
+    // The broker queues a question as a request too, so both reach the view.
+    approvalRequest: { id, kind: 'question', title: 'ClawAI connection', message: 'Allow?' },
+    questionRequest: {
+      id,
+      header: 'ClawAI connection',
+      question: 'Allow?',
+      options: [{ label: 'Allow once' }, { label: 'Deny' }],
+    },
+  });
+
+  await expect(page.locator('#questionPanel')).toBeVisible();
+  await expect(page.locator('#approvalPanel')).toBeHidden();
+});

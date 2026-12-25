@@ -78,17 +78,20 @@ describe('request model selection', () => {
     });
   });
 
-  it('uses AUTO without mutating configuration when a persisted manual model disappeared', () => {
-    expect(
-      currentModelSelection(
-        {
-          ...configuration,
-          routingMode: 'MANUAL_MODEL',
-          selectedModel: 'OLLAMA:removed',
-        },
-        models,
-      ),
-    ).toEqual({ routingMode: 'AUTO' });
+  it('says a picked model is gone instead of switching to another', () => {
+    const gone = { ...configuration, selectedModel: 'OLLAMA:removed' };
+
+    expect(() => currentModelSelection(gone, models)).toThrow('not available');
+    expect(() => currentModelSelection(gone, [])).toThrow('not available');
+    expect(() => currentModelSelection(configuration, models, 'OLLAMA:removed')).toThrow(
+      'not available',
+    );
+  });
+
+  it('is automatic when nothing was picked', () => {
+    expect(currentModelSelection({ ...configuration, selectedModel: '' }, models)).toEqual({
+      routingMode: 'AUTO',
+    });
   });
 
   it('uses AUTO when the request snapshots AUTO even if persisted configuration is manual', () => {

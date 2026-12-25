@@ -1,0 +1,150 @@
+import { webText } from '../core/web-text';
+
+import type { RoutingMode } from '../core/configuration';
+import type { ModelCatalogEntry } from '../core/model-catalog';
+import type { SubAgentOutcome } from '../core/multi-agent-dag';
+import type { RuntimeEvent } from '../core/runtime/runtime-protocol.schemas';
+import type { RuntimeStartCarriers } from '../core/runtime-start-carriers.types';
+
+/** What passes between a parent run and its sub-agents: the model down, the answer back. */
+
+export interface ParentRoute {
+  readonly routingMode: RoutingMode;
+  /** `AUTO` with `AUTO` when no model was picked, so the router chooses. */
+  readonly provider: string;
+  readonly model: string;
+}
+
+export const AUTOMATIC_ROUTE: ParentRoute = {
+  routingMode: 'AUTO',
+  provider: 'AUTO',
+  model: 'AUTO',
+};
+
+/** A tool or the server's own web search put text from outside in front of the child. */
+export function readOutsideText(
+  runId: string,
+  threadId: string,
+  research: Pick<RuntimeStartCarriers, 'researchMode'> | undefined,
+): boolean {
+  return research?.researchMode !== undefined || webText.holds(runId, threadId);
+}
+
+/** What a finished child hands back beside its counts. */
+export function handedBack(
+  answer: string,
+  status: SubAgentOutcome['status'],
+  readOutsideText: boolean,
+): Pick<SubAgentOutcome, 'answer' | 'answerPartial' | 'outsideText'> {
+  return {
+    ...(answer === '' ? {} : { answer }),
+    ...(answer === '' || status === 'succeeded' ? {} : { answerPartial: true }),
+    ...(readOutsideText ? { outsideText: true } : {}),
+  };
+}
+
+/**
+ * How the user chose to route the work that is delegating: their model, or
+ * their router mode. A running request says its model itself; a command with no
+ * run of its own takes the pick in the composer.
+ */
+export function parentRoute(
+  running: { readonly provider?: string; readonly model?: string } | undefined,
+  snapshot: {
+    readonly routingMode: RoutingMode;
+    readonly selectedModel: string;
+    readonly models: readonly ModelCatalogEntry[];
+  },
+): ParentRoute {
+  const picked =
+    running ??
+    (snapshot.routingMode === 'MANUAL_MODEL'
+      ? snapshot.models.find((model) => model.key === snapshot.selectedModel)
+      : undefined);
+  const { provider, model } = picked ?? {};
+  if (provider !== undefined && model !== undefined) {
+    return { routingMode: 'MANUAL_MODEL', provider, model };
+  }
+  const routingMode = snapshot.routingMode === 'MANUAL_MODEL' ? 'AUTO' : snapshot.routingMode;
+  return { routingMode, provider: 'AUTO', model: 'AUTO' };
+}
+
+/** The child's words since its last tool call, which is its answer once it stops. */
+export function answerCollector(): {
+  take: (event: Pick<RuntimeEvent, 'type' | 'payload'>) => void;
+  text: () => string;
+} {
+  let answer = '';
+  let toolAsked = false;
+  return {
+    take: (event) => {
+      if (event.type === 'tool.requested') toolAsked = true;
+      const { text } = event.payload;
+      if (event.type !== 'model.delta' || typeof text !== 'string') return;
+      // Replaced only by new words, so a run cut short after a tool keeps what it said.
+      answer = toolAsked ? text : answer + text;
+      toolAsked = false;
+    },
+    text: () => answer,
+  };
+}
+
+function jsonBytes(text: string): number {
+  return Buffer.byteLength(JSON.stringify(text));
+}
+
+/** The start and the end of a long text, never half a character, with the cut named. */
+function cut(text: string, share: number): string {
+  let keep = Math.floor((text.length * share) / jsonBytes(text));
+  for (;;) {
+    const end = Math.floor(keep * 0.4);
+    const head = text.slice(0, keep - end).replace(/[\uD800-\uDBFF]$/u, '');
+    const tail = end === 0 ? '' : text.slice(-end).replace(/^[\uDC00-\uDFFF]/u, '');
+    const note = `\n[ClawAI cut this answer here: ${String(head.length + tail.length)} of ${String(
+      text.length,
+    )} characters kept, to fit the result limit.]\n`;
+    const shortened = `${head}${note}${tail}`;
+    if (keep === 0 || jsonBytes(shortened) <= share) return shortened;
+    keep = Math.floor(keep * 0.9);
+  }
+}
+
+/**
+ * Makes the children's answers fit the parent's tool result limit. A result over
+ * that limit is dropped whole, so they share a quarter of it, shortest first:
+ * what a short answer leaves over goes to the longer ones.
+ */
+export function fitAnswers(
+  outcomes: readonly SubAgentOutcome[],
+  resultBytes: number,
+): SubAgentOutcome[] {
+  let room = Math.floor(resultBytes / 4);
+  const fitted = [...outcomes];
+  const waiting = outcomes
+    .map((outcome, index) => ({ index, bytes: jsonBytes(outcome.answer ?? '') }))
+    .sort((left, right) => left.bytes - right.bytes);
+  for (const [position, { index, bytes }] of waiting.entries()) {
+    const share = Math.floor(room / (waiting.length - position));
+    room -= Math.min(bytes, share);
+    const outcome = fitted[index];
+    if (outcome?.answer === undefined || bytes <= share) continue;
+    fitted[index] = { ...outcome, answer: cut(outcome.answer, share), answerCut: true };
+  }
+  return fitted;
+}
+
+// The nested runtime's own `run.failed` event carries the real reason (code +
+// message), but this executor's report to the user only ever showed the
+// generic "Nested runtime failed" — every distinct failure looked identical,
+// with nothing to act on. This surfaces what the nested runtime actually said.
+export function describeSubAgentFailure(payload: Record<string, unknown>): string {
+  const reason = payload.reason;
+  if (reason === null || typeof reason !== 'object') return 'Nested runtime failed';
+  const record = reason as Record<string, unknown>;
+  const code = typeof record.code === 'string' ? record.code : '';
+  const message = typeof record.message === 'string' ? record.message : '';
+  if (code.length === 0 && message.length === 0) return 'Nested runtime failed';
+  if (message.length === 0) return `Nested runtime failed: ${code}`;
+  if (code.length === 0) return `Nested runtime failed: ${message}`;
+  return `Nested runtime failed: ${message} (${code})`;
+}

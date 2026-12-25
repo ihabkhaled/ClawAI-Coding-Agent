@@ -83,7 +83,7 @@ Four faults only a real run could show, now fixed:
 
 ## What was NOT verified
 
-- The release gate: five full runs in a row at 55 of 55, and 55 of 55 in CI on the release commit. See [the results](../../changes/2026-12-24-screen-control-misuse-results.md).
+- The release gate: 55 of 55 in CI on the release commit. Five lab runs in a row were 55 of 55 on 2026-12-25. See [the results](../../changes/2026-12-24-screen-control-misuse-results.md).
 - Case 29 used a drawn prompt, not a real OS one.
 - The base image digest pin was not compared with a registry; the build pulled it by that digest and it worked.
 - The Windows and macOS hosts only start the container through the host's engine; the real-editor path was not tried.

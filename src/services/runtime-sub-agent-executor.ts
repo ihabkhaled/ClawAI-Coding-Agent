@@ -24,6 +24,14 @@ import { isFailureEnding } from '../sdk/runtime-failure';
 
 import { RuntimeRunService } from './runtime-run-service';
 import { chooseSubAgent } from './sub-agent-file-choice';
+import {
+  answerCollector,
+  AUTOMATIC_ROUTE,
+  describeSubAgentFailure,
+  handedBack,
+  readOutsideText,
+  type ParentRoute,
+} from './sub-agent-handover';
 import { subAgentEndStatus } from './sub-agent-limit';
 
 import type { BackendClient } from '../backend/backend-client';
@@ -65,6 +73,12 @@ export interface RuntimeSubAgentDependencies {
    */
   readonly parentContext: () => ParentRunContext;
   /**
+   * How the user routed the delegating work. Children are routed the same way
+   * whatever their task names: a model named by the parent model is one the user
+   * did not choose, and it may cost money. Unsaid means automatic.
+   */
+  readonly parentRoute?: () => ParentRoute;
+  /**
    * Set only for a nested run that asks the server to research the web: the
    * mode, and the conversation whose holds it inherits. Nothing asks today.
    */
@@ -95,22 +109,6 @@ interface SubAgentTelemetry {
   graph?: SubAgentGraph;
   /** The nested run ended here because a tool was denied. */
   refused?: boolean;
-}
-
-// The nested runtime's own `run.failed` event carries the real reason (code +
-// message), but this executor's report to the user only ever showed the
-// generic "Nested runtime failed" — every distinct failure looked identical,
-// with nothing to act on. This surfaces what the nested runtime actually said.
-export function describeSubAgentFailure(payload: Record<string, unknown>): string {
-  const reason = payload.reason;
-  if (reason === null || typeof reason !== 'object') return 'Nested runtime failed';
-  const record = reason as Record<string, unknown>;
-  const code = typeof record.code === 'string' ? record.code : '';
-  const message = typeof record.message === 'string' ? record.message : '';
-  if (code.length === 0 && message.length === 0) return 'Nested runtime failed';
-  if (message.length === 0) return `Nested runtime failed: ${code}`;
-  if (code.length === 0) return `Nested runtime failed: ${message}`;
-  return `Nested runtime failed: ${message} (${code})`;
 }
 
 /**
@@ -185,10 +183,10 @@ export class RuntimeSubAgentExecutor implements SubAgentExecutionPort {
     const { task, preset } = chosen;
     const definitions = this.allowedDefinitions(task);
     if (definitions.length === 0) return this.blocked(task, 'No admitted tools match the task');
-    const selection = this.modelSelection(task);
+    const selection = this.dependencies.parentRoute?.() ?? AUTOMATIC_ROUTE;
     const thread = await this.dependencies.backend().createThread({
       title: `[${task.role}] ${task.goal.slice(0, 120)}`,
-      routingMode: selection.provider === 'AUTO' ? 'AUTO' : 'MANUAL_MODEL',
+      routingMode: selection.routingMode,
       ...(selection.provider === 'AUTO' ? {} : { preferredProvider: selection.provider }),
       ...(selection.model === 'AUTO' ? {} : { preferredModel: selection.model }),
     });
@@ -267,12 +265,14 @@ export class RuntimeSubAgentExecutor implements SubAgentExecutionPort {
     let sentSteering = 0;
     let steeringTaken = 0;
     let mailSeen = 0;
+    const answer = answerCollector();
     await this.dependencies.stream.follow(
       receipt.runId,
       runtime,
       {
         onEvent: async (event) => {
           this.observe(event, telemetry);
+          answer.take(event);
           const steered = steering();
           queue.push(...steered.slice(steeringTaken));
           steeringTaken = steered.length;
@@ -313,9 +313,15 @@ export class RuntimeSubAgentExecutor implements SubAgentExecutionPort {
       model: attributionModelLabel(selection.provider, selection.model),
       tokens: totalOnlyTokens(telemetry.tokens),
     });
+    const verdict = this.verdict(telemetry);
     return {
       taskId: task.taskId,
-      ...this.verdict(telemetry),
+      ...verdict,
+      ...handedBack(
+        answer.text(),
+        verdict.status,
+        readOutsideText(receipt.runId, thread.id, research),
+      ),
       changedPaths: [...telemetry.changedPaths],
       tokens: telemetry.tokens,
       toolCalls: telemetry.toolCalls,
@@ -364,21 +370,6 @@ export class RuntimeSubAgentExecutor implements SubAgentExecutionPort {
             ].includes(definition.name),
         ),
     ];
-  }
-
-  private modelSelection(task: SubAgentTask): {
-    readonly provider: string;
-    readonly model: string;
-  } {
-    const combined = task.modelPolicy.allowedModels.find((candidate) => candidate.includes('/'));
-    if (combined !== undefined) {
-      const separator = combined.indexOf('/');
-      return { provider: combined.slice(0, separator), model: combined.slice(separator + 1) };
-    }
-    return {
-      provider: task.modelPolicy.allowedProviders[0] ?? 'AUTO',
-      model: task.modelPolicy.allowedModels[0] ?? 'AUTO',
-    };
   }
 
   private observe(event: RuntimeEvent, telemetry: SubAgentTelemetry): void {

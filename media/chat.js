@@ -1267,8 +1267,10 @@ function activeModelValue() {
   if (pendingModel !== null) {
     return pendingModel;
   }
+  // Manual with no model is nothing picked, which is automatic: a send must
+  // never leave with an empty model.
   return currentState.routingMode === 'MANUAL_MODEL'
-    ? currentState.selectedModel
+    ? currentState.selectedModel || 'AUTO'
     : currentState.routingMode;
 }
 
@@ -1392,7 +1394,16 @@ function renderModels(models) {
     modelGroup.append(options);
     elements.modelChecks.append(modelGroup);
   }
-  elements.modelSelect.value = activeModelValue();
+  const active = activeModelValue();
+  // A picked model that is gone stays shown as the pick, so nothing looks switched.
+  if (!isRoutingStrategy(active) && !models.some((model) => model.key === active)) {
+    const gone = document.createElement('option');
+    gone.value = active;
+    gone.textContent = `${active} (${labels.modelGone})`;
+    gone.disabled = true;
+    elements.modelSelect.append(gone);
+  }
+  elements.modelSelect.value = active;
   renderSelectedModels();
 }
 
@@ -2599,7 +2610,8 @@ function renderState(state) {
   renderWorkspace(state.workspaceReadiness, state.workspaceScope);
   renderRunDeck(state.generationQueue, state.agentRuns, state.approvalRequest);
   renderRuntimeTimeline(state.runtime);
-  renderApproval(state.approvalRequest);
+  // A question waits in the same queue; its own card is the only one that answers it.
+  renderApproval(state.questionRequest === undefined ? state.approvalRequest : undefined);
   renderQuestion(state.questionRequest);
   renderContextHint();
   syncControlTitles();

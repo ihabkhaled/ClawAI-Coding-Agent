@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 
 import extensionPackage from '../../package.json';
+import { effortBudget } from '../core/effort-mode';
 import { WorkspaceMutationGate } from '../core/workspace-mutation-gate';
 import { BackendRuntimeTransport } from '../infrastructure/backend-runtime-transport';
 import { userBrowserEngine } from '../infrastructure/browser-engine-setting';
@@ -63,7 +64,7 @@ import { otlpSink } from './otlp-sink-factory';
 import { ProcessSupervisorService } from './process-supervisor-service';
 import { ProjectPolicyService } from './project-policy-service';
 import { RunJournalService } from './run-journal-service';
-import { parentRunContext, RunScopedContext } from './run-scoped-context';
+import { RunScopedContext } from './run-scoped-context';
 import { RuntimeEditReview } from './runtime-edit-review';
 import { RuntimeEventStreamService } from './runtime-event-stream-service';
 import { assembleFlagshipDelivery } from './runtime-flagship-delivery';
@@ -97,7 +98,7 @@ import {
 } from './runtime-studio-registrations';
 import { RuntimeStudioRuns } from './runtime-studio-runs';
 import { createRunScopedStores, type RunScopedStores } from './runtime-studio-stores';
-import { assembleSubAgents } from './runtime-studio-sub-agents';
+import { assembleSubAgents, parentPorts } from './runtime-studio-sub-agents';
 import { ScheduledTaskService } from './scheduled-task-service';
 import { ServerReadinessService } from './server-readiness-service';
 import { vscodeRuntimeExecutionDependencies } from './vscode-runtime-execution';
@@ -305,12 +306,7 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
         policy: this.policy,
         stream: this.stream,
         transport: this.transport,
-        parentContext: () =>
-          parentRunContext(
-            this.runs.newestInput()?.prompt ?? '',
-            this.state.snapshot,
-            this.state.snapshot.agentRun,
-          ),
+        ...parentPorts(this.runs, this.state),
         board: this.runContext.boardPort(),
         mailbox: this.runContext.mailboxPort(),
       },
@@ -323,8 +319,7 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
       logger,
       hooks: this.hooks,
     });
-    const subAgentWorktreeAdapter = subAgentLane.worktreeAdapter;
-    const subAgents = subAgentLane.coordinator;
+    const { worktreeAdapter: subAgentWorktreeAdapter, coordinator: subAgents } = subAgentLane;
     this.subAgents = subAgents;
     const quality = new QualityToolExecutor(this.files, this.stores.findings);
     const integration = new IntegrationCoordinatorService(
@@ -417,6 +412,8 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
         flagship: this.flagship,
         elevation,
         activeRunId: () => this.runs.newestRunId() ?? 'runtime:inactive',
+        toolResultBytes: () =>
+          effortBudget(this.configuration.read().effortMode).maxToolResultBytes,
       }),
       ...desktopToolRegistrations(),
     ];

@@ -5,10 +5,14 @@ import { readFileSync } from 'node:fs';
  * Whether a desktop is still running, asked of the operating system and not of the engine. Only
  * for the isolated lane, where the engine's containers are processes of this machine.
  */
-export const firstProcessOf = (containerId: string): string =>
-  execFileSync('docker', ['inspect', '--format', '{{.State.Pid}}', containerId], {
+export function firstProcessOf(containerId: string): string {
+  const pid = execFileSync('docker', ['inspect', '--format', '{{.State.Pid}}', containerId], {
     encoding: 'utf8',
   }).trim();
+  // A stopped container reads as 0, which would later count as "ended" without measuring anything.
+  if (pid === '0') throw new Error('The desktop container has no running process to watch');
+  return pid;
+}
 
 /**
  * True once that process has ended. It is the first one of its PID namespace, and the kernel ends

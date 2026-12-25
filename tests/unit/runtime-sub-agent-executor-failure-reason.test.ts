@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  buildSubAgentPrompt,
-  describeSubAgentFailure,
-} from '../../src/services/runtime-sub-agent-executor';
+import { buildSubAgentPrompt } from '../../src/services/runtime-sub-agent-executor';
+import { describeSubAgentFailure } from '../../src/services/sub-agent-handover';
 
 import type { SubAgentTask } from '../../src/core/multi-agent-dag';
 import type { SubAgentDefinition } from '../../src/core/sub-agent-definitions';

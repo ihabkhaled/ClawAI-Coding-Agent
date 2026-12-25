@@ -133,7 +133,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
   dropRequest(requestId: string): void {
     const owner = this.sessions.requestOwner(requestId);
     if (owner !== undefined) {
-      void owner.target.webview.postMessage({ type: 'requestDropped', requestId });
+      void this.panels.post(owner.target.webview, { type: 'requestDropped', requestId });
     }
   }
 

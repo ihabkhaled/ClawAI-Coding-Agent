@@ -34,6 +34,8 @@ import type { WebResearchPort } from './web-research.types';
 import type { WorkspaceIntelligenceService } from './workspace-intelligence-service';
 
 export interface RuntimeStudioAdvancedTools {
+  /** The parent run's tool result limit, which its helpers' answers must fit. */
+  readonly toolResultBytes: () => number;
   readonly evidence: EvidenceBundleService;
   readonly files: VscodeFileTransactionAdapter;
   readonly developmentServices: DevelopmentServiceManager;
