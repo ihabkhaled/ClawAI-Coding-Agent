@@ -87,6 +87,9 @@ registered (`resumedRoute` in `src/services/sub-agent-handover.ts`). A journal w
 starts only when the composer shows local models only. See
 [the change record](../../changes/2026-12-25-resumed-run-route.md).
 
+Since 1.157.0 the resume writes the route onto the registered request even when project notes hand the run a copy, and
+a `runtime.journal` save keeps the stored capsule ([record](../../changes/2026-12-25-resume-records-host-owned.md)).
+
 ## Known gaps and risks
 
 - Tokens are not reported per run in orchestrate reports ("the SDK does not surface per-run token usage").

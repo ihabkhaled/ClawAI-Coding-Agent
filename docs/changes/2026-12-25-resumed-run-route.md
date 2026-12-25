@@ -10,6 +10,9 @@ carried neither, so its sub-agents started as AUTO.
 route of another request started meanwhile. The resumed run itself was not affected: it is followed, not started again, so
 the server keeps its mode.
 
+**Correction (1.157.0).** With project notes on this did not hold. See
+[resume records](2026-12-25-resume-records-host-owned.md).
+
 **After.**
 
 - The capsule stores `routingMode` next to provider and model (`src/core/durable-run-journal.ts`).

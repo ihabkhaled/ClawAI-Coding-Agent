@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { APPROVAL_RECEIPT_WRITE_FAILED_MESSAGE } from '../../src/core/run-approval-receipt.constants';
 import { webText } from '../../src/core/web-text';
+import { useProjectMemorySource } from '../../src/services/project-memory-context';
 import { RunJournalService } from '../../src/services/run-journal-service';
 import { RuntimePolicyV2Adapter } from '../../src/services/runtime-policy-v2-adapter';
 import {
@@ -53,7 +54,7 @@ interface Observer {
 type Follow = (runtime: RuntimeRunService, observer: Observer) => Promise<void>;
 
 /** The extension host as the studio sees it, around a real policy adapter and journal service. */
-function studio(approve: () => Promise<boolean>, failReceiptWrites = false) {
+function studio(approve: () => Promise<boolean>, failReceiptWrites = false, folder?: string) {
   const disk = new Map<string, string>();
   let key: Uint8Array | undefined;
   let broken = false;
@@ -135,7 +136,7 @@ function studio(approve: () => Promise<boolean>, failReceiptWrites = false) {
         loadKnowledge: false,
       }),
     },
-    workspaceScope: { selectedFolderPath: () => undefined },
+    workspaceScope: { selectedFolderPath: () => folder },
     logger: { warn },
     routeTargets: () => ({ execute }),
     fingerprint: async () => ({
@@ -409,12 +410,16 @@ describe('the route of a resumed run', () => {
   type Route = Partial<RuntimeStudioInput>;
 
   /** Runs once, then resumes it in a window that knows nothing of how it was routed. */
-  async function resume(route: Route, stored?: (journal: DurableRunJournal) => DurableRunJournal) {
+  async function resume(
+    route: Route,
+    stored?: (journal: DurableRunJournal) => DurableRunJournal,
+    folder?: string,
+  ) {
     const first = studio(async () => true);
     await executeRuntimeStudio(first.dependencies(route));
     const journal = await first.journals.load(RUN_ID);
     if (journal?.recovery === undefined) throw new Error('missing journal');
-    const later = studio(async () => true);
+    const later = studio(async () => true, false, folder);
     const start = vi.spyOn(later.transport, 'start');
     const resumable: DurableRunJournal = { ...journal, lifecycle: 'resumable' };
     await recoverRuntimeStudio(later.dependencies(), stored?.(resumable) ?? resumable, {
@@ -431,6 +436,25 @@ describe('the route of a resumed run', () => {
     expect(input.threadId).toBe(journal.threadId);
     // The server still holds the run and its mode: nothing is started again.
     expect(start).not.toHaveBeenCalled();
+  });
+
+  it('keeps local models only on the registered request while project memory copies it', async () => {
+    const source = useProjectMemorySource({
+      notes: () => '',
+      watch: (input) => ({ input: { ...input }, preamble: () => '' }),
+    });
+    try {
+      const { journal, input } = await resume(
+        { carriers: { routingMode: 'LOCAL_ONLY' } },
+        undefined,
+        'no-such-folder',
+      );
+
+      expect(input.carriers).toEqual({ routingMode: 'LOCAL_ONLY' });
+      expect(input.threadId).toBe(journal.threadId);
+    } finally {
+      source.dispose();
+    }
   });
 
   it('keeps the picked model', async () => {

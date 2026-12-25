@@ -2,6 +2,13 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.157.0
+
+Two fixes to resumed runs.
+
+- **Fixed: with project notes on, a resumed run still lost its routing mode and picked model.** 1.156.0 said this was fixed; it was not for that case.
+- **Fixed: the run journal tool could overwrite how a run is resumed.** Only ClawAI writes that part now.
+
 ## 1.156.0
 
 A resumed run keeps its routing mode and picked model.

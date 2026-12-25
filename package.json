@@ -2,7 +2,7 @@
   "name": "clawai-coding-agent",
   "displayName": "%extension.displayName%",
   "description": "%extension.description%",
-  "version": "1.156.0",
+  "version": "1.157.0",
   "publisher": "clawai",
   "license": "SEE LICENSE IN LICENSE",
   "icon": "resources/icon.png",

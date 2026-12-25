@@ -115,6 +115,11 @@ export function vscodeRuntimeExecutionDependencies(
     targetRouter: route,
     fingerprint: (signal) => host.fingerprint(signal),
     hash: (value) => host.hash(value),
+    // `memory.input` may be a copy; the window and its helpers know only `input`.
+    restore: (restored) => {
+      Object.assign(input, restored);
+      Object.assign(memory.input, restored);
+    },
     setActive: (runtime, runId) => {
       if (runId !== undefined) ownRunId = runId;
       host.setActiveRuntime(runtime, runId ?? ownRunId, input);

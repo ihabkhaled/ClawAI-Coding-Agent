@@ -218,20 +218,23 @@ export function appendApprovalReceipt(
 }
 
 /**
- * A journal handed in by a tool call keeps the receipts already stored. Only the
- * host writes them, so the model can neither author one nor erase one by saving.
+ * A journal handed in by a tool call keeps what only the host writes: the
+ * approval receipts, and the recovery capsule that says how a run is resumed
+ * and routed. The model can neither author these nor change or erase them.
  */
-export function withStoredApprovalReceipts(
+export function withStoredHostRecords(
   candidate: DurableRunJournal,
   stored: DurableRunJournal | undefined,
 ): DurableRunJournal {
   const next: DurableRunJournal = { ...candidate };
   delete next.approvalReceipts;
   delete next.droppedApprovalReceipts;
+  delete next.recovery;
   if (stored?.approvalReceipts !== undefined) next.approvalReceipts = stored.approvalReceipts;
   if (stored?.droppedApprovalReceipts !== undefined) {
     next.droppedApprovalReceipts = stored.droppedApprovalReceipts;
   }
+  if (stored?.recovery !== undefined) next.recovery = stored.recovery;
   return next;
 }
 

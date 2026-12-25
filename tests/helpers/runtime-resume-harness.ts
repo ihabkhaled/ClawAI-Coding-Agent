@@ -249,6 +249,7 @@ export function resumeHost(script: ResumeScript) {
     configuration: () => ({ effortMode: 'ULTRA', agentMode: 'AUTO', permissionMode: 'ASK' }),
     targetRouter: () => ({ execute }),
     setActive: () => undefined,
+    restore: () => undefined,
     releaseApprovals: () => undefined,
   };
   return {

@@ -38,6 +38,11 @@ import type { RuntimeStudioInput } from './runtime-studio.types';
 import type { RuntimeToolExecutorPort, RuntimeToolPolicyPort } from './runtime-tool-dispatcher';
 import type { RuntimeToolRouter } from './runtime-tool-router';
 
+type RestoredRequest = Pick<
+  RuntimeStudioInput,
+  'provider' | 'model' | 'carriers' | 'routeUnknown' | 'threadId'
+>;
+
 export interface RuntimeStudioExecutionDependencies {
   readonly input: RuntimeStudioInput;
   readonly manifest: CapabilityManifest;
@@ -60,6 +65,8 @@ export interface RuntimeStudioExecutionDependencies {
   readonly fingerprint: (signal: AbortSignal) => Promise<RuntimeFingerprint>;
   readonly hash: (value: unknown) => string;
   readonly setActive: (runtime: RuntimeRunService | undefined, runId?: string) => void;
+  /** Writes what a resume knows onto the request the window registers, and onto this run's copy. */
+  readonly restore: (restored: RestoredRequest) => void;
   /** Withdraw the run's approval prompts once it can no longer answer them. */
   readonly releaseApprovals: () => void;
   /** Whether the conversation's answers were built from outside text. */
@@ -406,7 +413,7 @@ export async function recoverRuntimeStudio(
   releaseHistory();
   dependencies.input.onResumedThread?.(journal.threadId);
   // Before the run is registered below: its helpers read its route and conversation from here.
-  Object.assign(dependencies.input, resumedRoute(capsule.start), { threadId: journal.threadId });
+  dependencies.restore({ ...resumedRoute(capsule.start), threadId: journal.threadId });
   const tracker = new RuntimeJournalTracker(dependencies.journals);
   tracker.resume(journal);
   runtime.recover(
