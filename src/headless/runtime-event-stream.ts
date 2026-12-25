@@ -1,3 +1,4 @@
+import { clawFetch } from '../core/client-version';
 import {
   createRuntimeStreamIdleTracker,
   RuntimeStreamIdleError,
@@ -236,7 +237,7 @@ async function* connectedFrames(
     generation: request.run.generation,
     after: String(after),
   });
-  const response = await (request.fetcher ?? fetch)(
+  const response = await clawFetch(request.fetcher)(
     `${request.baseUrl}/chat-messages/stream/${encodeURIComponent(request.run.threadId)}?${query.toString()}`,
     {
       headers: { Authorization: `Bearer ${token}`, Accept: 'text/event-stream' },

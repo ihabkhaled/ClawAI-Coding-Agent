@@ -210,7 +210,7 @@
   "config.modelTeam.maxTokens": "Nombre maximal de jetons par relecture, estimé d’après la longueur du texte. Aucune nouvelle question ne démarre sans marge suffisante.",
   "config.modelTeam.maxRounds": "Nombre de tours de questions par relecture, deux au maximum.",
   "config.modelTeam.maxSeconds": "Durée maximale d’une relecture, en secondes.",
-  "config.chat.useRuntimeV2": "Utiliser le nouveau moteur d'agent pour la discussion, @clawai et les commandes de modification. La discussion ne peut que lire votre espace de travail ; les commandes de modification demandent comme d'habitude. Une demande très longue, un espace de travail non approuvé ou un serveur antérieur à 1.332.9 utilise encore l'ancien moteur. Vos paramètres utilisateur uniquement.",
+  "config.chat.useRuntimeV2": "Utiliser le nouveau moteur d'agent pour la discussion, @clawai et les commandes de modification. Désactivez-le pour utiliser l'ancien moteur, un choix conservé pendant une version. La discussion ne peut que lire votre espace de travail ; les commandes de modification demandent comme d'habitude. Une demande très longue, une modification dans un espace de travail non approuvé ou un serveur antérieur à 1.332.9 utilise encore l'ancien moteur. Vos paramètres utilisateur uniquement.",
   "command.diagnosticReportsToggle.title": "Activer ou désactiver les rapports d'échec",
   "command.diagnosticReportsPreview.title": "Prévisualiser les rapports d'échec",
   "command.diagnosticReportsSent.title": "Voir les rapports d'échec envoyés",

@@ -1,4 +1,5 @@
 import { accessTokenExpiresAt } from '../core/access-token-expiry';
+import { clawFetch } from '../core/client-version';
 import { isPasswordChangeRequired, passwordChangeRefusal } from '../core/password-change';
 
 import { withRetries } from './retry-policy';
@@ -37,7 +38,7 @@ export class TokenSession {
   private readonly fetcher: typeof fetch;
 
   constructor(private readonly options: TokenSessionOptions) {
-    this.fetcher = options.fetch ?? fetch;
+    this.fetcher = clawFetch(options.fetch);
     this.accessToken = options.tokens.accessToken;
     this.refreshToken = options.tokens.refreshToken;
     this.issuedAt = this.now();

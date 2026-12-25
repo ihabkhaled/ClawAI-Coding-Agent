@@ -1,3 +1,5 @@
+import { RUNTIME_ENGINE_ON_BY_DEFAULT } from '../core/runtime/runtime-chat-route.constants';
+
 import { AGENT_SDK_DEFAULTS } from './agent-sdk.constants';
 import { withinAgentFile } from './agent-team-file';
 import { browserToolkit } from './browser-toolkit';
@@ -139,7 +141,15 @@ function researchParts(
           model: config.vision.model,
           port:
             config.vision.port ??
-            httpVision(backendUrl, token, fetch, {}, { runtimeV2: config.vision.runtimeV2 }),
+            httpVision(
+              backendUrl,
+              token,
+              undefined,
+              {},
+              {
+                runtimeV2: config.vision.runtimeV2 ?? RUNTIME_ENGINE_ON_BY_DEFAULT,
+              },
+            ),
         }),
   ];
 }

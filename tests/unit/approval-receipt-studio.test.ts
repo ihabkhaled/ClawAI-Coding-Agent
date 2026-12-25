@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 
 import { APPROVAL_RECEIPT_WRITE_FAILED_MESSAGE } from '../../src/core/run-approval-receipt.constants';
+import { webText } from '../../src/core/web-text';
 import { RunJournalService } from '../../src/services/run-journal-service';
 import { RuntimePolicyV2Adapter } from '../../src/services/runtime-policy-v2-adapter';
 import {
@@ -334,5 +335,68 @@ describe('approval receipts through the studio', () => {
         decision: 'approved',
       }),
     ]);
+  });
+});
+
+describe('a run that may write, after an answer built from outside text', () => {
+  const thread = 'thread:receipt-studio';
+  const start = async (answered: boolean, readOnly: boolean) => {
+    webText.use(undefined);
+    const host = studio(async () => true);
+    const asked = vi.fn(async (_threadId: string) => answered);
+    const dependencies = host.dependencies();
+    await executeRuntimeStudio({
+      ...dependencies,
+      input: { ...dependencies.input, ...(readOnly ? { readOnly: true } : {}) },
+      earlierOutsideText: asked,
+    });
+    return asked;
+  };
+
+  it.each([true, false])('marks the conversation before it starts (%s)', async (answered) => {
+    const asked = await start(answered, false);
+
+    expect(asked).toHaveBeenCalledWith(thread, expect.any(AbortSignal));
+    expect(webText.holds(thread)).toBe(answered);
+  });
+
+  it('asks for this run only when the history cannot be read', async () => {
+    webText.use(undefined);
+    const host = studio(async () => true);
+    const dependencies = host.dependencies();
+    const during: boolean[] = [];
+    await executeRuntimeStudio({
+      ...dependencies,
+      hash: (value) => {
+        during.push(webText.holds(thread));
+        return dependencies.hash(value);
+      },
+      earlierOutsideText: async () => 'unknown',
+    });
+
+    expect(during).toContain(true);
+    expect(webText.holds(thread)).toBe(false);
+  });
+
+  it('lets go of that hold when the run cannot even be set up', async () => {
+    webText.use(undefined);
+    const host = studio(async () => true);
+    const dependencies = host.dependencies();
+
+    await expect(
+      executeRuntimeStudio({
+        ...dependencies,
+        targetRouter: () => {
+          throw new Error('no router');
+        },
+        earlierOutsideText: async () => 'unknown',
+      }),
+    ).rejects.toThrow('no router');
+
+    expect(webText.holds(thread)).toBe(false);
+  });
+
+  it('is not looked up for a run that cannot write', async () => {
+    expect(await start(true, true)).not.toHaveBeenCalled();
   });
 });

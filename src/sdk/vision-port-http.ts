@@ -1,3 +1,4 @@
+import { clawFetch } from '../core/client-version';
 import { limitKind } from '../core/retry-classifier';
 import { threadOriginForSource } from '../core/thread-source';
 import { RuntimeHttpError } from '../headless/runtime-http-error';
@@ -49,10 +50,11 @@ type Json = Record<string, unknown>;
 export function httpVision(
   baseUrl: string,
   token: () => string | undefined,
-  fetcher: typeof fetch = fetch,
+  base?: typeof fetch,
   timing: VisionHttpTiming = {},
   options: VisionHttpOptions = {},
 ): VisionPort {
+  const fetcher = clawFetch(base);
   const call = async (path: string, options: Call = {}): Promise<Json> => {
     const bearer = token();
     const signal = AbortSignal.timeout(VISION_REQUEST_TIMEOUT_MS);

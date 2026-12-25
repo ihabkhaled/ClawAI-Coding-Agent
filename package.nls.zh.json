@@ -210,7 +210,7 @@
   "config.modelTeam.maxTokens": "单次审查最多可用的令牌数，按文本长度估算。余量不足时不会开始新的提问。",
   "config.modelTeam.maxRounds": "单次审查的提问轮数，最多两轮。",
   "config.modelTeam.maxSeconds": "单次审查最多可用的秒数。",
-  "config.chat.useRuntimeV2": "在聊天、@clawai 和编辑命令中使用较新的智能体引擎。聊天只能读取您的工作区；编辑命令照常请求确认。超长请求、不受信任的工作区或低于 1.332.9 的服务器仍使用旧引擎。仅从您的用户设置读取。",
+  "config.chat.useRuntimeV2": "对聊天、@clawai 和编辑命令使用新版智能体引擎。关闭后使用旧引擎，此开关再保留一个版本。聊天只能读取您的工作区；编辑命令照常询问。请求过长、在不受信任的工作区中编辑，或服务器版本低于 1.332.9 时，仍使用旧引擎。仅以您自己的用户设置为准。",
   "command.diagnosticReportsToggle.title": "开启或关闭故障报告",
   "command.diagnosticReportsPreview.title": "预览故障报告",
   "command.diagnosticReportsSent.title": "查看已发送的故障报告",

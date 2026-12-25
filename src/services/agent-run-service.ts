@@ -11,7 +11,7 @@ import {
 import { combineTokens, runMetadata, transportedContext } from './agent-run-metadata';
 import { RejectedChangeNotes } from './rejected-change-notes';
 import { buildToolResultPrompt, isDiagnosticToolPlan } from './tool-result-prompt';
-import { askingForWebText } from './web-text-session';
+import { askingForWebText, noteEarlierOutsideText } from './web-text-session';
 import {
   buildAnalysisPrompt,
   buildEditPlanRepairPrompt,
@@ -71,6 +71,7 @@ async function collectContext(
   context: AgentRunContextPort,
   session: AgentRunSessionPort,
 ): Promise<CollectedContext> {
+  if (input.collected !== undefined) return input.collected;
   const resolvedMode = context.resolve(input.contextMode);
   if (
     resolvedMode === 'workspace' &&
@@ -338,15 +339,10 @@ export class AgentRunService {
       };
     }
     callbacks.onPhase(createAgentRunSnapshot('reviewing', plan, plan.summary));
-    const editResult: SafeEditResult =
+    const editResult =
       plan.files.length === 0
         ? { applied: true, previews: [] }
-        : await this.edits.previewAndApply(
-            plan,
-            signal,
-            askingForWebText(session, threadId),
-            prompt,
-          );
+        : await this.reviewedApply(plan, signal, session, threadId, prompt);
     this.rejectedChanges.record(threadId, editResult.rejected, editResult.modelNote);
     const filesApplied = plan.files.length > 0 && editResult.applied;
     enforcePostEditCancellation(signal, filesApplied);
@@ -373,6 +369,27 @@ export class AgentRunService {
       ...commandMetadata(commandOutcome),
       ...runMetadata(threadId, tokens),
     };
+  }
+
+  /** The older engine sends no event for a server tool, so the history is read before a write. */
+  private async reviewedApply(
+    plan: EditPlan,
+    signal: AbortSignal,
+    session: AgentRunSessionPort,
+    threadId: string | undefined,
+    prompt: string,
+  ): Promise<SafeEditResult> {
+    const release = await noteEarlierOutsideText(this.edits.earlierOutsideText, threadId, signal);
+    try {
+      return await this.edits.previewAndApply(
+        plan,
+        signal,
+        askingForWebText(session, threadId),
+        prompt,
+      );
+    } finally {
+      release();
+    }
   }
 
   private async attemptCommands(

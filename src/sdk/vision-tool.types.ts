@@ -44,7 +44,7 @@ export interface AgentVisionOptions {
   readonly model?: string | undefined;
   /** Substituted in tests. */
   readonly port?: VisionPort | undefined;
-  /** Asks as a Runtime V2 run with no tools, where the server takes one. Off by default. */
+  /** Asks as a Runtime V2 run with no tools, where the server takes one. On by default. */
   readonly runtimeV2?: boolean | undefined;
 }
 

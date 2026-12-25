@@ -197,6 +197,7 @@ export async function panel(backend: ParityBackend, options: PanelOptions = {}) 
       postEvent: async (event: { type?: string; delta?: string }, requestId: string) => {
         if (event.type === 'CONTENT_DELTA') of(requestId).streamed += event.delta ?? '';
       },
+      postCommandTurn: async () => undefined,
       postResult: async (result: { content: string }, requestId: string) => {
         of(requestId).answer = result.content;
       },

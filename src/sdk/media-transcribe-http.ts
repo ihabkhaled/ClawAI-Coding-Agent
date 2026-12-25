@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { clawFetch } from '../core/client-version';
 import { RuntimeHttpError } from '../headless/runtime-http-error';
 
 import { MEDIA_TRANSCRIBE_PATH } from './media-transcribe.constants';
@@ -28,8 +29,9 @@ export const mediaTranscriptSchema = z
 export function httpMediaTranscribe(
   baseUrl: string,
   token: () => string | undefined,
-  fetcher: typeof fetch = fetch,
+  base?: typeof fetch,
 ): MediaTranscribePort {
+  const fetcher = clawFetch(base);
   return {
     transcribe: async (body: MediaTranscribeInput, signal?: AbortSignal) => {
       const bearer = token();

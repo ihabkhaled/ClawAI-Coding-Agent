@@ -21,8 +21,10 @@ vi.mock('vscode', () => ({
   ConfigurationTarget: { Global: 1 },
 }));
 
+import manifest from '../../package.json';
 import { MODEL_TEAM_DEFAULT_LIMITS } from '../../src/core/model-team.constants';
 import { readOptInToolValues } from '../../src/core/opt-in-tool-settings';
+import { RUNTIME_ENGINE_ON_BY_DEFAULT } from '../../src/core/runtime/runtime-chat-route.constants';
 import { userBrowserEngine } from '../../src/infrastructure/browser-engine-setting';
 import { editorToolSwitchedOn } from '../../src/infrastructure/vscode-editor-tool-setting';
 import { fileCreationSwitchedOn } from '../../src/infrastructure/vscode-file-creation-workspace';
@@ -162,13 +164,19 @@ describe('clawAI.tools.createFilesEnabled', () => {
 });
 
 describe('clawAI.chat.useRuntimeV2', () => {
-  it('is off by default, on for a user true, and ignores bad or repository values', () => {
-    expect(runtimeChatEnabled()).toBe(false);
-    settings.repository['chat.useRuntimeV2'] = true;
-    expect(runtimeChatEnabled()).toBe(false);
-    settings.user['chat.useRuntimeV2'] = 'true';
-    expect(runtimeChatEnabled()).toBe(false);
-    settings.user['chat.useRuntimeV2'] = true;
+  it('is on by default, off for a user false, and ignores bad or repository values', () => {
     expect(runtimeChatEnabled()).toBe(true);
+    settings.repository['chat.useRuntimeV2'] = false;
+    expect(runtimeChatEnabled()).toBe(true);
+    settings.user['chat.useRuntimeV2'] = 'false';
+    expect(runtimeChatEnabled()).toBe(true);
+    settings.user['chat.useRuntimeV2'] = false;
+    expect(runtimeChatEnabled()).toBe(false);
+  });
+
+  it('declares the same default in the manifest as the code uses', () => {
+    const declared = manifest.contributes.configuration.properties['clawAI.chat.useRuntimeV2'];
+
+    expect(declared).toMatchObject({ default: RUNTIME_ENGINE_ON_BY_DEFAULT });
   });
 });

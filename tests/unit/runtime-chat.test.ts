@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+const warned = vi.hoisted(() => vi.fn());
+
 const setting = vi.hoisted(() => {
   const state = { value: undefined as unknown, workspace: undefined as unknown };
   return state;
@@ -7,6 +9,7 @@ const setting = vi.hoisted(() => {
 
 vi.mock('vscode', () => ({
   l10n: { t: (message: string) => message },
+  window: { showWarningMessage: warned },
   workspace: {
     getConfiguration: () => ({
       inspect: () => ({ globalValue: setting.value, workspaceValue: setting.workspace }),
@@ -16,8 +19,9 @@ vi.mock('vscode', () => ({
 
 import { runsResearch } from '../../src/core/runtime/runtime-chat-route';
 import { runtimeProtocolFallback } from '../../src/core/runtime/runtime-negotiation';
+import { showUnsupportedTurnNotice } from '../../src/services/outdated-server-notice';
 import { PromptExecutionService } from '../../src/services/prompt-execution-service';
-import { chatCarriers, runtimeChatEnabled } from '../../src/services/runtime-chat';
+import { chatCarriers, runtimeChatEnabled, runtimeChatPort } from '../../src/services/runtime-chat';
 import { testRuntimeConfiguration } from '../helpers/runtime-configuration';
 
 import type { RuntimeStudioInput } from '../../src/services/runtime-studio.types';
@@ -25,6 +29,10 @@ import type { RuntimeStudioInput } from '../../src/services/runtime-studio.types
 interface Options {
   readonly enabled?: boolean;
   readonly oldServer?: boolean;
+  /** What a Runtime V2 server says a start may carry. */
+  readonly startFields?: Record<string, boolean>;
+  /** The port the coordinator builds, with its real notice. */
+  readonly realPort?: boolean;
   readonly threadId?: string;
   readonly fail?: Error;
   readonly rules?: () => Promise<string>;
@@ -84,11 +92,12 @@ function harness(options: Options = {}) {
     },
     generations: { enqueue },
     projectRules: options.rules ?? (async () => 'Always add tests.'),
-    runtimeChat: {
-      enabled: () => options.enabled ?? true,
-      logger: { info, warn: vi.fn(), error: vi.fn() },
-      studio: { execute },
-    },
+    runtimeChat: ((): unknown => {
+      const logger = { info, warn: vi.fn(), error: vi.fn() };
+      return options.realPort === true
+        ? runtimeChatPort(logger as never, { execute }, showUnsupportedTurnNotice)
+        : { enabled: () => options.enabled ?? true, logger, studio: { execute } };
+    })(),
     state: {
       snapshot: {
         models: [],
@@ -100,14 +109,19 @@ function harness(options: Options = {}) {
               : {
                   mode: 'runtime-v2',
                   version: '2.0',
-                  descriptor: { startFields: { chatTurn: true } },
+                  descriptor: { startFields: options.startFields ?? { chatTurn: true } },
                 },
           capabilityManifest: { targets: [{ capabilities: ['workspace.files'] }] },
         },
       },
       update: vi.fn(),
     },
-    view: () => ({ postEvent: vi.fn(async () => undefined), postResult, releaseRequest }),
+    view: () => ({
+      postCommandTurn: vi.fn(),
+      postEvent: vi.fn(async () => undefined),
+      postResult,
+      releaseRequest,
+    }),
   } as never);
   return {
     createThread,
@@ -161,17 +175,17 @@ describe('the user setting', () => {
     setting.workspace = undefined;
   });
 
-  it('is off by default and for a value that is not a boolean', () => {
-    expect(runtimeChatEnabled()).toBe(false);
-    setting.value = 'yes';
-    expect(runtimeChatEnabled()).toBe(false);
+  it('is on by default and for a value that is not a boolean', () => {
+    expect(runtimeChatEnabled()).toBe(true);
+    setting.value = 'no';
+    expect(runtimeChatEnabled()).toBe(true);
   });
 
-  it('is on only when the user turned it on, never because a repository did', () => {
-    setting.workspace = true;
-    expect(runtimeChatEnabled()).toBe(false);
-    setting.value = true;
+  it('is off only when the user turned it off, never because a repository did', () => {
+    setting.workspace = false;
     expect(runtimeChatEnabled()).toBe(true);
+    setting.value = false;
+    expect(runtimeChatEnabled()).toBe(false);
   });
 });
 
@@ -242,6 +256,18 @@ describe('panel chat through Runtime V2', () => {
     expect(subject.info).toHaveBeenCalledWith(
       'Chat kept on the older engine',
       expect.objectContaining({ reason, requestId: 'request-1' }),
+    );
+  });
+
+  it('tells the user once when the server has V2 but not what the turn needs', async () => {
+    warned.mockClear();
+    setting.value = undefined;
+    const subject = harness({ realPort: true, startFields: { workspaceContext: true } });
+    await subject.service.send(plain);
+    await subject.service.send({ ...plain, requestId: 'request-2' });
+    expect(subject.legacySend).toHaveBeenCalledTimes(2);
+    expect(warned).toHaveBeenCalledExactlyOnceWith(
+      'Your ClawAI server does not support this in the new agent engine yet, so the older one is used until the server is updated.',
     );
   });
 

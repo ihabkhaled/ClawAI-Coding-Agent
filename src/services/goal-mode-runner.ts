@@ -1,7 +1,12 @@
 import { randomUUID } from 'node:crypto';
 
 import { goalTurnPrompt, parseGoalCheckCommand } from '../core/goal-check';
-import { advanceGoalSpendMeter, goalSpendMicroUsd, startGoalSpendMeter } from '../core/goal-spend';
+import {
+  advanceGoalSpendMeter,
+  goalSpentMicroUsd,
+  goalSpendUnpricedTokens,
+  startGoalSpendMeter,
+} from '../core/goal-spend';
 import { openChecks } from '../core/run-goal';
 
 import { GoalModeService } from './goal-mode-service';
@@ -192,6 +197,7 @@ export class GoalModeRunner {
     this.publish(goal, 'running');
     // No first reading means no way to hold the goal to its spend limit.
     if (!(await untilAborted(this.measureSpend(goal), signal))) return 'spend-unreadable';
+    await untilAborted(Promise.resolve(this.ports.announceFreeSpend?.()), signal);
     const conversation = await untilAborted(
       this.ports.openConversation(goal.statement, goal.origin),
       signal,
@@ -316,7 +322,7 @@ export class GoalModeRunner {
       if (meter === undefined) return false;
       goal.meter = meter;
       const counted = this.service.status(goal.runId)?.usage.spendMicroUsd ?? 0;
-      const added = goalSpendMicroUsd(meter) - counted;
+      const added = goalSpentMicroUsd(meter) - counted;
       this.service.recordUsage(goal.runId, added, this.elapsed(goal));
       return true;
     } catch (error: unknown) {
@@ -337,6 +343,12 @@ export class GoalModeRunner {
   private viewOf(goal: ActiveGoal, state: GoalModeView['state']): GoalModeView {
     const status = this.service.status(goal.runId);
     if (status === undefined) throw new Error('Goal mode has no such goal');
-    return { runId: goal.runId, state, status };
+    const unpriced = goal.meter === undefined ? undefined : goalSpendUnpricedTokens(goal.meter);
+    return {
+      runId: goal.runId,
+      state,
+      status,
+      ...(unpriced === undefined ? {} : { unpricedTokens: unpriced }),
+    };
   }
 }

@@ -84,6 +84,8 @@ export interface RuntimeTransportPort {
    * body). Used only when the config asks with `reportPresence`.
    */
   readonly heartbeat?: (token: string, signal: AbortSignal) => Promise<void>;
+  /** Optional: a signed-in GET, used to read the history of a continued thread. */
+  readonly accountRead?: (token: string, path: string) => Promise<unknown>;
   /**
    * Optional: supplies full definitions for tools the run declared deferred at start
    * (`POST chat-messages/runtime/runs/:runId/tools`). Without it `deferTools` is ignored.

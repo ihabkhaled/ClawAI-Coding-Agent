@@ -5,6 +5,7 @@ import type { ReviewChange } from '../core/edit-hunks.types';
 import type { EditPlan, WorkspaceCommand } from '../core/edit-plan';
 import type { ExternalOutputGrant } from '../core/external-output-grants';
 import type { ResolvedModelSelection } from '../core/model-catalog';
+import type { ReadOutsideHistory } from '../core/outside-answer.types';
 import type { PermissionOperation } from '../core/permission-policy.types';
 import type { ResearchMode } from '../core/research-mode';
 import type { TokenReceipt } from '../core/token-telemetry';
@@ -56,6 +57,8 @@ export interface CommandExecutionResult {
 }
 
 export interface AgentRunEditPort extends AgentRunCommandPort {
+  /** Asked before a write: whether an earlier answer of the thread brought outside text. */
+  readonly earlierOutsideText?: ReadOutsideHistory;
   previewAndApply(
     plan: EditPlan,
     signal: AbortSignal,
@@ -65,6 +68,8 @@ export interface AgentRunEditPort extends AgentRunCommandPort {
 }
 
 export interface AgentRunInput {
+  /** Read from the editor before the chat took the focus; used instead of reading it again. */
+  collected?: CollectedContext;
   configuration: RuntimeConfiguration;
   content: string;
   contextMode: ContextMode;

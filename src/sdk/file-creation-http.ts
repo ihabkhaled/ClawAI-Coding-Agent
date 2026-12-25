@@ -1,6 +1,7 @@
 import { fileCreationPort } from '../backend/file-creation-client';
 import { downloadCreatedFile } from '../backend/file-creation-download';
 import { retentionRequestHeaders } from '../backend/zero-retention-guard';
+import { clawFetch } from '../core/client-version';
 import { RuntimeHttpError } from '../headless/runtime-http-error';
 
 import { FILE_CREATION_REQUEST_TIMEOUT_MS } from './file-creation-tool.constants';
@@ -21,8 +22,9 @@ interface JsonRequest {
 export function httpFileCreation(
   baseUrl: string,
   token: () => string | undefined,
-  fetcher: typeof fetch = fetch,
+  base?: typeof fetch,
 ): FileCreationPort {
+  const fetcher = clawFetch(base);
   const request = async <T>(
     path: string,
     schema: z.ZodType<T>,

@@ -8,7 +8,7 @@ import type { AddressInfo } from 'node:net';
 
 /** One request the server saw, numbered per route so a test can fail "the first two". */
 export interface FlakyCall {
-  readonly route: 'thread' | 'memory' | 'start' | 'results' | 'stream';
+  readonly route: 'thread' | 'history' | 'memory' | 'start' | 'results' | 'stream';
   /** 1 for the first request to this route. */
   readonly count: number;
   readonly body: Record<string, unknown> | undefined;
@@ -47,6 +47,7 @@ async function readJson(request: IncomingMessage): Promise<Record<string, unknow
 function routeOf(pathname: string, method: string): FlakyCall['route'] | undefined {
   if (pathname.endsWith('/chat-threads')) return 'thread';
   if (method === 'PATCH' && pathname.includes('/chat-threads/')) return 'memory';
+  if (method === 'GET' && pathname.includes('/chat-messages/thread/')) return 'history';
   if (pathname.endsWith('/runtime/runs')) return 'start';
   if (pathname.endsWith('/results')) return 'results';
   return pathname.includes('/chat-messages/stream/') ? 'stream' : undefined;
@@ -68,6 +69,7 @@ function reply(response: ServerResponse, planned: FlakyReply): void {
 const NORMAL_REPLIES: Partial<Record<FlakyCall['route'], FlakyReply>> = {
   thread: { status: 201, body: { id: 'thread-1' } },
   memory: { status: 200, body: { id: 'thread-1' } },
+  history: { status: 200, body: { data: [], meta: { total: 0, limit: 100 } } },
   start: { status: 202, body: { runId: 'run-1', generation: 'gen-1' } },
 };
 

@@ -210,7 +210,7 @@
   "config.modelTeam.maxTokens": "Máximo de tokens por revisão, estimado pelo tamanho do texto. Nenhuma nova pergunta começa sem margem para ela.",
   "config.modelTeam.maxRounds": "Rodadas de perguntas por revisão, no máximo duas.",
   "config.modelTeam.maxSeconds": "Máximo de segundos que uma revisão pode levar.",
-  "config.chat.useRuntimeV2": "Usar o mecanismo de agente mais novo no chat, no @clawai e nos comandos de edição. O chat só pode ler o seu espaço de trabalho; os comandos de edição perguntam como sempre. Um pedido muito longo, um espaço de trabalho não confiável ou um servidor anterior à 1.332.9 continuam usando o mecanismo anterior. Somente das suas configurações de usuário.",
+  "config.chat.useRuntimeV2": "Usar o mecanismo de agente mais novo para o chat, @clawai e os comandos de edição. Desative para usar o mecanismo anterior, uma opção mantida por uma versão. O chat só pode ler o seu espaço de trabalho; os comandos de edição perguntam como sempre. Uma solicitação muito longa, editar em um espaço de trabalho não confiável ou um servidor anterior à 1.332.9 continuam usando o mecanismo anterior. Somente nas suas configurações de usuário.",
   "command.diagnosticReportsToggle.title": "Ativar ou desativar os relatórios de falhas",
   "command.diagnosticReportsPreview.title": "Pré-visualizar os relatórios de falhas",
   "command.diagnosticReportsSent.title": "Ver os relatórios de falhas enviados",

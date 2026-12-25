@@ -134,7 +134,12 @@ async function panel(routingMode: RoutingMode = 'AUTO', old: () => void = () => 
       },
       update: vi.fn(),
     },
-    view: () => ({ postEvent: vi.fn(), postResult: vi.fn(), releaseRequest: vi.fn() }),
+    view: () => ({
+      postCommandTurn: vi.fn(),
+      postEvent: vi.fn(),
+      postResult: vi.fn(),
+      releaseRequest: vi.fn(),
+    }),
   } as never);
   return { service, olderSend };
 }

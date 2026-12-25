@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 
+import { clawFetch } from '../core/client-version';
 import {
   PRESENCE_HEARTBEAT_PATH,
   PRESENCE_REQUEST_TIMEOUT_MS,
@@ -102,7 +103,7 @@ export class HeadlessTransport {
   /** Ends the bootstrap session; best effort, tried once, and never a reason to fail. */
   private async endSession(token: string): Promise<void> {
     try {
-      await fetch(this.baseUrl + LOGOUT_PATH, {
+      await clawFetch()(this.baseUrl + LOGOUT_PATH, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
         signal: AbortSignal.timeout(BOOTSTRAP_LOGOUT_TIMEOUT_MS),
@@ -115,7 +116,7 @@ export class HeadlessTransport {
   /** Marks the person online (`204`): one attempt, no body, so nothing of the run travels. */
   async heartbeat(token: string, signal: AbortSignal): Promise<void> {
     const bearer = (await this.bearer(token)) ?? token;
-    const response = await fetch(this.baseUrl + PRESENCE_HEARTBEAT_PATH, {
+    const response = await clawFetch()(this.baseUrl + PRESENCE_HEARTBEAT_PATH, {
       method: 'POST',
       headers: { Authorization: `Bearer ${bearer}` },
       signal: AbortSignal.any([signal, AbortSignal.timeout(PRESENCE_REQUEST_TIMEOUT_MS)]),
@@ -364,7 +365,7 @@ export class HeadlessTransport {
         ? (options.signal ?? this.retry.signal)
         : AbortSignal.any([options.signal, this.retry.signal]);
     return withRetries(this.retry, async () => {
-      const response = await fetch(this.baseUrl + path, {
+      const response = await clawFetch()(this.baseUrl + path, {
         method: options.method ?? 'POST',
         headers: {
           ...(payload === undefined ? {} : { 'Content-Type': 'application/json' }),

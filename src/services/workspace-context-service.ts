@@ -46,10 +46,17 @@ interface WorkspaceReadResult {
 }
 
 export class WorkspaceContextService {
+  private lastEditor: vscode.TextEditor | undefined;
+
   constructor(
     private readonly globalContext?: GlobalContextPort,
     private readonly scope = new WorkspaceScopeService(),
   ) {}
+
+  /** Told of every focus change: a chat tab takes VS Code's active editor away. */
+  noteEditor(editor: vscode.TextEditor | undefined): void {
+    if (editor !== undefined && this.scope.owns(editor.document.uri)) this.lastEditor = editor;
+  }
 
   readiness(): WorkspaceReadiness {
     const editor = vscode.window.activeTextEditor;
@@ -106,7 +113,7 @@ export class WorkspaceContextService {
   }
 
   async selection(configuration: RuntimeConfiguration): Promise<CollectedContext> {
-    const editor = vscode.window.activeTextEditor;
+    const editor = this.askedEditor();
     if (editor === undefined || editor.selection.isEmpty) {
       throw new Error(vscode.l10n.t('Select code before running this command.'));
     }
@@ -208,7 +215,7 @@ export class WorkspaceContextService {
   }
 
   async activeFile(configuration: RuntimeConfiguration): Promise<CollectedContext> {
-    const editor = vscode.window.activeTextEditor;
+    const editor = this.askedEditor();
     if (editor === undefined) {
       throw new Error(vscode.l10n.t('Open a file before running this command.'));
     }
@@ -294,6 +301,22 @@ export class WorkspaceContextService {
     const scoped = scopedRulesFor(folder.uri.fsPath, request);
     if (scoped.length > 0) contents.push(scoped);
     return contents.join('\n\n');
+  }
+
+  /**
+   * The editor an explicit "selection" or "file" request means: the focused one,
+   * or the last one while its file is still open. "Smart" does not use this.
+   */
+  private askedEditor(): vscode.TextEditor | undefined {
+    const editor = vscode.window.activeTextEditor ?? this.lastEditor;
+    if (editor === undefined || editor === vscode.window.activeTextEditor) return editor;
+    const file = editor.document.uri.toString();
+    const open = vscode.window.tabGroups.all.some((group) =>
+      group.tabs.some(
+        (tab) => tab.input instanceof vscode.TabInputText && tab.input.uri.toString() === file,
+      ),
+    );
+    return open ? editor : undefined;
   }
 
   /**

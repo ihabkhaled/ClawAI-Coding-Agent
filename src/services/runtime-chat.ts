@@ -9,7 +9,10 @@ import {
   runtimePromptFallback,
   wantsResearch,
 } from '../core/runtime/runtime-chat-route';
-import { RUNTIME_START_CLIENT_INTENT_CHARACTERS } from '../core/runtime/runtime-chat-route.constants';
+import {
+  RUNTIME_ENGINE_ON_BY_DEFAULT,
+  RUNTIME_START_CLIENT_INTENT_CHARACTERS,
+} from '../core/runtime/runtime-chat-route.constants';
 
 import { userSetting } from './feature-settings';
 import { runtimeConcurrencyKey } from './generation-scheduler';
@@ -29,9 +32,9 @@ import type {
   RuntimeChatTurn,
 } from './runtime-chat.types';
 
-/** Off unless the user turned it on in their own settings; a repository cannot. */
+/** The user's own setting, else the release's default; a repository cannot change it. */
 export function runtimeChatEnabled(): boolean {
-  return userSetting('chat.useRuntimeV2', z.boolean(), false);
+  return userSetting('chat.useRuntimeV2', z.boolean(), RUNTIME_ENGINE_ON_BY_DEFAULT);
 }
 
 export function runtimeChatPort(
@@ -52,6 +55,14 @@ export function runtimeChatPort(
     },
   };
 }
+
+/** Fallback reasons that mean the server, not this turn, is behind. */
+const SERVER_LACKS: ReadonlySet<string> = new Set([
+  'chat-features',
+  'context-mode',
+  'research-mode',
+  'router-mode',
+]);
 
 /** What this server says a run start may carry. */
 function startFieldsOf(protocol: RuntimeProtocolSelection): RuntimeStartFieldSupport | undefined {
@@ -89,11 +100,7 @@ export async function planRuntimeChat(
   if (blocked !== undefined) {
     logOlderPath(blocked);
     // A server with no V2 at all is already told about when it is negotiated.
-    if (
-      protocolSelection.mode === 'runtime-v2' &&
-      protocolSelection.descriptor.startFields === undefined &&
-      ['chat-features', 'context-mode', 'research-mode', 'router-mode'].includes(blocked)
-    ) {
+    if (protocolSelection.mode === 'runtime-v2' && SERVER_LACKS.has(blocked)) {
       runtime.oldServer?.();
     }
     return undefined;

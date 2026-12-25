@@ -1,4 +1,5 @@
 import type { ChatAttachment } from '../core/chat-attachment';
+import type { CollectedContext } from '../core/context-collector';
 import type { ContextMode } from '../core/context-mode';
 import type { ExternalOutputGrant, ExternalOutputGrantStore } from '../core/external-output-grants';
 import type { ResearchMode } from '../core/research-mode';
@@ -19,6 +20,10 @@ export type { ExternalOutputGrantStore };
 export interface ChatPromptInput {
   admission?: RequestAdmission;
   attachments?: ChatAttachment[];
+  /** Started by an editor command, not typed in the composer: the chat has no turn for it yet. */
+  fromCommand?: true;
+  /** Read from the editor before the chat took the focus. */
+  collected?: CollectedContext;
   content: string;
   contextMode: ContextMode;
   modelKey?: string;
@@ -30,6 +35,8 @@ export interface ChatPromptInput {
 export interface CompareInput {
   admission?: RequestAdmission;
   attachments?: ChatAttachment[];
+  /** Started by an editor command, not typed in the composer: the chat has no turn for it yet. */
+  fromCommand?: true;
   content: string;
   contextMode: ContextMode;
   modelKeys: string[];
@@ -42,6 +49,8 @@ export interface CompareInput {
 export interface AgentWorkflowInput {
   admission?: RequestAdmission;
   attachments?: ChatAttachment[];
+  /** Read from the editor before the chat took the focus. */
+  collected?: CollectedContext;
   content: string;
   contextMode: ContextMode;
   kind: WorkflowKind;

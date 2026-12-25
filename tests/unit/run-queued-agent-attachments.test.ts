@@ -163,3 +163,37 @@ describe('a queued agent run with research', () => {
     expect(harness.studioExecute).not.toHaveBeenCalled();
   });
 });
+
+describe('a composer agent run with the selection or the file', () => {
+  const collected = {
+    files: [{ content: 'return value * 2;', path: 'src/bug.ts' }],
+    receipt: { excluded: [], included: ['src/bug.ts'], totalBytes: 17, truncated: false },
+  };
+  const run = async (startFields: object) => {
+    const harness = parts({});
+    Object.assign(harness.parts.state.snapshot.runtime.protocolSelection, {
+      descriptor: { startFields },
+    });
+    const queued = input([]);
+    Object.assign(queued.queuedInput, { collected });
+    await runQueuedAgent(harness.parts, view, queued);
+    return harness.studioExecute.mock.calls[0]?.[0] as {
+      prompt: string;
+      carriers?: { workspaceContext?: string };
+    };
+  };
+
+  it('hands it to a server that takes the context beside the prompt', async () => {
+    const sent = await run({ workspaceContext: true });
+
+    expect(sent.carriers?.workspaceContext).toContain('return value * 2;');
+    expect(sent.prompt).toBe('Summarise the attached runbook.');
+  });
+
+  it('puts it inside the prompt for a server that does not', async () => {
+    const sent = await run({});
+
+    expect(sent.prompt).toContain('return value * 2;');
+    expect(sent.prompt).toContain('Summarise the attached runbook.');
+  });
+});

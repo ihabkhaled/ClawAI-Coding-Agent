@@ -28,3 +28,11 @@ export const RUNTIME_START_CLIENT_INTENT_CHARACTERS = 20_000;
  */
 // invariant(protocol): a fact about released servers, not a choice.
 export const RUNTIME_START_MINIMUM_SERVER_VERSION = '1.332.9';
+
+/**
+ * THE FLIP (1.153.0): whether the newer engine is used where the user chose
+ * nothing. `false`, together with the default of `clawAI.chat.useRuntimeV2` in
+ * package.json, gives back the older engine. The setting stays for one release.
+ */
+// invariant(protocol): which engine a release starts with, not a number anyone tunes.
+export const RUNTIME_ENGINE_ON_BY_DEFAULT = true as boolean;

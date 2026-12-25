@@ -16,6 +16,7 @@ import type { ToolInvocation } from '../core/runtime/runtime-tool-contracts';
 import type { BackendRuntimeTransport } from '../infrastructure/backend-runtime-transport';
 import type { OutputLogger } from '../infrastructure/output-logger';
 import type { ExternalOutputGrantStore } from './agent-coordinator.types';
+import type { BackendToolPorts } from './backend-tool-ports';
 import type { ConfigurationService } from './configuration-service';
 import type { FlagshipDeliveryService } from './flagship-delivery-service';
 import type { LifecycleHookPort } from './lifecycle-hook.types';
@@ -34,6 +35,8 @@ export interface VscodeRuntimeExecutionHost {
   readonly epochs: ToolInvocation['epochs'];
   readonly router: RuntimeToolRouter;
   readonly externalOutputs: ExternalOutputGrantStore;
+  /** Absent in a stand-in host; the window's studio always has it. */
+  readonly backendTools?: Pick<BackendToolPorts, 'outsideAnswers'>;
   readonly policy: RuntimePolicyV2Adapter;
   readonly hooks: LifecycleHookPort;
   readonly transport: BackendRuntimeTransport;
@@ -69,10 +72,19 @@ export function vscodeRuntimeExecutionDependencies(
   const readOnly = input.readOnly === true;
   // Each run builds its own dependencies, so this is the one run they speak for.
   let ownRunId: string | undefined;
+  type Routed = ReturnType<RuntimeStudioExecutionDependencies['targetRouter']>;
+  let routed: Routed | undefined;
+  // Routing raises the target epoch when the tool set changed, so it has to happen
+  // before the run takes its epochs, or the first run after a change is refused.
+  const route = (runtimeManifest: CapabilityManifest): Routed =>
+    (routed ??= scoped.executor(host.routeTargets(runtimeManifest)));
   return {
     input: memory.input,
     manifest,
-    epochs: host.epochs,
+    get epochs() {
+      route(manifest);
+      return host.epochs;
+    },
     router: host.router,
     definitions: describeExternalOutputRoots(
       runDefinitions(offered, input),
@@ -80,6 +92,9 @@ export function vscodeRuntimeExecutionDependencies(
     ),
     policy: readOnly ? readOnlyToolPolicy(host.policy) : host.policy,
     hooks: host.hooks,
+    ...(host.backendTools === undefined
+      ? {}
+      : { earlierOutsideText: host.backendTools.outsideAnswers }),
     transport: host.transport,
     stream: host.stream,
     observability: host.observability,
@@ -97,7 +112,7 @@ export function vscodeRuntimeExecutionDependencies(
       ]
         .filter((part) => part.length > 0)
         .join('\n\n'),
-    targetRouter: (runtimeManifest) => scoped.executor(host.routeTargets(runtimeManifest)),
+    targetRouter: route,
     fingerprint: (signal) => host.fingerprint(signal),
     hash: (value) => host.hash(value),
     setActive: (runtime, runId) => {

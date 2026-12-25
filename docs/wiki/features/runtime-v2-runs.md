@@ -23,7 +23,7 @@
 ## How to use
 
 - Settings: `clawAI.effortMode` (`LOW`, `MEDIUM`, `HIGH`, `MAX`, `XHIGH`, `ULTRA`; default `ULTRA`; resource scope) picks the run budget.
-  `clawAI.chat.useRuntimeV2` (default `false`, machine scope) is the plain-chat switch described below.
+  `clawAI.chat.useRuntimeV2` (default `true`, machine scope) is the chat engine switch described below.
 - Headless: `clawai -p "<task>"`; flags, events and exit codes are in [HEADLESS](../../HEADLESS.md). Every command id and setting is in the manifest
   (`package.json`) and its titles in `package.nls.json`.
 - Code map: `src/core/runtime/` (event reducer, run state, idle and terminal rules), `src/services/runtime-*.ts` (run service, recovery, repetition guard),
@@ -46,9 +46,9 @@
   the file.
 - A failed tool tells the model what went wrong, and a malformed request names the valid keys so the model can correct itself (2026-08-07 to 2026-08-12 commits).
 
-## Plain chat on Runtime V2 (off by default)
+## Plain chat on Runtime V2 (on by default since 1.153.0)
 
-- What: with `clawAI.chat.useRuntimeV2` on, a plain chat is answered by a V2 run that may only read the workspace.
+- What: with `clawAI.chat.useRuntimeV2` on (the default; `false` is the way back, kept for one release), a plain chat is answered by a V2 run that may only read the workspace.
 - Why, business: two chat engines cost twice to keep. This is the first step to retiring the old one without a big switch.
 - Why, product: the answer can look into the open project by itself. Why, technical: one protocol, one stream, one policy.
 - Before 2026-12-24: only a chat with no attached context, no research, automatic or one chosen model and a short
@@ -167,6 +167,18 @@
 
 - `tests/unit/runtime-event-reducer*.test.ts`, `runtime-protocol*`, `runtime-negotiation`, `runtime-event-stream-*`: protocol and reducer.
 - `tests/unit/runtime-run-service*.test.ts`, `runtime-tool-dispatcher*`, `runtime-invocation-registry*`, `runtime-tool-result`, `runtime-steering-queue`: loop, dispatch, steering.
+- Owner decision 2026-12-25 ("move all"): the default is on. Before: opt-in. After: on, with the setting as the way
+  back and the automatic fall back to the old engine when the server lacks a start field. One constant,
+  `RUNTIME_ENGINE_ON_BY_DEFAULT`, holds the default for the editor and the SDK image call. Not yet proven by a live round
+  on this version: the release waits for it.
+- Since 1.153.0 a server that has Runtime V2 but not what a turn needs (for example no `chatTurn`) is told to the user
+  once per window; before, only a server with no start fields at all was.
+- Since 1.153.0 the side question uses the new engine too.
+- Since 1.153.0 an answer that a V2 chat built from a connected app, a search or a generated file marks the conversation,
+  so later writes and commands ask. Those tools send no event to the editor, so the stored answer is read before a run
+  that may write, or before an older-engine edit. The history is paged (100 per page, at most 30; longer counts as
+  marked). A read failure asks for that run only, and Stop ends the read. The SDK and command line check a continued
+  thread the same way (`markContinuedThread`).
 - `tests/unit/runtime-stream-resume.test.ts`, `runtime-stream-idle*`, `runtime-studio-idle-failure`, `resume-run-activity`, `run-lost-continuation`, `runtime-startup-recovery`, `runtime-recovery-policy`, `vscode-runtime-recovery`, `durable-journal-evidence`, `runtime-journal-tracker`, `run-journal-search`.
 - `tests/unit/effort-mode.test.ts`, `runtime-studio-effort-budget`, `effort-budget-ending`, `runtime-run-budget`: budgets.
 - `tests/unit/conversation-rewind*.test.ts`, `conversation-session-rewind`, `checkpoint*`, `panel-repetition-*`, `repetition-guard`, `repetition-run`.
@@ -179,7 +191,7 @@
 - Tasks do not survive a restart (F015: "needs the run journal to carry them").
 - Duplicate guard counts apply to workspace calls, not to every tool; polling tools are excluded by design.
 - An agent run with research mode always takes the legacy path (1.77.0). A chat or Ask with research uses V2 only when
-  `clawAI.chat.useRuntimeV2` is on and the server runs the research of a read-only run (2026-12-24).
+  `clawAI.chat.useRuntimeV2` is not turned off and the server runs the research of a read-only run (2026-12-24).
 
 ## Open questions
 

@@ -31,6 +31,13 @@ const OUTCOMES: Readonly<Record<GoalModeView['state'], GoalModeStatusMessage['ou
   waiting: 'waiting',
 };
 
+/** Said once when a goal starts that can cost nothing, so its spend limit never ends it. */
+export function goalFreeSpendText(): string {
+  return vscode.l10n.t(
+    'This goal costs you nothing extra (the model is included in your plan, or charging is off), so the spend limit does not apply; the turn and time limits do.',
+  );
+}
+
 /** Why the goal ended, in the user's language. */
 export function goalEndText(reason: GoalEndReason): string {
   const texts: Readonly<Record<GoalEndReason, string>> = {
@@ -61,7 +68,22 @@ function stateText({ state, status }: GoalModeView): string {
   return goalEndText(state);
 }
 
-function usageText({ limits, usage }: GoalModeStatus, locale: string): string {
+function usageText(
+  { limits, usage }: GoalModeStatus,
+  locale: string,
+  unpricedTokens: number | undefined,
+): string {
+  if (unpricedTokens !== undefined) {
+    return vscode.l10n.t(
+      'Turns {0} of {1} · Minutes {2} of {3} · Spend unknown: ClawAI reported no cost for {4} tokens, so the limit of {5} cannot count them.',
+      String(usage.turnsUsed),
+      String(limits.maxTurns),
+      String(Math.floor(usage.elapsedMs / 60_000)),
+      String(Math.round(limits.maxWallClockMs / 60_000)),
+      unpricedTokens.toLocaleString(locale),
+      formatMicroUsd(limits.maxSpendMicroUsd, locale),
+    );
+  }
   return vscode.l10n.t(
     'Turns {0} of {1} · Minutes {2} of {3} · Spend {4} of {5}',
     String(usage.turnsUsed),
@@ -122,7 +144,7 @@ export function toGoalModeStatusPayload(
       text,
       state: checkState,
     })),
-    usageText: usageText(status, locale),
+    usageText: usageText(status, locale, view.unpricedTokens),
     stateText: stateText(view),
     outcome: OUTCOMES[state],
   };

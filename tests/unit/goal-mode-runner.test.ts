@@ -18,8 +18,11 @@ const conversation = { sessionId: 'session-1', threadId: 'thread-1' };
 const failed: GoalCheckResult = { kind: 'failed', detail: 'Exit code 1.' };
 const passed: GoalCheckResult = { kind: 'passed' };
 
-function reading(used: number): GoalSpendReading {
-  return { tokens: { used, periodKey: '2026-12' } };
+function reading(used: number, spentCredit = 0): GoalSpendReading {
+  return {
+    tokens: { used, periodKey: '2026-12' },
+    wallet: { grantMicroUsd: 5_000_000 - spentCredit, purchasedMicroUsd: 0, periodKey: '2026-12' },
+  };
 }
 
 function harness() {
@@ -72,6 +75,37 @@ describe('GoalModeRunner', () => {
     vi.useRealTimers();
   });
 
+  it('says once, at the start, when the spend limit can never be reached', async () => {
+    const { ports, runner } = harness();
+    const announceFreeSpend = vi.fn(async () => Promise.resolve());
+    Object.assign(ports, { announceFreeSpend });
+    ports.runCheck.mockResolvedValueOnce(failed);
+
+    await finished(runner.start(request()));
+
+    expect(ports.runTurn).toHaveBeenCalledTimes(2);
+    expect(announceFreeSpend).toHaveBeenCalledTimes(1);
+  });
+
+  it('holds the limit by the token count when no wallet was read', async () => {
+    const { ports, runner } = harness();
+    const tokens = (used: number) => ({ tokens: { used, periodKey: '2026-12' } });
+    ports.readSpend.mockResolvedValueOnce(tokens(0)).mockResolvedValue(tokens(2_000_000));
+    ports.runCheck.mockResolvedValue(failed);
+
+    expect(await finished(runner.start(request()))).toBe('spend');
+  });
+
+  it.each([{ turns: 0 }, { minutes: 0 }])('does not start without %o', (patch) => {
+    const { runner } = harness();
+
+    const start = runner.start(
+      request({ limits: { turns: 5, minutes: 10, spendUsd: 1, ...patch } }),
+    );
+
+    expect(start.started).toBe(false);
+  });
+
   it('keeps taking turns in one conversation until the checks pass', async () => {
     const { ports, runner, views } = harness();
     ports.runCheck.mockResolvedValueOnce(failed);
@@ -119,7 +153,7 @@ describe('GoalModeRunner', () => {
   it('ends on the spend limit after a turn', async () => {
     const { ports, runner, views } = harness();
     ports.runCheck.mockResolvedValue(failed);
-    ports.readSpend.mockResolvedValueOnce(reading(500)).mockResolvedValue(reading(1_000_500));
+    ports.readSpend.mockResolvedValueOnce(reading(500)).mockResolvedValue(reading(900, 1_000_000));
 
     expect(await finished(runner.start(request()))).toBe('spend');
     expect(views.at(-1)?.status.usage.spendMicroUsd).toBe(1_000_000);
@@ -128,13 +162,31 @@ describe('GoalModeRunner', () => {
   it('ends on the spend limit in the middle of a long turn', async () => {
     const { ports, runner } = harness();
     ports.runTurn.mockImplementation(pending);
-    ports.readSpend.mockResolvedValueOnce(reading(0)).mockResolvedValue(reading(2_000_000));
+    ports.readSpend.mockResolvedValueOnce(reading(0)).mockResolvedValue(reading(100, 2_000_000));
     const end = finished(runner.start(request()));
 
     await vi.advanceTimersByTimeAsync(GOAL_SPEND_POLL_MS);
 
     expect(await end).toBe('spend');
     expect(ports.runTurn.mock.calls[0]?.[2].aborted).toBe(true);
+  });
+
+  it('counts the credit the server took, never one micro-dollar per token', async () => {
+    const { ports, runner, views } = harness();
+    ports.readSpend.mockResolvedValueOnce(reading(0)).mockResolvedValue(reading(5_000_000, 70_000));
+
+    expect(await finished(runner.start(request()))).toBe('met');
+    expect(views.at(-1)?.status.usage.spendMicroUsd).toBe(70_000);
+    expect(views.at(-1)?.unpricedTokens).toBeUndefined();
+  });
+
+  it('says the cost is unknown when the server reports tokens and no cost', async () => {
+    const { ports, runner, views } = harness();
+    ports.readSpend.mockResolvedValueOnce(reading(0)).mockResolvedValue(reading(5_000_000));
+
+    expect(await finished(runner.start(request()))).toBe('met');
+    expect(views.at(-1)?.status.usage.spendMicroUsd).toBe(0);
+    expect(views.at(-1)?.unpricedTokens).toBe(5_000_000);
   });
 
   it('never starts a turn when the spend cannot be read', async () => {

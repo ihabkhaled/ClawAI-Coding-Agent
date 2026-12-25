@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 
 import { z } from 'zod';
 
+import { clawFetch } from '../core/client-version';
 import { zeroRetentionPosture } from '../core/zero-retention-posture';
 
 import { BackendRequestError } from './backend-errors';
@@ -70,7 +71,7 @@ export class IncidentClient {
     private readonly backend: () => IncidentBackendPort,
     tuning: IncidentClientTuning = {},
   ) {
-    this.fetcher = tuning.fetcher ?? fetch;
+    this.fetcher = clawFetch(tuning.fetcher);
     this.now = tuning.now ?? Date.now;
     this.nonce = tuning.nonce ?? (() => randomBytes(INCIDENT_NONCE_BYTES).toString('base64url'));
   }

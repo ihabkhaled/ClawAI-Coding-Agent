@@ -150,12 +150,30 @@ export class BackendRuntimeTransport implements RuntimeRunTransportPort {
         deferred: catalog.deferred,
       };
     } catch (error: unknown) {
-      if (catalog.deferred.length === 0 || !isValidationRejection(error)) throw error;
-      const whole = withoutSearch(offered);
+      if (!isValidationRejection(error)) throw error;
+      // The stubs are given up first; `parentThreadId` only if the whole catalog is refused too.
+      if (catalog.deferred.length > 0) {
+        return this.startWhole(input, withoutSearch(offered));
+      }
+      const older = withoutParentThread(input);
+      if (older === undefined) throw error;
+      return this.startWithDeferral(older);
+    }
+  }
+
+  private async startWhole(
+    input: RuntimeRunStart,
+    definitions: readonly ToolDefinition[],
+  ): Promise<{ acknowledgement: RuntimeStartAck; deferred: readonly ToolDefinition[] }> {
+    try {
       return {
-        acknowledgement: await this.backend().startRuntime(startRequest(input, whole)),
+        acknowledgement: await this.backend().startRuntime(startRequest(input, definitions)),
         deferred: [],
       };
+    } catch (error: unknown) {
+      const older = withoutParentThread(input);
+      if (older === undefined || !isValidationRejection(error)) throw error;
+      return this.startWhole(older, definitions);
     }
   }
 
@@ -188,6 +206,15 @@ export interface RuntimeBindingStorePort {
  */
 function declaringReadsOnly(definitions: readonly ToolDefinition[]): readonly ToolDefinition[] {
   return definitions.map((definition) => ({ ...definition, riskClasses: ['inspect'] }));
+}
+
+/** The same start without the field a server may not know yet; undefined when it has none. */
+function withoutParentThread(input: RuntimeRunStart): RuntimeRunStart | undefined {
+  if (input.carriers?.parentThreadId === undefined) return undefined;
+  const carriers = Object.fromEntries(
+    Object.entries(input.carriers).filter(([key]) => key !== 'parentThreadId'),
+  );
+  return { ...input, carriers };
 }
 
 function startRequest(

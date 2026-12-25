@@ -73,6 +73,23 @@ export function goalSpendCreditMicroUsd(meter: GoalSpendMeter): number {
 }
 
 /**
+ * What goal mode counts against its limit: the credit taken where a wallet was
+ * read, else the token count, so a paid goal always has a limit.
+ */
+export function goalSpentMicroUsd(meter: GoalSpendMeter): number {
+  return meter.wallet === undefined ? goalSpendMicroUsd(meter) : goalSpendCreditMicroUsd(meter);
+}
+
+/**
+ * The tokens used when the account reports no cost for them, else `undefined`.
+ * Tokens are a count, not money: what they cost is unknown, never worked out here.
+ */
+export function goalSpendUnpricedTokens(meter: GoalSpendMeter): number | undefined {
+  const tokens = goalSpendTokens(meter);
+  return tokens > 0 && goalSpentMicroUsd(meter) === 0 ? tokens : undefined;
+}
+
+/**
  * Micro-USD used since the meter started: the tokens at `microUsdPerToken`, or
  * the credit spent when that is larger. A request on connector credit is counted
  * in the tokens as well, so adding them would count it twice. With no price the

@@ -13,6 +13,12 @@ export interface RuntimeStartCarriers {
   readonly routingMode?: RoutingMode;
   /** Web research the server runs before the first model turn. */
   readonly researchMode?: ResearchMode;
+  /**
+   * The conversation of the run that started a sub-agent's run, sent with its
+   * web research so the server holds connected-app words off the web. A server
+   * that predates it refuses it, and the start is sent once more without.
+   */
+  readonly parentThreadId?: string;
   /** What the user typed, for the server's intent detection. */
   readonly clientIntent?: string;
   /** Asks the server to refuse every tool call that is not a read. */

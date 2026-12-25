@@ -59,7 +59,7 @@ describe('PromptExecutionService read-only workflows', () => {
       generations,
       projectRules,
       state: { snapshot: { models: [] }, update: vi.fn() },
-      view: () => ({ postEvent: vi.fn(), postResult }),
+      view: () => ({ postCommandTurn: vi.fn(), postEvent: vi.fn(), postResult }),
     } as never);
 
     await service.runReadOnly('review', 'workspace', 'Find regressions');

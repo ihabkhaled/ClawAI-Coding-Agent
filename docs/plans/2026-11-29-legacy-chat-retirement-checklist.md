@@ -126,12 +126,13 @@ longer calls. V1 can be deleted when the list is empty.
 | `src/sdk/vision-port-http.ts`                                               | The option turned on, then removal of the fallback                                    |
 | `backend-client.ts`                                                         | Goes with its last caller                                                             |
 
-### The default flip (not applied)
+### The default flip (applied in 1.153.0, live round pending)
 
-Proven with fakes: cases 1 to 5. Flip after the server release and one live round of those cases passed. The flip:
+Proven with fakes: cases 1 to 5. The release waits for the server release and one live round of those cases. The flip:
 
 1. `package.json`: `clawAI.chat.useRuntimeV2` `"default": true`.
-2. `src/services/runtime-chat.ts`, `runtimeChatEnabled`: the fallback `false` becomes `true`.
+2. `src/services/runtime-chat.ts`, `runtimeChatEnabled`: the fallback is `RUNTIME_ENGINE_ON_BY_DEFAULT` (also used by the SDK
+   image call).
 3. `tests/unit/runtime-chat.test.ts` ("is off by default") and `tests/unit/settings-core-readers.test.ts` expect `true`
    when nothing is set.
 4. `package.nls*.json` `config.chat.useRuntimeV2`: only a very long request, an untrusted workspace and an older

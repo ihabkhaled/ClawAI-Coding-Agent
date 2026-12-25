@@ -3225,6 +3225,52 @@ function resetAccountComposer() {
   persistPromptHistory();
 }
 
+// One question and the place for its answer, whether typed here or sent by an editor command.
+function beginTurn({ requestId, content, attachments, modelLabel, queued, waitingText }) {
+  const promptTokens = estimateTokens(content);
+  appendMessage(
+    'user',
+    content,
+    `${promptTokens} ${labels.tokens} · ${labels.estimated}`,
+    requestId,
+    attachments,
+    modelLabel,
+  );
+  const responseBody = appendMessage(
+    'assistant',
+    queued ? labels.queued : waitingText,
+    '',
+    requestId,
+    [],
+    modelLabel,
+  );
+  responseBodies.set(requestId, responseBody);
+  streamStates.set(requestId, {
+    activityItems: new Map(),
+    activityKeys: new Set(),
+    lastProgressKey: '',
+    model: '',
+    provider: '',
+    submittedModelLabel: modelLabel,
+    reasoningTokens: 0,
+    reasoningSegments: 0,
+  });
+  setRequestTokens(requestId, {
+    input: promptTokens,
+    output: 0,
+    source: 'estimated',
+    total: promptTokens,
+  });
+  appendActivity(
+    requestId,
+    'request-accepted',
+    queued ? labels.queued : labels.requestAccepted,
+    queued ? labels.waitingTurn : labels.preparingRun,
+    promptTokens,
+  );
+  return responseBody;
+}
+
 function submitPrompt(retryInput) {
   if (attachmentsReading) {
     return;
@@ -3262,47 +3308,14 @@ function submitPrompt(retryInput) {
     requestInput.attachments = attachments;
   }
   rememberRequestInput(requestId, requestInput);
-  const promptTokens = estimateTokens(content);
-  appendMessage(
-    'user',
+  const responseBody = beginTurn({
+    requestId,
     content,
-    `${promptTokens} ${labels.tokens} · ${labels.estimated}`,
-    requestId,
     attachments,
-    submittedModelLabel,
-  );
-  const responseBody = appendMessage(
-    'assistant',
-    queued ? labels.queued : mode === 'agent' ? labels.agentReading : labels.connecting,
-    '',
-    requestId,
-    [],
-    submittedModelLabel,
-  );
-  responseBodies.set(requestId, responseBody);
-  streamStates.set(requestId, {
-    activityItems: new Map(),
-    activityKeys: new Set(),
-    lastProgressKey: '',
-    model: '',
-    provider: '',
-    submittedModelLabel,
-    reasoningTokens: 0,
-    reasoningSegments: 0,
+    modelLabel: submittedModelLabel,
+    queued,
+    waitingText: mode === 'agent' ? labels.agentReading : labels.connecting,
   });
-  setRequestTokens(requestId, {
-    input: promptTokens,
-    output: 0,
-    source: 'estimated',
-    total: promptTokens,
-  });
-  appendActivity(
-    requestId,
-    'request-accepted',
-    queued ? labels.queued : labels.requestAccepted,
-    queued ? labels.waitingTurn : labels.preparingRun,
-    promptTokens,
-  );
   if (mode === 'agent' || mode === 'chat') {
     const message = {
       type: mode === 'agent' ? 'agent' : 'send',
@@ -4151,6 +4164,15 @@ window.addEventListener('message', (event) => {
     renderCompactionOffer(message);
   } else if (message?.type === 'compactionOfferClosed') {
     closeCompactionOffer(message);
+  } else if (message?.type === 'commandTurn' && typeof message.requestId === 'string') {
+    beginTurn({
+      requestId: message.requestId,
+      content: String(message.content ?? ''),
+      attachments: [],
+      modelLabel: String(message.modelLabel ?? ''),
+      queued: false,
+      waitingText: labels.connecting,
+    });
   } else if (message?.type === 'historyLoaded') {
     renderHistoryMessages(message.messages ?? []);
   } else if (message?.type === 'accountReset') {

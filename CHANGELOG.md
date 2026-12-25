@@ -2,6 +2,18 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.153.0
+
+The newer chat engine is now on for everybody, and goal mode counts real money.
+
+- **The newer chat engine is on by default.** Chat, `@clawai`, side questions and the edit commands use it, also in an untrusted workspace for questions. To go back, set `clawAI.chat.useRuntimeV2` to `false`; the switch stays for one release. A server that is too old keeps the previous engine and says so.
+- **Security: answers built from your apps or the web ask before later changes.** After a chat answer used a connected app, a search, a generated file, an attached file, a linked video or your saved memories, every edit and command in that conversation asks you first. The command line and SDK check this too when they continue a conversation; where nobody can answer, the change is refused.
+- **Fixed: goal mode counted tokens as money.** It now counts the credit ClawAI charged. When ClawAI reports no cost, as for calls included in your plan, it says the spend is unknown. Where ClawAI shows no credit at all, the token count still holds the limit. A goal that can cost you nothing says once that the spend limit does not apply; the turn and time limits do.
+- **Fixed: a server that could not yet run your request on the newer engine said nothing.** You are now told once per window, and the previous engine answers.
+- **Fixed: Ask About Selection, Ask About This File, Fix Selected Code and Review Selected Code work again.** They read your editor before the chat opens, show the question and answer in the chat, and warn you when nothing is selected or no file is open. The selection and file modes of the chat box use your editor too, and Fix no longer opens a second empty tab on an older server. A command no longer loses its question and answer when its new chat tab is still loading.
+- **Fixed: a run failed with "approval epoch is stale" after you changed which tools it may use,** for example by adding an allowed web host.
+- **ClawAI now learns which version you run.** Requests to your ClawAI server carry the extension version, and no other host gets it. A redirect from that server is now an error that says to use the address it points to.
+
 ## 1.152.0
 
 Text from outside can no longer change your files without you, git is safe after sandboxed commands, and the newer chat engine can do more.

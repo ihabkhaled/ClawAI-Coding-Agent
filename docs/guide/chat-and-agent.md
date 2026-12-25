@@ -195,7 +195,9 @@ message box, lets you say what you want, how to check it is done, and three limi
 turns (1 to 100), minutes (1 to 120) and dollars (0.01 to 100). You add 1 to 12 checks:
 a command that must succeed, or a statement you confirm yourself. The agent works turn
 after turn until every check passes or a limit is reached, and you can press **Stop**
-at any moment. The last step can go a little over the spend limit. Goal mode does not
+at any moment. The dollar limit counts the connector credit ClawAI takes from you; when
+ClawAI reports no cost, the panel says the spend is unknown and only the turn and time
+limits hold. Where ClawAI shows no credit at all, the token count holds the dollar limit. The last step can go a little over the spend limit. Goal mode does not
 start in an untrusted workspace or in Plan mode. See [Goal mode](../wiki/features/goal-mode.md).
 
 ## Find the cause of a bug (debug mode)

@@ -1,6 +1,7 @@
 import { fileCreationPort } from '../backend/file-creation-client';
 import { downloadCreatedFile } from '../backend/file-creation-download';
 import { waitForCaller } from '../backend/response-lease';
+import { clawFetch } from '../core/client-version';
 import { joinApiUrl } from '../core/configuration';
 
 import type { BackendClient } from '../backend/backend-client';
@@ -12,7 +13,7 @@ import type { FileCreationPort } from '../backend/file-creation-client.types';
  */
 export function backendFileCreation(
   backend: () => BackendClient,
-  fetcher: typeof fetch = fetch,
+  fetcher: typeof fetch = clawFetch(),
 ): FileCreationPort {
   return fileCreationPort({
     post: (path, schema, options) => backend().researchPost(path, schema, options),

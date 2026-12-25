@@ -4,6 +4,8 @@ import type { AgentPermissions } from './workspace-toolkit.types';
 export interface OutsideTextMark {
   readonly holds: () => boolean;
   readonly mark: () => void;
+  /** Holds until released, without telling anyone: for a history that could not be read. */
+  readonly hold: () => () => void;
   /** Counts a change refused because nobody could approve it. */
   readonly refuse: () => void;
   readonly refusals: () => number;

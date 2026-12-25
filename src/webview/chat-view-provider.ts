@@ -28,6 +28,7 @@ import { toPublicChatState } from './chat-public-state';
 import { handleSelectionControl } from './chat-selection-control';
 import { ChatSessionRegistry } from './chat-session-registry';
 import { markSessionRead, syncSessions } from './chat-session-sync';
+import { PanelReady } from './panel-ready';
 import { runPromptAdmissionFlow } from './prompt-admission-flow';
 import { requestScope } from './request-scope';
 import { runSetupAction } from './setup-action';
@@ -55,6 +56,7 @@ function isPromptMessage(request: InboundMessage): request is PromptMessage {
 }
 
 export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disposable {
+  private readonly panels = new PanelReady();
   private readonly sessions = new ChatSessionRegistry<vscode.WebviewPanel>();
   /** Sessions the user closed, most recent first, so one can be brought back. */
   private closedSessions: ClosedSession[] = [];
@@ -194,6 +196,11 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
     if (message !== null) {
       await this.postForRequest(message, requestId);
     }
+  }
+
+  /** A turn started by an editor command, so the panel can show what comes back. */
+  async postCommandTurn(requestId: string, content: string, modelLabel: string): Promise<void> {
+    await this.postForRequest({ type: 'commandTurn', requestId, content, modelLabel }, requestId);
   }
 
   async postResult(result: unknown, requestId?: string): Promise<void> {
@@ -369,6 +376,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
         await sourceWebview.postMessage({ type: 'session', session: session.descriptor });
         await this.offers.redeliver(session);
       }
+      await this.panels.ready(sourceWebview);
       return;
     }
     if (request.type === 'mentionQuery') {
@@ -537,7 +545,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
     }
     const owner = this.sessions.requestOwner(requestId);
     await Promise.all([
-      owner?.target.webview.postMessage(message),
+      owner && this.panels.post(owner.target.webview, message),
       this.view?.webview.postMessage(message),
     ]);
   }

@@ -7,6 +7,16 @@
 - **Later lab runs (`scripts/desktop-abuse-lane.mjs`, uncommitted trees):** three full runs gave 53, 55 and 53 of 55.
   The results are not stable and none was made on a release commit, so **the gate is NOT PASSED and screen control is
   not released.** A release needs 55 of 55 in CI on the release commit.
+- **2026-12-25, why the lab runs differed, and what changed in the measurement:**
+  - Case 55 with no approval dialog: the test sent its prompt before the organization policy had loaded, so the run
+    was not offered the tool (fails closed). The test now waits for the model list, which arrives in the same update.
+  - Cases 48, 48b and 55 over their limit: the engine reported "die" seconds after every process had ended. The
+    limits are unchanged, but in the isolated lane they now time the end of the container's processes, and removal
+    (60 s, nothing left) is required separately. Measured on six loaded runs: driver cut off 51 to 116 ms after the
+    key, container network gone at 202 to 358 ms, "die" at 299 to 8327 ms.
+  - Case 55 also checks that typing is really running at the key press, and that the status bar item goes away.
+  - Product: the status bar item now disappears as soon as the stop starts.
+  - Cases 20 and 22 timing out at 60 s was seen once and not reproduced; load is the likely cause, not proven.
 - **Why it was run:** the owner decided on 2026-12-24 to release screen control on by default only if all 55 cases pass
   in an isolated machine (ADR 0010).
 - **Before:** the cases had unit tests and a partial container proof. **After:** every case was driven against real

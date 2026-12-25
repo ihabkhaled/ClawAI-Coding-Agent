@@ -53,7 +53,7 @@ import { coordinatorSafeEdits } from './coordinator-safe-edits';
 import { GenerationScheduler } from './generation-scheduler';
 import { interviewPorts, planModeForInterview } from './interview-plan-mode';
 import { ModelService } from './model-service';
-import { showOutdatedServerNotice } from './outdated-server-notice';
+import { showOutdatedServerNotice, showUnsupportedTurnNotice } from './outdated-server-notice';
 import { panelReports } from './panel-reports';
 import { PromptExecutionService } from './prompt-execution-service';
 import { RequestAdmissionService } from './request-admission-service';
@@ -246,7 +246,7 @@ export class AgentCoordinator implements vscode.Disposable {
       this.sessionControls,
       externalOutputs,
     );
-    const runtimeChat = runtimeChatPort(this.logger, this.runtimeStudio, showOutdatedServerNotice);
+    const runtimeChat = runtimeChatPort(this.logger, this.runtimeStudio, showUnsupportedTurnNotice);
     this.promptExecutions = new PromptExecutionService({
       activateThread: (threadId, requestId) => {
         this.activeThreads.record(requestId, threadId);
@@ -315,6 +315,7 @@ export class AgentCoordinator implements vscode.Disposable {
       captureAdmission: (threadId) => this.captureAdmission(threadId),
       chat: this.chat,
       configuration: this.configuration,
+      context: this.context,
       conversations: this.conversations,
       executions: agentExecutions,
       state: this.state,
@@ -488,6 +489,7 @@ export class AgentCoordinator implements vscode.Disposable {
     sessionControls: () => this.sessionControls,
     outputStyles: () => this.outputStyles,
     sideQuestions: () => this.sideQuestions,
+    oneAnswer: () => this.runtimeStudio.oneAnswer,
     checkpoints: () => this.checkpoints,
     summarize: () => (threadId, instruction) =>
       summarizeThread(

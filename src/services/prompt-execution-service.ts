@@ -44,7 +44,7 @@ interface PromptExecutionDependencies {
     configuration: ReturnType<ConfigurationService['read']>,
     session: SessionControlPort,
     promptText: string,
-    signal: AbortSignal,
+    signal?: AbortSignal,
   ): Promise<CollectedContext>;
   configuration: ConfigurationService;
   conversations: ConversationSessionService;
@@ -79,6 +79,14 @@ export class PromptExecutionService {
       modelCatalog,
       selection.routingMode === 'AUTO' ? 'AUTO' : requestedModelKey,
     );
+    if (input.fromCommand === true) this.announceTurn(requestId, input.content, modelLabel);
+    const collect = this.collector(
+      input.contextMode,
+      configuration,
+      session,
+      input.content,
+      input.collected,
+    );
     const routed = await this.sendOnRuntime(
       {
         admission,
@@ -88,14 +96,7 @@ export class PromptExecutionService {
         modelLabel,
         requestId,
         selection,
-        collect: (signal) =>
-          this.dependencies.collect(
-            input.contextMode,
-            configuration,
-            session,
-            input.content,
-            signal,
-          ),
+        collect,
       },
       {
         contextMode: input.contextMode,
@@ -114,13 +115,7 @@ export class PromptExecutionService {
       async (signal) => {
         this.dependencies.assertAdmission(admission);
         signal.throwIfAborted();
-        const collected = await this.dependencies.collect(
-          input.contextMode,
-          configuration,
-          session,
-          input.content,
-          signal,
-        );
+        const collected = await collect(signal);
         signal.throwIfAborted();
         const attachmentLease = await this.dependencies.attachments.acquire(
           input.attachments ?? [],
@@ -196,6 +191,13 @@ export class PromptExecutionService {
       requestId,
       input.content,
     );
+    if (input.fromCommand === true) {
+      this.announceTurn(
+        requestId,
+        input.content,
+        selectedModels.map((model) => model.displayName).join(' + '),
+      );
+    }
     await this.dependencies.generations.enqueue(
       requestId,
       input.judgeEnabled ? 'judge' : 'compare',
@@ -282,6 +284,7 @@ export class PromptExecutionService {
     contextMode: ChatPromptInput['contextMode'],
     request: string,
     inputAdmission?: RequestAdmission,
+    captured?: CollectedContext,
   ): Promise<void> {
     const { admission, session } = await this.admit(inputAdmission);
     const configuration = this.dependencies.configuration.read();
@@ -295,6 +298,7 @@ export class PromptExecutionService {
       modelCatalog,
       selection.routingMode === 'AUTO' ? 'AUTO' : requestedModelKey,
     );
+    this.announceTurn(requestId, request, modelLabel);
     const buildPrompt = async (): Promise<string> => {
       const rules = await this.dependencies.projectRules(request);
       return buildAnalysisPrompt({
@@ -304,8 +308,7 @@ export class PromptExecutionService {
         ...(rules.length === 0 ? {} : { rules }),
       });
     };
-    const collect = (signal: AbortSignal): Promise<CollectedContext> =>
-      this.dependencies.collect(contextMode, configuration, session, request, signal);
+    const collect = this.collector(contextMode, configuration, session, request, captured);
     const routed = await this.sendOnRuntime(
       { admission, attachments: [], content: request, collect, modelLabel, requestId, selection },
       { contextMode, requestId, selection, session, prompt: buildPrompt },
@@ -318,13 +321,7 @@ export class PromptExecutionService {
       async (signal) => {
         this.dependencies.assertAdmission(admission);
         signal.throwIfAborted();
-        const collected = await this.dependencies.collect(
-          contextMode,
-          configuration,
-          session,
-          request,
-          signal,
-        );
+        const collected = await collect(signal);
         signal.throwIfAborted();
         const prompt = await buildPrompt();
         signal.throwIfAborted();
@@ -371,6 +368,7 @@ export class PromptExecutionService {
     kind: WorkflowKind,
     contextMode: ChatPromptInput['contextMode'],
     request: string,
+    captured?: CollectedContext,
   ): Promise<boolean> {
     if (this.dependencies.runtimeChat?.enabled() !== true) return false;
     const { admission, session } = await this.admit();
@@ -384,7 +382,6 @@ export class PromptExecutionService {
       modelCatalog,
       selection.routingMode === 'AUTO' ? 'AUTO' : modelKey,
     );
-    await this.prepareConversation(admission, undefined, requestId, request);
     const prompt = async (): Promise<string> =>
       buildAgentEditPrompt({
         kind,
@@ -392,8 +389,7 @@ export class PromptExecutionService {
         rules: await this.dependencies.projectRules(request),
         externalOutputRoots: admission.externalOutputRoots,
       });
-    const collect = (signal: AbortSignal): Promise<CollectedContext> =>
-      this.dependencies.collect(contextMode, configuration, session, request, signal);
+    const collect = this.collector(contextMode, configuration, session, request, captured);
     const routed = await this.sendOnRuntime(
       {
         admission,
@@ -406,16 +402,56 @@ export class PromptExecutionService {
         writes: true,
       },
       { contextMode, requestId, selection, session, prompt, writes: true },
+      // Opened only for a run: the older engine opens its own chat.
+      async () => {
+        await this.prepareConversation(admission, undefined, requestId, request);
+        this.announceTurn(requestId, request, modelLabel);
+      },
     );
-    // The older path starts its own request, so this one gives the conversation back.
-    if (!routed) this.dependencies.conversations.forgetRequest(requestId);
     return routed;
+  }
+
+  /**
+   * Puts a turn that was not typed in the composer into its chat. Without it the
+   * panel has no place for the progress, the answer or the error.
+   */
+  announceTurn(requestId: string, content: string, modelLabel: string): void {
+    void this.dependencies.view()?.postCommandTurn(requestId, content, modelLabel);
+  }
+
+  /**
+   * The selection or open file, for a command that is about to open a chat tab.
+   * Undefined for the other modes: they do not depend on the focused editor.
+   */
+  async captureEditorContext(
+    contextMode: ChatPromptInput['contextMode'],
+    request: string,
+  ): Promise<CollectedContext | undefined> {
+    if (contextMode !== 'selection' && contextMode !== 'file') return undefined;
+    const { session } = await this.admit();
+    const configuration = this.dependencies.configuration.read();
+    return this.collector(contextMode, configuration, session, request)(undefined);
+  }
+
+  /** What was already read from the editor, or else a read made when the request runs. */
+  private collector(
+    contextMode: ChatPromptInput['contextMode'],
+    configuration: ReturnType<ConfigurationService['read']>,
+    session: SessionControlPort,
+    request: string,
+    captured?: CollectedContext,
+  ): (signal?: AbortSignal) => Promise<CollectedContext> {
+    return (signal) =>
+      captured === undefined
+        ? this.dependencies.collect(contextMode, configuration, session, request, signal)
+        : Promise.resolve(captured);
   }
 
   /** Sends the turn as a V2 run when V2 carries all of it. False means: use the older path. */
   private async sendOnRuntime(
     turn: Omit<RuntimeChatTurn, 'prompt'>,
     candidate: RuntimeChatCandidate,
+    onRouted?: () => Promise<void>,
   ): Promise<boolean> {
     const { runtimeChat } = this.dependencies;
     if (runtimeChat === undefined) return false;
@@ -429,6 +465,7 @@ export class PromptExecutionService {
       throw error;
     }
     if (prompt === undefined) return false;
+    await onRouted?.();
     await enqueueRuntimeChat(this.dependencies, runtimeChat, { ...turn, prompt });
     return true;
   }

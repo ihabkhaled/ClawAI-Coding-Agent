@@ -35,6 +35,14 @@ The lead flips the constant only after all 55 abuse cases of the plan pass throu
   types. It runs only in that lane. Locally `node scripts/desktop-abuse-lane.mjs` uses a throwaway privileged container
   with its own Docker engine, never the host's socket.
 
+## What the stop limits measure (changed 2026-12-25)
+
+- **Before:** cases 48, 48b and 55 timed how long the engine still listed the container.
+- **After:** in the isolated lane they time how long the desktop's first process is still alive (`tests/helpers/container-process.ts`). The kernel ends that process only after it has killed every other process of the container, so nothing can click or type any more. The limits are unchanged (1 s for the kill key, 5.5 s and 7 s for a dead or silent host, 8 s for a frozen driver). The engine must still remove the container, within 60 s, with nothing left.
+- **Why:** on a loaded machine the extension had cut the driver off within 0.12 s of the key and the container's network was gone within 0.36 s, while the engine reported the exit up to 8 s later. The old measurement timed the engine, not the safety property.
+- Outside the isolated lane (a workstation engine in its own virtual machine) the engine's list is still what is asked.
+- A prompt sent before the account data has loaded starts a run that is not offered this tool: without the organization policy it fails closed. The editor test waits for the model list first.
+
 ## How it works
 
 - **Container** (`src/core/desktop-container.ts`, `src/services/container-engine-service.ts`): no network, no mounts, read-only root, no privileges, all capabilities dropped, non-root user, memory, CPU and process limits, started by image id (not tag). After start the extension inspects the container and removes it if any setting differs (case 47). The image is `resources/desktop/Dockerfile`; the in-container driver is `resources/desktop/desktop_driver.py`, and it loads the same rules file the extension does.
@@ -45,7 +53,7 @@ The lead flips the constant only after all 55 abuse cases of the plan pass throu
 - **Screen text is data.** Window titles and tree names are cleaned, cut to 120 characters, made visible if they hide characters, and flagged if they look like instructions; a flag makes the next action high risk.
 - **Pictures** are redacted in the container, verified by the extension (a picture that was not redacted ends the session), uploaded, and only the file id goes to the model. Only a model the user pinned, that can see, and not under zero retention, ever gets pixels.
 - **Receipts** keep the operation, targets and counts. No pixels, no typed text (length and a salted hash only), no window text.
-- **Stop:** a status bar item, the command `clawAI.stopDesktopControl` and Ctrl+Alt+Shift+Escape. It cuts the driver off in the same tick, then removes the container. A lost driver ends the session, and so does a frozen one: the driver answers each one-second ping, and after 3 unanswered ones the container is removed.
+- **Stop:** a status bar item, the command `clawAI.stopDesktopControl` and Ctrl+Alt+Shift+Escape. It cuts the driver off in the same tick, then removes the container. The status bar item disappears as soon as the stop starts, not after the engine has removed the container: from that moment nothing can act. A lost driver ends the session, and so does a frozen one: the driver answers each one-second ping, and after 3 unanswered ones the container is removed.
 
 ## How it fails
 
@@ -75,8 +83,8 @@ Four faults only a real run could show, now fixed:
 
 ## What was NOT verified
 
-- Not rerun since the fixes of 2026-12-24: all 55 abuse cases. See [the results](../../changes/2026-12-24-screen-control-misuse-results.md).
-- Never run: case 55 with the real kill key in a real editor (the stop path is timed, the key is not). Case 29 used a drawn prompt, not a real OS one.
+- The release gate: five full runs in a row at 55 of 55, and 55 of 55 in CI on the release commit. See [the results](../../changes/2026-12-24-screen-control-misuse-results.md).
+- Case 29 used a drawn prompt, not a real OS one.
 - The base image digest pin was not compared with a registry; the build pulled it by that digest and it worked.
 - The Windows and macOS hosts only start the container through the host's engine; the real-editor path was not tried.
 - Timing: the container is gone within 5 s of a closed connection (about 1 s in practice). A silent connection ends it after the 5 s heartbeat plus Docker's removal (about 6 s).

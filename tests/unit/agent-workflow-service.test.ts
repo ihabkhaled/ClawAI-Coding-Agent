@@ -261,3 +261,30 @@ describe('AgentWorkflowService', () => {
     expect(nextThread).toBe('ready');
   });
 });
+
+describe('what a composer request reads from the editor', () => {
+  const session = Promise.resolve({});
+  const service = (collect: ReturnType<typeof vi.fn>) =>
+    new AgentWorkflowService({
+      assertAdmission: vi.fn(),
+      captureAdmission: () => ({ session }),
+      configuration: { read: testRuntimeConfiguration },
+      context: { collect },
+      state: { snapshot: { models: [] } },
+    } as never);
+
+  it.each(['selection', 'file'] as const)('reads the %s when it is sent', async (contextMode) => {
+    const collect = vi.fn(async () => ({ files: [] }));
+    const queued = await service(collect).snapshot({ content: 'x', contextMode } as never);
+
+    expect(collect).toHaveBeenCalledWith(contextMode, expect.anything());
+    expect(queued.collected).toEqual({ files: [] });
+  });
+
+  it.each(['smart', 'workspace'] as const)('leaves %s to the run', async (contextMode) => {
+    const collect = vi.fn();
+    await service(collect).snapshot({ content: 'x', contextMode } as never);
+
+    expect(collect).not.toHaveBeenCalled();
+  });
+});

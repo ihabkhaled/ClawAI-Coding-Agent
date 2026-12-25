@@ -36,6 +36,8 @@ export type GoalPhase = 'checking' | 'running' | 'waiting';
 export interface GoalModeView {
   readonly runId: string;
   readonly status: GoalModeStatus;
+  /** Set when tokens were used and the server reported no cost: the spend is unknown. */
+  readonly unpricedTokens?: number;
   readonly state: GoalPhase | GoalEndReason;
 }
 
@@ -63,6 +65,8 @@ export interface GoalModeRunnerPorts {
   ): Promise<GoalTurnOutcome>;
   runCheck(command: GoalCheckCommand, signal: AbortSignal): Promise<GoalCheckResult>;
   readSpend(): Promise<GoalSpendReading>;
+  /** Tells the user, once per goal, when the spend limit can never be reached. */
+  announceFreeSpend?(): Promise<void>;
   publish(view: GoalModeView): void;
   failed(error: unknown): void;
 }

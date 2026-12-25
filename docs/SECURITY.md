@@ -268,6 +268,11 @@ that connects now uses only the addresses its guard judged (the last three kinds
   `http.request` and by `pinnedFetch` (`pinned-fetch.ts`), which the readiness probe, MCP, MCP OAuth and plugin
   downloads use. Every judged address is offered, so `localhost` can fall back from `::1` to `127.0.0.1`.
 - The URL keeps the host name: TLS sends it and checks the certificate against it, and `Host` is unchanged.
+- Calls to the ClawAI backend refuse redirects (1.153.0), so a token or the client version cannot follow one elsewhere.
+- A continued conversation is checked for answers built from outside text in the editor, the command line and the SDK.
+  The history is read in pages of 100, at most 30; a longer one counts as holding it. A history that cannot be read
+  makes that run ask (or be refused where nobody can answer) without marking the conversation, and Stop ends the read.
+  The older engine's edits are checked the same way.
 - `pinnedFetch` follows no redirect. Plugin downloads follow by hand and judge and pin every hop; the probe reports
   a redirect; MCP and OAuth refuse it.
 - The peer is compared before the first byte is written, so a pooled socket, or a patch that drops the `lookup`,

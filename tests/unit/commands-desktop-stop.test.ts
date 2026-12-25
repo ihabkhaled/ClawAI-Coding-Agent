@@ -126,7 +126,7 @@ describe("command 'clawAI.stopDesktopControl'", () => {
   it('is wired to the red status bar item that shows while control is live', () => {
     start();
     expect(editor.item.command).toBe('clawAI.stopDesktopControl');
-    editor.service.onState?.('running');
+    editor.service.onState?.('live');
     expect(editor.item.show).toHaveBeenCalledOnce();
     expect(editor.executeCommand).toHaveBeenCalledWith(
       'setContext',
@@ -134,6 +134,18 @@ describe("command 'clawAI.stopDesktopControl'", () => {
       true,
     );
     editor.service.onState?.('ended');
+    expect(editor.item.hide).toHaveBeenCalledOnce();
+    expect(editor.executeCommand).toHaveBeenLastCalledWith(
+      'setContext',
+      'clawAI.desktopControlLive',
+      false,
+    );
+  });
+
+  it('shows it is stopped at once, while the container is still being removed', () => {
+    start();
+    editor.service.onState?.('live');
+    editor.service.onState?.('ending');
     expect(editor.item.hide).toHaveBeenCalledOnce();
     expect(editor.executeCommand).toHaveBeenLastCalledWith(
       'setContext',

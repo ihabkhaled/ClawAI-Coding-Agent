@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { RuntimeEventStreamService } from '../../src/services/runtime-event-stream-service';
-import { RuntimeSubAgentExecutor } from '../../src/services/runtime-sub-agent-executor';
+import {
+  RuntimeSubAgentExecutor,
+  type RuntimeSubAgentDependencies,
+} from '../../src/services/runtime-sub-agent-executor';
 import { subAgentEpochs, subAgentTask } from '../helpers/sub-agent';
 
 import type { BackendClient } from '../../src/backend/backend-client';
@@ -86,7 +89,12 @@ function backendStream(frames: readonly string[]) {
  * faked: it answers a denied tool result by asking for the next tool, which is
  * what it does today (a denial is handed back to the model).
  */
-function executor(decision: 'allow' | 'deny', frames: (runId: string) => readonly string[]) {
+function executor(
+  decision: 'allow' | 'deny',
+  frames: (runId: string) => readonly string[],
+  extra: Partial<RuntimeSubAgentDependencies> = {},
+) {
+  const starts: { carriers?: unknown }[] = [];
   const delegate = vi.fn(async () => ({ structured: { ok: true } }));
   let stream: ReturnType<typeof backendStream> | undefined;
   const transport = {
@@ -96,7 +104,10 @@ function executor(decision: 'allow' | 'deny', frames: (runId: string) => readonl
       return stream.open();
     },
     release: async () => undefined,
-    start: async (input: { runId: string }) => ({ runId: input.runId }),
+    start: async (input: { runId: string; carriers?: unknown }) => {
+      starts.push(input);
+      return { runId: input.runId };
+    },
     steer: async () => undefined,
     submitResult: async () => {
       stream?.resultSubmitted();
@@ -105,6 +116,7 @@ function executor(decision: 'allow' | 'deny', frames: (runId: string) => readonl
   let board = { notes: [], sequence: 0 };
   let mailbox = { addresses: [], messages: [], sequence: 0 };
   const service = new RuntimeSubAgentExecutor({
+    ...extra,
     fileAgents: async () => ({ unreadable: false, agents: [], problems: [] }),
     backend: () =>
       ({ createThread: async () => ({ id: 'thread:subagent' }) }) as unknown as BackendClient,
@@ -150,7 +162,7 @@ function executor(decision: 'allow' | 'deny', frames: (runId: string) => readonl
       },
     },
   });
-  return { service, delegate };
+  return { service, delegate, starts };
 }
 
 const base = subAgentTask('inspect-code', [], [], 'explorer');
@@ -192,5 +204,25 @@ describe('a refusal inside a nested run is never a retryable failure', () => {
 
     expect(outcome.status).toBe('failed');
     expect(outcome.blocker).toBe('Nested runtime failed: busy (PROVIDER_BUSY)');
+  });
+});
+
+describe('a nested run that asks for web research', () => {
+  const done = (runId: string) => [frame(runId, 1, 'run.completed', {})];
+  const run = async (extra: Partial<RuntimeSubAgentDependencies>) => {
+    const { service, starts } = executor('allow', done, extra);
+    await service.execute(task, () => [], new AbortController().signal);
+    return starts[0];
+  };
+
+  it('names the conversation of the run that started it', async () => {
+    const research = { researchMode: 'SEARCH', parentThreadId: 'thread:parent' } as const;
+
+    expect((await run({ parentResearch: () => research }))?.carriers).toEqual(research);
+  });
+
+  it('names nothing when it asks for no research', async () => {
+    expect((await run({ parentResearch: () => undefined }))?.carriers).toBeUndefined();
+    expect((await run({}))?.carriers).toBeUndefined();
   });
 });

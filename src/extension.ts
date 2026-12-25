@@ -4,6 +4,7 @@ import * as vscode from 'vscode';
 
 import extensionPackage from '../package.json';
 
+import { localizeRedirectMessage } from './core/client-version';
 import { ExtensionState } from './core/extension-state';
 import { ExternalOutputGrantStore } from './core/external-output-grants';
 import { sanitizeRememberedColumn } from './core/panel-placement';
@@ -71,6 +72,11 @@ export function activate(context: vscode.ExtensionContext): ClawTestApi | undefi
   usePermissionChoiceStore(context.workspaceState);
   useEditorGitProgramBaselines(context.workspaceState);
   webText.use(context.workspaceState);
+  localizeRedirectMessage(
+    vscode.l10n.t(
+      'The ClawAI server address redirects to another address, which is not followed. Set the address it redirects to (for example the https one).',
+    ),
+  );
   const connectionConfiguration = new ConfigurationService();
   const configuration = connectionConfiguration.read();
   const workspaceScope = new WorkspaceScopeService();
@@ -338,13 +344,15 @@ export function activate(context: vscode.ExtensionContext): ClawTestApi | undefi
       state.setCapabilityManifest(buildManifest());
       void coordinator.workspaceFoldersChanged();
     }),
-    vscode.window.onDidChangeActiveTextEditor(() => {
+    vscode.window.onDidChangeActiveTextEditor((editor) => {
+      workspaceContext.noteEditor(editor);
       coordinator.refreshWorkspaceReadiness();
     }),
     vscode.window.onDidChangeTextEditorSelection(() => {
       coordinator.refreshWorkspaceReadiness();
     }),
   );
+  workspaceContext.noteEditor(vscode.window.activeTextEditor);
   context.subscriptions.push(
     registerAccountPresence({ context, state, coordinator, logger }),
     terminals,

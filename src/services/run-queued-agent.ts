@@ -1,3 +1,5 @@
+import { contextualPrompt } from '../core/context-prompt';
+
 import { RunLifecycleWatch } from './run-lifecycle-watch';
 import { runStudioRequest } from './studio-request';
 
@@ -42,6 +44,7 @@ export async function runQueuedAgent(
     watch.finished(false);
     return;
   }
+  const context = explicitContext(parts, queuedInput);
   await runStudioRequest(
     {
       ...view,
@@ -51,11 +54,30 @@ export async function runQueuedAgent(
       thread: () => parts.workflows.runtimeThread(queuedInput, requestId),
     },
     {
-      prompt: queuedInput.content,
+      prompt: context.prompt,
+      request: queuedInput.content,
+      ...(context.carriers === undefined ? {} : { carriers: context.carriers }),
       attachments: queuedInput.attachments ?? [],
       selection: queuedInput.selection,
       requestId,
       signal,
     },
   );
+}
+
+/** The selection or file the person chose, beside the prompt when the server takes it there. */
+function explicitContext(
+  parts: QueuedAgentParts,
+  { content, collected }: QueuedAgentInput['queuedInput'],
+): { prompt: string; carriers?: { workspaceContext: string } } {
+  if (collected === undefined || collected.files.length === 0) return { prompt: content };
+  const { protocolSelection } = parts.state.snapshot.runtime;
+  if (
+    protocolSelection.mode !== 'runtime-v2' ||
+    protocolSelection.descriptor.startFields?.workspaceContext !== true
+  ) {
+    return { prompt: contextualPrompt(content, collected.files, collected.receipt).content };
+  }
+  const block = contextualPrompt('', collected.files, collected.receipt).content.trim();
+  return { prompt: content, carriers: { workspaceContext: block } };
 }

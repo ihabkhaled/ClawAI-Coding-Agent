@@ -44,6 +44,19 @@ the extension acts only on known fields. Individual events are size-bounded.
 The extension uses `replay=false` for active runs so older buffered model,
 failure, and completion events cannot enter a new request on a reused thread.
 
+## Client version and redirects (1.153.0)
+
+Every request to the ClawAI backend (editor client, headless transport, SDK media and vision calls, failure reports)
+carries `x-claw-client-version: <package version>`. No other host receives it. The same calls refuse redirects
+(`redirect: 'error'`). One helper does both: `clawFetch` in `src/core/client-version.ts`.
+
+`runtime.start` may carry `parentThreadId` (a sub-agent's parent thread). The server schema is strict and names no flag
+for it, so on a 400 the client retries once without it. No client path sends it today: no sub-agent asks the server for
+web research.
+
+`GET /chat-messages/thread/:threadId?limit=100&before=<messageId>` is read newest first, page by page (at most 30),
+before a write: `before` is the id of the last message of the page before it.
+
 ## Shared meter (2026-11-30)
 
 The extension, CLI and web app share one meter. What this client relies on:

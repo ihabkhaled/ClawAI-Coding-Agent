@@ -11,7 +11,10 @@ export default defineConfig({
     // Many tests drive real files, git and child processes. At the 5 s default a busy
     // machine timed out a different one on each full run (docs/CI_FAILURES.md).
     testTimeout: 20_000,
-    setupFiles: ['tests/setup/unhandled-rejection.setup.ts'],
+    setupFiles: [
+      'tests/setup/state-directory.setup.ts',
+      'tests/setup/unhandled-rejection.setup.ts',
+    ],
     include: ['tests/{unit,integration}/**/*.test.ts'],
     coverage: {
       provider: 'v8',

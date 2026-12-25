@@ -33,6 +33,7 @@ import type { FileAgentCatalog } from '../core/file-agent.types';
 import type { SubAgentGraph, SubAgentOutcome, SubAgentTask } from '../core/multi-agent-dag';
 import type { RuntimeEvent } from '../core/runtime/runtime-protocol.schemas';
 import type { ToolDefinition, ToolInvocation } from '../core/runtime/runtime-tool-contracts';
+import type { RuntimeStartCarriers } from '../core/runtime-start-carriers.types';
 import type { SubAgentDefinition } from '../core/sub-agent-definitions';
 import type { ParentRunContext } from '../core/sub-agent-inheritance.types';
 import type { BackendRuntimeTransport } from '../infrastructure/backend-runtime-transport';
@@ -63,6 +64,12 @@ export interface RuntimeSubAgentDependencies {
    * decisions the parent made in the meantime.
    */
   readonly parentContext: () => ParentRunContext;
+  /**
+   * Set only for a nested run that asks the server to research the web: the
+   * mode, and the conversation whose holds it inherits. Nothing asks today.
+   */
+  readonly parentResearch?: () =>
+    Pick<RuntimeStartCarriers, 'parentThreadId' | 'researchMode'> | undefined;
   /**
    * The note board this graph shares. One store per coordinator run, because
    * two unrelated graphs reading each other's notes makes every note ambiguous
@@ -229,6 +236,7 @@ export class RuntimeSubAgentExecutor implements SubAgentExecutionPort {
       transport: this.dependencies.transport,
     });
     const requestId = `subagent:${randomUUID()}`;
+    const research = this.dependencies.parentResearch?.();
     const receipt = await runtime.start({
       runId: `runtime:${randomUUID()}`,
       turnId: `turn:${randomUUID()}`,
@@ -242,6 +250,7 @@ export class RuntimeSubAgentExecutor implements SubAgentExecutionPort {
       model: selection.model,
       epochs: task.epochs,
       definitions,
+      ...(research === undefined ? {} : { carriers: research }),
       budget: {
         maxModelTurns: Math.min(100, Math.max(1, Math.ceil(task.budget.maxTokens / 4_096))),
         maxToolCalls: task.budget.maxToolCalls,

@@ -241,12 +241,12 @@ times." It creates a scheduled task after you approve.
 
 ## Other switches in the editor
 
-All off until you turn them on in your own settings. Each page says what it sends and costs.
+Each page says what it sends and costs. Each is off until you turn it on in your own settings, except the newer chat engine.
 
 - `clawAI.codeLensEnabled`: shows **Explain**, **Generate tests** and **Document** above the
   first line of every file.
-- `clawAI.chat.useRuntimeV2`: answers a plain chat with the newer agent engine, which can
-  only read your workspace. See [Runtime V2 runs](../wiki/features/runtime-v2-runs.md).
+- `clawAI.chat.useRuntimeV2` (on; turn it off for the previous engine): answers a plain chat
+  with the newer agent engine, which can only read your workspace. See [Runtime V2 runs](../wiki/features/runtime-v2-runs.md).
 
 ## Review when
 

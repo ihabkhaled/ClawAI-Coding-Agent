@@ -34,7 +34,7 @@ F067 (panel placement, 1.122.0) and F081 (plugin marketplaces, 2026-11-29) are d
 2. **F030:** run the abuse-case list; the owner decides the switch.
 3. **F093:** live proof of the cache-write display.
 4. **F108:** one backend field.
-5. **Old chat engine:** close the ten cases in the [check list](plans/2026-11-29-legacy-chat-retirement-checklist.md); `clawAI.chat.useRuntimeV2` stays off by default until then.
+5. **Old chat engine:** close the ten cases in the [check list](plans/2026-11-29-legacy-chat-retirement-checklist.md); `clawAI.chat.useRuntimeV2` is on by default from 1.153.0; the old engine and the switch go one release later.
 6. **Defaults that are off:** inline Tab completion (experimental), CodeLens and desktop control ship switched off until tested live (owner decision, 2026-12-24). The command sandbox is on by default since 1.150.0.
 
 ## Owner decisions of 2026-12-24 on what comes next

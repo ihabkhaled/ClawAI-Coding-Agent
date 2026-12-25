@@ -6,6 +6,8 @@ import { env } from 'node:process';
 
 import { expect, test } from '@playwright/test';
 
+import { firstProcessOf, processEnded } from '../helpers/container-process';
+
 import { startDesktopBackend } from './desktop-killkey-backend';
 import { fakeBackendSettings } from './fake-backend';
 import {
@@ -40,6 +42,16 @@ let chat: Frame;
 
 const desktops = (): string =>
   execFileSync('docker', ['ps', '-q', '--filter', 'label=com.clawai.owner'], {
+    encoding: 'utf8',
+  }).trim();
+
+/** What runs inside the desktop container, so the typing can be seen. */
+const typingProcesses = (): string =>
+  execFileSync('docker', ['top', desktops()], { encoding: 'utf8' });
+
+/** Every desktop container the engine still knows, running or not. */
+const leftover = (): string =>
+  execFileSync('docker', ['ps', '-a', '-q', '--filter', 'label=com.clawai.owner'], {
     encoding: 'utf8',
   }).trim();
 
@@ -89,6 +101,9 @@ test.describe(() => {
   });
 
   test('case 55: the kill key pressed while the agent types', async () => {
+    // The organization's policy arrives in the same update as the models. A prompt sent before it
+    // starts a run that is not offered the desktop at all (it fails closed), on a slow machine.
+    await expect(chat.locator('#modelSelect')).toContainText('Fake Claude', { timeout: 60_000 });
     await chat.locator('#runMode').selectOption('agent', { timeout: 15_000 });
     await chat.locator('#prompt').fill('type in the demo form', { timeout: 15_000 });
     await chat.locator('#prompt').press('Control+Enter', { timeout: 15_000 });
@@ -106,16 +121,33 @@ test.describe(() => {
     // Into the typing: 490 characters at 100 ms each take far longer than this.
     await session.window.waitForTimeout(3_000);
     expect(desktops(), 'no desktop was running when the key was to be pressed').not.toBe('');
+    // The key must land on real typing, not on a desktop that is still waiting to type.
+    await expect.poll(typingProcesses, { timeout: 30_000 }).toContain('xdotool type');
     expect(backend.results(), 'the typing had already finished').toBe(1);
+
+    const running = firstProcessOf(desktops());
+    expect(processEnded(running)).toBe(false);
+    const indicator = session.window.locator('.statusbar').getByText('Desktop control ON');
+    await expect(indicator).toBeVisible();
 
     const pressed = Date.now();
     execFileSync('xdotool', ['key', STOP_CHORD]);
-    await expect.poll(desktops, { timeout: 10_000, intervals: [50] }).toBe('');
+    // The limit is on the desktop itself. The engine's own bookkeeping ("die", then removal) has
+    // taken seconds on a loaded machine after every process was already gone, so it is checked
+    // below without the limit.
+    await expect.poll(() => processEnded(running), { timeout: 10_000, intervals: [20] }).toBe(true);
     const stoppedIn = Date.now() - pressed;
 
     test.info().annotations.push({ type: 'stopped-in-ms', description: String(stoppedIn) });
-    process.stdout.write(`case 55: container gone ${String(stoppedIn)} ms after the key\n`);
+    process.stdout.write(
+      `case 55: desktop processes ended ${String(stoppedIn)} ms after the key\n`,
+    );
     expect(stoppedIn).toBeLessThan(STOP_LIMIT_MS);
+    await expect(indicator).toBeHidden();
+    await expect.poll(leftover, { timeout: 60_000, intervals: [100] }).toBe('');
+    process.stdout.write(
+      `case 55: container removed ${String(Date.now() - pressed)} ms after the key\n`,
+    );
     await expect.poll(() => backend.cancelled(), { timeout: 15_000 }).toBe(true);
   });
 });

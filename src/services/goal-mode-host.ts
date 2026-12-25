@@ -1,11 +1,14 @@
 import { randomUUID } from 'node:crypto';
 
+import * as vscode from 'vscode';
+
 import { fetchCreditWallet } from '../backend/credit-wallet-client';
 import { deriveConversationSubject } from '../core/chat-session';
 
 import { currentModelSelection } from './agent-coordinator-prompts';
 import { ChatService } from './chat-service';
 import { runGoalCheck } from './goal-mode-check';
+import { goalFreeSpendText } from './goal-mode-wording';
 import { GOAL_MODE_SIDEBAR_SESSION } from './goal-mode.constants';
 
 import type { ExtensionSnapshot } from '../core/extension-state';
@@ -132,6 +135,30 @@ async function readSpend(host: FeatureHost): Promise<GoalSpendReading> {
   return { tokens, wallet: { grantMicroUsd, periodKey, purchasedMicroUsd } };
 }
 
+/** Nothing is charged for this account, or the chosen model is included in its plan. */
+async function goalCostsNothing(host: FeatureHost): Promise<boolean> {
+  const wallet = await fetchCreditWallet(host.backend().usageRequest);
+  // With no wallet read the token count holds the limit, so nothing is promised.
+  if (wallet === undefined) return false;
+  if (!wallet.meteringEnabled || wallet.adminBypass) return true;
+  const models = [...host.state.snapshot.models];
+  const { model, provider } = currentModelSelection(host.configuration.read(), models);
+  return models.some(
+    (entry) =>
+      entry.provider === provider && entry.model === model && entry.coveredByAllowance === true,
+  );
+}
+
+async function announceFreeSpend(host: FeatureHost): Promise<void> {
+  try {
+    if (await goalCostsNothing(host)) {
+      void vscode.window.showInformationMessage(goalFreeSpendText());
+    }
+  } catch (error: unknown) {
+    host.logger.warn('Goal mode could not tell whether this goal costs anything.', error);
+  }
+}
+
 /** The goal loop's ports onto the running extension. */
 export function goalModePorts(host: FeatureHost): Omit<GoalModeRunnerPorts, 'publish'> {
   return {
@@ -139,6 +166,7 @@ export function goalModePorts(host: FeatureHost): Omit<GoalModeRunnerPorts, 'pub
     runTurn: (prompt, conversation, signal) => runGoalTurn(host, prompt, conversation, signal),
     runCheck: (command, signal) => runGoalCheck(host, command, signal),
     readSpend: () => readSpend(host),
+    announceFreeSpend: () => announceFreeSpend(host),
     failed: (error) => {
       host.logger.warn('Goal mode could not finish a step.', error);
     },

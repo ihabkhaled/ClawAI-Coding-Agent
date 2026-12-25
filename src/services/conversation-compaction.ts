@@ -1,6 +1,7 @@
 import { resolveModelSelection } from '../core/model-catalog';
 import { webText } from '../core/web-text';
 
+import { backendOutsideAnswers } from './backend-outside-answers';
 import { streamedAnswer } from './streamed-answer';
 
 import type { BackendClient } from '../backend/backend-client';
@@ -66,7 +67,11 @@ export async function summarizeThread(
     ...(selection.model === undefined ? {} : { model: selection.model }),
   };
   const summary = await streamedAnswer(backend, request, undefined, onRuntime);
-  if (webText.holds(threadId)) webText.carry(summary);
+  // An answer the server built from apps or the web marks nothing here until it is read back.
+  const history = webText.holds(threadId) || (await backendOutsideAnswers(() => backend)(threadId));
+  if (history === true) webText.mark(threadId);
+  // An unread history leaves this conversation unmarked, but its summary is still carried as suspect.
+  if (history !== false) webText.carry(summary);
   return summary;
 }
 

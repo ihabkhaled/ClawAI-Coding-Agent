@@ -28,12 +28,21 @@ import type { AgentPermissions } from './workspace-toolkit.types';
 export function outsideTextMark(onMark?: () => void, kept = false): OutsideTextMark {
   let seen = kept;
   let refused = 0;
+  let held = 0;
   return {
     refuse: () => {
       refused += 1;
     },
     refusals: () => refused,
-    holds: () => seen,
+    holds: () => seen || held > 0,
+    hold: () => {
+      held += 1;
+      let released = false;
+      return () => {
+        if (!released) held -= 1;
+        released = true;
+      };
+    },
     mark: () => {
       if (seen) return;
       seen = true;

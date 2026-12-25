@@ -1,4 +1,5 @@
 import { extractPdfText } from '../backend/pdf-text-client';
+import { clawFetch } from '../core/client-version';
 import { RuntimeHttpError } from '../headless/runtime-http-error';
 
 import { httpMediaTranscribe } from './media-transcribe-http';
@@ -16,8 +17,9 @@ import type { ResearchRequester } from '../backend/research-client';
 export function httpDocumentText(
   baseUrl: string,
   token: () => string | undefined,
-  fetcher: typeof fetch = fetch,
+  base?: typeof fetch,
 ): PdfTextPort {
+  const fetcher = clawFetch(base);
   const post: ResearchRequester = async (path, schema, options) => {
     const bearer = token();
     const response = await fetcher(baseUrl + path, {

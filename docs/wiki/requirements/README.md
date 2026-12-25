@@ -106,7 +106,7 @@ Names the reports use for files that do not exist (for example `src/core/agent-i
 
 ## 5. Retiring the old chat engine (V1)
 
-Source: `docs/plans/2026-11-29-legacy-chat-retirement-checklist.md`, owner decision 2026-11-28: keep V1 working, remove it once Runtime V2 covers research and every chat case. The setting `clawAI.chat.useRuntimeV2` is off by default. As of 2026-12-23 no case is fully closed.
+Source: `docs/plans/2026-11-29-legacy-chat-retirement-checklist.md`, owner decision 2026-11-28: keep V1 working, remove it once Runtime V2 covers research and every chat case. The setting `clawAI.chat.useRuntimeV2` is on by default since 1.153.0 (owner decision 2026-12-25, "move all"). As of 2026-12-23 no case is fully closed.
 
 | Case | What                                         | Status                        |
 | ---- | -------------------------------------------- | ----------------------------- |

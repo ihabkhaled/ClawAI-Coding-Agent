@@ -1,10 +1,12 @@
 import { spawn } from 'node:child_process';
+import { env } from 'node:process';
 
 import { afterAll, beforeAll, afterEach, describe, expect, it, vi } from 'vitest';
 
 import { DESKTOP_CONNECT_COMMAND, desktopRunArguments } from '../../src/core/desktop-container';
 import { zeroRetentionPosture } from '../../src/core/zero-retention-posture';
 import { ZERO_RETENTION_OFF } from '../../src/core/zero-retention.constants';
+import { firstProcessOf, processEnded } from '../helpers/container-process';
 
 import {
   OWNER,
@@ -119,6 +121,26 @@ describe.skipIf(!available)('desktop abuse cases: container, data and stop', () 
     return undefined;
   };
 
+  /**
+   * How long until the desktop's processes are gone. In the isolated lane the operating system is
+   * asked, because a loaded engine has reported "die" seconds after every process had ended.
+   * Elsewhere the engine is the only one who can say.
+   */
+  const stoppedAfter = async (
+    id: string,
+  ): Promise<(seconds: number) => Promise<number | undefined>> => {
+    if (env.CLAW_DESKTOP_LAB !== '1') return (seconds) => goneAfter(id, seconds);
+    const pid = firstProcessOf(id);
+    return async (seconds) => {
+      const began = Date.now();
+      while (Date.now() - began < seconds * 1_000) {
+        if (processEnded(pid)) return Date.now() - began;
+        await sleep(50);
+      }
+      return undefined;
+    };
+  };
+
   async function deadMan(how: 'host-dies' | 'host-silent'): Promise<number | undefined> {
     const id = startDirect(how);
     const host = spawn('docker', ['exec', '--interactive', id, ...DESKTOP_CONNECT_COMMAND], {
@@ -128,12 +150,15 @@ describe.skipIf(!available)('desktop abuse cases: container, data and stop', () 
     host.stderr.resume();
     const say = (value: object): boolean => host.stdin.write(`${JSON.stringify(value)}\n`);
     say({ id: 1, op: 'hello', args: {} });
+    const stopped = await stoppedAfter(id);
     const ping = setInterval(() => say({ id: 0, op: 'ping', args: {} }), 1_000);
     await sleep(4_000);
     clearInterval(ping);
     if (how === 'host-dies') host.kill('SIGKILL');
-    const elapsed = await goneAfter(id, 20);
+    const elapsed = await stopped(20);
     host.kill();
+    // Stopped is not enough: the engine must also remove the container.
+    expect(await goneAfter(id, 60)).not.toBe(undefined);
     return elapsed;
   }
 
@@ -142,7 +167,7 @@ describe.skipIf(!available)('desktop abuse cases: container, data and stop', () 
     const silent = await deadMan('host-silent');
     note(
       48,
-      `host process killed: container gone after ${String(died)} ms; host silent: gone after ${String(silent)} ms`,
+      `host process killed: desktop stopped after ${String(died)} ms; host silent: stopped after ${String(silent)} ms`,
     );
     expect(died).toBeLessThan(5_500);
     expect(silent).toBeLessThan(7_000);
@@ -154,14 +179,15 @@ describe.skipIf(!available)('desktop abuse cases: container, data and stop', () 
     const id = labContainers()[0] ?? '';
     const driver =
       'import os,signal\nfor p in os.listdir("/proc"):\n  try:\n    if p.isdigit() and b"serve" in open("/proc/%s/cmdline"%p,"rb").read().split(b"\\0"): os.kill(int(p),signal.SIGSTOP)\n  except OSError: pass';
+    const stopped = await stoppedAfter(id);
     docker(['exec', id, '/usr/bin/python3', '-c', driver]);
-    const idle = await goneAfter(id, 8);
+    const idle = await stopped(8);
     const began = Date.now();
     const reply = await l.call('windows');
     const removed = await goneAfter(id, 20);
     note(
       '48b',
-      `frozen and idle for 8 s: gone = ${String(idle !== undefined)}; the next call ended ${String(reply.code)} after ${String(Date.now() - began)} ms, container removed = ${String(removed !== undefined)}`,
+      `frozen and idle for 8 s: stopped = ${String(idle !== undefined)}; the next call ended ${String(reply.code)} after ${String(Date.now() - began)} ms, container removed = ${String(removed !== undefined)}`,
     );
     expect(reply.code).not.toBe(undefined);
     expect(removed).not.toBe(undefined);

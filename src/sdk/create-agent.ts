@@ -27,7 +27,7 @@ import { limitFailureOfEvent } from './limit-failure';
 import { createNotesStore } from './notes-store';
 import { promptWithNotes } from './notes-tool';
 import { observedToolkit } from './observed-toolkit';
-import { outsideTextConversation } from './outside-text-session';
+import { markContinuedThread, outsideTextConversation } from './outside-text-session';
 import { loadPromptImages } from './prompt-images';
 import { createRepetitionGuard } from './repetition-guard';
 import { guardedOutcome, stuckEvent, stuckFields } from './repetition-guard-result';
@@ -294,6 +294,7 @@ async function runOnce(
   const runSignal =
     guard.signal === undefined ? stop.signal : AbortSignal.any([guard.signal, stop.signal]);
   const toolkit = guard.guard(observedToolkit(repetition.guard(noted), emit, tally));
+  let releaseHistory = (): void => undefined;
   try {
     // Signed in here rather than inside runAgent, so a refusal can be told
     // apart from a later one: during sign-in any client error is the credential.
@@ -301,6 +302,14 @@ async function runOnce(
     tally.signingIn = false;
     credential.token = token;
     reportSignedIn(presence, transport, liveToken);
+    const thread = { current: session.threadId, given: config.threadId };
+    releaseHistory = await markContinuedThread(
+      transport,
+      token,
+      thread,
+      config.outsideText,
+      runSignal,
+    );
     const report = await runAgent({
       prompt: promptWithInstructions(prompt, config.systemPrompt),
       toolkit,
@@ -359,6 +368,7 @@ async function runOnce(
       trip,
     );
   } finally {
+    releaseHistory();
     guard.dispose();
     inner.dispose?.();
   }

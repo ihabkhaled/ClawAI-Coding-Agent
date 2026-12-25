@@ -1224,7 +1224,7 @@ clawai -p "which rules govern adding a Prisma migration to chat-service?" --work
 | `--image` today | The backend currently drops the attachment after the run starts; the run says so (`[images]` line, `images.not-delivered` event). `vision.describe` on a workspace file is unaffected. Fix: [parity/vision-input](parity/vision-input.md). |
 | No model        | with no vision model on the account the tool says so and names `--vision-model`; it never answers from nothing.                                                                                                                            |
 
-SDK only: `vision: { runtimeV2: true }` asks as a Runtime V2 run with no tools where the server takes one; otherwise the older chat call is used. Off by default.
+SDK only: `vision: { runtimeV2: true }` asks as a Runtime V2 run with no tools where the server takes one; otherwise the older chat call is used. On by default; `runtimeV2: false` keeps the older call.
 
 ```bash
 node dist/headless.mjs -p "Check page.png for layout problems" --vision --workspace ./site --output-format text

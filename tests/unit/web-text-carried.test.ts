@@ -32,13 +32,17 @@ beforeEach(() => {
   webText.use(undefined);
 });
 
-function backend(events: readonly Record<string, unknown>[] = []): ChatBackendPort {
+function backend(
+  events: readonly Record<string, unknown>[] = [],
+): ChatBackendPort & { listMessages(): Promise<readonly []> } {
   const frames = [...events, { type: 'content_delta', delta: 'ok' }, { type: 'done' }];
   return {
     createThread: async () => ({ id: 'thread-new' }),
     openStream: async () =>
       new Response(frames.map((frame) => `data: ${JSON.stringify(frame)}\n\n`).join('')),
     sendMessage: async () => ({ id: 'message-1' }),
+    // The stored history is read before a summary is handed on.
+    listMessages: async () => [],
   };
 }
 

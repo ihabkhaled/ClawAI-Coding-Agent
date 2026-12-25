@@ -15,10 +15,12 @@ import { RuntimeRunService } from './runtime-run-service';
 import { executeWithModelFallback } from './runtime-studio-fallback';
 import { endIdleRun, type RuntimeStudioOutcome } from './runtime-studio-idle-failure';
 import { withKnowledge } from './runtime-studio-knowledge';
+import { noteEarlierOutsideText } from './web-text-session';
 
 import type { RuntimeCommandBinding } from '../backend/backend-client.types';
 import type { DurableRunJournal } from '../core/durable-run-journal';
 import type { ExtensionState } from '../core/extension-state';
+import type { ReadOutsideHistory } from '../core/outside-answer.types';
 import type { ApprovalReceiptSink } from '../core/run-approval-receipt.types';
 import type { CapabilityManifest } from '../core/runtime/capability-manifest';
 import type { RuntimeEvent } from '../core/runtime/runtime-protocol.schemas';
@@ -59,6 +61,8 @@ export interface RuntimeStudioExecutionDependencies {
   readonly setActive: (runtime: RuntimeRunService | undefined, runId?: string) => void;
   /** Withdraw the run's approval prompts once it can no longer answer them. */
   readonly releaseApprovals: () => void;
+  /** Whether the conversation's answers were built from outside text. */
+  readonly earlierOutsideText?: ReadOutsideHistory;
   /** Writes the user's approval answers into this run's journal. Returns the stop. */
   readonly recordApprovals?: (journal: ApprovalReceiptSink) => () => void;
 }
@@ -118,6 +122,20 @@ function startCarriers(input: RuntimeStudioInput): { carriers?: RuntimeStartCarr
   return input.provider === undefined && routingMode !== undefined
     ? { carriers: { ...rest, routingMode } }
     : { carriers: rest };
+}
+
+/**
+ * A chat answer on this engine can use a connected app or the web on the server
+ * without any event here, so a run that may write reads that from the history.
+ */
+function noteEarlierAnswers(
+  dependencies: RuntimeStudioExecutionDependencies,
+  threadId: string,
+  signal: AbortSignal,
+  readOnly?: boolean,
+): Promise<() => void> {
+  const read = readOnly === true ? undefined : dependencies.earlierOutsideText;
+  return noteEarlierOutsideText(read, threadId, signal);
 }
 
 /** The server researches before the first turn, and the answer stays in the conversation. */
@@ -206,8 +224,15 @@ async function executeRuntimeStudioOnModel(
     receiptId: () => `receipt:${randomUUID()}`,
     transport: dependencies.transport,
   });
+  let releaseHistory = (): void => undefined;
   dependencies.setActive(runtime);
   try {
+    releaseHistory = await noteEarlierAnswers(
+      dependencies,
+      input.threadId,
+      input.signal,
+      input.readOnly,
+    );
     const runStart = {
       runId: `runtime:${randomUUID()}`,
       turnId: `turn:${randomUUID()}`,
@@ -334,6 +359,7 @@ async function executeRuntimeStudioOnModel(
     // answer. An abandoned prompt is modal: it swallows every click aimed at
     // the composer, so the next message cannot be typed at all.
     dependencies.releaseApprovals();
+    releaseHistory();
     dependencies.setActive(undefined);
   }
 }
@@ -368,8 +394,14 @@ export async function recoverRuntimeStudio(
     receiptId: () => `receipt:${randomUUID()}`,
     transport: dependencies.transport,
   });
+  const releaseHistory = await noteEarlierAnswers(
+    dependencies,
+    journal.threadId,
+    dependencies.input.signal,
+  );
   // A resumed run is in no conversation the policy can look up, so it carries the mark itself.
   if (webText.holds(journal.threadId)) webText.mark(journal.runId);
+  releaseHistory();
   dependencies.input.onResumedThread?.(journal.threadId);
   const tracker = new RuntimeJournalTracker(dependencies.journals);
   tracker.resume(journal);

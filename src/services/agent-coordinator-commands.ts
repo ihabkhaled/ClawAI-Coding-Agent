@@ -37,6 +37,7 @@ import type { ConversationSessionService } from './conversation-session-service'
 import type { FindingsService } from './findings-service';
 import type { OutputStyleCatalog } from './output-style-catalog';
 import type { RunJournalService } from './run-journal-service';
+import type { OneAnswer } from './runtime-one-answer.types';
 import type { SafeEditService } from './safe-edit-service';
 import type { SessionControlService } from './session-control-service';
 import type { SideQuestionThread } from './side-question-thread';
@@ -88,6 +89,8 @@ interface CommandCollaborators {
   readonly sideQuestions: () => SideQuestionThread;
   readonly checkpoints: () => CheckpointDependencies;
   readonly summarize: () => (threadId: string, instruction: string) => Promise<string>;
+  /** One question, one answer on the newer engine. */
+  readonly oneAnswer: () => OneAnswer;
   readonly startContinuation: () => (seed: string) => Promise<void>;
 }
 
@@ -162,6 +165,8 @@ export function coordinatorCommands(parts: CommandCollaborators): CoordinatorCom
               parts.state().snapshot.models,
               threadId,
               prompt,
+              undefined,
+              parts.oneAnswer(),
             ),
           openAnswer: openSideAnswer,
         }),

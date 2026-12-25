@@ -16,6 +16,7 @@ import type { WebTextStore } from './web-text.types';
 class WebTextMemory {
   private ids = new Set<string>();
   private store: WebTextStore | undefined;
+  private readonly held: string[] = [];
   private carried: readonly string[] = [];
 
   /** Where marks outlive the window. Without a store they last as long as it does. */
@@ -49,6 +50,20 @@ class WebTextMemory {
   }
 
   /**
+   * Asks about writes in this conversation until released: for a history that
+   * could not be read, which is no reason to mark it for good.
+   */
+  hold(id: string): () => void {
+    this.held.push(id);
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      this.held.splice(this.held.indexOf(id), 1);
+    };
+  }
+
+  /**
    * A summary made from a marked conversation. A new conversation that is sent
    * it takes the mark with it.
    */
@@ -64,7 +79,7 @@ class WebTextMemory {
   }
 
   holds(...ids: readonly (string | undefined)[]): boolean {
-    return ids.some((id) => id !== undefined && this.ids.has(id));
+    return ids.some((id) => id !== undefined && (this.ids.has(id) || this.held.includes(id)));
   }
 }
 

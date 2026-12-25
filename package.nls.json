@@ -210,7 +210,7 @@
   "config.modelTeam.maxTokens": "The most tokens one review may use, estimated from text length. No new question starts without room for it.",
   "config.modelTeam.maxRounds": "How many rounds of questions one review may have, at most two.",
   "config.modelTeam.maxSeconds": "The most seconds one review may take.",
-  "config.chat.useRuntimeV2": "Use the newer agent engine for chat, @clawai and the edit commands. Chat can only read your workspace; edit commands ask as usual. A very long request, an untrusted workspace or a server older than 1.332.9 still uses the previous engine. Your own settings only.",
+  "config.chat.useRuntimeV2": "Use the newer agent engine for chat, @clawai and the edit commands. Turn it off to use the previous engine, a switch kept for one release. Chat can only read your workspace; edit commands ask as usual. A very long request, editing in an untrusted workspace or a server older than 1.332.9 still uses the previous engine. Your own settings only.",
   "command.diagnosticReportsToggle.title": "Turn Failure Reports On or Off",
   "command.diagnosticReportsPreview.title": "Preview Failure Reports",
   "command.diagnosticReportsSent.title": "View Sent Failure Reports",

@@ -10,6 +10,7 @@ import type { ChatService } from './chat-service';
 import type { ConfigurationService, RuntimeConfiguration } from './configuration-service';
 import type { ConversationSessionService } from './conversation-session-service';
 import type { SessionControlPort } from './session-control.types';
+import type { WorkspaceContextService } from './workspace-context-service';
 
 interface AgentWorkflowDependencies {
   assertAdmission(admission: RequestAdmission): void;
@@ -17,6 +18,7 @@ interface AgentWorkflowDependencies {
   captureAdmission(threadId?: string): RequestAdmission;
   chat: ChatService;
   configuration: ConfigurationService;
+  context: Pick<WorkspaceContextService, 'collect'>;
   conversations: ConversationSessionService;
   executions: AgentExecutionPresenter;
   state: ExtensionState;
@@ -76,8 +78,16 @@ export class AgentWorkflowService {
     const selection = currentModelSelection(configuration, models, input.modelKey);
     const session = await admission.session;
     this.dependencies.assertAdmission(admission);
+    // Read now: what was asked about is what the editor held when it was sent.
+    const collected =
+      input.collected === undefined &&
+      (input.contextMode === 'selection' || input.contextMode === 'file')
+        ? await this.dependencies.context.collect(input.contextMode, configuration)
+        : input.collected;
+    this.dependencies.assertAdmission(admission);
     return {
       ...input,
+      ...(collected === undefined ? {} : { collected }),
       admission,
       configuration,
       modelLabel: queuedAgentModelLabel({ ...input, configuration, selection }, models),
@@ -136,6 +146,7 @@ export class AgentWorkflowService {
           configuration: input.configuration,
           content: input.content,
           contextMode: input.contextMode,
+          ...(input.collected === undefined ? {} : { collected: input.collected }),
           kind: input.kind,
           ...(input.researchMode === undefined ? {} : { researchMode: input.researchMode }),
           selection: { ...input.selection, modelDisplayName: input.modelLabel },

@@ -1,3 +1,5 @@
+import { clawFetch } from '../core/client-version';
+
 import { MediaCreationError } from './media-creation-error';
 
 function tooLarge(maxBytes: number): MediaCreationError {
@@ -19,7 +21,7 @@ export async function downloadMediaFile(
   headers: Readonly<Record<string, string>>,
   maxBytes: number,
   signal: AbortSignal,
-  fetcher: typeof fetch = fetch,
+  fetcher: typeof fetch = clawFetch(),
 ): Promise<Uint8Array> {
   const response = await fetcher(url, { headers, redirect: 'error', signal });
   if (!response.ok) {

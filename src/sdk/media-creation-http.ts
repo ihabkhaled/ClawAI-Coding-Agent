@@ -1,6 +1,7 @@
 import { mediaCreationClient } from '../backend/media-creation-client';
 import { downloadMediaFile } from '../backend/media-creation-download';
 import { MediaCreationError } from '../backend/media-creation-error';
+import { clawFetch } from '../core/client-version';
 import { mediaModelsFrom } from '../core/media-creation';
 import { limitKind } from '../core/retry-classifier';
 import { threadOriginForSource } from '../core/thread-source';
@@ -78,9 +79,10 @@ function idOf(body: unknown): string {
 export function httpMediaCreation(
   baseUrl: string,
   token: () => string | undefined,
-  fetcher: typeof fetch = fetch,
+  base?: typeof fetch,
   timing: MediaCreationTiming = {},
 ): MediaCreationPort {
+  const fetcher = clawFetch(base);
   const authorization = (): Readonly<Record<string, string>> => {
     const bearer = token();
     if (bearer === undefined) {

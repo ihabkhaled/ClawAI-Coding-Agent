@@ -1,3 +1,4 @@
+import { REDIRECT_ERROR_NAME } from '../core/client-version.constants';
 import { redactText } from '../core/redaction';
 
 export interface BackendRequestErrorDetail {
@@ -54,6 +55,7 @@ export function isBackendSessionBoundaryError(
 }
 
 export function backendTransportFailureMessage(error: unknown, timedOut: boolean): string {
+  if (error instanceof Error && error.name === REDIRECT_ERROR_NAME) return error.message;
   if (!timedOut)
     return 'ClawAI backend is unavailable. Check the app address or start the services, then retry.';
   return error instanceof Error ? redactText(error.message) : 'ClawAI request timed out.';

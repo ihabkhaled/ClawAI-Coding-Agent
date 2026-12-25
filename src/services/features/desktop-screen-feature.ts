@@ -172,7 +172,9 @@ export const registerDesktopScreen: RegisterFeature = (host) => {
   const indicator = liveIndicator();
   const service = new DesktopScreenService(
     dependenciesOf(host, (state) => {
-      const shown = state !== 'idle' && state !== 'consenting' && state !== 'ended';
+      // `ending` shows as stopped: nothing can act any more, however long the engine takes to
+      // remove the container.
+      const shown = state === 'starting' || state === 'live' || state === 'paused';
       if (shown) indicator.show();
       else indicator.hide();
       void vscode.commands.executeCommand('setContext', LIVE_CONTEXT, shown);

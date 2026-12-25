@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { accessTokenNeedsRefresh } from '../core/access-token-expiry';
 import { ACCESS_TOKEN_REFRESH_SKEW_MS } from '../core/access-token-expiry.constants';
+import { clawFetch } from '../core/client-version';
 import { joinApiUrl, normalizeBackendUrl } from '../core/configuration';
 import { isPasswordChangeRequired } from '../core/password-change';
 import { parseRetryAfter } from '../core/retry-after';
@@ -74,6 +75,7 @@ import type {
   RuntimeStartRequest,
 } from './backend-client.types';
 import type { BackendRetryRequest, BackendRetryTuning } from './backend-retry.types';
+
 export {
   BackendRequestError,
   BackendSessionChangedError,
@@ -98,7 +100,7 @@ export class BackendClient {
   constructor(options: BackendClientOptions) {
     this.backendUrl = normalizeBackendUrl(options.backendUrl);
     this.clientName = options.clientName ?? 'ClawAI for VS Code';
-    this.fetcher = options.fetcher ?? fetch;
+    this.fetcher = clawFetch(options.fetcher);
     this.sessionVault = options.sessionVault;
     this.timeoutMs = options.timeoutMs;
     this.retryTuning = options.retry;
@@ -367,8 +369,8 @@ export class BackendClient {
   async submitFeedback(submission: FeedbackSubmission): Promise<FeedbackTicket> {
     return submitFeedback(this.optionsRequest, submission);
   }
-  async listMessages(threadId: string, limit = 100): Promise<ChatMessage[]> {
-    return listMessages((path, schema) => this.request(path, schema), threadId, limit);
+  async listMessages(threadId: string, limit = 100, before?: string): Promise<ChatMessage[]> {
+    return listMessages((path, schema) => this.request(path, schema), threadId, limit, before);
   }
 
   async uploadFile(input: ChatAttachment, signal?: AbortSignal): Promise<UploadedFile> {

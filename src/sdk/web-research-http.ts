@@ -1,4 +1,5 @@
 import { executeSearch, fetchWebPage } from '../backend/research-client';
+import { clawFetch } from '../core/client-version';
 import { RuntimeHttpError } from '../headless/runtime-http-error';
 
 import type { ResearchRequester } from '../backend/research-client';
@@ -15,8 +16,9 @@ import type { WebResearchPort } from '../core/web-research.types';
 export function httpWebResearch(
   baseUrl: string,
   token: () => string | undefined,
-  fetcher: typeof fetch = fetch,
+  base?: typeof fetch,
 ): WebResearchPort {
+  const fetcher = clawFetch(base);
   const post: ResearchRequester = async (path, schema, options) => {
     const bearer = token();
     const response = await fetcher(baseUrl + path, {

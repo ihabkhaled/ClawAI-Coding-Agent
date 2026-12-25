@@ -210,7 +210,7 @@
   "config.modelTeam.maxTokens": "Höchstzahl der Token pro Prüfung, geschätzt aus der Textlänge. Ohne genügend Rest beginnt keine neue Anfrage.",
   "config.modelTeam.maxRounds": "Anzahl der Fragerunden pro Prüfung, höchstens zwei.",
   "config.modelTeam.maxSeconds": "Höchstdauer einer Prüfung in Sekunden.",
-  "config.chat.useRuntimeV2": "Die neuere Agent-Engine für den Chat, @clawai und die Bearbeitungsbefehle verwenden. Der Chat kann Ihren Arbeitsbereich nur lesen; Bearbeitungsbefehle fragen wie gewohnt nach. Eine sehr lange Anfrage, ein nicht vertrauenswürdiger Arbeitsbereich oder ein Server vor 1.332.9 nutzt weiter die bisherige Engine. Nur aus Ihren Benutzereinstellungen.",
+  "config.chat.useRuntimeV2": "Die neuere Agent-Engine für den Chat, @clawai und die Bearbeitungsbefehle verwenden. Ausschalten, um die bisherige Engine zu nutzen. Dieser Schalter bleibt noch eine Version lang. Der Chat kann Ihren Arbeitsbereich nur lesen; Bearbeitungsbefehle fragen wie gewohnt nach. Eine sehr lange Anfrage, Bearbeiten in einem nicht vertrauenswürdigen Arbeitsbereich oder ein Server vor 1.332.9 nutzt weiter die bisherige Engine. Nur aus Ihren Benutzereinstellungen.",
   "command.diagnosticReportsToggle.title": "Fehlerberichte ein- oder ausschalten",
   "command.diagnosticReportsPreview.title": "Vorschau der Fehlerberichte",
   "command.diagnosticReportsSent.title": "Gesendete Fehlerberichte anzeigen",

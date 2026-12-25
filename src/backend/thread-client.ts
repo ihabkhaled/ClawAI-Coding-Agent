@@ -109,9 +109,11 @@ export async function listMessages(
   request: GetRequester,
   threadId: string,
   limit: number,
+  before?: string,
 ): Promise<ChatMessage[]> {
+  const older = before === undefined ? '' : `&before=${encodeURIComponent(before)}`;
   const result = await request(
-    `/chat-messages/thread/${encodeURIComponent(threadId)}?limit=${String(limit)}`,
+    `/chat-messages/thread/${encodeURIComponent(threadId)}?limit=${String(limit)}${older}`,
     messagePageSchema,
   );
   return result.data;

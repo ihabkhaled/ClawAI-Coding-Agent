@@ -1,9 +1,11 @@
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { env } from 'node:process';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { webText } from '../../src/core/web-text';
 import { createAgent } from '../../src/sdk/create-agent';
 
 import type { HeadlessStreamEvent } from '../../src/headless/headless-session.types';
@@ -226,5 +228,82 @@ describe('createAgent permission modes and tool lists', () => {
     expect(started[0]?.toolDefinitions).toMatchObject([
       { name: 'workspace.file', operations: ['read'] },
     ]);
+  });
+});
+
+describe('a thread continued from somewhere else', () => {
+  const write = request('workspace.file', 'create', { path: 'a.txt', content: 'x' });
+
+  const answer = (metadata: Record<string, unknown>) => ({
+    id: 'm',
+    threadId: 't',
+    role: 'ASSISTANT',
+    content: 'done',
+    metadata,
+  });
+
+  async function continued(threadId: string, read: () => unknown) {
+    const stateBefore = env.CLAW_STATE_DIR;
+    env.CLAW_STATE_DIR = workspace();
+    webText.use(undefined);
+    const paths: string[] = [];
+    const { transport } = fake([write, { type: 'run.completed' }]);
+    const accountRead = async (_token: string, path_: string): Promise<unknown> => {
+      paths.push(path_);
+      return Promise.resolve(read());
+    };
+    const result = await agent(
+      { ...transport, accountRead },
+      { threadId, permissions: { allow: ['read', 'write'] } },
+    ).run('go on');
+    env.CLAW_STATE_DIR = stateBefore;
+    return { result, paths };
+  }
+
+  const page = (data: unknown[]) => () => ({ data, meta: { total: data.length, limit: 100 } });
+
+  it('refuses a write, with the reason, when an earlier answer used a connected app', async () => {
+    const { result, paths } = await continued(
+      'thread-web-app',
+      page([answer({ pluginCalls: [{ tool: 'jira.search' }] })]),
+    );
+
+    expect(paths).toEqual(['/chat-messages/thread/thread-web-app?limit=100']);
+    expect(result.outcome).toBe('blocked');
+    expect(result.error).toContain('text from the web');
+  });
+
+  it('refuses when the history cannot be read', async () => {
+    const { result } = await continued('thread-unreadable', () => {
+      throw new Error('offline');
+    });
+
+    expect(result.outcome).toBe('blocked');
+  });
+
+  it('asks only for the run whose history could not be read', async () => {
+    env.CLAW_STATE_DIR = workspace();
+    webText.use(undefined);
+    const { transport } = fake([write, { type: 'run.completed' }]);
+    let reads = 0;
+    const accountRead = async (): Promise<unknown> => {
+      reads += 1;
+      if (reads === 1) throw new Error('offline');
+      return Promise.resolve({ data: [], meta: { total: 0, limit: 100 } });
+    };
+    const instance = agent(
+      { ...transport, accountRead },
+      { threadId: 'thread-flaky', permissions: { allow: ['read', 'write'] } },
+    );
+
+    expect((await instance.run('one')).outcome).toBe('blocked');
+    expect((await instance.run('two')).outcome).toBe('completed');
+    expect(webText.holds('thread-flaky')).toBe(false);
+  });
+
+  it('writes as before when nothing outside is in the history', async () => {
+    const { result } = await continued('thread-clean', page([answer({})]));
+
+    expect(result.outcome).toBe('completed');
   });
 });
