@@ -2,6 +2,10 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.162.0
+
+- The desktop image safety check now looks through every folder of the image, so publishing it no longer stops there.
+
 ## 1.161.0
 
 Screen control is released and on by default. **It does not work for anyone yet:** no desktop image is published, and a ClawAI admin must also allow it.
@@ -200,19 +204,19 @@ With the current ClawAI service, a request that finished its work and ends by of
 
 ## 1.144.0
 
-- Automated delivery version for this main-bound change. Replace this line with user-facing release notes when the change needs more detail.
+- The desktop image safety check now looks through every folder of the image, so publishing it no longer stops there.
 
 ## 1.143.0
 
-- Automated delivery version for this main-bound change. Replace this line with user-facing release notes when the change needs more detail.
+- The desktop image safety check now looks through every folder of the image, so publishing it no longer stops there.
 
 ## 1.142.0
 
-- Automated delivery version for this main-bound change. Replace this line with user-facing release notes when the change needs more detail.
+- The desktop image safety check now looks through every folder of the image, so publishing it no longer stops there.
 
 ## 1.141.0
 
-- Automated delivery version for this main-bound change. Replace this line with user-facing release notes when the change needs more detail.
+- The desktop image safety check now looks through every folder of the image, so publishing it no longer stops there.
 
 ## 1.140.0
 

@@ -9,7 +9,8 @@ for platform in ${PLATFORMS//,/ }; do
 
   user="$(docker image inspect --format '{{.Config.User}}' "$image")"
   test "$user" = "10001:10001" || { echo "::error::$image runs as $user"; exit 1; }
-  found="$(docker run --rm --network=none --platform "$platform" --entrypoint /usr/bin/find "$image" \
+  # Root only for this look: the image user cannot open every folder, and find then fails the run.
+  found="$(docker run --rm --network=none --user 0:0 --platform "$platform" --entrypoint /usr/bin/find "$image" \
     / -xdev \( -name node -o -name nodejs -o -name npm -o -name node_modules \) -print -quit)"
   test -z "$found" || { echo "::error::Node.js found in $image: $found"; exit 1; }
 
