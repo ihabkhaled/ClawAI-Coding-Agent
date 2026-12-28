@@ -222,7 +222,12 @@ export class RuntimeEventStreamService {
           progress.cursor = event.sequence;
           progress.idle.recordEvent(event.type);
           throwRuntimeDispatchFailure(dispatchState);
-          await observer.onEvent(event);
+          // Stop must not wait on the observer: it saves to disk and may hang.
+          await interruptRuntimeStreamOperation(
+            async () => observer.onEvent(event),
+            dispatchState,
+            signal,
+          );
           if (
             event.type === 'tool.requested' &&
             this.dispatchRequestedTool(event.payload.invocation, runtime, dispatchState)

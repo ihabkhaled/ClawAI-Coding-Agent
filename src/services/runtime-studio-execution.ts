@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import { raceAbort } from '../core/abort-race';
 import { resumeAgentMode } from '../core/agent-mode';
 import { localRunEndings } from '../core/diagnostic-report-local-endings';
 import { effortBudget } from '../core/effort-mode';
@@ -10,6 +11,7 @@ import { RunTelemetryRecorder } from '../core/run-telemetry';
 import { isRuntimeRunEnded } from '../core/runtime/runtime-event-reducer';
 import { webText } from '../core/web-text';
 
+import { startUnlessStopped } from './runtime-abandoned-start';
 import { continueOnBudget } from './runtime-budget-continuation';
 import { cancelOnAbort } from './runtime-cancel-on-abort';
 import { RuntimeJournalTracker } from './runtime-journal-tracker';
@@ -276,12 +278,16 @@ async function executeRuntimeStudioOnModel(
       definitions,
       budget: runtimeBudget,
     };
-    const receipt = await runtime.start(runStart);
+    const receipt = await startUnlessStopped(
+      () => runtime.start(runStart),
+      () => runtime.cancel(),
+      input.signal,
+    );
     dependencies.setActive(runtime, receipt.runId);
     followedRunId = receipt.runId;
     const journal = new RuntimeJournalTracker(dependencies.journals);
     recordJournal = (event) => journal.record(event);
-    await journal.start({
+    const journalStart = journal.start({
       runId: receipt.runId,
       threadId: input.threadId,
       goal: input.prompt,
@@ -323,6 +329,7 @@ async function executeRuntimeStudioOnModel(
         },
       },
     });
+    await raceAbort(journalStart, input.signal);
     stopRecordingApprovals = recordApprovalsInto(dependencies, journal);
     await dependencies.stream.follow(
       receipt.runId,

@@ -51,3 +51,7 @@ The headless CLI already continued a spent run; the chat panel did not, so the o
 A security review of the first version found two gaps, both closed before release: a request with its own limits (one file only, at most N reads) is never continued, because a new run would count its reads from zero; and nothing is continued after a refused or cancelled tool.
 
 The panel only receives run endings from the local side, so a refusal that meets a spent budget is sent as `run.blocked` or `run.cancelled`, and a spent output budget never replaces a denied result.
+
+## Stalled run that ignored Stop (1.168.0, 2026-12-29)
+
+By reading the code: Stop only aborted a signal, and several awaits ignored it (journal save, run start, conversation lookup, attachment rollback, preparation), so the "Running" lane could not be cleared. Those awaits are now raced against the signal, a journal save is bounded to 30 s, a run admitted after Stop is cancelled, and the scheduler frees the lane 5 s after Stop whatever the work does. Abandoned work is not killed; it keeps its aborted signal. Which await hung in the reported run is still not proven.

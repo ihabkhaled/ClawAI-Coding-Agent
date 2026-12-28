@@ -23,6 +23,7 @@ export default defineConfig({
         'src/backend/backend-client.ts',
         'src/backend/backend-runtime-client.ts',
         'src/backend/session-refresher.ts',
+        'src/core/abort-race.ts',
         'src/core/access-token-expiry.ts',
         'src/core/configuration.ts',
         'src/core/chat-attachment.ts',

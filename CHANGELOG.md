@@ -2,6 +2,10 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.168.0
+
+- Stop now always ends a run, even one stuck saving its journal, preparing or starting: it is released within 5 seconds. A hung journal save gives up after 30 seconds.
+
 ## 1.167.0
 
 - A new extension icon that stays readable in the extensions list.

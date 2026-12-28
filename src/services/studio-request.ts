@@ -1,3 +1,6 @@
+import { raceAbort } from '../core/abort-race';
+import { RUN_STOP_GRACE_MS } from '../core/stop-grace.constants';
+
 import { RunLifecycleWatch } from './run-lifecycle-watch';
 import { withStudioAppApprovals } from './runtime-app-approvals';
 import { RuntimeUiProjector } from './runtime-ui-projection';
@@ -33,7 +36,7 @@ export async function runStudioRequest(
   watch.started();
   try {
     signal.throwIfAborted();
-    const threadId = await parts.thread();
+    const threadId = await raceAbort(parts.thread(), signal);
     answeredThread = threadId;
     signal.throwIfAborted();
     const input: RuntimeStudioInput = {
@@ -64,7 +67,7 @@ export async function runStudioRequest(
     await withStudioAppApprovals(parts.studio, input, (next) => parts.studio.execute(next));
   } catch (error: unknown) {
     watch.finished(true);
-    await lease?.rollback();
+    if (lease !== undefined) await raceAbort(lease.rollback(), signal, RUN_STOP_GRACE_MS);
     await projector.settleStopped(signal);
     throw error;
   }

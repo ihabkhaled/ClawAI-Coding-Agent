@@ -1,8 +1,10 @@
+import { raceAbort } from '../core/abort-race';
 import {
   GenerationQueue,
   type GenerationKind,
   type GenerationQueueSnapshot,
 } from '../core/generation-queue';
+import { RUN_STOP_GRACE_MS } from '../core/stop-grace.constants';
 
 export interface GenerationSchedulerHooks {
   after(signal: AbortSignal): Promise<void>;
@@ -107,17 +109,25 @@ export class GenerationScheduler {
     action: (signal: AbortSignal) => Promise<void>,
   ): Promise<void> {
     try {
-      await this.hooks.before();
-      await action(signal);
-      if (!signal.aborted) {
-        await this.hooks.after(signal);
-      }
+      // Stop only asks. This is what frees the lane when the work does not listen.
+      await raceAbort(this.perform(signal, action), signal, RUN_STOP_GRACE_MS);
     } catch (error: unknown) {
       if (!signal.aborted) {
         await this.hooks.failed(error, requestId);
       }
     } finally {
       this.hooks.settled(requestId);
+    }
+  }
+
+  private async perform(
+    signal: AbortSignal,
+    action: (signal: AbortSignal) => Promise<void>,
+  ): Promise<void> {
+    await this.hooks.before();
+    await action(signal);
+    if (!signal.aborted) {
+      await this.hooks.after(signal);
     }
   }
 }

@@ -17,6 +17,8 @@ helpers (a second model that approves routine actions, CI watch, pull request
 review) that are off until you turn them on. The details are in
 [CHANGELOG.md](CHANGELOG.md).
 
+Version 1.168.0 delivers a Stop button that always ends the run, even when the run is stuck.
+
 Version 1.167.0 delivers automatic continuation in the chat panel: a task that uses up its step allowance carries on by itself instead of failing.
 commands, use git, and drive a browser, all with your approval, and it keeps
 working with the classic chat-and-review flow if a newer feature is not

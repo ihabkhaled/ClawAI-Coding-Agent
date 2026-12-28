@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { withTimeout } from '../core/abort-race';
 import {
   appendApprovalReceipt,
   appendJournalEventSequence,
@@ -8,6 +9,10 @@ import {
 } from '../core/durable-run-journal';
 import { planningInvocationRevision } from '../core/plan-revision';
 import { parseToolInvocation } from '../core/runtime/runtime-tool-contracts';
+import {
+  JOURNAL_SAVE_TIMEOUT_MESSAGE,
+  JOURNAL_SAVE_TIMEOUT_MS,
+} from '../core/stop-grace.constants';
 
 import type { ApprovalReceipt, ApprovalReceiptSink } from '../core/run-approval-receipt.types';
 import type { RuntimeEvent } from '../core/runtime/runtime-protocol.schemas';
@@ -158,7 +163,14 @@ export class RuntimeJournalTracker implements ApprovalReceiptSink {
 
   /** Saves land in the order made, so a slow earlier one cannot overwrite a later one. */
   private persist(journal: DurableRunJournal): Promise<void> {
-    const write = this.writes.then(() => this.storage.save(journal));
+    // Bounded: one hung save would otherwise block every later one.
+    const write = this.writes.then(() =>
+      withTimeout(
+        this.storage.save(journal),
+        JOURNAL_SAVE_TIMEOUT_MS,
+        JOURNAL_SAVE_TIMEOUT_MESSAGE,
+      ),
+    );
     this.writes = write.catch(() => undefined);
     return write;
   }
