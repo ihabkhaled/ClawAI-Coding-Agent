@@ -418,6 +418,8 @@ export function renderChatMarkup(input: ChatMarkupInput): string {
     data-recent-conversations="${translated('Recent conversations')}"
     data-reasoning="${translated('Reasoning')}"
     data-reasoning-progress="${translated('Working through the request')}"
+    data-no-update="${translated('No update for {0} s')}"
+    data-run-cancelled="${translated('The ClawAI run was cancelled.')}"
     data-reasoning-steps="${translated('{0} steps · {1} tokens')}"
     data-reasoning-private="${translated('ClawAI reports how much the model thought, never what it thought.')}"
     data-request-accepted="${translated('Request accepted')}"

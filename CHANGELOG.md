@@ -2,6 +2,13 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.164.0
+
+- The run timeline now shows the command being run and the lines being read, counts the seconds on the current step, and says so when nothing has arrived for a while.
+- Stop now stops the run at once, even while a command is still running.
+- Higher step limits, and a clear message with what to do when a run uses them all.
+- Token counts now show what the model calls really used (needs an up-to-date ClawAI server).
+
 ## 1.163.0
 
 - The desktop image is now published and built in: screen control no longer needs you to name an image. A ClawAI admin must still allow it, and you need Docker or Podman.

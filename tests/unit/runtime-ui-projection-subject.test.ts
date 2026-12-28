@@ -265,3 +265,38 @@ describe('the tool trail says what a finished call did', () => {
     );
   });
 });
+
+describe('a stopped run', () => {
+  it('tells the card the run stopped without posting an answer', async () => {
+    const view = { postResult: vi.fn(), postError: vi.fn(), postEvent: vi.fn() };
+    const projector = new RuntimeUiProjector(
+      () => view as unknown as ChatViewProvider,
+      { info: vi.fn() } as unknown as OutputLogger,
+      REQUEST_ID,
+    );
+
+    const controller = new AbortController();
+    controller.abort();
+    await projector.settleStopped(controller.signal);
+
+    expect(view.postError).not.toHaveBeenCalled();
+    expect(view.postResult).not.toHaveBeenCalled();
+    expect(view.postEvent).toHaveBeenCalledWith({ type: 'STOPPED' }, REQUEST_ID);
+  });
+});
+
+describe('live usage', () => {
+  it('posts the running total of every model call', () => {
+    const { projector, view } = harness();
+
+    projector.project(event('run.usage', { turnInputTokens: 100, turnOutputTokens: 5 }));
+    projector.project(event('run.usage', { turnInputTokens: 200, turnOutputTokens: 10 }));
+    projector.project(event('run.usage', { costMicros: 3 }));
+
+    expect(view.postEvent).toHaveBeenCalledTimes(2);
+    expect(view.postEvent).toHaveBeenLastCalledWith(
+      { type: 'USAGE', usage: { promptTokens: 300, completionTokens: 15, contextTokens: 210 } },
+      REQUEST_ID,
+    );
+  });
+});

@@ -1621,6 +1621,10 @@ pre {
   overflow-wrap: anywhere;
 }
 
+.activity-copy .activity-clock:empty {
+  display: none;
+}
+
 .activity-copy small {
   min-width: 0;
   color: var(--claw-muted);

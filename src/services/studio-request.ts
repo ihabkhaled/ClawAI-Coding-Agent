@@ -65,12 +65,14 @@ export async function runStudioRequest(
   } catch (error: unknown) {
     watch.finished(true);
     await lease?.rollback();
+    await projector.settleStopped(signal);
     throw error;
   }
   watch.finished(false);
   lease?.accept();
   // Only the non-throwing path settles here: a thrown failure is already
-  // reported, and cancelled, by the generation failure boundary.
+  // reported by the generation failure boundary, which stays silent for a Stop.
+  await projector.settleStopped(signal);
   await projector.settle();
   announce(parts, answeredThread);
 }

@@ -163,7 +163,8 @@ export class RuntimeUiProjector {
   private terminal: TerminalKind | undefined;
   private reason: TerminalReason | undefined;
   private settled = false;
-  private readonly invocations = new Map<string, string>();
+  private readonly usage = { input: 0, output: 0 };
+  private readonly invocations = new Map<string, { label: string; subject: string }>();
 
   constructor(
     private readonly view: () => ChatViewProvider | null,
@@ -194,6 +195,10 @@ export class RuntimeUiProjector {
     if (terminal !== undefined) {
       this.terminal = terminal;
       this.reason = readReason(event.payload);
+      return;
+    }
+    if (event.type === 'run.usage') {
+      this.projectUsage(event.payload);
       return;
     }
     if (this.projectTool(event)) {
@@ -261,19 +266,22 @@ export class RuntimeUiProjector {
       const toolName = readText(event.payload, 'toolName');
       const operation = readText(event.payload, 'operation');
       const label = operation.length === 0 ? toolName : `${toolName} · ${operation}`;
-      this.invocations.set(invocationId, label);
       // The subject is what makes the trail readable. A run of twenty calls
       // that all say "workspace.files · read" tells a user only that something
       // is happening; naming the file tells them what.
-      this.activity(label, requestedDetail(event.payload));
+      const subject = requestedDetail(event.payload);
+      const known = toolActivity(event.payload.invocation).subject.length > 0;
+      this.invocations.set(invocationId, { label, subject: known ? subject : '' });
+      this.activity(label, subject);
       return true;
     }
-    const label = this.invocations.get(invocationId);
-    if (label === undefined) {
+    const call = this.invocations.get(invocationId);
+    if (call === undefined) {
       return false;
     }
+    const { label, subject } = call;
     if (event.type === 'tool.started') {
-      this.activity(label, vscode.l10n.t('Running'));
+      this.activity(label, [vscode.l10n.t('Running'), subject].filter(Boolean).join(' · '));
       return true;
     }
     if (event.type === 'tool.completed') {
@@ -282,7 +290,7 @@ export class RuntimeUiProjector {
       // nothing better. Bytes and milliseconds are what the panel fell back on
       // for every call, and they cannot tell a failing build from a passing one.
       const detail = completedDetail(event.payload);
-      this.activity(label, detail.length === 0 ? status : `${status} · ${detail}`);
+      this.activity(label, [status, detail, subject].filter(Boolean).join(' · '));
       return true;
     }
     return false;
@@ -290,6 +298,28 @@ export class RuntimeUiProjector {
 
   private activity(label: string, description: string): void {
     void this.view()?.postEvent({ type: 'RUNTIME_PHASE', label, description }, this.requestId);
+  }
+
+  /** The user pressed Stop: the card says so instead of keeping its last step on screen. */
+  async settleStopped(signal: AbortSignal): Promise<void> {
+    if (!signal.aborted || this.settled) return;
+    this.settled = true;
+    // Not a result: a stopped request has no answer. The card only drops its "working" state.
+    await this.view()?.postEvent({ type: 'STOPPED' }, this.requestId);
+  }
+
+  /** Each paid model call reports what it used; the card shows the run's running total. */
+  private projectUsage(payload: Record<string, unknown>): void {
+    const { turnInputTokens: input, turnOutputTokens: output } = payload;
+    if (typeof input !== 'number' || typeof output !== 'number') return;
+    this.usage.input += input;
+    this.usage.output += output;
+    const usage = {
+      promptTokens: this.usage.input,
+      completionTokens: this.usage.output,
+      contextTokens: input + output,
+    };
+    void this.view()?.postEvent({ type: 'USAGE', usage }, this.requestId);
   }
 
   /** Exactly one terminal envelope per request, whatever the run did. */

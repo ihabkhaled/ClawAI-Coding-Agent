@@ -7,6 +7,7 @@ import {
   STUCK_FAILURE_CODE,
   STUCK_MESSAGE_PATTERN,
 } from '../core/runtime/runtime-repetition.constants';
+import { RUNTIME_BUDGET_EXHAUSTED_CODE } from '../core/runtime/runtime-run-state.constants';
 
 /**
  * The translated sentence for a failure whose English text the core wrote.
@@ -20,6 +21,11 @@ export function localizedFailure(code: string, message: string): string | undefi
   const limit = limitRefusalMessage(code);
   if (limit !== undefined) return limit;
   if (code === PASSWORD_CHANGE_REQUIRED_CODE) return passwordChangeMessage();
+  if (code === RUNTIME_BUDGET_EXHAUSTED_CODE) {
+    return vscode.l10n.t(
+      'The run used all the steps this effort level allows. The work so far is kept: send "continue" to carry on, or pick a higher effort.',
+    );
+  }
   if (code !== STUCK_FAILURE_CODE) return undefined;
   const match = STUCK_MESSAGE_PATTERN.exec(message);
   if (match === null) return undefined;

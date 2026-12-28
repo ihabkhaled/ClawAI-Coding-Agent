@@ -1,3 +1,4 @@
+import { redactText } from './redaction';
 import {
   TOOL_SUBJECT_KEYS,
   TOOL_SUBJECT_LIST_KEYS,
@@ -33,9 +34,9 @@ export function toolActivity(invocation: unknown): ToolActivity {
       ? (call.arguments as Record<string, unknown>)
       : {};
 
-  const single = firstNamedSubject(args);
+  const single = singleSubject(args);
   if (single !== undefined) {
-    return { toolName, ...operation, subject: shorten(single), additional: 0 };
+    return { toolName, ...operation, subject: single, additional: 0 };
   }
 
   const list = firstListSubject(args);
@@ -45,6 +46,34 @@ export function toolActivity(invocation: unknown): ToolActivity {
   }
 
   return { toolName, ...operation, subject: '', additional: 0 };
+}
+
+function singleSubject(args: Record<string, unknown>): string | undefined {
+  const command = commandLine(args);
+  if (command !== undefined) return command;
+  const named = rangedPath(args) ?? firstNamedSubject(args);
+  return named === undefined ? undefined : shorten(named);
+}
+
+/** A command is read from its start: the program says what runs, so it is cut at the end. */
+function commandLine(args: Record<string, unknown>): string | undefined {
+  const executable = args.executable;
+  if (typeof executable !== 'string' || executable.trim().length === 0) return undefined;
+  const rest = Array.isArray(args.arguments)
+    ? args.arguments.filter((part): part is string => typeof part === 'string')
+    : [];
+  const line = redactText([executable.trim(), ...rest].join(' ')).replace(/\s+/gu, ' ');
+  return line.length <= TOOL_SUBJECT_MAX_LENGTH
+    ? line
+    : `${line.slice(0, TOOL_SUBJECT_MAX_LENGTH - 1)}…`;
+}
+
+/** A partial read names its lines, so two reads of one file do not look like a loop. */
+function rangedPath(args: Record<string, unknown>): string | undefined {
+  const { path, startLine, endLine } = args;
+  if (typeof path !== 'string' || typeof startLine !== 'number') return undefined;
+  const end = typeof endLine === 'number' ? String(endLine) : '';
+  return `${path.trim()}:${String(startLine)}-${end}`;
 }
 
 function firstNamedSubject(args: Record<string, unknown>): string | undefined {

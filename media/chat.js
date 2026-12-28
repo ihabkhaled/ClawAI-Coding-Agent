@@ -616,6 +616,8 @@ function setRequestTokens(requestId, receipt) {
   renderRunDeck(currentState.generationQueue, currentState.agentRuns);
 }
 
+const QUIET_AFTER_SECONDS = 45;
+
 function appendActivity(requestId, key, title, description = '', tokens = 0) {
   const list = activityLists.get(requestId);
   const streamState = streamStates.get(requestId);
@@ -635,6 +637,11 @@ function appendActivity(requestId, key, title, description = '', tokens = 0) {
     copy.append(describeText(textElement('small', '', description), description));
   }
   item.append(marker, copy);
+  copy.append(textElement('small', 'activity-clock', ''));
+  // Freezes the previous step at its final time before this one starts.
+  tickActivityClocks();
+  item.dataset.startedAt = String(Date.now());
+  streamState.lastEventAt = Date.now();
   if (tokens > 0) {
     item.append(
       tokenChip(
@@ -690,6 +697,42 @@ function appendReasoningActivity(requestId, streamState) {
   }
   item.scrollIntoView({ block: 'end', behavior: 'auto' });
 }
+
+/**
+ * The newest step of every running request counts up, and says so when nothing
+ * has arrived for a while: a long read and a hung run must not look the same.
+ */
+function showStopped(requestId) {
+  const responseBody = responseBodies.get(requestId);
+  const streamState = streamStates.get(requestId);
+  // Text already streamed stays; only the placeholder is replaced.
+  if (responseBody && !streamState?.content) {
+    responseBody.textContent = labels.runCancelled;
+  }
+  streamStates.delete(requestId);
+  activityLists.delete(requestId);
+}
+
+function tickActivityClocks() {
+  const now = Date.now();
+  for (const [requestId, list] of activityLists) {
+    const item = list.lastElementChild;
+    const clock = item?.querySelector('.activity-clock');
+    const streamState = streamStates.get(requestId);
+    if (!clock || !streamState || !item.dataset.startedAt) {
+      continue;
+    }
+    const seconds = Math.floor((now - Number(item.dataset.startedAt)) / 1000);
+    const quiet = Math.floor((now - (streamState.lastEventAt ?? now)) / 1000);
+    const elapsed = seconds > 0 ? `${String(seconds)}s` : '';
+    clock.textContent =
+      quiet >= QUIET_AFTER_SECONDS
+        ? `${elapsed} · ${translatedTemplate(labels.noUpdate, quiet)}`
+        : elapsed;
+  }
+}
+
+globalThis.setInterval(tickActivityClocks, 1000);
 
 function textElement(tag, className, text) {
   const element = document.createElement(tag);
@@ -4104,6 +4147,8 @@ function reconcileStreamUsage(requestId, stream) {
     input: usage.promptTokens,
     output: usage.completionTokens,
     source: 'reported',
+    // A running total over many calls is not what fills the window; the last call is.
+    ...(typeof usage.contextTokens === 'number' ? { context: usage.contextTokens } : {}),
     total:
       typeof usage.totalTokens === 'number'
         ? usage.totalTokens
@@ -4144,13 +4189,8 @@ function appendStreamActivity(requestId, stream) {
       ? stream.description
       : '';
   const key = `${String(stream.type)}\u0000${stream.label}\u0000${description}`;
-  appendActivity(
-    requestId,
-    key,
-    stream.label,
-    description,
-    estimateTokens(`${stream.label} ${description}`),
-  );
+  // No token chip: the label's own length says nothing about what the step cost.
+  appendActivity(requestId, key, stream.label, description);
 }
 
 window.addEventListener('message', (event) => {
@@ -4210,6 +4250,13 @@ window.addEventListener('message', (event) => {
     const stream = message.event;
     const responseBody = responseBodies.get(message.requestId);
     const streamState = streamStates.get(message.requestId);
+    if (streamState) {
+      streamState.lastEventAt = Date.now();
+    }
+    if (stream.type === 'STOPPED') {
+      showStopped(message.requestId);
+      return;
+    }
     if (stream.type === 'USAGE' && reconcileStreamUsage(message.requestId, stream)) {
       return;
     }

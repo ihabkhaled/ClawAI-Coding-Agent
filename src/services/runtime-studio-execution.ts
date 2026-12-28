@@ -10,6 +10,7 @@ import { RunTelemetryRecorder } from '../core/run-telemetry';
 import { isRuntimeRunEnded } from '../core/runtime/runtime-event-reducer';
 import { webText } from '../core/web-text';
 
+import { cancelOnAbort } from './runtime-cancel-on-abort';
 import { RuntimeJournalTracker } from './runtime-journal-tracker';
 import { RuntimeRunService } from './runtime-run-service';
 import { executeWithModelFallback } from './runtime-studio-fallback';
@@ -234,6 +235,7 @@ async function executeRuntimeStudioOnModel(
   });
   let releaseHistory = (): void => undefined;
   dependencies.setActive(runtime);
+  const detachStop = cancelOnAbort(input.signal, runtime);
   try {
     releaseHistory = await noteEarlierAnswers(
       dependencies,
@@ -358,6 +360,7 @@ async function executeRuntimeStudioOnModel(
   } finally {
     // First, before anything withdraws a card: a withdrawn card is not the user's answer.
     stopRecordingApprovals();
+    detachStop();
     // A run nobody is following any more has to be told to stop. Leaving it
     // meant the backend went on executing a run whose answer could no longer
     // reach anyone, and kept holding the one runtime slot — so the user's next
@@ -444,6 +447,7 @@ export async function recoverRuntimeStudio(
   );
   dependencies.setActive(runtime, journal.runId);
   const stopRecordingApprovals = recordApprovalsInto(dependencies, tracker);
+  const detachStop = cancelOnAbort(dependencies.input.signal, runtime);
   try {
     // A new window has never seen the run and would refuse every event after the cursor.
     dependencies.state.resumeRuntimeRun({
@@ -480,6 +484,7 @@ export async function recoverRuntimeStudio(
     );
   } finally {
     stopRecordingApprovals();
+    detachStop();
     if (!outcome.ended || outcome.idleFailed) await runtime.cancel().catch(() => undefined);
     dependencies.releaseApprovals();
     dependencies.setActive(undefined);
