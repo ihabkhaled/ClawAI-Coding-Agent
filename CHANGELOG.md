@@ -2,6 +2,10 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.165.0
+
+- The timeline now says how many steps are left when a run has used most of them, while there is still time to steer it.
+
 ## 1.164.0
 
 - The run timeline now shows the command being run and the lines being read, counts the seconds on the current step, and says so when nothing has arrived for a while.

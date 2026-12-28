@@ -6,7 +6,7 @@ import { toolActivity } from '../core/tool-activity';
 import { offerLimitAction } from './limit-refusal-notice';
 import { localizedFailure } from './runtime-failure-wording';
 import { type ModelFallbackReason, type RuntimeApprovalPhase } from './runtime-studio.types';
-import { RUNTIME_PHASE_EVENTS } from './runtime-ui-projection.constants';
+import { LOW_STEPS_SHARE, RUNTIME_PHASE_EVENTS } from './runtime-ui-projection.constants';
 
 import type { OutputLogger } from '../infrastructure/output-logger';
 import type { ChatViewProvider } from '../webview/chat-view-provider';
@@ -100,6 +100,12 @@ function readText(payload: Record<string, unknown>, key: string): string {
   return typeof value === 'string' ? value : '';
 }
 
+function readCount(record: unknown, key: string): number {
+  const value: unknown =
+    typeof record === 'object' && record !== null ? (record as Record<string, unknown>)[key] : 0;
+  return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+}
+
 function receiptDetail(payload: Record<string, unknown>): string {
   const receipt = payload.receipt;
   if (receipt === null || typeof receipt !== 'object') {
@@ -164,6 +170,7 @@ export class RuntimeUiProjector {
   private reason: TerminalReason | undefined;
   private settled = false;
   private readonly usage = { input: 0, output: 0 };
+  private warnedLowSteps = false;
   private readonly invocations = new Map<string, { label: string; subject: string }>();
 
   constructor(
@@ -232,6 +239,10 @@ export class RuntimeUiProjector {
       this.activity(event.payload.phase, '');
       return;
     }
+    if (event.type === 'run.budget.updated') {
+      this.warnLowSteps(event.payload);
+      return;
+    }
     if (event.type === 'model.turn.started') {
       this.activity(vscode.l10n.t('Thinking'), '');
       return;
@@ -250,6 +261,16 @@ export class RuntimeUiProjector {
       const reason = typeof event.payload.reason === 'string' ? event.payload.reason : '';
       this.activity(vscode.l10n.t('Your message arrived too late'), reason);
     }
+  }
+
+  /** Said once, while there is still time to steer the run or ask it to wrap up. */
+  private warnLowSteps(payload: Record<string, unknown>): void {
+    const used = readCount(payload.usage, 'modelTurns');
+    const limit = readCount(payload.limits, 'maxModelTurns');
+    const left = limit - used;
+    if (this.warnedLowSteps || limit === 0 || left > Math.ceil(limit * LOW_STEPS_SHARE)) return;
+    this.warnedLowSteps = true;
+    this.activity(vscode.l10n.t('Steps left: {0}', left), '');
   }
 
   /**

@@ -1516,6 +1516,7 @@
   "Step": "ステップ",
   "Step: {0}": "ステップ: {0}",
   "Steps": "ステップ",
+  "Steps left: {0}": "残りのステップ: {0}",
   "Still going": "実行中",
   "Stop": "停止",
   "Stop at any time with {0} or the status bar.": "{0} またはステータスバーからいつでも停止できます。",

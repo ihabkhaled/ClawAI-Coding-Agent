@@ -15,3 +15,6 @@ export const STEERING_REJECTION_REASONS: readonly string[] = [
   'run-cancelled',
   'run-terminal',
 ];
+
+/** The share of a run's model turns that is left when the panel says so. */
+export const LOW_STEPS_SHARE = 0.2;

@@ -300,3 +300,27 @@ describe('live usage', () => {
     );
   });
 });
+
+describe('the step allowance', () => {
+  const budget = (modelTurns: number): RuntimeEvent =>
+    event('run.budget.updated', { usage: { modelTurns }, limits: { maxModelTurns: 10 } });
+
+  it('warns once when a fifth of the steps is left', () => {
+    const { projector, view } = harness();
+    projector.project(budget(7));
+    expect(view.postEvent).not.toHaveBeenCalled();
+    projector.project(budget(8));
+    projector.project(budget(9));
+    expect(view.postEvent).toHaveBeenCalledTimes(1);
+    expect(view.postEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ label: 'Steps left: 2' }),
+      REQUEST_ID,
+    );
+  });
+
+  it('says nothing for an event without limits', () => {
+    const { projector, view } = harness();
+    projector.project(event('run.budget.updated', {}));
+    expect(view.postEvent).not.toHaveBeenCalled();
+  });
+});

@@ -39,3 +39,5 @@ detail Claude Code shows. Fix state is under "Fixed so far".
 ## Review when
 
 - Any row is fixed, or a new gap is seen in a driven run.
+
+1.165.0: the low-steps warning is fixed (said once, when a fifth of the model turns is left).
