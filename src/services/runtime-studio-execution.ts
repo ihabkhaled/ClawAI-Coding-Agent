@@ -10,6 +10,7 @@ import { RunTelemetryRecorder } from '../core/run-telemetry';
 import { isRuntimeRunEnded } from '../core/runtime/runtime-event-reducer';
 import { webText } from '../core/web-text';
 
+import { continueOnBudget } from './runtime-budget-continuation';
 import { cancelOnAbort } from './runtime-cancel-on-abort';
 import { RuntimeJournalTracker } from './runtime-journal-tracker';
 import { RuntimeRunService } from './runtime-run-service';
@@ -121,7 +122,9 @@ export function forwardLocalTerminals(
 export async function executeRuntimeStudio(
   dependencies: RuntimeStudioExecutionDependencies,
 ): Promise<void> {
-  await executeWithModelFallback(dependencies, executeRuntimeStudioOnModel);
+  await continueOnBudget(dependencies, (current) =>
+    executeWithModelFallback(current, executeRuntimeStudioOnModel),
+  );
 }
 
 /** A fallback model is a chosen model, and a chosen model cannot also name a router mode. */

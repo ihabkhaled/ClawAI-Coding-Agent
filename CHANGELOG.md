@@ -2,6 +2,11 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.167.0
+
+- A new extension icon that stays readable in the extensions list.
+- A task no longer stops with "Runtime run exceeded its model turn budget" in the chat panel: when a run spends its step allowance after doing real work, the panel continues it in a new run on the same thread, up to 10 times. A run that did no successful step, or that you stopped, still ends.
+
 ## 1.166.0
 
 - A command the agent runs and waits for is now stopped after ten minutes at most. Background commands and quality checks keep their own limits.

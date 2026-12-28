@@ -484,6 +484,19 @@ describe('RuntimeRunService', () => {
     expect(events.map((event) => (event as { type: string }).type)).toContain('tool.completed');
     expect(events.map((event) => (event as { type: string }).type)).toContain('run.blocked');
   });
+  it('still announces a refusal when the budget is spent on the same step', async () => {
+    const { events, service } = harness({
+      policyDecision: 'deny',
+      onSubmit: () => {
+        throw new Error('Runtime run exceeded its model turn budget');
+      },
+    });
+    await service.start(start);
+
+    await expect(service.dispatch(invocation, { action: 'final' })).rejects.toThrow(/budget/);
+
+    expect(events.map((event) => (event as { type: string }).type)).toContain('run.blocked');
+  });
   it('ends a budget-exhausted run as run.failed with a reason instead of leaving it live', async () => {
     // Regression. `consumeRuntimeBudget` threw a bare Error, so no terminal
     // event was published. The caller's `finally` saw an unfinished run and

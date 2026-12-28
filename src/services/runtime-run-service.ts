@@ -237,6 +237,16 @@ export class RuntimeRunService {
   }
 
   /**
+   * Only an ending reaches the panel from here, so a refusal is sent as one:
+   * without it a spent budget would be continued and ask for the same thing.
+   */
+  private announceRefusal(active: ActiveRuntimeRun, result: ToolResult): void {
+    if (result.status !== 'denied' && result.status !== 'cancelled') return;
+    const ending = result.status === 'denied' ? 'run.blocked' : 'run.cancelled';
+    this.publish(active, eventFor(active, ending, {}, this.dependencies.clock.now()));
+  }
+
+  /**
    * A run that exhausts an allowance has to END, visibly.
    *
    * `consumeRuntimeBudget` throws when a limit is reached. Nothing here used to
@@ -328,19 +338,29 @@ export class RuntimeRunService {
     active.controller.signal.throwIfAborted();
     this.assertAuthoritativeResult(active, invocation.invocationId);
     this.assertCurrentEpochs(active.start.epochs);
-    active.dispatcher.assertWithinBudget();
-    this.publish(
-      active,
-      eventFor(active, 'run.budget.updated', budgetPayload(active), this.dependencies.clock.now()),
-    );
-    this.assertAuthoritativeResult(active, invocation.invocationId);
-    active.controller.signal.throwIfAborted();
-    this.assertCurrentEpochs(active.start.epochs);
-    await this.dependencies.transport.submitResult(
-      active.start.runId,
-      result,
-      active.controller.signal,
-    );
+    try {
+      active.dispatcher.assertWithinBudget();
+      this.publish(
+        active,
+        eventFor(
+          active,
+          'run.budget.updated',
+          budgetPayload(active),
+          this.dependencies.clock.now(),
+        ),
+      );
+      this.assertAuthoritativeResult(active, invocation.invocationId);
+      active.controller.signal.throwIfAborted();
+      this.assertCurrentEpochs(active.start.epochs);
+      await this.dependencies.transport.submitResult(
+        active.start.runId,
+        result,
+        active.controller.signal,
+      );
+    } catch (error) {
+      this.announceRefusal(active, result);
+      throw error;
+    }
     this.assertAuthoritativeResult(active, invocation.invocationId);
     active.controller.signal.throwIfAborted();
     this.assertCurrentEpochs(active.start.epochs);

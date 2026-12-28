@@ -547,7 +547,9 @@ export class RuntimeToolDispatcher {
       usage.toolResultBytes + receiptBytes > budget.maxToolResultBytes;
     const mandatoryConcurrentCancellation =
       this.state.lifecycle !== 'active' && result.status === 'cancelled';
-    if (mandatoryConcurrentCancellation && receiptCapacityExhausted) {
+    // A refusal is never replaced by a spent output budget: it has to be seen.
+    const mustBeRecorded = mandatoryConcurrentCancellation || result.status === 'denied';
+    if (mustBeRecorded && receiptCapacityExhausted) {
       return consumeRuntimeBudget(this.state.budget, {}, completedAtMs);
     }
     return consumeRuntimeBudget(

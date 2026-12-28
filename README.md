@@ -17,7 +17,7 @@ helpers (a second model that approves routine actions, CI watch, pull request
 review) that are off until you turn them on. The details are in
 [CHANGELOG.md](CHANGELOG.md).
 
-Version 1.166.0 delivers a more capable agent that can plan, edit files, run
+Version 1.167.0 delivers automatic continuation in the chat panel: a task that uses up its step allowance carries on by itself instead of failing.
 commands, use git, and drive a browser, all with your approval, and it keeps
 working with the classic chat-and-review flow if a newer feature is not
 available on your ClawAI server. The approval choices now mean what they say

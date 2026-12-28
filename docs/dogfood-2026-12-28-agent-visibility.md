@@ -43,3 +43,11 @@ detail Claude Code shows. Fix state is under "Fixed so far".
 1.165.0: the low-steps warning is fixed (said once, when a fifth of the model turns is left).
 
 1.166.0: row 14, a command that blocks the run is stopped after ten minutes at most. Output streaming is still unchanged.
+
+## Step budget endings (1.167.0, 2026-12-29)
+
+The headless CLI already continued a spent run; the chat panel did not, so the owner saw "exceeded its model turn budget" and had to type "continue". `continueOnBudget` now does it for the panel. A task can therefore spend up to 11 times its effort budget before it stops.
+
+A security review of the first version found two gaps, both closed before release: a request with its own limits (one file only, at most N reads) is never continued, because a new run would count its reads from zero; and nothing is continued after a refused or cancelled tool.
+
+The panel only receives run endings from the local side, so a refusal that meets a spent budget is sent as `run.blocked` or `run.cancelled`, and a spent output budget never replaces a denied result.
