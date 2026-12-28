@@ -1,4 +1,5 @@
 import { commandSpecSchema } from '../core/command-spec';
+import { capForegroundTimeout } from '../core/command-timeout';
 import { runtimeToolInputSchemas } from '../core/runtime/runtime-tool-input-schemas';
 
 import { prepareBackgroundLaunch, runCommandSpec } from './bounded-command-runner';
@@ -57,18 +58,13 @@ export class StructuredCommandToolExecutor implements RuntimeToolExecutorPort {
     const cwdUri = await this.files.uriFor(specification.cwdRootKey, specification.cwd, 'update');
     if (specification.background === true || specification.yieldAfterMs !== undefined)
       return this.launchBackground(invocation, specification, cwdUri, rootUri, signal);
+    const blocking = capForegroundTimeout(specification);
     if (this.sandbox === undefined) {
-      const result = await runCommandSpec(specification, cwdUri.fsPath, signal);
+      const result = await runCommandSpec(blocking, cwdUri.fsPath, signal);
       return { structured: { ...result } };
     }
     const binding = this.sandbox.bind(rootUri.fsPath);
-    const result = await runCommandSpec(
-      specification,
-      realPath(cwdUri.fsPath),
-      signal,
-      {},
-      binding,
-    );
+    const result = await runCommandSpec(blocking, realPath(cwdUri.fsPath), signal, {}, binding);
     return { structured: { ...result } };
   }
 

@@ -97,6 +97,8 @@ export interface CommandResult {
   readonly startedAt: string;
   readonly durationMs: number;
   readonly timedOut: boolean;
+  /** How long the runner waited before stopping a timed-out command. */
+  readonly timedOutAfterMs?: number;
   readonly cancelled: boolean;
   readonly truncated: boolean;
   /** Whether the process had to be killed rather than asked to stop. */

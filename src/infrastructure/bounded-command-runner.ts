@@ -302,6 +302,7 @@ export async function runCommandSpec(
         startedAt,
         durationMs: Date.now() - startedAtMs,
         timedOut,
+        ...(timedOut ? { timedOutAfterMs: specification.timeoutMs } : {}),
         cancelled,
         truncated: stdout.truncated || stderr.truncated,
         forciblyTerminated: termination?.wasForced() ?? false,

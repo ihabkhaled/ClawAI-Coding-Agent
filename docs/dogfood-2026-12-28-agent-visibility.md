@@ -41,3 +41,5 @@ detail Claude Code shows. Fix state is under "Fixed so far".
 - Any row is fixed, or a new gap is seen in a driven run.
 
 1.165.0: the low-steps warning is fixed (said once, when a fifth of the model turns is left).
+
+1.166.0: row 14, a command that blocks the run is stopped after ten minutes at most. Output streaming is still unchanged.
