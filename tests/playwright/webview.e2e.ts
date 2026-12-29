@@ -87,6 +87,8 @@ test('handles Autonomous Scoped and file approvals inside the workbench', async 
   await expect(page.locator('#approvalPanel')).toBeVisible();
   await expect(page.locator('#approvalTitle')).toHaveText('Enable Full Access');
   await expect(page.locator('#approvalDetails')).toContainText('Workspace Trust stays enforced');
+  // The add menu is drawn above a waiting card: close it before answering.
+  await page.locator('#moreSettingsSummary').click();
   await page.locator('#approvalApprove').click();
   await expect
     .poll(() => page.evaluate(() => window.__clawMock.messages.at(-1)))

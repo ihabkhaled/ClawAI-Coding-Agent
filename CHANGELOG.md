@@ -2,6 +2,10 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.172.0
+
+- Fixed: a waiting approval card no longer paints over the add (+) menu.
+
 ## 1.171.0
 
 - The task list the agent keeps while it works shows in the answer as a live checklist ("Plan · 2 of 4") with done, current, pending and blocked steps, only in the answer of the run that set it.

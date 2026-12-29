@@ -2893,6 +2893,7 @@ body[data-view-density='focus'] .conversation {
 /* The approval is not a pop-up: it is the last thing in the transcript. */
 #approvalPanel {
   position: static;
+  z-index: auto;
   grid-template-columns: minmax(0, 1fr);
   width: min(820px, 100%);
   margin-inline: auto;

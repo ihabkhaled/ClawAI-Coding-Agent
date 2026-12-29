@@ -2,6 +2,10 @@
 
 This file holds the engineering log for 1.98.0, 1.99.0 and 1.169.0: internal notes, decisions and verification detail. It was not kept for the releases between them (checked 2026-12-24). For those releases the detail is in [`docs/changes/`](../changes/), the commit messages and the longer entries of the changelog. Why it stopped: _Unknown - ask the owner and record the answer._ The short, user-facing release notes are in [CHANGELOG.md](../../CHANGELOG.md).
 
+## 1.172.0
+
+Fixed: a waiting approval card no longer paints over the add (+) menu. The card inherited `z-index: 20` as a flex item, so it stacked above the menu no matter where it sat in the composer.
+
 ## 1.171.0
 
 Bypass permissions, requested by the owner 2026-12-29. `BYPASS_PERMISSIONS` is now its own mode in `permission-policy.ts`, `policy-v2.ts` (after every deny; written `requireApproval` and rules still ask) and the Runtime V2 adapter, ranked above every organization ceiling (`organization-permission-floor.ts`). `core/bypass-permissions.ts` answers the tools' second questions (commit, pull request, database write, elevation, browser origin); changed Git hooks are skipped too, but desktop actions are not: every desktop action still asks. The warning is in `session-control-service.ts`; the settings rules are in the new `services/configuration-permission.ts`. Fixed with it: Auto Edit allows `finalDiff`, and Plan no longer reaches the final-diff questions. Why, limits and tests: [the change record](../changes/2026-12-29-bypass-permissions.md).
