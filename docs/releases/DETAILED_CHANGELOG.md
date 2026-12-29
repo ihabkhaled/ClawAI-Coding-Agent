@@ -2,6 +2,10 @@
 
 This file holds the engineering log for 1.98.0, 1.99.0 and 1.169.0: internal notes, decisions and verification detail. It was not kept for the releases between them (checked 2026-12-24). For those releases the detail is in [`docs/changes/`](../changes/), the commit messages and the longer entries of the changelog. Why it stopped: _Unknown - ask the owner and record the answer._ The short, user-facing release notes are in [CHANGELOG.md](../../CHANGELOG.md).
 
+## 1.173.0
+
+Fixed: under Bypass permissions the older run path skipped a written policy question whose effect its hand-typed list did not name. `ANY_EFFECTS` in `core/permission-policy.constants.ts` is now `EFFECT_KINDS` from `core/policy-v2.ts` itself, so a command is asked about for every effect a policy can name (`elevation` and `production` were missing). `protectedFinalDiff` and `externalFinalDiff` now name `destructive` beside `workspace-write`: those previews do not say whether the change deletes, and `confirmationOperation` in `services/safe-edit-confirmation.ts` picks them for any protected-file or outside-folder write before it looks for a delete, so under a written `destructive` policy every such write asks too. Asking more is the safe side. Tests: `tests/unit/approval-findings.test.ts` block `3b` covers all five command effects and both preview operations, for organization and project, plus two controls that no written question is invented when the policy names none.
+
 ## 1.172.0
 
 Fixed: a waiting approval card no longer paints over the add (+) menu. The card inherited `z-index: 20` as a flex item, so it stacked above the menu no matter where it sat in the composer.

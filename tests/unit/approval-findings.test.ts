@@ -212,6 +212,73 @@ describe('3: Auto Edit', () => {
   });
 });
 
+// The older (non Runtime V2) path: a planned command is only local-mutation, and a
+// delete preview that is protected or external is only workspace-write. Bypass must
+// still ask whenever a written requireApproval names an effect the operation can have.
+describe('3b: written questions on the older run path under Bypass', () => {
+  const effects = [
+    'elevation',
+    'network-write',
+    'production',
+    'publication',
+    'destructive',
+  ] as const;
+  const writers = [
+    ['organization', (effect: string) => ({ organization: { requireApproval: [effect] } })],
+    ['project', (effect: string) => ({ projectAsks: [effect] })],
+  ] as const;
+
+  it.each(
+    writers.flatMap(([who, options]) => effects.map((effect) => [who, effect, options] as const)),
+  )('asks in Bypass for %s requireApproval %s before a command', async (_who, effect, options) => {
+    const { service, request } = session('BYPASS_PERMISSIONS', options(effect));
+    await expect(service.authorize('commandExecution', ['git push origin main'])).resolves.toBe(
+      true,
+    );
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(request.mock.calls[0]?.[0]).toMatchObject({ kind: 'commandExecution' });
+  });
+
+  // A delete is destructive whatever its preview is filed under: protected and
+  // external-folder deletes are only workspace-write in OPERATION_EFFECTS, so a
+  // written 'destructive' question has to reach the person for them too.
+  it.each(
+    writers.flatMap(([who, options]) =>
+      (['protectedFinalDiff', 'externalFinalDiff'] as const).map(
+        (operation) => [who, operation, options] as const,
+      ),
+    ),
+  )(
+    'asks in Bypass for %s requireApproval destructive before a %s delete',
+    async (_who, operation, options) => {
+      const { service, request } = session('BYPASS_PERMISSIONS', options('destructive'));
+      await expect(service.authorize(operation, ['src/a.txt'])).resolves.toBe(true);
+      expect(request).toHaveBeenCalledTimes(1);
+      expect(request.mock.calls[0]?.[0]).toMatchObject({ kind: operation });
+    },
+  );
+
+  it.each(writers)(
+    'does not ask in Bypass for a %s policy with no requireApproval',
+    async (_who, options) => {
+      const { service, request } = session('BYPASS_PERMISSIONS', options('unrelated'));
+      const plain = session('BYPASS_PERMISSIONS', { organization: {}, projectAsks: [] });
+      await expect(service.authorize('commandExecution', ['git push origin main'])).resolves.toBe(
+        true,
+      );
+      await expect(service.authorize('deleteFinalDiff', ['src/a.txt'])).resolves.toBe(true);
+      await expect(service.authorize('protectedFinalDiff', ['src/a.txt'])).resolves.toBe(true);
+      await expect(service.authorize('externalFinalDiff', ['src/a.txt'])).resolves.toBe(true);
+      expect(request).not.toHaveBeenCalled();
+      await expect(plain.service.authorize('commandExecution', ['rm -rf build'])).resolves.toBe(
+        true,
+      );
+      await expect(plain.service.authorize('deleteFinalDiff', ['src/a.txt'])).resolves.toBe(true);
+      expect(plain.request).not.toHaveBeenCalled();
+    },
+  );
+});
+
 describe('4: a write that belongs to no run', () => {
   it.each(['AUTO_EDIT', 'AUTONOMOUS_SCOPED'] as const)('asks in %s', async (mode) => {
     const { apply, request } = edits(null, 'spec\n', mode);

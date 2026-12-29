@@ -17,7 +17,7 @@ helpers (a second model that approves routine actions, CI watch, pull request
 review) that are off until you turn them on. The details are in
 [CHANGELOG.md](CHANGELOG.md).
 
-Version 1.172.0 delivers a fix so a waiting approval card no longer covers the add (+) menu.
+Version 1.173.0 delivers a fix so a policy's written question still asks with Bypass permissions on.
 
 Version 1.169.0 delivers one updating row per tool call in the chat timeline.
 

@@ -2,6 +2,10 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.173.0
+
+- Fixed: with Bypass permissions on, a command still asks when the organization or project policy names an effect it may have. A protected-file or outside-folder write also asks when the policy names `destructive`, because that preview does not say whether it deletes.
+
 ## 1.172.0
 
 - Fixed: a waiting approval card no longer paints over the add (+) menu.
