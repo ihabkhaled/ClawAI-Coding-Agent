@@ -16,6 +16,8 @@ export interface RuntimeProtectedPathContext {
    * folder; undefined for one it does not know. Without it the selected folder is used.
    */
   readonly rootFolder?: ((rootKey: string) => string | undefined) | undefined;
+  /** True for a workspace folder that is not the selected one. */
+  readonly isOtherRoot?: ((rootKey: string) => boolean) | undefined;
   /** The user's own additions to the built-in list, from USER settings only. They can only add. */
   readonly protectedPaths?: (() => readonly string[]) | undefined;
 }

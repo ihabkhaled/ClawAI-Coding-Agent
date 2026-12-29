@@ -85,3 +85,16 @@ export async function adoptSettingsBypass(store: PermissionChoiceStore | undefin
   await store?.update(BYPASS_ACCEPTED_KEY, true);
   await store?.update(PERMISSION_CHOICE_KEY, undefined);
 }
+
+/** The stricter mode this workspace's settings would hold `mode` to, if any. */
+export function workspacePermissionLimit(
+  configuration: vscode.WorkspaceConfiguration,
+  mode: PermissionMode,
+): PermissionMode | undefined {
+  const inspected = configuration.inspect<unknown>('permissionMode');
+  const limits = [inspected?.workspaceValue, inspected?.workspaceFolderValue]
+    .filter((value) => value !== undefined)
+    .map(normalizePermissionMode);
+  const narrowed = narrowPermissionMode(mode, limits);
+  return narrowed === mode ? undefined : narrowed;
+}

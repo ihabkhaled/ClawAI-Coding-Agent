@@ -41,6 +41,7 @@ function editorDecision(
     invocationHash: `sha256:${'0'.repeat(64)}`,
     mode: EDITOR_MODE_NAMES[mode],
     ...classificationOf(row),
+    subject: { tool: row.tool, operation: row.operation, paths: [], domains: [] },
     scope: SCOPE,
     workspaceTrusted: true,
     userPresent: true,

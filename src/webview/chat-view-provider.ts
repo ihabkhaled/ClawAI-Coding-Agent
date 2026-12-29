@@ -428,7 +428,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
     } else if (request.type === 'removeQueued') {
       await this.actions.removeQueued(request.requestId);
     } else if (request.type === 'resolveApproval') {
-      await this.actions.resolveApproval(request.requestId, request.approved);
+      await this.actions.resolveApproval(request.requestId, request.approved, request.forRun);
     } else if (request.type === 'answerQuestion') {
       this.actions.answerQuestion(request.requestId, request.selection);
     } else {

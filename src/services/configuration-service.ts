@@ -46,6 +46,7 @@ import {
   effectivePermissionMode,
   normalizeSelectedPermissionMode,
   settingsAskBypass,
+  workspacePermissionLimit,
 } from './configuration-permission';
 import {
   AGENT_MODE_CHOICE_KEY,
@@ -560,6 +561,17 @@ export class ConfigurationService {
     await permissionChoices.update(PERMISSION_CHOICE_KEY, canonicalMode);
     const applied = vscode.workspace.getConfiguration('clawAI');
     return effectivePermissionMode(applied, permissionChoices) === canonicalMode;
+  }
+
+  workspacePermissionLimit(mode: PermissionMode): PermissionMode | undefined {
+    return workspacePermissionLimit(vscode.workspace.getConfiguration('clawAI'), mode);
+  }
+
+  /** Only after the person approved it: the one line that held the chosen mode back. */
+  async removeWorkspacePermissionLimit(): Promise<void> {
+    await vscode.workspace
+      .getConfiguration('clawAI')
+      .update('permissionMode', undefined, vscode.ConfigurationTarget.Workspace);
   }
 
   settingsAskBypass(changed: boolean): boolean {

@@ -188,6 +188,7 @@ export function renderChatMarkup(input: ChatMarkupInput): string {
           <ul id="approvalDetails" class="approval-details" tabindex="0" role="region" aria-label="${translated('What this will do')}"></ul>
           <div class="approval-actions">
             <button id="approvalApprove" class="send-button" type="button">${translated('Approve')}</button>
+            <button id="approvalForRun" class="quiet-button" type="button" hidden>${translated('Allow for this run')}</button>
             <button id="approvalReview" class="quiet-button" type="button" hidden>${translated('Review changes')}</button>
             <button id="approvalReject" class="quiet-button" type="button">${translated('Reject')}</button>
           </div>
@@ -207,6 +208,12 @@ export function renderChatMarkup(input: ChatMarkupInput): string {
     </section>
 
     ${renderExtrasMarkup(translated)}
+    <div id="bypassStrip" class="bypass-strip" role="group" aria-label="${translated('Bypass permissions')}" hidden>
+      <button id="bypassOff" class="bypass-off" type="button" aria-label="${translated('Turn off Bypass permissions')}">&#10005;</button>
+      <span>${translated('Bypass permissions: I will not ask before commands or edits.')}
+        <small id="bypassNote">${translated("Deletes and pushes run too. A stricter line in this workspace's settings is removed.")}</small></span>
+      <button id="bypassTurnOn" class="quiet-button" type="button">${translated('Turn on')}</button>
+    </div>
     ${renderComposerMarkup(translated)}
     </div>
     <p class="copyright-line">${copyrightMarkup(translated('All rights reserved.'))}</p>

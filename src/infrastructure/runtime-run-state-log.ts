@@ -15,3 +15,17 @@ export function logRunStateDisagreements(
     }),
   );
 }
+
+/** Every change of approval mode, so "who switched it on" has an answer in the log. */
+export function logPermissionModeChanges(
+  state: Pick<ExtensionState, 'subscribe'>,
+  logger: Pick<OutputLogger, 'warn'>,
+): void {
+  let seen: string | undefined;
+  state.subscribe(({ permissionMode }) => {
+    if (seen !== undefined && seen !== permissionMode) {
+      logger.warn(`Approval mode changed: ${seen} to ${permissionMode}`);
+    }
+    seen = permissionMode;
+  });
+}

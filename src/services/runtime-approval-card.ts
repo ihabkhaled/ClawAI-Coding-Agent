@@ -123,6 +123,22 @@ export function approvalPreviewText(request: PolicyRequest, detail?: string): st
     : detail;
 }
 
+/** The effect, and why this one is being asked when there is a reason to say. */
+function sideEffectsOf({ effect, subject }: PolicyRequest): string[] {
+  return [
+    effect,
+    ...(subject?.protectedPaths === undefined
+      ? []
+      : [vscode.l10n.t('Writes a file that can run code later or change what ClawAI may do')]),
+    ...(subject?.otherRoot === true
+      ? [vscode.l10n.t('In a workspace folder that is not the selected one')]
+      : []),
+    ...(subject?.webText === true
+      ? [vscode.l10n.t('Asked because this conversation holds text from the web')]
+      : []),
+  ];
+}
+
 /**
  * The summary the approval card shows for one tool effect.
  *
@@ -146,15 +162,7 @@ export function describeRuntimeEffect(
       (subject === undefined ? request.effect : purposeOf(subject.tool, subject.operation)),
     target: targetOf(request),
     risk: request.risk,
-    sideEffects: [
-      request.effect,
-      ...(subject?.protectedPaths === undefined
-        ? []
-        : [vscode.l10n.t('Writes a file that can run code later or change what ClawAI may do')]),
-      ...(subject?.webText === true
-        ? [vscode.l10n.t('Asked because this conversation holds text from the web')]
-        : []),
-    ],
+    sideEffects: sideEffectsOf(request),
     reversibility: request.reversible ? 'reversible' : 'irreversible',
     ...(preview === '' ? {} : { sanitizedPreview: preview }),
     ...(shortened || cut ? { truncated: true } : {}),

@@ -55,7 +55,7 @@ import { interviewPorts, planModeForInterview } from './interview-plan-mode';
 import { ModelService } from './model-service';
 import { showOutdatedServerNotice, showUnsupportedTurnNotice } from './outdated-server-notice';
 import { panelReports } from './panel-reports';
-import { projectRequiredApprovals } from './project-policy-service';
+import { confirmInFront, projectRequiredApprovals } from './project-policy-service';
 import { PromptExecutionService } from './prompt-execution-service';
 import { RequestAdmissionService } from './request-admission-service';
 import { runQueuedAgent } from './run-queued-agent';
@@ -107,7 +107,6 @@ export class AgentCoordinator implements vscode.Disposable {
   private readonly boundaries: AgentCoordinatorBoundaries;
   private readonly workflowActions: AgentCoordinatorWorkflowActions;
   private view: ChatViewProvider | null = null;
-
   /** Slash commands the workspace and this VS Code profile define. */
   /** Slash commands and response styles the workspace and profile define. */
   private readonly skills: SkillCatalogService;
@@ -238,6 +237,7 @@ export class AgentCoordinator implements vscode.Disposable {
       this.approvals,
       approvalMemory,
       projectRequiredApprovals(workspaceScope),
+      confirmInFront,
     );
     this.admissions = new RequestAdmissionService(
       this.runEpoch,

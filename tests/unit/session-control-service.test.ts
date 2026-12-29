@@ -7,6 +7,7 @@ vi.mock('vscode', () => ({
   workspace: {
     isTrusted: true,
   },
+  window: { showWarningMessage: vi.fn() },
 }));
 
 import { SessionControlService } from '../../src/services/session-control-service';

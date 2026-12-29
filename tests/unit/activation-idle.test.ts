@@ -73,6 +73,7 @@ const host = vi.hoisted(() => {
     with: () => uri(path),
   });
   const window = {
+    showWarningMessage: vi.fn(() => Promise.resolve(undefined)),
     createOutputChannel: () => ({
       appendLine: (line: string) => outputLines.push(line),
       show: () => undefined,
@@ -201,13 +202,13 @@ vi.mock('node:http', async (importOriginal) => ({
   createServer: processSpies.createServer,
 }));
 
-import { ApprovalBroker } from '../../src/core/approval-broker';
 import { ExtensionState } from '../../src/core/extension-state';
 import { activate } from '../../src/extension';
 
 import type * as ChildProcess from 'node:child_process';
 import type * as Http from 'node:http';
 import type * as Net from 'node:net';
+import type { Mock } from 'vitest';
 import type * as vscode from 'vscode';
 
 const opened: { dispose?(): unknown }[][] = [];
@@ -281,14 +282,17 @@ describe('activate() while signed out', () => {
     ['ASK', 0],
   ])('with %s already in settings, shows %i Bypass warning at start-up', async (mode, warnings) => {
     host.settings.globalPermissionMode = mode;
-    const request = vi.spyOn(ApprovalBroker.prototype, 'request');
+    const warn = (
+      (host.vscode as unknown as { window: unknown }).window as { showWarningMessage: Mock }
+    ).showWarningMessage;
+    warn.mockClear();
 
     activate(fakeContext());
     await vi.advanceTimersByTimeAsync(0);
 
-    expect(request).toHaveBeenCalledTimes(warnings);
+    // Asked in a dialog in front of the person, not in a panel nobody has open.
+    expect(warn).toHaveBeenCalledTimes(warnings);
     host.settings.globalPermissionMode = undefined;
-    request.mockRestore();
   });
 
   it('registers every command the manifest advertises, exactly once', async () => {

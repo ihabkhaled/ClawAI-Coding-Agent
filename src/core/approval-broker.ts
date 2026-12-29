@@ -42,6 +42,8 @@ export interface ApprovalRequestInput {
   effect?: ApprovalEffectSummary;
   /** A diff is staged for this question, so the card offers to open it. */
   reviewable?: boolean;
+  /** Set only for a call safe to allow again: the card then offers "Allow for this run". */
+  repeatKey?: string;
 }
 
 export interface ApprovalRequest extends ApprovalRequestInput {
@@ -102,10 +104,16 @@ function shownEffect(effect: ApprovalEffectSummary): ApprovalEffectSummary {
   };
 }
 
+function repeatOf(repeatKey: string | undefined, runId: string | undefined): string | undefined {
+  return repeatKey === undefined || runId === undefined ? undefined : `${runId}\n${repeatKey}`;
+}
+
 export class ApprovalBroker {
   private active: PendingApproval | undefined;
   private readonly pending: PendingApproval[] = [];
   private disposed = false;
+  /** Run id and repeat key of what the person allowed for the rest of a run. */
+  private readonly allowedForRun = new Set<string>();
 
   constructor(private readonly state: ApprovalStatePort) {}
 
@@ -116,6 +124,10 @@ export class ApprovalBroker {
   request(input: ApprovalRequestInput, signal?: AbortSignal, runId?: string): Promise<boolean> {
     if (this.disposed || signal?.aborted === true) {
       return Promise.resolve(false);
+    }
+    const remembered = repeatOf(input.repeatKey, runId);
+    if (remembered !== undefined && this.allowedForRun.has(remembered)) {
+      return Promise.resolve(true);
     }
     const request: ApprovalRequest = {
       ...input,
@@ -213,11 +225,13 @@ export class ApprovalBroker {
     return true;
   }
 
-  resolve(id: string, approved: boolean): boolean {
+  resolve(id: string, approved: boolean, forRun = false): boolean {
     if (this.active?.request.id !== id) {
       return false;
     }
     const completed = this.active;
+    const repeat = repeatOf(completed.request.repeatKey, completed.runId);
+    if (approved && forRun && repeat !== undefined) this.allowedForRun.add(repeat);
     this.active = undefined;
     this.settle(completed, approved);
     this.activateNext();

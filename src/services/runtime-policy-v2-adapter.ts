@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { approvalArgumentHash } from '../core/approval-card';
 import { modeUnderPolicy } from '../core/bypass-permissions';
 import { MCP_TOOL_NAME } from '../core/mcp/mcp.constants';
+import { mayRepeat } from '../core/plain-read';
 import { ruleMatches } from '../core/policy-rule-match';
 import {
   evaluatePolicyV2,
@@ -37,6 +38,7 @@ import {
   pathBearingArgumentsSchema,
   policySubject,
   subjectCommand,
+  subjectRoots,
 } from './runtime-policy-v2-adapter-subject';
 import { followsWebText, noteWebText, webTextCard } from './runtime-policy-v2-adapter-web';
 
@@ -236,6 +238,12 @@ function unruled(request: PolicyRequest, project: ProjectPolicy, organization: u
   if (imposed === undefined) return true;
   const { commands, domains } = imposed.trust;
   return imposed.rules.length + commands.length + domains.length === 0;
+}
+
+function repeatableCard(card: PolicyRequest, repeatable: boolean): PolicyRequest {
+  return !repeatable || card.subject === undefined
+    ? card
+    : { ...card, subject: { ...card.subject, repeatable: true } };
 }
 
 function denied(code: string): RuntimeToolPolicyDecision {
@@ -475,7 +483,8 @@ export class RuntimePolicyV2Adapter implements RuntimeToolPolicyPort {
   ): Promise<RuntimeToolPolicyDecision> {
     const detail = await this.context.describeApproval?.(invocation);
     signal?.throwIfAborted();
-    const card = webTextCard(approvalRequest(invocation, request), fromWeb);
+    const shown = webTextCard(approvalRequest(invocation, request), fromWeb);
+    const card = repeatableCard(shown, mayRepeat(request, code, personRequired));
     if (cannotBeShown(invocation, card, detail)) {
       return {
         decision: 'deny',
@@ -569,8 +578,12 @@ export class RuntimePolicyV2Adapter implements RuntimeToolPolicyPort {
   private subject(invocation: ToolInvocation): PolicySubject {
     const repository = this.context.repository?.();
     const protectedPaths = this.protectedPaths(invocation);
+    const isOtherRoot = this.context.isOtherRoot;
+    const otherRoot =
+      isOtherRoot !== undefined && subjectRoots(invocation.arguments).some(isOtherRoot);
     return {
       ...policySubject(invocation),
+      ...(otherRoot ? { otherRoot } : {}),
       ...(repository === undefined ? {} : { repository }),
       ...(protectedPaths.length === 0 ? {} : { protectedPaths: [...protectedPaths] }),
     };

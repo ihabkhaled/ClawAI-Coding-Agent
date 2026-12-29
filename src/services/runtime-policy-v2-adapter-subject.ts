@@ -21,7 +21,8 @@ import type { ToolInvocation } from '../core/runtime/runtime-tool-contracts';
 // happens to look like a path, and nothing is read off an `any`.
 export const pathBearingArgumentsSchema = z
   .object({
-    path: z.string().min(1).max(4_096).optional(),
+    // Empty names the workspace root, so listing it is a call that can be read.
+    path: z.string().max(4_096).optional(),
     paths: z.array(z.string().min(1).max(4_096)).max(1_000).optional(),
     // A flat rename or copy, and an export. Other tools may use these names for
     // something else, which is no path rather than a call that cannot be read.
@@ -117,6 +118,22 @@ function subjectPaths(parsed: z.infer<typeof pathBearingArgumentsSchema>): strin
     ]),
   ];
   return [...new Set(named.filter((value): value is string => value !== undefined))];
+}
+
+const rootedSchema = z.object({ rootKey: z.string().optional() }).loose();
+const rootsSchema = rootedSchema.extend({
+  transaction: z
+    .object({ operations: z.array(rootedSchema).optional() })
+    .loose()
+    .optional(),
+});
+
+/** Every workspace folder a call names. */
+export function subjectRoots(args: unknown): string[] {
+  const parsed = rootsSchema.safeParse(args);
+  if (!parsed.success) return [];
+  const named = [parsed.data, ...(parsed.data.transaction?.operations ?? [])];
+  return [...new Set(named.flatMap(({ rootKey }) => (rootKey === undefined ? [] : [rootKey])))];
 }
 
 /**

@@ -184,12 +184,12 @@ describe('every permission mode changes what happens', () => {
     });
   });
 
-  it('Ask asks for everything', async () => {
+  it('Ask asks for everything except reading ordinary workspace files', async () => {
     expect(await behaviour(await inMode('ASK'))).toEqual({
       command: 'ask',
       edit: 'ask',
       protectedEdit: 'ask',
-      read: 'ask',
+      read: 'run',
       write: 'ask',
       run: 'ask',
       push: 'ask',

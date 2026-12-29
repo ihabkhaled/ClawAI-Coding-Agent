@@ -2,6 +2,15 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.176.0
+
+- Changed: Ask mode no longer asks before it reads a named file or lists a folder inside the workspace. Search and glob still ask. Secret and credential files, documents and recordings (they are sent out to be read), another workspace folder, paths outside the workspace, the network, the terminal, anything a written policy names and Strict mode ask as before.
+- Changed: Bypass permissions is confirmed by one red line in the panel where you picked it, with a Turn on button. While it is on, the line, the box border and the mode name stay red, and X turns it off.
+- Fixed: a mode that a workspace setting or your organization holds back now says so. Turning it on removes the stricter workspace line.
+- Added: "Allow for this run" on the approval card for ordinary workspace file writes in Ask mode. It ends with the run.
+- Added: the ClawAI log records every change of approval mode.
+- Fixed: an edit approval no longer prints the raw tool call beside the diff, and a single change has one Approve and one Reject.
+
 ## 1.175.0
 
 - Fixed: a chat reopened from History reads in the order it happened, oldest first. It no longer shows tool requests and raw tool results as answers, or the instructions the agent put around your message.

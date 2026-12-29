@@ -543,7 +543,10 @@ export class VscodeFilesystemToolExecutor implements RuntimeToolExecutorPort {
     const boundedMatches = matches
       .slice(0, input.maxResults)
       .map((uri) => vscode.workspace.asRelativePath(uri, false))
-      .filter((relative) => guard.exclusionOf(relative) === undefined);
+      .filter(
+        (relative) =>
+          isSafeToolWorkspacePath(relative) && guard.exclusionOf(relative) === undefined,
+      );
     return {
       structured: {
         paths: boundedMatches,
@@ -580,6 +583,8 @@ export class VscodeFilesystemToolExecutor implements RuntimeToolExecutorPort {
     const readable = files.filter(
       (uri) =>
         matchesFileTypes(uri.path, extensions) &&
+        // What `read` refuses, a search never opens either.
+        isSafeToolWorkspacePath(vscode.workspace.asRelativePath(uri, false)) &&
         guard.exclusionOf(vscode.workspace.asRelativePath(uri, false)) === undefined,
     );
     const results: SearchHit[] = [];

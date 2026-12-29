@@ -76,6 +76,15 @@ function requestApproval(
   return signal === undefined ? approvals.request(input) : approvals.request(input, signal);
 }
 
+/** An organization floor changed the choice, so say so instead of just moving the selector. */
+function sayOrganizationLimit(): void {
+  void vscode.window.showWarningMessage(
+    vscode.l10n.t(
+      "Your organization's policy requires a stricter approval mode than the one chosen.",
+    ),
+  );
+}
+
 export class SessionControlService {
   private mutationTail: Promise<void> = Promise.resolve();
 
@@ -86,6 +95,11 @@ export class SessionControlService {
     private readonly approvalMemory?: SessionApprovalMemoryPort,
     /** The effects the project policy says a person must approve. */
     private readonly projectAsks: () => Promise<readonly string[]> = () => Promise.resolve([]),
+    /** The question before a looser mode; the editor asks it in a modal dialog. */
+    private readonly confirmChoice: (title: string, message: string) => Promise<boolean> = (
+      title,
+      message,
+    ) => this.approvals.request({ kind: 'enableFullAccess', title, message }),
   ) {}
 
   /** A question the organization or the project wrote down, which no approval mode answers. */
@@ -220,7 +234,7 @@ export class SessionControlService {
     });
   }
 
-  selectPermissionMode(requested: PermissionMode): Promise<boolean> {
+  selectPermissionMode(requested: PermissionMode, confirmed = false): Promise<boolean> {
     return this.enqueueMutation(async () => {
       // Clamped before anything else, including the Autonomous Scoped
       // confirmation: a request the organization has already ruled out should
@@ -229,11 +243,15 @@ export class SessionControlService {
         requested,
         this.state.snapshot.organizationPolicy?.minimumPermissionMode,
       );
-      if (!(await this.confirmLooserMode(mode))) {
+      if (mode !== requested) sayOrganizationLimit();
+      const limit = this.configuration.workspacePermissionLimit?.(mode);
+      const answered = confirmed && mode === 'BYPASS_PERMISSIONS';
+      if (!answered && !(await this.confirmLooserMode(mode, limit !== undefined))) {
         // Said back to the panel, so its selector returns to the mode in force.
         this.state.update({ permissionMode: this.configuration.read().permissionMode });
         return false;
       }
+      if (limit !== undefined) await this.configuration.removeWorkspacePermissionLimit?.();
       const selected = await this.configuration.selectPermissionMode(mode);
       if (!selected) {
         void vscode.window.showWarningMessage(
@@ -267,29 +285,25 @@ export class SessionControlService {
     });
   }
 
-  /** True when the mode needs no warning, or the person accepted it. */
-  private async confirmLooserMode(mode: PermissionMode): Promise<boolean> {
+  /** True when nothing needs confirming, or the person confirmed it in one answer. */
+  private async confirmLooserMode(mode: PermissionMode, limited: boolean): Promise<boolean> {
     const active = this.configuration.read().permissionMode;
-    if (mode === 'BYPASS_PERMISSIONS') return active === mode || this.confirmBypass();
-    if (mode !== 'AUTONOMOUS_SCOPED') return true;
-    if (active === 'AUTONOMOUS_SCOPED' || active === 'BYPASS_PERMISSIONS') return true;
-    return this.approvals.request({
-      kind: 'enableFullAccess',
-      message: vscode.l10n.t(
-        'Autonomous Scoped mode can apply approved low-risk effects inside the current workspace. Elevation, production, destructive, publication, Workspace Trust, secret exclusions, path boundaries, and stale-state checks remain protected.',
-      ),
-      title: vscode.l10n.t('Enable Autonomous Scoped mode'),
-    });
+    const warning = looserModeWarning(mode, active);
+    if (!limited) {
+      return warning === undefined || this.confirmChoice(warning.title, warning.message);
+    }
+    const removal = vscode.l10n.t(
+      "This workspace's .vscode/settings.json sets a stricter approval mode. Approving removes that line.",
+    );
+    return this.confirmChoice(
+      warning?.title ?? vscode.l10n.t('Approval required'),
+      warning === undefined ? removal : `${warning.message}\n\n${removal}`,
+    );
   }
 
   private confirmBypass(): Promise<boolean> {
-    return this.approvals.request({
-      kind: 'enableFullAccess',
-      message: vscode.l10n.t(
-        'Bypass permissions runs every command, edit and tool without asking, including protected files, deletes, pushes and changes that follow web text. A mistake or a hostile page can damage files, leak data or cost money. Workspace Trust, your organization policy and secret file protection still apply.',
-      ),
-      title: vscode.l10n.t('Enable Bypass permissions'),
-    });
+    const { title, message } = bypassWarning();
+    return this.confirmChoice(title, message);
   }
 
   private enqueueMutation<T>(operation: () => Promise<T>): Promise<T> {
@@ -300,6 +314,31 @@ export class SessionControlService {
     );
     return result;
   }
+}
+
+function bypassWarning(): { title: string; message: string } {
+  return {
+    message: vscode.l10n.t(
+      'Bypass permissions runs every command, edit and tool without asking, including protected files, deletes, pushes and changes that follow web text. A mistake or a hostile page can damage files, leak data or cost money. Workspace Trust, your organization policy and secret file protection still apply.',
+    ),
+    title: vscode.l10n.t('Enable Bypass permissions'),
+  };
+}
+
+/** The warning a looser mode carries, or undefined when switching to it needs none. */
+function looserModeWarning(
+  mode: PermissionMode,
+  active: PermissionMode,
+): { title: string; message: string } | undefined {
+  if (mode === 'BYPASS_PERMISSIONS') return active === mode ? undefined : bypassWarning();
+  if (mode !== 'AUTONOMOUS_SCOPED') return undefined;
+  if (active === 'AUTONOMOUS_SCOPED' || active === 'BYPASS_PERMISSIONS') return undefined;
+  return {
+    message: vscode.l10n.t(
+      'Autonomous Scoped mode can apply approved low-risk effects inside the current workspace. Elevation, production, destructive, publication, Workspace Trust, secret exclusions, path boundaries, and stale-state checks remain protected.',
+    ),
+    title: vscode.l10n.t('Enable Autonomous Scoped mode'),
+  };
 }
 
 /** Strict asks every time: an earlier "yes" is never remembered for it or reused. */

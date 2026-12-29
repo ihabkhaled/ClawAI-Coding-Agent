@@ -24,10 +24,15 @@ const elements = {
   activeRunList: byId('activeRunList'),
   activeModeBadge: byId('activeModeBadge'),
   bypassBadge: byId('bypassBadge'),
+  bypassStrip: byId('bypassStrip'),
+  bypassNote: byId('bypassNote'),
+  bypassTurnOn: byId('bypassTurnOn'),
+  bypassOff: byId('bypassOff'),
   agentMode: byId('agentMode'),
   agentBehavior: byId('agentBehavior'),
   announcer: byId('announcer'),
   approvalApprove: byId('approvalApprove'),
+  approvalForRun: byId('approvalForRun'),
   questionPanel: byId('questionPanel'),
   questionHeader: byId('questionHeader'),
   questionTitle: byId('questionTitle'),
@@ -154,6 +159,8 @@ let pendingModel = null;
 let pendingEffortMode = null;
 let pendingSpeedMode = null;
 let pendingPermissionMode = null;
+// Asked in the panel where Bypass was picked, never in another tab.
+let askingBypass = false;
 let connectionViewInitialized = false;
 let approvalReturnFocus = null;
 let connectionSettingsReturnFocus = null;
@@ -2256,6 +2263,21 @@ function approvalFocusTarget(request) {
     : elements.approvalApprove;
 }
 
+/** A staged diff already shows an edit, so the raw call waits behind one closed line. */
+function foldedCall(preview) {
+  const line = document.createElement('li');
+  const fold = document.createElement('details');
+  fold.className = 'approval-raw';
+  const list = document.createElement('ul');
+  list.append(preview);
+  fold.append(
+    textElement('summary', '', elements.approvalDetails.getAttribute('aria-label')),
+    list,
+  );
+  line.append(fold);
+  return line;
+}
+
 function renderApproval(request) {
   const wasHidden = elements.approvalPanel.hidden;
   elements.approvalPanel.hidden = request === undefined;
@@ -2263,6 +2285,7 @@ function renderApproval(request) {
     elements.approvalPanel.dataset.requestId = '';
     elements.approvalApprove.textContent = labels.approve;
     elements.approvalReview.hidden = true;
+    elements.approvalForRun.hidden = true;
     if (!wasHidden && approvalReturnFocus?.focus) {
       approvalReturnFocus.focus();
     }
@@ -2273,6 +2296,7 @@ function renderApproval(request) {
     approvalReturnFocus = document.activeElement;
   }
   elements.approvalPanel.dataset.requestId = request.id;
+  elements.approvalForRun.hidden = request.repeatKey === undefined;
   elements.approvalApprove.textContent =
     request.kind === 'workspaceContext' || request.kind === 'editGeneration'
       ? labels.alwaysAllow
@@ -2309,9 +2333,8 @@ function renderApproval(request) {
       elements.approvalDetails.append(approvalLine('', detail));
     }
     if (request.effect.sanitizedPreview) {
-      elements.approvalDetails.append(
-        approvalLine('approval-preview', request.effect.sanitizedPreview),
-      );
+      const preview = approvalLine('approval-preview', request.effect.sanitizedPreview);
+      elements.approvalDetails.append(request.reviewable === true ? foldedCall(preview) : preview);
     }
   }
   if (wasHidden) {
@@ -2709,7 +2732,7 @@ function renderState(state) {
   elements.effortMode.value = pendingEffortMode ?? state.effortMode ?? 'ULTRA';
   elements.speedMode.value = pendingSpeedMode ?? state.speedMode ?? '1X';
   elements.permissionMode.value = pendingPermissionMode ?? state.permissionMode;
-  elements.bypassBadge.hidden = state.permissionMode !== 'BYPASS_PERMISSIONS';
+  renderBypass();
   endModelRefreshFeedback();
   renderModels(state.models);
   renderHistory(state.history);
@@ -3679,7 +3702,7 @@ elements.historySelect.addEventListener('change', () => {
   }
 });
 
-function resolveApproval(approved) {
+function resolveApproval(approved, forRun = false) {
   const requestId = elements.approvalPanel.dataset.requestId;
   if (!requestId) {
     return;
@@ -3687,7 +3710,12 @@ function resolveApproval(approved) {
   if (!approved) {
     pendingPermissionMode = null;
   }
-  vscode.postMessage({ type: 'resolveApproval', requestId, approved });
+  vscode.postMessage({
+    type: 'resolveApproval',
+    requestId,
+    approved,
+    ...(forRun ? { forRun } : {}),
+  });
 }
 
 let questionReturnFocus = null;
@@ -3798,6 +3826,7 @@ elements.questionPanel.addEventListener('keydown', (event) => {
 
 elements.approvalApprove.addEventListener('click', () => resolveApproval(true));
 elements.approvalReject.addEventListener('click', () => resolveApproval(false));
+elements.approvalForRun.addEventListener('click', () => resolveApproval(true, true));
 elements.approvalReview.addEventListener('click', () => {
   vscode.postMessage({ type: 'reviewChanges' });
 });
@@ -3859,8 +3888,40 @@ elements.speedMode.addEventListener('change', () => {
   vscode.postMessage({ type: 'selectSpeedMode', mode: pendingSpeedMode });
 });
 
+function renderBypass() {
+  const on = currentState.permissionMode === 'BYPASS_PERMISSIONS';
+  if (on) askingBypass = false;
+  elements.bypassBadge.hidden = !on;
+  elements.bypassStrip.hidden = !on && !askingBypass;
+  elements.bypassNote.hidden = on;
+  elements.bypassTurnOn.hidden = on;
+  document.body.classList.toggle('bypass-on', on);
+}
+
+elements.bypassTurnOn.addEventListener('click', () => {
+  askingBypass = false;
+  renderBypass();
+  vscode.postMessage({ type: 'selectPermissionMode', mode: 'BYPASS_PERMISSIONS', confirmed: true });
+});
+
+elements.bypassOff.addEventListener('click', () => {
+  if (currentState.permissionMode === 'BYPASS_PERMISSIONS') {
+    vscode.postMessage({ type: 'selectPermissionMode', mode: 'ASK' });
+  }
+  askingBypass = false;
+  renderBypass();
+});
+
 elements.permissionMode.addEventListener('change', () => {
   const mode = elements.permissionMode.value;
+  askingBypass = mode === 'BYPASS_PERMISSIONS';
+  if (askingBypass) {
+    // Nothing is chosen until Turn on; the selector keeps showing the mode in force.
+    elements.permissionMode.value = currentState.permissionMode;
+    renderBypass();
+    return;
+  }
+  renderBypass();
   // A mode that warns first is not held as chosen: a refusal must show the old one again.
   pendingPermissionMode = ['AUTONOMOUS_SCOPED', 'BYPASS_PERMISSIONS'].includes(mode) ? null : mode;
   vscode.postMessage({ type: 'selectPermissionMode', mode });

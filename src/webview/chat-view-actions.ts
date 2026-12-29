@@ -54,7 +54,7 @@ export interface ChatViewActions {
   refreshModels(): Promise<void>;
   reviewChanges(previewId?: string): Promise<void>;
   removeQueued(requestId: string): Promise<void>;
-  resolveApproval(requestId: string, approved: boolean): Promise<void>;
+  resolveApproval(requestId: string, approved: boolean, forRun?: boolean): Promise<void>;
   answerQuestion(requestId: string, selection: unknown): void;
   runtimePause(): Promise<void>;
   runtimeResume(): Promise<void>;
@@ -65,7 +65,7 @@ export interface ChatViewActions {
   selectEffortMode(mode: EffortMode): Promise<void>;
   selectSpeedMode(mode: SpeedMode): Promise<void>;
   selectModel(modelKey: string): Promise<void>;
-  selectPermissionMode(mode: PermissionMode): Promise<boolean>;
+  selectPermissionMode(mode: PermissionMode, confirmed?: boolean): Promise<boolean>;
   selectWorkspaceFolder(folderKey: string): Promise<void>;
   send(input: PromptActionInput & { modelKey: string }): Promise<void>;
   undo(): Promise<void>;

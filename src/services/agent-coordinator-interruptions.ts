@@ -2,7 +2,7 @@ import type { ApprovalBroker } from '../core/approval-broker';
 
 export interface CoordinatorInterruptions {
   /** Settle the approval on screen. `false` also withdraws a question as dismissed. */
-  resolveApproval(id: string, approved: boolean): void;
+  resolveApproval(id: string, approved: boolean, forRun?: boolean): void;
   /** Record an answer to the question on screen, if the selection is one it offered. */
   answerQuestion(id: string, choice: unknown): void;
 }
@@ -20,7 +20,7 @@ export function coordinatorInterruptions(
   approvals: () => ApprovalBroker,
 ): CoordinatorInterruptions {
   return {
-    resolveApproval: (id, approved) => void approvals().resolve(id, approved),
+    resolveApproval: (id, approved, forRun) => void approvals().resolve(id, approved, forRun),
     answerQuestion: (id, choice) => void approvals().answer(id, choice),
   };
 }

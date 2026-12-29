@@ -107,3 +107,9 @@
 .hunk-review-removed {
   background: var(--vscode-diffEditor-removedTextBackground);
 }
+
+/* One change needs one question: the card's Approve and Reject answer it. */
+#hunkReview:has(#hunkReviewList > li:only-child) > :not(#hunkReviewList),
+#hunkReviewList > li:only-child .hunk-review-buttons {
+  display: none;
+}

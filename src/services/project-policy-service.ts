@@ -36,3 +36,14 @@ export class ProjectPolicyService {
     return projectPolicySchema.parse(candidate);
   }
 }
+
+/** A dialog over the whole window: a card in one panel was missed, or sat in a background tab. */
+export async function confirmInFront(title: string, message: string): Promise<boolean> {
+  const approve = vscode.l10n.t('Approve');
+  const picked = await vscode.window.showWarningMessage(
+    title,
+    { modal: true, detail: message },
+    approve,
+  );
+  return picked === approve;
+}

@@ -3341,3 +3341,35 @@ body:is(.vscode-high-contrast, .vscode-high-contrast-light) .secondary-controls 
   max-width: 100%;
   white-space: normal;
 }
+
+/* Bypass is one quiet red line above the box, a red border and a red mode name. */
+.bypass-strip {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 12px 4px;
+  color: var(--vscode-errorForeground);
+}
+.bypass-strip[hidden] {
+  display: none;
+}
+.bypass-strip > span {
+  flex: 1;
+}
+.bypass-strip small {
+  display: block;
+  color: var(--vscode-descriptionForeground);
+}
+.bypass-off {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+body.bypass-on .composer-card {
+  border-color: var(--vscode-errorForeground);
+}
+body.bypass-on #permissionMode {
+  color: var(--vscode-errorForeground);
+}

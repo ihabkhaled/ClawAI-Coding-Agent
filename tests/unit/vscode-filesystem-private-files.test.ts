@@ -141,6 +141,9 @@ describe('private files in the editor file tools', () => {
     vi.mocked(vscode.workspace.findFiles).mockResolvedValue([
       vscode.Uri.file('C:\\workspace\\private\\notes.txt'),
       vscode.Uri.file('C:\\workspace\\keys\\server.pem'),
+      // Secret files no private list names here, which `read` refuses all the same.
+      vscode.Uri.file('C:\\workspace\\.env'),
+      vscode.Uri.file('C:\\workspace\\deploy\\id_rsa'),
       vscode.Uri.file('C:\\workspace\\src\\index.ts'),
     ]);
     const globbed = await executor.execute(

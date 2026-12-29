@@ -223,7 +223,9 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
           () => this.workspaceScope.selectedFolder().uri.fsPath,
         ),
         userPresent: () => vscode.window.state.focused,
-        ...protectedPathPorts(this.files),
+        ...protectedPathPorts(this.files, () =>
+          this.workspaceScope.selectedFolder().uri.toString(),
+        ),
         reviewEdit: (invocation, signal, ask) => this.editReview.around(invocation, signal, ask),
         ...studioApprovalPorts(
           approvals,

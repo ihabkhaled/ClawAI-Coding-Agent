@@ -101,6 +101,7 @@ export const inboundMessageSchema = z.discriminatedUnion('type', [
     type: z.literal('resolveApproval'),
     requestId: z.uuid(),
     approved: z.boolean(),
+    forRun: z.boolean().optional(),
   }),
   // The selection is deliberately loose here and validated against the question
   // that was actually asked, in `resolveQuestionAnswer`. A shape check alone
@@ -168,6 +169,8 @@ export const inboundMessageSchema = z.discriminatedUnion('type', [
       'ENTERPRISE_LOCKED',
       'BYPASS_PERMISSIONS',
     ]),
+    /** The panel's own Turn on button was the answer, so no second question. */
+    confirmed: z.boolean().optional(),
   }),
   z.object({
     type: z.literal('selectWorkspaceFolder'),

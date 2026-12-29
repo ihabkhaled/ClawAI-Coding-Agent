@@ -72,6 +72,9 @@ export async function approveRuntimeEffect(
           isReviewableEdit(request.subject.tool, request.subject.operation)
             ? { reviewable: true }
             : {}),
+          ...(request.subject?.repeatable === true
+            ? { repeatKey: `${request.subject.tool}.${request.subject.operation}` }
+            : {}),
           effect: {
             ...describeRuntimeEffect(request, detail),
             ...(preview === '' ? {} : { sanitizedPreview: preview }),
@@ -182,9 +185,19 @@ export function enforcedModeOf(configuration: ConfigurationService): PermissionM
 }
 
 /** Where the protected-file check resolves a path, and what the user added to its list. */
-export function protectedPathPorts(files: { workspaceRootUri(rootKey: string): vscode.Uri }) {
+export function protectedPathPorts(
+  files: { workspaceRootUri(rootKey: string): vscode.Uri },
+  selectedRoot: () => string,
+) {
   return {
     protectedPaths: userProtectedPaths,
+    isOtherRoot: (rootKey: string): boolean => {
+      try {
+        return files.workspaceRootUri(rootKey).toString() !== selectedRoot();
+      } catch {
+        return true;
+      }
+    },
     rootFolder: (rootKey: string): string | undefined => {
       const uri = files.workspaceRootUri(rootKey);
       return uri.scheme === 'file' ? uri.fsPath : undefined;

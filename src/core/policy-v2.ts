@@ -4,6 +4,7 @@ import { z } from 'zod';
 
 import { mcpServerPolicySchema } from './mcp/mcp-server-policy';
 import { organizationTrustDecision, organizationTrustSchema } from './organization-trust';
+import { isPlainWorkspaceRead } from './plain-read';
 import { trustedPublishersSchema } from './plugin-signature-policy';
 import { ruleMatches } from './policy-rule-match';
 
@@ -73,6 +74,10 @@ export const policySubjectSchema = z
     protectedPaths: z.array(z.string().max(4_096)).max(200).optional(),
     /** Set on the card when this is asked because the run holds text from the web. */
     webText: z.boolean().optional(),
+    /** Set on the card when "Allow for this run" may be offered for this call. */
+    repeatable: z.boolean().optional(),
+    /** Set when the call names a workspace folder other than the selected one. */
+    otherRoot: z.boolean().optional(),
   })
   .strict();
 
@@ -300,7 +305,7 @@ function organizationDecision(
 function requiresExplicitApproval(request: PolicyRequest, project: ProjectPolicy): boolean {
   // Strict asks like Ask; it ranks below Ask (ADR 0003), so it must never be looser.
   return (
-    request.mode === 'ASK' ||
+    (request.mode === 'ASK' && !isPlainWorkspaceRead(request)) ||
     request.mode === 'ENTERPRISE_LOCKED' ||
     project.requireApproval.includes(request.effect)
   );

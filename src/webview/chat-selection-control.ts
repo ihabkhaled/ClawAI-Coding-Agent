@@ -24,7 +24,7 @@ export async function handleSelectionControl(
   } else if (request.type === 'selectSpeedMode') {
     await actions.selectSpeedMode(request.mode);
   } else if (request.type === 'selectPermissionMode') {
-    await actions.selectPermissionMode(request.mode);
+    await actions.selectPermissionMode(request.mode, request.confirmed);
     await postState();
   } else if (request.type === 'selectWorkspaceFolder') {
     await actions.selectWorkspaceFolder(request.folderKey);

@@ -17,7 +17,7 @@ helpers (a second model that approves routine actions, CI watch, pull request
 review) that are off until you turn them on. The details are in
 [CHANGELOG.md](CHANGELOG.md).
 
-Version 1.175.0 delivers a fix so a chat reopened from History reads in order, without tool output or added instructions.
+Version 1.176.0 delivers fewer approval questions: plain reads run, one change asks once, and Bypass is confirmed in the panel.
 
 Version 1.169.0 delivers one updating row per tool call in the chat timeline.
 
