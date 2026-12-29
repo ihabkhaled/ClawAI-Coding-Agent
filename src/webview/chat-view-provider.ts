@@ -13,7 +13,7 @@ import { redactReasoningEvent } from '../core/reasoning-visibility';
 import { CompactionOfferHost } from './chat-compaction-offer-host';
 import { toCompareLiveMessage } from './chat-compare-message';
 import { ChatExtraRouter, ExtraStateDiff, extraStateMessages } from './chat-extras';
-import { publicHistoryMessage } from './chat-history-message';
+import { publicHistoryMessages } from './chat-history-message';
 import { chatHtml, localResourceRoots } from './chat-html';
 import {
   inboundMessageSchema,
@@ -177,7 +177,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
   async postHistory(sessionId: string, messages: ChatMessage[]): Promise<void> {
     await this.postToSession(sessionId, {
       type: 'historyLoaded',
-      messages: messages.map(publicHistoryMessage),
+      messages: publicHistoryMessages(messages),
     });
   }
 

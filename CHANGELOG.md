@@ -2,6 +2,11 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.175.0
+
+- Fixed: a chat reopened from History reads in the order it happened, oldest first. It no longer shows tool requests and raw tool results as answers, or the instructions the agent put around your message.
+- Fixed: an agent run started from the panel now tells the server what you typed, when the server accepts it.
+
 ## 1.174.0
 
 - Fixed: an answer line that starts with three backticks and closes them on the same line no longer turns the rest of the answer into code, and a line that names a language no longer closes a code block early.

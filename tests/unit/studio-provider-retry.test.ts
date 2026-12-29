@@ -217,7 +217,9 @@ describe('what the panel is told about a switch', () => {
           return Promise.resolve();
         },
       },
-      state: { snapshot: { runtime: { protocolSelection: { mode: 'runtime-v2' } } } },
+      state: {
+        snapshot: { runtime: { protocolSelection: { mode: 'runtime-v2', descriptor: {} } } },
+      },
     } as unknown as QueuedAgentParts;
     const view = {
       view: () => ({

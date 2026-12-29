@@ -2,6 +2,10 @@
 
 This file holds the engineering log for 1.98.0, 1.99.0 and 1.169.0: internal notes, decisions and verification detail. It was not kept for the releases between them (checked 2026-12-24). For those releases the detail is in [`docs/changes/`](../changes/), the commit messages and the longer entries of the changelog. Why it stopped: _Unknown - ask the owner and record the answer._ The short, user-facing release notes are in [CHANGELOG.md](../../CHANGELOG.md).
 
+## 1.175.0
+
+Fixed: reopening a chat from History showed the page as the backend returns it (newest first), raw tool JSON as answers and the run preamble inside the user's message. `publicHistoryMessages` in `webview/chat-history-message.ts` now sorts oldest first, drops a message with `metadata.transcriptHidden` (kept by `chatMessageSchema`), drops a non-user message that is exactly a tool request (`kind: "tool"` with `toolName`) or a tool result (`status`, `structured`, `modelText`), and removes from the start of a user message only the repo-knowledge block and its instruction, the project notes block and the note request, matched against the constants that write them. Older messages whose preamble wording differs are shown as stored. `services/run-queued-agent.ts` sends `clientIntent` (first 20,000 characters) when the server names it in `startFields`. Tests: `tests/unit/chat-history-message.test.ts`, `tests/unit/run-queued-agent-attachments.test.ts`.
+
 ## 1.174.0
 
 Fixed: an answer line that starts with three backticks and closes them on the same line no longer turns the rest of the answer into code, and a line that names a language no longer closes a code block early. An opener may hold no backtick after its fence characters (`FENCE_PATTERN`, `ITEM_FENCE_PATTERN`, `MARKDOWN_PATTERN`); a closing line is fence characters and whitespace only, in the list and line parser (`closesFence` in `core/answer-markdown.ts`) and in the formula splitter (`matchFence` in `core/answer-rich-blocks.ts`). Tests: `tests/unit/answer-markdown.test.ts`, `tests/unit/answer-rich-view.test.ts`.

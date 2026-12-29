@@ -1,5 +1,6 @@
 import { contextualPrompt } from '../core/context-prompt';
 import { namesRouterMode } from '../core/runtime/runtime-chat-route';
+import { RUNTIME_START_CLIENT_INTENT_CHARACTERS } from '../core/runtime/runtime-chat-route.constants';
 
 import { RunLifecycleWatch } from './run-lifecycle-watch';
 import { runStudioRequest } from './studio-request';
@@ -51,7 +52,7 @@ export async function runQueuedAgent(
     return;
   }
   const context = explicitContext(parts, queuedInput);
-  const carriers = { ...context.carriers, ...(routed ? { routingMode } : {}) };
+  const carriers = startCarriers(parts, queuedInput, context.carriers);
   await runStudioRequest(
     {
       ...view,
@@ -87,4 +88,27 @@ function explicitContext(
   }
   const block = contextualPrompt('', collected.files, collected.receipt).content.trim();
   return { prompt: content, carriers: { workspaceContext: block } };
+}
+
+function startCarriers(
+  parts: QueuedAgentParts,
+  { content, selection }: QueuedAgentInput['queuedInput'],
+  context: { workspaceContext: string } | undefined,
+): {
+  workspaceContext?: string;
+  routingMode?: typeof selection.routingMode;
+  clientIntent?: string;
+} {
+  const { protocolSelection } = parts.state.snapshot.runtime;
+  const takesIntent =
+    protocolSelection.mode === 'runtime-v2' &&
+    protocolSelection.descriptor.startFields?.clientIntent === true;
+  return {
+    ...context,
+    ...(namesRouterMode(selection.routingMode) ? { routingMode: selection.routingMode } : {}),
+    // The server stores this as what the person typed, so a reopened chat shows that.
+    ...(takesIntent
+      ? { clientIntent: content.slice(0, RUNTIME_START_CLIENT_INTENT_CHARACTERS) }
+      : {}),
+  };
 }

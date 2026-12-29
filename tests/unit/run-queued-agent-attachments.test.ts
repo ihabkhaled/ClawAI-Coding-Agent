@@ -43,7 +43,9 @@ function parts(overrides: {
         runtimeThread: vi.fn(async () => 'thread-1'),
       },
       studio: { execute: studioExecute },
-      state: { snapshot: { runtime: { protocolSelection: { mode: 'runtime-v2' } } } },
+      state: {
+        snapshot: { runtime: { protocolSelection: { mode: 'runtime-v2', descriptor: {} } } },
+      },
     } as unknown as QueuedAgentParts,
   };
 }
@@ -237,5 +239,28 @@ describe('a composer agent run on a router mode', () => {
     const harness = await run(mode, {}, provider);
 
     expect(harness.studioExecute.mock.calls[0]?.[0]).not.toHaveProperty('carriers');
+  });
+});
+
+describe('a queued agent run keeps the typed words', () => {
+  async function started(startFields: object) {
+    const harness = parts({});
+    Object.assign(harness.parts.state.snapshot.runtime.protocolSelection, {
+      descriptor: { startFields },
+    });
+    await runQueuedAgent(harness.parts, view, input([]));
+    return harness.studioExecute.mock.calls[0]?.[0] as { carriers?: { clientIntent?: string } };
+  }
+
+  it('sends them as clientIntent, which a reopened chat shows', async () => {
+    const run = await started({ clientIntent: true });
+
+    expect(run.carriers?.clientIntent).toBe('Summarise the attached runbook.');
+  });
+
+  it('sends nothing a server has not said it accepts', async () => {
+    const run = await started({});
+
+    expect(run.carriers).toBeUndefined();
   });
 });

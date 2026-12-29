@@ -206,7 +206,10 @@ export const messageSchema = z
     outputTokens: z.number().int().nullable().optional(),
     latencyMs: z.number().int().nullable().optional(),
     metadata: z
-      .object({ modelDisplayName: z.string().max(255).optional() })
+      .object({
+        modelDisplayName: z.string().max(255).optional(),
+        transcriptHidden: z.boolean().optional(),
+      })
       .loose()
       .nullable()
       .optional(),

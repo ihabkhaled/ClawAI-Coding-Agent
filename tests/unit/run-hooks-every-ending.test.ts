@@ -217,7 +217,9 @@ describe('a configured hook is told of every ending exactly once', () => {
           onEvent(event('run.completed'));
         },
       },
-      state: { snapshot: { runtime: { protocolSelection: { mode: 'runtime-v2' } } } },
+      state: {
+        snapshot: { runtime: { protocolSelection: { mode: 'runtime-v2', descriptor: {} } } },
+      },
     } as unknown as QueuedAgentParts;
     const view = {
       view: () => null,
