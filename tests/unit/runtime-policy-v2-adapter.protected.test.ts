@@ -93,20 +93,17 @@ const write = (target: string): ToolInvocation =>
   call('workspace.files', 'update', { rootKey: 'workspace-1', path: target, content: 'x' });
 
 describe('a write to a protected file asks in every mode', () => {
-  it.each([
-    'ASK',
-    'AUTO_EDIT',
-    'AUTONOMOUS_SCOPED',
-    'BYPASS_PERMISSIONS',
-    'ENTERPRISE_LOCKED',
-  ] as const)('%s', async (mode) => {
-    const { adapter, approve } = setup({ mode });
+  it.each(['ASK', 'AUTO_EDIT', 'AUTONOMOUS_SCOPED', 'ENTERPRISE_LOCKED'] as const)(
+    '%s',
+    async (mode) => {
+      const { adapter, approve } = setup({ mode });
 
-    await expect(adapter.evaluate(write('.vscode/tasks.json'))).resolves.toEqual(
-      expect.objectContaining({ decision: 'allow', code: 'PROTECTED_PATH_APPROVAL_REQUIRED' }),
-    );
-    expect(approve).toHaveBeenCalledOnce();
-  });
+      await expect(adapter.evaluate(write('.vscode/tasks.json'))).resolves.toEqual(
+        expect.objectContaining({ decision: 'allow', code: 'PROTECTED_PATH_APPROVAL_REQUIRED' }),
+      );
+      expect(approve).toHaveBeenCalledOnce();
+    },
+  );
 
   it('stays denied in Plan, without a question', async () => {
     const { adapter, approve } = setup({ mode: 'PLAN' });

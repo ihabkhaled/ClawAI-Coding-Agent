@@ -129,6 +129,10 @@ export async function executeRuntimeStudio(
   );
 }
 
+function detailPort({ onToolDetail }: RuntimeStudioInput) {
+  return onToolDetail === undefined ? {} : { onToolDetail };
+}
+
 /** A fallback model is a chosen model, and a chosen model cannot also name a router mode. */
 function startCarriers(input: RuntimeStudioInput): { carriers?: RuntimeStartCarriers } {
   if (input.carriers === undefined) return {};
@@ -237,6 +241,7 @@ async function executeRuntimeStudioOnModel(
     ...(dependencies.hooks === undefined ? {} : { hooks: dependencies.hooks }),
     receiptId: () => `receipt:${randomUUID()}`,
     transport: dependencies.transport,
+    ...detailPort(dependencies.input),
   });
   let releaseHistory = (): void => undefined;
   dependencies.setActive(runtime);
@@ -415,6 +420,7 @@ export async function recoverRuntimeStudio(
     ...(dependencies.hooks === undefined ? {} : { hooks: dependencies.hooks }),
     receiptId: () => `receipt:${randomUUID()}`,
     transport: dependencies.transport,
+    ...detailPort(dependencies.input),
   });
   const releaseHistory = await noteEarlierAnswers(
     dependencies,

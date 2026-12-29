@@ -3,7 +3,7 @@ import { summarizeTasks } from '../core/agent-tasks';
 import type { AgentTask, TaskProgress } from '../core/agent-tasks';
 
 interface TaskStatePort {
-  update(patch: { tasks: readonly AgentTask[] }): void;
+  update(patch: { tasks: readonly AgentTask[]; tasksRequestId?: string | undefined }): void;
 }
 
 /**
@@ -19,11 +19,15 @@ interface TaskStatePort {
 export class AgentTaskService {
   private tasks: readonly AgentTask[] = [];
 
-  constructor(private readonly state: TaskStatePort) {}
+  constructor(
+    private readonly state: TaskStatePort,
+    private readonly requestOf: (runId: string) => string | undefined = () => undefined,
+  ) {}
 
-  replace(tasks: readonly AgentTask[]): TaskProgress {
+  replace(tasks: readonly AgentTask[], runId?: string): TaskProgress {
     this.tasks = tasks;
-    this.state.update({ tasks: this.tasks });
+    const tasksRequestId = runId === undefined ? undefined : this.requestOf(runId);
+    this.state.update({ tasks: this.tasks, tasksRequestId });
     return summarizeTasks(this.tasks);
   }
 

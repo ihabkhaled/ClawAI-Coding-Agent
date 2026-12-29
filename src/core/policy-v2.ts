@@ -13,6 +13,7 @@ export const POLICY_MODES = [
   'AUTO_EDIT',
   'AUTONOMOUS_SCOPED',
   'ENTERPRISE_LOCKED',
+  'BYPASS_PERMISSIONS',
 ] as const;
 export const RISK_CLASSES = ['R0', 'R1', 'R2', 'R3', 'R4'] as const;
 export const EFFECT_KINDS = [
@@ -195,6 +196,8 @@ function immutableRailDecision(request: PolicyRequest): PolicyV2Decision | undef
   if (request.mode === 'PLAN') {
     return { outcome: 'deny', code: 'PLAN_READ_ONLY', risk: request.risk, immutable: true };
   }
+  // Bypass needs no fresh presence: nothing is asked. `evaluatePolicyV2` still applies every deny.
+  if (request.mode === 'BYPASS_PERMISSIONS') return undefined;
   if (!request.userPresent || request.mode === 'ENTERPRISE_LOCKED') {
     return { outcome: 'deny', code: 'FRESH_USER_PRESENCE_REQUIRED', risk: 'R4', immutable: true };
   }
@@ -335,10 +338,29 @@ export function evaluatePolicyV2(
   if (denied !== undefined) return denied;
   // Before any ask: an approval card must never carry a change out of Plan.
   if (request.mode === 'PLAN' && request.effect !== 'read') return planDenial(request);
-  if (immutableDecision !== undefined) return immutableDecision;
-  const protectedOutcome = protectedPathDecision(request);
-  if (protectedOutcome !== undefined) return protectedOutcome;
-  return organizationOutcome ?? ruled ?? modeDecision(request, project);
+  return askOrAllow(request, project, immutableDecision, organizationOutcome ?? ruled);
+}
+
+function bypassDecision(request: PolicyRequest, project: ProjectPolicy): PolicyV2Decision {
+  const asked = project.requireApproval.includes(request.effect);
+  return {
+    outcome: asked ? 'ask' : 'allow',
+    code: asked ? 'EXPLICIT_APPROVAL_REQUIRED' : 'BYPASS_PERMISSIONS_ALLOWED',
+    risk: request.risk,
+    immutable: false,
+  };
+}
+
+/** What is left once every deny is past: which question, if any. */
+function askOrAllow(
+  request: PolicyRequest,
+  project: ProjectPolicy,
+  rail: PolicyV2Decision | undefined,
+  written: PolicyV2Decision | undefined,
+): PolicyV2Decision {
+  // Bypass keeps every question an organization or project wrote down, and no other.
+  if (request.mode === 'BYPASS_PERMISSIONS') return written ?? bypassDecision(request, project);
+  return rail ?? protectedPathDecision(request) ?? written ?? modeDecision(request, project);
 }
 
 /**

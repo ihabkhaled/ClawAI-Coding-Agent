@@ -20,6 +20,7 @@ const extensionSource = readFileSync(join(root, 'src', 'extension.ts'), 'utf8');
 const backendClientSource = readFileSync(join(root, 'src', 'backend', 'backend-client.ts'), 'utf8');
 const clawIconPathSource = readFileSync(join(root, 'src', 'views', 'claw-icon-path.ts'), 'utf8');
 const webviewSource = readFileSync(join(root, 'src', 'webview', 'chat-view-provider.ts'), 'utf8');
+const webviewHtml = readFileSync(join(root, 'src', 'webview', 'chat-html.ts'), 'utf8');
 const webviewMarkup = readFileSync(join(root, 'src', 'webview', 'chat-markup.ts'), 'utf8');
 const clawIcon = readFileSync(join(root, 'resources', 'claw.svg'), 'utf8');
 const darkClawIconPath = join(root, 'resources', 'claw-dark.svg');
@@ -373,7 +374,7 @@ assert.doesNotMatch(
   'secrets must not be contributed as settings',
 );
 assert.match(webviewMarkup, /default-src 'none'/u, 'webview CSP must deny by default');
-assert.match(webviewSource, /randomBytes/u, 'webview scripts must use a fresh nonce');
+assert.match(webviewHtml, /randomBytes/u, 'webview scripts must use a fresh nonce');
 const webviewScript = readFileSync(join(root, 'media', 'chat.js'), 'utf8');
 assert.doesNotMatch(webviewScript, /\.innerHTML\s*=/u, 'webview must not assign untrusted HTML');
 // The host blocks secret-bearing attachments either way, so losing this check

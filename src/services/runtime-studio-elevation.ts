@@ -20,7 +20,7 @@ import type { ApprovalBroker } from '../core/approval-broker';
  */
 export function elevationBroker(
   extensionUri: vscode.Uri,
-  approvals: ApprovalBroker,
+  approvals: Pick<ApprovalBroker, 'request'>,
 ): ElevationBrokerService {
   return new ElevationBrokerService(
     new PackagedNativeElevationAdapter(

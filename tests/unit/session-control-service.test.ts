@@ -177,17 +177,18 @@ describe('SessionControlService', () => {
     const requestSession = await service.capture();
 
     configuration.agentMode = 'AUTO';
-    configuration.permissionMode = 'BYPASS_PERMISSIONS';
+    configuration.permissionMode = 'AUTONOMOUS_SCOPED';
 
     expect(requestSession.isPlanMode()).toBe(true);
     expect(requestSession.preparePrompt('Change a file')).toContain('read-only');
-    await expect(requestSession.authorize('finalDiff')).resolves.toBe(true);
-    expect(approvals.request).toHaveBeenCalledWith(expect.objectContaining({ kind: 'finalDiff' }));
+    // The captured Plan agent writes nothing, so nothing is even asked.
+    await expect(requestSession.authorize('finalDiff')).resolves.toBe(false);
+    expect(approvals.request).not.toHaveBeenCalled();
   });
 
   it('waits for visible mode selections before capturing an immediate request', async () => {
     configuration.agentMode = 'AUTO';
-    configuration.permissionMode = 'BYPASS_PERMISSIONS';
+    configuration.permissionMode = 'AUTONOMOUS_SCOPED';
     const persistence = deferred();
     configuration.selectAgentMode.mockImplementation(async (mode: AgentMode) => {
       await persistence.promise;
@@ -218,8 +219,9 @@ describe('SessionControlService', () => {
 
     expect(requestSession.isPlanMode()).toBe(true);
     expect(requestSession.preparePrompt('Change a file')).toContain('read-only');
-    await expect(requestSession.authorize('finalDiff')).resolves.toBe(true);
-    expect(approvals.request).toHaveBeenCalledWith(expect.objectContaining({ kind: 'finalDiff' }));
+    // The captured Plan agent writes nothing, so nothing is even asked.
+    await expect(requestSession.authorize('finalDiff')).resolves.toBe(false);
+    expect(approvals.request).not.toHaveBeenCalled();
   });
 
   it('does not let a policy mutation started after submission change the captured request', async () => {
@@ -352,7 +354,7 @@ describe('SessionControlService', () => {
   });
 
   it('applies final diffs without another approval after Full Access has been enabled', async () => {
-    configuration.permissionMode = 'BYPASS_PERMISSIONS';
+    configuration.permissionMode = 'AUTONOMOUS_SCOPED';
     const approvals = {
       request: vi.fn(async () => true),
     };
@@ -363,7 +365,7 @@ describe('SessionControlService', () => {
   });
 
   it('requires command review with exact details after Full Access has been enabled', async () => {
-    configuration.permissionMode = 'BYPASS_PERMISSIONS';
+    configuration.permissionMode = 'AUTONOMOUS_SCOPED';
     const approvals = {
       request: vi.fn(async () => true),
     };

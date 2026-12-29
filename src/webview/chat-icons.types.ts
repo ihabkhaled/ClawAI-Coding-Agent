@@ -4,6 +4,7 @@ export type ClawIconName =
   | 'close'
   | 'explain'
   | 'globe'
+  | 'history'
   | 'mic'
   | 'more'
   | 'plan'

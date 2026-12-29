@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 
 import { FileLeaseService } from '../core/file-lease';
 
+import type { FileTransactionService } from './file-transaction-service';
 import type { RuntimeRunService } from './runtime-run-service';
 import type { RuntimeStudioInput } from './runtime-studio.types';
 
@@ -27,6 +28,9 @@ export class RuntimeStudioRuns {
     (runId) => this.ownerOf(runId),
   );
 
+  /** Where applied file changes are announced, so a run's panel can show the diff. */
+  edits?: FileTransactionService['onDidApply'];
+
   get count(): number {
     return this.slots.size;
   }
@@ -35,7 +39,7 @@ export class RuntimeStudioRuns {
   async during(input: RuntimeStudioInput, work: () => Promise<void>): Promise<void> {
     this.begin(input);
     try {
-      await this.conversation.run(input, work);
+      await this.watching(input, () => this.conversation.run(input, work));
     } finally {
       this.end(input);
     }
@@ -46,7 +50,20 @@ export class RuntimeStudioRuns {
    * once it has a run, and its helpers must still find it and not a newer one.
    */
   within<T>(input: RuntimeStudioInput, work: () => Promise<T>): Promise<T> {
-    return this.conversation.run(input, work);
+    return this.watching(input, () => this.conversation.run(input, work));
+  }
+
+  /** While a run works its panel hears each applied change, and keeps only its own. */
+  private async watching<T>(
+    { onToolDiff }: RuntimeStudioInput,
+    work: () => Promise<T>,
+  ): Promise<T> {
+    const heard = onToolDiff === undefined ? undefined : this.edits?.subscribe(onToolDiff);
+    try {
+      return await work();
+    } finally {
+      heard?.dispose();
+    }
   }
 
   begin(input: RuntimeStudioInput): void {

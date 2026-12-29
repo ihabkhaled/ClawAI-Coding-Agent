@@ -28,6 +28,8 @@ export const hunkReviewExtra: ChatExtra = {
     // A protected file in the edit is still a file change: the list of separate changes shows there too.
     const active =
       kind === 'finalDiff' ||
+      kind === 'deleteFinalDiff' ||
+      kind === 'sessionlessFinalDiff' ||
       kind === 'externalFinalDiff' ||
       kind === 'protectedFinalDiff' ||
       kind === 'webTextFinalDiff' ||

@@ -13,7 +13,8 @@ export interface WebTextScope {
 
 /** True when this call changes something after the run or its conversation read the web. */
 export function followsWebText(request: PolicyRequest, scope: WebTextScope): boolean {
-  return request.effect !== 'read' && webText.holds(scope.owner, scope.thread);
+  if (request.effect === 'read' || request.mode === 'BYPASS_PERMISSIONS') return false;
+  return webText.holds(scope.owner, scope.thread);
 }
 
 /** An allowed web call leaves its text in the run and in the conversation. */

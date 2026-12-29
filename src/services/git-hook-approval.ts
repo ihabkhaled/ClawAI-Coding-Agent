@@ -19,7 +19,11 @@ async function askToRun(changed: readonly string[]): Promise<boolean> {
 }
 
 /** Baselines live in the editor's own storage, which a sandboxed command cannot write. */
-export function useEditorGitProgramBaselines(state: vscode.Memento): void {
+export function useEditorGitProgramBaselines(
+  state: vscode.Memento,
+  /** True while Bypass permissions is in force. */
+  bypass: () => boolean = () => false,
+): void {
   useGitProgramBaselines(
     {
       get: (key) => state.get<Readonly<Record<string, string>>>(`${PREFIX}${key}`),
@@ -28,5 +32,6 @@ export function useEditorGitProgramBaselines(state: vscode.Memento): void {
       },
     },
     askToRun,
+    bypass,
   );
 }

@@ -22,6 +22,10 @@
   const hint = byId('contextMeterHint');
   const compactButton = byId('contextMeterCompact');
   const encoder = new window.TextEncoder();
+  // The meter waits in the composer's add menu, and stands above the composer
+  // only when there is something to act on.
+  const menuSlot = byId('composerContext');
+  const composer = byId('composer');
 
   let windowKey = '';
   let timer = null;
@@ -117,6 +121,12 @@
     compactButton.hidden = !show;
   }
 
+  function place(urgent) {
+    if (menuSlot === null || composer === null) return;
+    if (!urgent) menuSlot.append(root);
+    else if (root.nextElementSibling !== composer) composer.before(root);
+  }
+
   function renderLevel(reading) {
     const known = reading.totalTokens !== null;
     const stateText = known ? (root.dataset[reading.state] ?? '') : '';
@@ -146,6 +156,7 @@
     renderBreakdown(reading);
     offered = reading.offerCompaction;
     renderOffer();
+    place(reading.state === 'tight' || reading.state === 'over' || reading.offerCompaction);
     root.hidden = false;
   }
 

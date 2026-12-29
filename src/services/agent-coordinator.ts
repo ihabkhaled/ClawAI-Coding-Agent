@@ -55,6 +55,7 @@ import { interviewPorts, planModeForInterview } from './interview-plan-mode';
 import { ModelService } from './model-service';
 import { showOutdatedServerNotice, showUnsupportedTurnNotice } from './outdated-server-notice';
 import { panelReports } from './panel-reports';
+import { projectRequiredApprovals } from './project-policy-service';
 import { PromptExecutionService } from './prompt-execution-service';
 import { RequestAdmissionService } from './request-admission-service';
 import { runQueuedAgent } from './run-queued-agent';
@@ -172,10 +173,7 @@ export class AgentCoordinator implements vscode.Disposable {
       },
       failed: (error, requestId) => this.boundaries.generationFailed(error, requestId),
       queueChanged: (generationQueue) => {
-        this.state.update({
-          busy: generationQueue.active.length > 0,
-          generationQueue,
-        });
+        this.state.update({ busy: generationQueue.active.length > 0, generationQueue });
       },
       settled: (requestId) => {
         this.activeThreads.forget(requestId);
@@ -239,6 +237,7 @@ export class AgentCoordinator implements vscode.Disposable {
       this.configuration,
       this.approvals,
       approvalMemory,
+      projectRequiredApprovals(workspaceScope),
     );
     this.admissions = new RequestAdmissionService(
       this.runEpoch,

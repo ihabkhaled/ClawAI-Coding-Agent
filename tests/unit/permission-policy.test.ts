@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { decidePermission } from '../../src/core/permission-policy';
 
 describe('permission policy', () => {
-  it.each(['MANUAL', 'EDIT_AUTOMATICALLY', 'BYPASS_PERMISSIONS'] as const)(
+  it.each(['MANUAL', 'EDIT_AUTOMATICALLY'] as const)(
     'requires explicit approval for external output diffs in %s mode',
     (permissionMode) => {
       expect(
@@ -44,10 +44,10 @@ describe('permission policy', () => {
         sensitive: false,
         trusted: true,
       }),
-    ).toEqual({ outcome: 'allow', reason: 'scopedAccess' });
+    ).toEqual({ outcome: 'allow', reason: 'bypassPermissions' });
   });
 
-  it('keeps Plan mode read-only and auto-applies final diffs only in Full Access', () => {
+  it('keeps Plan mode read-only and auto-applies final diffs from Auto Edit up', () => {
     expect(
       decidePermission({
         agentMode: 'PLAN',
@@ -65,7 +65,7 @@ describe('permission policy', () => {
         sensitive: false,
         trusted: true,
       }),
-    ).toEqual({ outcome: 'allow', reason: 'scopedAccess' });
+    ).toEqual({ outcome: 'allow', reason: 'bypassPermissions' });
     expect(
       decidePermission({
         agentMode: 'AUTO',
@@ -74,10 +74,10 @@ describe('permission policy', () => {
         sensitive: false,
         trusted: true,
       }),
-    ).toEqual({ outcome: 'ask', reason: 'finalDiffRequired' });
+    ).toEqual({ outcome: 'allow', reason: 'sessionApproval' });
   });
 
-  it.each(['EDIT_AUTOMATICALLY', 'BYPASS_PERMISSIONS'] as const)(
+  it.each(['EDIT_AUTOMATICALLY', 'AUTONOMOUS_SCOPED'] as const)(
     'requires explicit command review in %s mode',
     (permissionMode) => {
       expect(
@@ -150,11 +150,11 @@ describe('permission policy', () => {
       }
     });
 
-    it('Auto Edit pre-approves context and edits but asks for commands and final diffs', () => {
+    it('Auto Edit pre-approves context and edits but asks for commands', () => {
       const auto = { ...base, permissionMode: 'AUTO_EDIT' } as const;
       expect(decidePermission({ ...auto, operation: 'editGeneration' }).outcome).toBe('allow');
       expect(decidePermission({ ...auto, operation: 'commandExecution' }).outcome).toBe('ask');
-      expect(decidePermission({ ...auto, operation: 'finalDiff' }).outcome).toBe('ask');
+      expect(decidePermission({ ...auto, operation: 'finalDiff' }).outcome).toBe('allow');
     });
 
     it('Autonomous Scoped works in the workspace but still asks for commands and external output', () => {

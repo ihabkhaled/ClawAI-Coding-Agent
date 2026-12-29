@@ -56,23 +56,20 @@ describe('a reviewed edit of a protected file', () => {
     ).resolves.toBe('protectedFinalDiff');
   });
 
-  it.each([
-    'AUTONOMOUS_SCOPED',
-    'BYPASS_PERMISSIONS',
-    'AUTO_EDIT',
-    'ASK',
-    'ENTERPRISE_LOCKED',
-  ] as const)('asks in %s', (permissionMode) => {
-    expect(
-      decidePermission({
-        agentMode: 'AUTO',
-        operation: 'protectedFinalDiff',
-        permissionMode,
-        sensitive: false,
-        trusted: true,
-      }),
-    ).toEqual({ outcome: 'ask', reason: 'protectedFinalDiffRequired' });
-  });
+  it.each(['AUTONOMOUS_SCOPED', 'AUTO_EDIT', 'ASK', 'ENTERPRISE_LOCKED'] as const)(
+    'asks in %s',
+    (permissionMode) => {
+      expect(
+        decidePermission({
+          agentMode: 'AUTO',
+          operation: 'protectedFinalDiff',
+          permissionMode,
+          sensitive: false,
+          trusted: true,
+        }),
+      ).toEqual({ outcome: 'ask', reason: 'protectedFinalDiffRequired' });
+    },
+  );
 
   it('stays denied in an untrusted workspace', () => {
     expect(

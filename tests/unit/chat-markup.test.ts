@@ -40,7 +40,9 @@ describe('renderChatMarkup', () => {
     expect(html).toContain('aria-label="Runs"');
     expect(html).toContain('id="conversation" class="conversation execution-spine"');
     expect(html).toContain('id="emptyState"');
-    expect(html).toContain('data-prompt-kind="plan"');
+    expect(html).toContain('<p>Type a task, or / for commands</p>');
+    expect(html).not.toContain('data-prompt-kind');
+    expect(html.indexOf('id="approvalApprove"')).toBeLessThan(html.indexOf('id="approvalReject"'));
     expect(html).toContain('id="modelSelect"');
     expect(html).toContain('<details id="moreSettings"');
     expect(html).toContain('id="moreSettingsSummary"');
@@ -91,21 +93,34 @@ describe('renderChatMarkup', () => {
     expect(html).toContain(`placeholder="${BACKEND_LOCAL_URL}"`);
   });
 
-  it('keeps model, run and effort on the composer rail and the rest one click away', () => {
-    const rail =
-      /<div class="control-rail primary-control-rail">([\s\S]*?)<details id="moreSettings"/u.exec(
-        html,
-      )?.[1];
-    expect(rail, 'primary control rail is missing').toBeDefined();
-    for (const id of ['modelSelect', 'runMode', 'effortMode']) {
-      expect(rail).toContain(`id="${id}"`);
+  it('keeps one composer row: add, run, model, effort and Send', () => {
+    const rail = html.slice(html.indexOf('<div class="control-rail primary-control-rail">'));
+    const row = rail.replace(/<details id="moreSettings"[\s\S]*?<\/details>/u, '<add>');
+    expect(row).toMatch(/<add>[\s\S]*id="runMode"[\s\S]*id="modelSelect"[\s\S]*id="effortMode"/u);
+    expect(row.indexOf('id="sendButton"')).toBeGreaterThan(row.indexOf('id="effortMode"'));
+    expect(row).not.toContain('id="attachmentButton"');
+    expect(html).not.toContain('composer-footnote');
+  });
+
+  it('keeps every other composer action one click away in the add menu', () => {
+    const menu = /<div class="secondary-controls">([\s\S]*?)<\/details>/u.exec(html)?.[1];
+    expect(menu, 'add menu is missing').toBeDefined();
+    for (const id of [
+      'attachmentButton',
+      'browserAttachButton',
+      'voiceButton',
+      'focusToggle',
+      'menuTools',
+      'composerContext',
+      'agentMode',
+      'speedMode',
+      'permissionMode',
+      'contextMode',
+      'researchMode',
+    ]) {
+      expect(menu).toContain(`id="${id}"`);
     }
-    const popover = /<div class="secondary-controls">([\s\S]*?)<\/details>/u.exec(html)?.[1];
-    expect(popover, 'settings popover is missing').toBeDefined();
-    for (const id of ['agentMode', 'speedMode', 'permissionMode', 'contextMode', 'researchMode']) {
-      expect(popover).toContain(`id="${id}"`);
-    }
-    expect(popover).not.toContain('id="effortMode"');
+    expect(menu).not.toContain('id="effortMode"');
   });
 
   it('sends with a labelled stroke icon rather than a font glyph', () => {
@@ -116,6 +131,52 @@ describe('renderChatMarkup', () => {
     expect(send).toContain('id="sendButtonLabel"');
     expect(send).toContain('<svg class="claw-icon"');
     expect(send).not.toContain('↑');
+  });
+
+  it('keeps one slim header and puts the model details once, in the add menu', () => {
+    const header = /<header id="workspaceBar"[\s\S]*?<\/header>/u.exec(html)?.[0] ?? '';
+    const menu = header.slice(header.indexOf('id="workspaceMenu" '));
+    for (const id of ['conversationTitle', 'newChatButton', 'historySelect', 'backendDot']) {
+      expect(header).toContain(`id="${id}"`);
+      expect(menu).not.toContain(`id="${id}"`);
+    }
+    for (const id of ['refreshModelsButton', 'languageButton', 'sessionButton']) {
+      expect(menu).toContain(`id="${id}"`);
+    }
+    const addMenu = html.slice(html.indexOf('class="secondary-controls"'));
+    for (const id of ['routeToggle', 'routeRail', 'conversationTokenMeter']) {
+      expect(menu).not.toContain(`id="${id}"`);
+      expect(addMenu).toContain(`id="${id}"`);
+      expect(html.split(`id="${id}"`)).toHaveLength(2);
+    }
+    expect(html).toContain('<span id="activeModeBadge" hidden>');
+  });
+
+  it('keeps the bypass warning on the panel, outside the closed menu', () => {
+    const at = html.indexOf('id="bypassBadge"');
+    expect(at).toBeGreaterThan(html.indexOf('id="workspaceBar"'));
+    expect(at).toBeLessThan(html.indexOf('id="workspaceActions"'));
+  });
+
+  it('gives every approval kind a translated badge and lets text pick its direction', () => {
+    for (const kind of [
+      'command',
+      'command-execution',
+      'edit-generation',
+      'final-diff',
+      'web-text-final-diff',
+      'protected-final-diff',
+      'external-final-diff',
+      'workspace-context',
+      'enable-full-access',
+      'runtime-effect',
+      'undo',
+    ]) {
+      expect(html).toContain(`data-approval-kind-${kind}="`);
+    }
+    for (const id of ['prompt', 'approvalTitle', 'approvalMessage']) {
+      expect(html).toMatch(new RegExp(`id="${id}"[^>]*dir="auto"`, 'u'));
+    }
   });
 
   it('offers a theme control and a collapsible header menu', () => {

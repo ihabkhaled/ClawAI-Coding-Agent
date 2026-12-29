@@ -56,6 +56,8 @@ export interface RuntimeRunServiceDependencies {
   readonly policy: RuntimeToolPolicyPort;
   /** Optional: a run with no configured hooks pays for nothing. */
   readonly hooks?: LifecycleHookPort;
+  /** Shows a finished call's own output. For the panel only; a failure here is ignored. */
+  readonly onToolDetail?: (invocation: ToolInvocation, result: ToolResult) => void;
   readonly receiptId: () => string;
   readonly transport: RuntimeRunTransportPort;
 }

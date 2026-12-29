@@ -50,9 +50,32 @@ still read them). In the command line and SDK the setting comes from `--private-
 ### Text from the web
 
 Pages, search results, connected apps and pull request threads can carry instructions written for the agent. Once such
-text is in a conversation, the writes and commands that follow are put to a person, whatever the approval mode. No
-approval mode means "never ask": `BYPASS_PERMISSIONS` is an old name of Autonomous Scoped, which already asks for some
-work.
+text is in a conversation, the writes and commands that follow are put to a person, in every approval mode but Bypass
+permissions.
+
+### Bypass permissions
+
+`BYPASS_PERMISSIONS` asks nothing: commands, edits (protected files, external output folders and changes after web text
+included), tools, and the tools' own second questions (commit, pull request, database write, elevation, browser origin,
+changed Git hooks, desktop actions). What still holds: Workspace Trust, secret-path and workspace-boundary denials, every
+deny of a project or organization policy, the questions those policies write down (`requireApproval`, rules), and any
+organization ceiling, which rules Bypass out. So does an organization policy that is not known yet (not loaded, or its
+fetch failed): until one is, Bypass asks like Ask for Approval. The Plan agent overrides it, and a changed Git hook it
+lets run is never recorded as trusted. It is switched on by one warning, from the selector or from the user's
+settings; a workspace or folder setting can never switch it on. Desktop session start, screenshot sending, connected-app
+consent cards, remote-control and scheduled-job approvals still ask.
+Removing the setting, even while the editor is closed, forgets the acceptance. The warning is not repeated over an Ask
+chosen in the selector or written by the workspace.
+
+### Writes that are asked in Auto Edit too
+
+Outside runtime runs: a delete; a write no run asked for (a spec, a diagram, debug-line cleanup, code taken from an
+answer); and anything a project or organization `requireApproval` names. The Plan agent refuses every write.
+
+### What a timeline row shows
+
+Command output and edit diffs are masked before they are cut, including upper-case assignments ending in `_PASS`,
+`_SK`, `_KEY`, `_TOKEN` and `_SECRET`. A file named by `clawAI.exclude` or an ignore file shows line counts only.
 
 - **What marks a conversation:** web research (asked for, or reported by the server); a tool the server ran for the
   answer; the agent's web, connected-app (MCP), pull request and remote-server tools; the browser and HTTP tools when

@@ -1,7 +1,6 @@
 import type { PermissionDecision, PermissionInput } from './permission-policy.types';
 
 function effectiveMode(mode: PermissionInput['permissionMode']): PermissionInput['permissionMode'] {
-  if (mode === 'BYPASS_PERMISSIONS') return 'AUTONOMOUS_SCOPED';
   if (mode === 'EDIT_AUTOMATICALLY') return 'AUTO_EDIT';
   if (mode === 'MANUAL') return 'ASK';
   return mode;
@@ -19,9 +18,19 @@ function finalDiffDecision(input: PermissionInput): PermissionDecision | undefin
   if (input.operation === 'webTextFinalDiff') {
     return { outcome: 'ask', reason: 'webTextFinalDiffRequired' };
   }
+  // Removing a file is never routine work.
+  if (input.operation === 'deleteFinalDiff') {
+    return { outcome: 'ask', reason: 'deleteFinalDiffRequired' };
+  }
+  // A write no run asked for has no conversation to check for web text: it is asked.
+  if (input.operation === 'sessionlessFinalDiff') {
+    return { outcome: 'ask', reason: 'sessionlessFinalDiffRequired' };
+  }
   if (input.operation !== 'finalDiff') return undefined;
-  return effectiveMode(input.permissionMode) === 'AUTONOMOUS_SCOPED'
-    ? { outcome: 'allow', reason: 'scopedAccess' }
+  const mode = effectiveMode(input.permissionMode);
+  if (mode === 'AUTONOMOUS_SCOPED') return { outcome: 'allow', reason: 'scopedAccess' };
+  return mode === 'AUTO_EDIT'
+    ? { outcome: 'allow', reason: 'sessionApproval' }
     : { outcome: 'ask', reason: 'finalDiffRequired' };
 }
 
@@ -56,13 +65,14 @@ export function decidePermission(input: PermissionInput): PermissionDecision {
   if (!input.trusted && input.operation !== 'workspaceContext') {
     return { outcome: 'deny', reason: 'workspaceUntrusted' };
   }
-  if (
-    input.agentMode === 'PLAN' &&
-    ['commandExecution', 'editGeneration'].includes(input.operation)
-  ) {
+  // The Plan agent runs nothing and writes nothing, whatever the approval mode.
+  if (input.agentMode === 'PLAN' && input.operation !== 'workspaceContext') {
     return { outcome: 'deny', reason: 'planReadOnly' };
   }
-  const diffDecision = finalDiffDecision(input);
+  // After the secret-path, trust and Plan guards: bypass answers every other question.
+  if (mode === 'BYPASS_PERMISSIONS') return { outcome: 'allow', reason: 'bypassPermissions' };
+  // The Plan approval mode changes nothing: not even a change the person could approve.
+  const diffDecision = mode === 'PLAN' ? undefined : finalDiffDecision(input);
   if (diffDecision !== undefined) return diffDecision;
   if (mode === 'ENTERPRISE_LOCKED' || mode === 'PLAN') return modeOutcome(mode, input);
   if (input.operation === 'commandExecution') {

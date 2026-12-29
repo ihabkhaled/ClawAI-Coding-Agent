@@ -10,9 +10,14 @@ import { goalModeExtra } from './extras/goal-mode-extra';
 import { hunkReviewExtra } from './extras/hunk-review-extra';
 import { modelTeamExtra } from './extras/model-team-extra';
 import { nextPromptExtra } from './extras/next-prompt-extra';
+import { pickersExtra } from './extras/pickers-extra';
+import { planChecklistExtra } from './extras/plan-checklist-extra';
 import { promptImproverExtra } from './extras/prompt-improver-extra';
 import { slashCommandsExtra } from './extras/slash-commands-extra';
+import { toolDetailExtra } from './extras/tool-detail-extra';
+import { toolLiveExtra } from './extras/tool-live-extra';
 import { toolTimelineExtra } from './extras/tool-timeline-extra';
+import { turnSummaryExtra } from './extras/turn-summary-extra';
 
 import type { ExtensionSnapshot } from '../core/extension-state';
 import type { ChatExtra, ChatExtraHandler, ChatExtraReply } from './chat-extras.types';
@@ -33,6 +38,11 @@ export const CHAT_EXTRAS: readonly ChatExtra[] = [
   editorReadersExtra,
   slashCommandsExtra,
   toolTimelineExtra,
+  toolDetailExtra,
+  toolLiveExtra,
+  pickersExtra,
+  turnSummaryExtra,
+  planChecklistExtra,
 ];
 
 const extraMessageSchema = z

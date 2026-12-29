@@ -89,3 +89,18 @@ export function editorPrivateGuard(
     withShippedSecretStores(diskListSource(root.fsPath)),
   );
 }
+
+/**
+ * Whether a file's text must stay off the panel. Asked in every open folder, so
+ * a path without a folder is hidden if any of them keeps it private; lists that
+ * cannot be read hide it too.
+ */
+export function hiddenFromDiffs(path: string): boolean {
+  return (vscode.workspace.workspaceFolders ?? []).some((folder) => {
+    try {
+      return editorPrivateGuard(folder.uri, 'tool').exclusionOf(path) !== undefined;
+    } catch {
+      return true;
+    }
+  });
+}

@@ -247,3 +247,23 @@ describe('chat.js', () => {
     expect(chat.match(/drawFinishedAnswer\(/gu)).toHaveLength(4);
   });
 });
+
+describe('answer-rich.js with Markdown', () => {
+  it('creates only its own elements and keeps every word as text', () => {
+    const container = answer(
+      '# T\n- `<script>x</script>` **[x](javascript:y)** \\(x^2\\)\n\n2. two',
+    );
+    const view = panel();
+    view.render(container);
+    view.replyLast();
+
+    const nodes = container.all();
+    const tags = new Set(nodes.map(({ tag }) => tag));
+    for (const tag of ['p', 'ul', 'ol', 'li', 'code', 'strong']) expect(tags).toContain(tag);
+    expect([...tags]).not.toContain('script');
+    expect(nodes.find(({ tag }) => tag === 'code')?.textContent).toBe('<script>x</script>');
+    expect(nodes.find(({ tag }) => tag === 'ol')?.attributes).toEqual({ start: '2' });
+    expect(container.children.at(-1)?.textContent).toBe('as written');
+    expect(container.dataset.answerMarkdown).toBe('true');
+  });
+});

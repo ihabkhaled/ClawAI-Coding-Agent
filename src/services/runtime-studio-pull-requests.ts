@@ -29,7 +29,7 @@ import type { RuntimeToolRegistration } from './runtime-tool-router';
 export function assemblePullRequests(input: {
   readonly files: PullRequestFilesPort;
   readonly git: PullRequestGitPort;
-  readonly approvals: ApprovalBroker;
+  readonly approvals: Pick<ApprovalBroker, 'request'>;
 }): RuntimeStudioPullRequests {
   const service = new PullRequestService({
     files: input.files,

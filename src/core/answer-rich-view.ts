@@ -1,3 +1,5 @@
+import { markdownParts } from './answer-markdown';
+import { MARKDOWN_PATTERN, PLACEHOLDER_MARK } from './answer-markdown.constants';
 import { parseAnswerRichBlocks } from './answer-rich-blocks';
 import { ANSWER_RICH_MAX_BLOCKS, ANSWER_RICH_TIME_LIMIT_MS } from './answer-rich-view.constants';
 import { renderFlowchart } from './diagram-flowchart';
@@ -13,15 +15,19 @@ import type {
 import type { RenderedDiagram } from './diagram.types';
 
 /**
- * Turns a finished answer into the parts the panel draws. An answer with no diagram and no formula
- * gives an empty list, which leaves it exactly as it is.
+ * Turns a finished answer into the parts the panel draws. An answer with no Markdown, diagram or
+ * formula gives an empty list, which leaves it exactly as it is.
  */
 export function answerRichParts(
   answer: string,
   options: AnswerRichViewOptions,
 ): readonly AnswerRichPart[] {
-  const { richBlockCount, segments } = parseAnswerRichBlocks(answer);
-  if (richBlockCount === 0) return [];
+  const clean = answer.replaceAll(PLACEHOLDER_MARK, '');
+  const { richBlockCount, segments } = parseAnswerRichBlocks(clean);
+  const hasMarkdown = segments.some(
+    (segment) => segment.kind === 'text' && MARKDOWN_PATTERN.test(segment.text),
+  );
+  if (richBlockCount === 0 && !hasMarkdown) return [];
   const deadline = options.now() + ANSWER_RICH_TIME_LIMIT_MS;
   let drawn = 0;
   const parts = segments.map((segment, index): AnswerRichPart => {
@@ -32,7 +38,23 @@ export function answerRichParts(
     const allowed = drawn <= ANSWER_RICH_MAX_BLOCKS && options.now() < deadline;
     return (allowed ? drawBlock(segment, options.wording) : null) ?? plainBlock(segment);
   });
+  if (hasMarkdown) return markdownLayout(segments, parts);
   return parts.every((part) => part.kind === 'text') ? [] : parts;
+}
+
+/** Holds every drawn block out as a placeholder, lays the Markdown out, and puts them back. */
+function markdownLayout(
+  segments: readonly AnswerSegment[],
+  parts: readonly AnswerRichPart[],
+): readonly AnswerRichPart[] {
+  const text = segments
+    .map((segment, index) => {
+      if (segment.kind === 'text') return segment.text;
+      const held = `${PLACEHOLDER_MARK}${String(index)}${PLACEHOLDER_MARK}`;
+      return segment.kind === 'math-inline' ? held : `\n${held}\n`;
+    })
+    .join('');
+  return markdownParts(text, parts);
 }
 
 function drawBlock(block: AnswerRichBlock, wording: AnswerRichWording): AnswerRichPart | null {

@@ -175,19 +175,66 @@
     return block;
   }
 
+  function withChildren(node, parts) {
+    node.append(...parts.map(drawPart));
+    return node;
+  }
+
+  function drawList(part) {
+    const list = element(part.ordered ? 'ol' : 'ul', 'rich-list');
+    if (part.ordered) list.setAttribute('start', String(part.start));
+    for (const item of part.items) {
+      const row = element('li', item.nested ? 'rich-nested' : '');
+      row.dir = 'auto';
+      list.append(withChildren(row, item.children));
+    }
+    return list;
+  }
+
+  function drawProse(part) {
+    const heading = part.kind === 'heading';
+    const block = element('p', heading ? 'rich-heading' : 'rich-paragraph');
+    block.dir = 'auto';
+    if (heading) {
+      block.setAttribute('role', 'heading');
+      block.setAttribute('aria-level', String(part.level));
+    }
+    return withChildren(block, part.children);
+  }
+
+  function inlineCode(text) {
+    const code = element('code', 'rich-inline-code', text);
+    code.dir = 'ltr';
+    return code;
+  }
+
   function drawPart(part) {
+    if (part.kind === 'paragraph' || part.kind === 'heading') return drawProse(part);
+    if (part.kind === 'list') return drawList(part);
+    if (part.kind === 'code') return inlineCode(part.text);
+    if (part.kind === 'strong') return withChildren(element('strong', ''), part.children);
     if (part.kind === 'diagram') return drawDiagram(part);
     if (part.kind === 'math') return drawMath(part);
     if (part.kind === 'source') return codeBlock(part.source);
     return document.createTextNode(part.text);
   }
 
-  function showParts({ content, node }, parts) {
+  function holdsInlineMath(part) {
+    if (part.kind === 'math') return !part.display;
+    const inner = part.children ?? part.items?.flatMap((item) => item.children) ?? [];
+    return inner.some(holdsInlineMath);
+  }
+
+  function showParts({ container, content, node }, parts) {
     // The answer was replaced or removed while the host was working: leave the new one alone.
     if (!node.isConnected || node.data !== content || parts.length === 0) return;
     const drawn = parts.map(drawPart);
-    if (parts.some((part) => part.kind === 'math' && !part.display)) {
+    if (parts.some(holdsInlineMath)) {
       drawn.push(sourceToggle(labels.showAnswerSource, content));
+    }
+    // Laid-out blocks carry their own spacing, so the body stops keeping every line break.
+    if (parts.some((part) => part.kind === 'paragraph' || part.kind === 'list')) {
+      container.dataset.answerMarkdown = 'true';
     }
     node.replaceWith(...drawn);
   }
@@ -199,7 +246,7 @@
     if (typeof content !== 'string' || content.length > MAX_ANSWER_LENGTH) return;
     if (waiting.size >= MAX_WAITING) waiting.delete(waiting.keys().next().value);
     nextId += 1;
-    waiting.set(nextId, { content, node });
+    waiting.set(nextId, { container, content, node });
     window.clawExtras.post(ID, { id: nextId, text: content });
   }
 

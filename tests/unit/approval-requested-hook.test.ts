@@ -72,7 +72,7 @@ describe('approval-requested hooks', () => {
 
     await expect(ports.approve(policyRequest)).resolves.toBe(false);
     expect(request).not.toHaveBeenCalled();
-    expect(onApproval).toHaveBeenLastCalledWith('rejected', 'local-mutation');
+    expect(onApproval).toHaveBeenLastCalledWith('rejected', 'local-mutation', undefined);
     expect(showWarningMessage).toHaveBeenCalledWith(expect.stringContaining('workspace.command'));
   });
 

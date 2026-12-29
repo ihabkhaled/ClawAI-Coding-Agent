@@ -1,9 +1,11 @@
 import { redactText } from './redaction';
 import { commandLine, shorten } from './tool-activity';
 import {
+  TOOL_ROW_COMMAND_KEYS,
   TOOL_ROW_FALLBACK_KIND,
   TOOL_ROW_KINDS,
   TOOL_ROW_LIST_KEYS,
+  TOOL_ROW_NAME_KEYS,
   TOOL_ROW_OTHER_SEPARATOR,
   TOOL_ROW_PATH_KEYS,
   TOOL_ROW_TOOL_KINDS,
@@ -54,18 +56,30 @@ function subjectOf(
   args: Record<string, unknown>,
   toolName: string,
 ): RowSubject {
-  if (kind === 'run') {
-    const line = commandLine(args);
-    return named(line ?? redactText(firstString(args, ['command'])), '');
-  }
+  if (kind === 'run') return commandSubject(args) ?? nameSubject(args);
   if (kind === 'search') return named(searchSubject(args), '');
-  if (kind === 'web') return named(webSubject(args), '');
-  if (kind === 'other') {
-    const file = fileSubject(args);
-    if (file.subject.length > 0) return file;
-    return named(`${toolName}${TOOL_ROW_OTHER_SEPARATOR}${operation}`, '');
+  if (kind === 'web') {
+    const web = webSubject(args);
+    return web.length > 0 ? named(web, '') : nameSubject(args);
   }
-  return fileSubject(args);
+  const file = fileSubject(args);
+  if (kind !== 'other' || file.subject.length > 0) return file;
+  const command = commandSubject(args);
+  if (command !== undefined) return command;
+  const other = nameSubject(args);
+  if (other.subject.length > 0) return other;
+  return named(`${toolName}${TOOL_ROW_OTHER_SEPARATOR}${operation}`, '');
+}
+
+/** A command or script is read from its start, so it is cut at the end. */
+function commandSubject(args: Record<string, unknown>): RowSubject | undefined {
+  const command = firstString(args, TOOL_ROW_COMMAND_KEYS);
+  const line = commandLine(args) ?? commandLine({ executable: command });
+  return line === undefined ? undefined : { subject: line, title: line, more: 0 };
+}
+
+function nameSubject(args: Record<string, unknown>): RowSubject {
+  return named(redactText(firstString(args, TOOL_ROW_NAME_KEYS)), '');
 }
 
 /** `title` is the unshortened value; `subject` is what fits on the line. */
@@ -103,9 +117,9 @@ function webSubject(args: Record<string, unknown>): string {
  * and keeps the whole path for the tooltip.
  */
 function fileSubject(args: Record<string, unknown>): RowSubject {
-  const single = firstString(args, TOOL_ROW_PATH_KEYS);
+  const single = redactText(firstString(args, TOOL_ROW_PATH_KEYS));
   if (single.length > 0) return { subject: shorten(baseName(single)), title: single, more: 0 };
-  const list = listSubjects(args);
+  const list = listSubjects(args).map((entry) => redactText(entry));
   if (list.length === 0) return { subject: '', title: '', more: 0 };
   const [head = '', ...rest] = list;
   return { subject: shorten(baseName(head)), title: head, more: rest.length };

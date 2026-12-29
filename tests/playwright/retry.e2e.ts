@@ -49,6 +49,8 @@ test('retries the selected live request with its original execution inputs', asy
   await page.locator('#runMode').selectOption('chat');
   await page.locator('#moreSettingsSummary').click();
   await page.locator('#contextMode').selectOption('none');
+  // The open add menu covers the answers.
+  await page.locator('#moreSettingsSummary').click();
   await page.locator('#prompt').fill('Explain something else');
   await page.locator('#composer').evaluate((form: HTMLFormElement) => {
     form.requestSubmit();
@@ -165,6 +167,8 @@ test('preserves Compare and Judge model selections when retrying', async ({ page
   await page.locator('#runMode').selectOption('agent');
   await page.locator('#moreSettingsSummary').click();
   await page.locator('#contextMode').selectOption('none');
+  // The open add menu covers the answers.
+  await page.locator('#moreSettingsSummary').click();
   await page.locator('#prompt').fill('A later request');
   await page.locator('#composer').evaluate((form: HTMLFormElement) => {
     form.requestSubmit();

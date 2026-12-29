@@ -200,6 +200,7 @@ describe('save-template permission gate', () => {
       undefined,
       undefined,
       expect.any(String),
+      expect.any(String),
     );
   });
 

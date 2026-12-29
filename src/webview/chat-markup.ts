@@ -72,28 +72,36 @@ export function renderChatMarkup(input: ChatMarkupInput): string {
         <div class="conversation-heading">
           <strong id="conversationTitle">${translated('New ClawAI chat')}</strong>
         </div>
-        <div class="workspace-line">
-          <strong id="workspaceName">${translated('No workspace')}</strong>
-          <select id="workspaceSelect" class="workspace-select" aria-label="${translated('Agent workspace folder')}" hidden></select>
-          <span id="trustBadge" class="badge">${translated('No folder')}</span>
-        </div>
+        <span id="trustBadge" class="badge">${translated('No folder')}</span>
       </div>
+      <span class="header-connection" role="status">
+        <span id="backendDot" class="status-shape" aria-hidden="true"></span>
+        <small id="backendLabel">${translated('Disconnected')}</small>
+      </span>
+      <span id="bypassBadge" class="badge bypass-badge" role="status" title="${translated('Bypass permissions')}" hidden>${translated('Bypass permissions')}</span>
       <div id="workspaceActions" class="workspace-actions" hidden>
-        <button id="workspaceMenuToggle" class="icon-button workspace-menu-toggle" type="button" aria-expanded="false" aria-controls="workspaceMenu" title="${translated('More actions')}" aria-label="${translated('More actions')}">${iconMarkup('more')}</button>
-        <div id="workspaceMenu" class="workspace-menu">
+        <button id="newChatButton" class="icon-button" type="button" title="${translated('New conversation')}" aria-label="${translated('New conversation')}">${iconMarkup('plus')}</button>
+        <span class="history-button">
+          ${iconMarkup('history')}
           <label class="sr-only" for="historySelect">${translated('Conversation history')}</label>
           <select id="historySelect" class="history-select" aria-label="${translated('Conversation history')}" title="${translated('Recent conversations')}">
             <option value="">${translated('Recent conversations')}</option>
           </select>
+        </span>
+        <button id="workspaceMenuToggle" class="icon-button workspace-menu-toggle" type="button" aria-expanded="false" aria-controls="workspaceMenu" title="${translated('More actions')}" aria-label="${translated('More actions')}">${iconMarkup('more')}</button>
+        <div id="workspaceMenu" class="workspace-menu">
+          <div class="workspace-line">
+            <strong id="workspaceName">${translated('No workspace')}</strong>
+            <select id="workspaceSelect" class="workspace-select" aria-label="${translated('Agent workspace folder')}" hidden></select>
+          </div>
           <button id="openFolderButton" class="quiet-button" type="button" hidden>${translated('Open folder')}</button>
           <button id="refreshModelsButton" class="icon-button" type="button" title="${translated('Refresh models')}" aria-label="${translated('Refresh models')}">${iconMarkup('refresh')}</button>
-          <button id="newChatButton" class="icon-button" type="button" title="${translated('New conversation')}" aria-label="${translated('New conversation')}">${iconMarkup('plus')}</button>
           <button id="languageButton" class="quiet-button language-button" type="button" title="${translated('Change display language')}" aria-label="${translated('Change display language')}">${iconMarkup('globe')}<span class="language-name">${escapeHtml(languageName)}</span><span class="chevron" aria-hidden="true">${iconMarkup('chevron')}</span></button>
           <button id="sessionButton" class="quiet-button" type="button">${translated('Connect')}</button>
+          <span id="activeModeBadge" hidden>${translated('Auto')}</span>
         </div>
       </div>
     </header>
-    <p class="copyright-line">${copyrightMarkup(translated('All rights reserved.'))}</p>
 
     <section id="connectionGate" class="connection-gate" aria-labelledby="connectionTitle">
       <div class="connection-card">
@@ -148,27 +156,6 @@ export function renderChatMarkup(input: ChatMarkupInput): string {
 
     <div id="authenticatedUi" class="authenticated-ui" hidden>
     <section class="agent-status signal-status" aria-label="${translated('Agent status')}">
-      <div class="status-row">
-        <button id="routeToggle" class="route-summary" type="button" aria-expanded="false" aria-controls="routeRail">
-          <span id="backendDot" class="status-shape" aria-hidden="true"></span>
-          <span class="route-copy">
-            <small class="route-eyebrow">${translated('Current model')}</small>
-            <strong id="routeModel">AUTO</strong>
-            <small id="backendLabel">${translated('Disconnected')}</small>
-          </span>
-          <span class="chevron" aria-hidden="true">${iconMarkup('chevron')}</span>
-        </button>
-        <span id="conversationTokenMeter" class="token-chip conversation-token-meter" role="status" aria-live="polite" aria-label="${translated('Conversation token usage')}">
-          <span class="token-symbol" aria-hidden="true">&#9672;</span>
-          <span id="tokenCount">&mdash;</span>
-        </span>
-        <span id="activeModeBadge" class="badge accent-badge">${translated('Auto')}</span>
-      </div>
-      <dl id="routeRail" class="route-rail" hidden>
-        <div><dt>${translated('Routing')}</dt><dd id="routeMode">${translated('Automatic')}</dd></div>
-        <div><dt>${translated('Context used')}</dt><dd id="contextCount">${translated('Not collected yet')}</dd></div>
-        <div><dt>${translated('Agent behavior')}</dt><dd id="agentBehavior">${translated('Coding automatically')}</dd></div>
-      </dl>
       <div id="modelWarnings" class="warning-stack" role="status"></div>
       <div id="setupNotice" class="warning-stack" role="status"></div>
       <section id="runDeck" class="run-deck" aria-label="${translated('Runs')}" hidden>
@@ -187,29 +174,25 @@ export function renderChatMarkup(input: ChatMarkupInput): string {
     <section class="workbench" aria-label="${translated('Conversation workbench')}">
       <section id="emptyState" class="empty-state">
         <img class="empty-logo" src="${escapeHtml(input.logoUri)}" alt="">
-        <p class="utility-label">${translated('WORKSPACE-READY AGENT')}</p>
         <h1>${translated('What should we build?')}</h1>
-        <p>${translated('Ask a question, inspect the workspace, or start with a focused task.')}</p>
-        <div class="suggestion-grid" aria-label="${translated('Suggested prompts')}">
-          <button class="suggestion-card" type="button" data-prompt-kind="explain">
-            <span class="suggestion-icon">${iconMarkup('explain')}</span>
-            <span><strong>${translated('Explain')}</strong><small>${translated('Map how this workspace works')}</small></span>
-          </button>
-          <button class="suggestion-card" type="button" data-prompt-kind="plan">
-            <span class="suggestion-icon">${iconMarkup('plan')}</span>
-            <span><strong>${translated('Plan')}</strong><small>${translated('Design a safe implementation')}</small></span>
-          </button>
-          <button class="suggestion-card" type="button" data-prompt-kind="review">
-            <span class="suggestion-icon">${iconMarkup('review')}</span>
-            <span><strong>${translated('Review')}</strong><small>${translated('Find correctness and security risks')}</small></span>
-          </button>
-          <button class="suggestion-card" type="button" data-prompt-kind="test">
-            <span class="suggestion-icon">${iconMarkup('test')}</span>
-            <span><strong>${translated('Test')}</strong><small>${translated('Strengthen coverage and edge cases')}</small></span>
-          </button>
-        </div>
+        <p>${translated('Type a task, or / for commands')}</p>
       </section>
       <section id="conversation" class="conversation execution-spine" aria-label="${translated('Conversation')}"></section>
+      <section id="approvalPanel" class="approval-panel" role="dialog" aria-labelledby="approvalTitle" aria-describedby="approvalMessage" hidden>
+        <div class="approval-card">
+          <header>
+            <span id="approvalKind" class="badge accent-badge">${translated('Approval required')}</span>
+            <strong id="approvalTitle" dir="auto">${translated('Approval required')}</strong>
+          </header>
+          <p id="approvalMessage" dir="auto"></p>
+          <ul id="approvalDetails" class="approval-details" tabindex="0" role="region" aria-label="${translated('What this will do')}"></ul>
+          <div class="approval-actions">
+            <button id="approvalApprove" class="send-button" type="button">${translated('Approve')}</button>
+            <button id="approvalReview" class="quiet-button" type="button" hidden>${translated('Review changes')}</button>
+            <button id="approvalReject" class="quiet-button" type="button">${translated('Reject')}</button>
+          </div>
+        </div>
+      </section>
     </section>
 
     <section id="modelTray" class="model-tray" aria-label="${translated('Compare models')}">
@@ -226,6 +209,7 @@ export function renderChatMarkup(input: ChatMarkupInput): string {
     ${renderExtrasMarkup(translated)}
     ${renderComposerMarkup(translated)}
     </div>
+    <p class="copyright-line">${copyrightMarkup(translated('All rights reserved.'))}</p>
     <p id="streamStatus" class="sr-only" role="status" aria-live="polite"></p>
     <p id="announcer" class="sr-only" aria-live="assertive"></p>
   </main>
@@ -247,21 +231,6 @@ export function renderChatMarkup(input: ChatMarkupInput): string {
       <div class="approval-actions"><button id="connectionSettingsCancel" class="quiet-button" type="button">${translated('Cancel')}</button><button class="send-button" type="submit">${translated('Save connections')}</button></div>
       <p class="copyright-line">${copyrightMarkup(translated('All rights reserved.'))}</p>
     </form>
-  </section>
-  <section id="approvalPanel" class="approval-panel" role="dialog" aria-modal="true" aria-labelledby="approvalTitle" aria-describedby="approvalMessage" hidden>
-    <div class="approval-card">
-      <header>
-        <span id="approvalKind" class="badge accent-badge">${translated('Approval required')}</span>
-        <strong id="approvalTitle">${translated('Approval required')}</strong>
-      </header>
-      <p id="approvalMessage"></p>
-      <ul id="approvalDetails" class="approval-details" tabindex="0" role="region" aria-label="${translated('What this will do')}"></ul>
-      <div class="approval-actions">
-        <button id="approvalReject" class="quiet-button" type="button">${translated('Reject')}</button>
-        <button id="approvalReview" class="quiet-button" type="button" hidden>${translated('Review changes')}</button>
-        <button id="approvalApprove" class="send-button" type="button">${translated('Approve')}</button>
-      </div>
-    </div>
   </section>
   <section id="questionPanel" class="approval-panel" role="dialog" aria-modal="true" aria-labelledby="questionTitle" hidden>
     <div class="approval-card">
@@ -309,6 +278,17 @@ export function renderChatMarkup(input: ChatMarkupInput): string {
     data-always-allow="${translated('Always allow in this workspace')}"
     data-approval-required="${translated('Approval required')}"
     data-approve="${translated('Approve')}"
+    data-approval-kind-command="${translated('Command')}"
+    data-approval-kind-command-execution="${translated('Command')}"
+    data-approval-kind-edit-generation="${translated('File edit')}"
+    data-approval-kind-final-diff="${translated('File changes')}"
+    data-approval-kind-web-text-final-diff="${translated('File changes')}"
+    data-approval-kind-protected-final-diff="${translated('Protected file changes')}"
+    data-approval-kind-external-final-diff="${translated('Changes outside the workspace')}"
+    data-approval-kind-workspace-context="${translated('Workspace context')}"
+    data-approval-kind-enable-full-access="${translated('Full access')}"
+    data-approval-kind-runtime-effect="${translated('Tool use')}"
+    data-approval-kind-undo="${translated('Undo')}"
     data-attachment-added="${translated('Attachment added')}"
     data-image-resize-edge="${String(IMAGE_RESIZE_TARGET_EDGE_PIXELS)}"
     data-attachment-resized="${translated('Resized {0} to fit the image limit')}"
@@ -404,10 +384,6 @@ export function renderChatMarkup(input: ChatMarkupInput): string {
     data-setup-open-retention="${translated('Open retention setting')}"
     data-no-folder="${translated('No folder')}"
     data-no-workspace="${translated('No workspace')}"
-    data-prompt-explain="${translated('Explain the architecture of this workspace and identify the best starting points.')}"
-    data-prompt-plan="${translated('Create a step-by-step implementation plan for my next change. Do not edit files.')}"
-    data-prompt-review="${translated('Review this workspace for correctness, security, and maintainability risks.')}"
-    data-prompt-test="${translated('Find the most important missing tests and propose meaningful edge cases.')}"
     data-judge-model="${translated('Judge: {0}')}"
     data-models-selected="${translated('{0} of 5 selected')}"
     data-plan-mode="${translated('Plan mode')}"

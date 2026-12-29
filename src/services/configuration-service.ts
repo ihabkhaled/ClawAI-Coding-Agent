@@ -36,12 +36,17 @@ import {
   type NamedFolderChoice,
 } from '../core/folder-choices';
 import { readLifecycleHooks } from '../core/lifecycle-hook';
-import { narrowPermissionMode } from '../core/organization-permission-floor';
 import { normalizeOutputStyle } from '../core/output-style';
 import { readSignaturePolicy, readTrustedPublishers } from '../core/plugin-signature-policy';
 import { normalizeSpeedMode } from '../core/speed-mode';
 import { normalizeViewDensity } from '../core/view-density';
 
+import {
+  adoptSettingsBypass,
+  effectivePermissionMode,
+  normalizeSelectedPermissionMode,
+  settingsAskBypass,
+} from './configuration-permission';
 import {
   AGENT_MODE_CHOICE_KEY,
   FOLDER_CHOICES_KEY,
@@ -64,45 +69,11 @@ import type { ViewDensity } from '../core/view-density.types';
 import type { PermissionChoiceStore } from './configuration-service.types';
 import type { ConnectionSettingFacts } from './connection-default-migration.types';
 
-function normalizePermissionMode(value: unknown): PermissionMode {
-  if (
-    value === 'AUTO_EDIT' ||
-    value === 'AUTONOMOUS_SCOPED' ||
-    value === 'ENTERPRISE_LOCKED' ||
-    value === 'PLAN' ||
-    value === 'ASK'
-  )
-    return value;
-  if (value === 'EDIT_AUTOMATICALLY') return 'AUTO_EDIT';
-  return 'ASK';
-}
-
-function normalizeSelectedPermissionMode(mode: PermissionMode): PermissionMode {
-  if (mode === 'BYPASS_PERMISSIONS') return 'AUTONOMOUS_SCOPED';
-  if (mode === 'EDIT_AUTOMATICALLY') return 'AUTO_EDIT';
-  if (mode === 'MANUAL') return 'ASK';
-  return mode;
-}
-
 let permissionChoices: PermissionChoiceStore | undefined;
 
 /** Set once at activation; shared because several services construct their own reader. */
 export function usePermissionChoiceStore(store: PermissionChoiceStore | undefined): void {
   permissionChoices = store;
-}
-
-/**
- * The user's mode (this workspace's selector choice, else their own setting),
- * narrowed by whatever the repository's settings files name. `get` would merge
- * those files in and let a cloned repository switch on an autonomous mode.
- */
-function effectivePermissionMode(configuration: vscode.WorkspaceConfiguration): PermissionMode {
-  const inspected = configuration.inspect<unknown>('permissionMode');
-  const own = permissionChoices?.get(PERMISSION_CHOICE_KEY) ?? inspected?.globalValue;
-  const limits = [inspected?.workspaceValue, inspected?.workspaceFolderValue]
-    .filter((value) => value !== undefined)
-    .map(normalizePermissionMode);
-  return narrowPermissionMode(normalizePermissionMode(own), limits);
 }
 
 /**
@@ -532,7 +503,7 @@ export class ConfigurationService {
       maxContextFiles: numberSetting(configuration, 'maxContextFiles', DEFAULT_MAX_CONTEXT_FILES),
       exclude: effectiveExclude(configuration),
       historyLimit: numberSetting(configuration, 'historyLimit', 50),
-      permissionMode: effectivePermissionMode(configuration),
+      permissionMode: effectivePermissionMode(configuration, permissionChoices),
       autosave: normalizeAutosavePolicy(configuration.get<unknown>('autosave')),
       autoCompact: effectiveAutoCompact(configuration),
       loadKnowledge: configuration.get<unknown>('loadKnowledge') !== false,
@@ -587,7 +558,16 @@ export class ConfigurationService {
     if (permissionChoices === undefined) return false;
     const canonicalMode = normalizeSelectedPermissionMode(mode);
     await permissionChoices.update(PERMISSION_CHOICE_KEY, canonicalMode);
-    return effectivePermissionMode(vscode.workspace.getConfiguration('clawAI')) === canonicalMode;
+    const applied = vscode.workspace.getConfiguration('clawAI');
+    return effectivePermissionMode(applied, permissionChoices) === canonicalMode;
+  }
+
+  settingsAskBypass(changed: boolean): boolean {
+    return settingsAskBypass(permissionChoices, changed);
+  }
+
+  async adoptSettingsBypass(): Promise<void> {
+    await adoptSettingsBypass(permissionChoices);
   }
 
   async selectAuto(): Promise<void> {

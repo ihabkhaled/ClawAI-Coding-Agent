@@ -2,6 +2,7 @@ import { webText } from '../core/web-text';
 
 import type { ReadOutsideHistory } from '../core/outside-answer.types';
 import type { AgentRunSessionPort } from './agent-run-service.types';
+import type { SessionControlPort } from './session-control.types';
 
 /** For a write outside a run: the asking session, or undefined to keep the usual review. */
 export function webTextReview(
@@ -23,6 +24,20 @@ export function askingForWebText(
     authorize: (operation, details, signal) =>
       session.authorize(
         operation === 'finalDiff' ? 'webTextFinalDiff' : operation,
+        details,
+        signal,
+      ),
+  };
+}
+
+/** For a write no run asked for (a spec, a diagram, debug cleanup): it is put to the person. */
+export function askingWithoutRun(session: SessionControlPort): SessionControlPort {
+  return {
+    isPlanMode: () => session.isPlanMode(),
+    preparePrompt: (content) => session.preparePrompt(content),
+    authorize: (operation, details, signal) =>
+      session.authorize(
+        operation === 'finalDiff' ? 'sessionlessFinalDiff' : operation,
         details,
         signal,
       ),

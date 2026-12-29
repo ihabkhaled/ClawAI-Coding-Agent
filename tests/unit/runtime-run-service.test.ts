@@ -53,6 +53,7 @@ function harness(
     policy?: () => Promise<{ code: string; decision: 'allow' | 'deny'; message: string }>;
     policyDecision?: 'allow' | 'deny';
     startReceipt?: { runId: string };
+    onToolDetail?: () => void;
   } = {},
 ) {
   const events: unknown[] = [];
@@ -60,6 +61,7 @@ function harness(
   const cancelled: string[] = [];
   let now = 1_000;
   const service = new RuntimeRunService({
+    ...(overrides.onToolDetail === undefined ? {} : { onToolDetail: overrides.onToolDetail }),
     clock: { now: () => now },
     currentEpochs: overrides.currentEpochs ?? (() => epochs),
     eventSink: { publishBatch: (batch) => events.push(...batch) },
@@ -314,6 +316,22 @@ describe('RuntimeRunService', () => {
     expect(events.map((event) => (event as { sequence: number }).sequence)).toEqual([
       0, 1, 2, 3, 4, 5, 6,
     ]);
+  });
+
+  it('hands each result to the panel and survives the panel failing', async () => {
+    let shown = 0;
+    const { service, submitted } = harness({
+      onToolDetail: () => {
+        shown += 1;
+        throw new Error('the panel is gone');
+      },
+    });
+    await service.start(start);
+
+    await service.dispatch(invocation, { action: 'final' });
+
+    expect(shown).toBe(1);
+    expect(submitted).toHaveLength(1);
   });
 
   it('closes steering when a final tool result terminates the runtime', async () => {

@@ -1,0 +1,91 @@
+/* A row's output or diff sits under it, on its own line. */
+.tool-row {
+  flex-wrap: wrap;
+}
+
+.tool-detail-toggle {
+  flex: 0 0 auto;
+  padding: 0 0.3em;
+  border: 0;
+  background: none;
+  color: var(--vscode-descriptionForeground, inherit);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tool-detail-toggle::after {
+  content: '\25B8';
+}
+
+.tool-detail-toggle[aria-expanded='true']::after {
+  content: '\25BE';
+}
+
+.tool-detail {
+  flex: 0 0 100%;
+  min-width: 0;
+  padding-inline-start: 1.1em;
+}
+
+.tool-detail[hidden] {
+  display: none;
+}
+
+.tool-detail-text {
+  margin: 0.3em 0;
+  padding: 0.6em 0.8em;
+  max-block-size: 18em;
+  overflow: auto;
+  border-radius: 6px;
+  background: var(--vscode-textCodeBlock-background, var(--vscode-editorWidget-background));
+  color: var(--vscode-foreground, inherit);
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 0.9em;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.tool-detail-cut {
+  display: block;
+  color: var(--vscode-descriptionForeground, inherit);
+  font-size: 0.85em;
+}
+
+.tool-diff-line {
+  display: block;
+}
+
+.tool-diff-added {
+  color: var(--vscode-gitDecoration-addedResourceForeground, var(--vscode-charts-green, inherit));
+}
+
+.tool-diff-removed {
+  color: var(--vscode-gitDecoration-deletedResourceForeground, var(--vscode-errorForeground));
+}
+
+.tool-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3em;
+}
+
+.tool-detail-actions > * + *::before {
+  content: '\00B7';
+  margin-inline-end: 0.3em;
+}
+
+.tool-detail-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--vscode-descriptionForeground, inherit);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.tool-detail-link:hover,
+.tool-detail-link:focus-visible {
+  color: var(--vscode-textLink-foreground, inherit);
+}

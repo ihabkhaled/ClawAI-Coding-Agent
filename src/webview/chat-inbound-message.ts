@@ -160,7 +160,14 @@ export const inboundMessageSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('selectPermissionMode'),
-    mode: z.enum(['PLAN', 'ASK', 'AUTO_EDIT', 'AUTONOMOUS_SCOPED', 'ENTERPRISE_LOCKED']),
+    mode: z.enum([
+      'PLAN',
+      'ASK',
+      'AUTO_EDIT',
+      'AUTONOMOUS_SCOPED',
+      'ENTERPRISE_LOCKED',
+      'BYPASS_PERMISSIONS',
+    ]),
   }),
   z.object({
     type: z.literal('selectWorkspaceFolder'),

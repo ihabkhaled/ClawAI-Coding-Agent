@@ -1,5 +1,8 @@
 /** Where the Approval selector's per-workspace choice is kept; no repository file can write it. */
 export const PERMISSION_CHOICE_KEY = 'clawAI.permissionModeChoice.v1';
+export const BYPASS_ACCEPTED_KEY = ['clawAI', 'bypassPermissionsAccepted', 'v1'].join('.');
+/** Set once the settings value naming Bypass has been noticed, until it is removed. */
+export const BYPASS_SEEN_KEY = ['clawAI', 'bypassPermissionsSeen', 'v1'].join('.');
 export const AGENT_MODE_CHOICE_KEY = 'clawAI.agentModeChoice.v1';
 export const ROUTING_MODE_CHOICE_KEY = 'clawAI.routingModeChoice.v1';
 /** The person's yes or no to model and effort choices a folder's settings name. Workspace-private. */

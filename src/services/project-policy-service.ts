@@ -6,6 +6,13 @@ import type { WorkspaceScopeService } from './workspace-scope-service';
 
 const MAX_PROJECT_POLICY_BYTES = 256_000;
 
+/** The effects the selected folder's policy says a person must approve. */
+export function projectRequiredApprovals(
+  workspaceScope: WorkspaceScopeService,
+): () => Promise<readonly string[]> {
+  return async () => (await new ProjectPolicyService(workspaceScope).load()).requireApproval;
+}
+
 export class ProjectPolicyService {
   constructor(private readonly workspaceScope: WorkspaceScopeService) {}
 

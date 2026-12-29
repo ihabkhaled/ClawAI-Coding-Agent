@@ -28,7 +28,7 @@ test('keeps settings interactive and dismisses them outside or with Escape', asy
   await page.locator('#permissionMode').click();
   await expect(settings).toHaveAttribute('open', '');
 
-  await page.locator('#workspaceName').click();
+  await page.locator('#conversationTitle').click();
   await expect(settings).not.toHaveAttribute('open', '');
 
   await settingsSummary.click();
@@ -46,7 +46,6 @@ test('uses pointer feedback for enabled interactive controls only', async ({ pag
     '#sendButton',
     '#modelSelect',
     '#languageButton',
-    '[data-prompt-kind="plan"]',
   ]) {
     await expect(page.locator(selector)).toHaveCSS('cursor', 'pointer');
   }
@@ -74,6 +73,7 @@ test('explains the current model, routing, context, and coding behavior without 
 
   await expect(page.locator('.route-eyebrow')).toHaveText('Current model');
   await expect(page.locator('#routeModel')).toHaveText(localModel.displayName);
+  await page.locator('#moreSettingsSummary').click();
   await page.locator('#routeToggle').click();
   await expect(page.locator('#routeMode')).toHaveText('Selected by you');
   await expect(page.locator('#contextCount')).toHaveText('2 files · 3.0 KiB');
@@ -225,25 +225,26 @@ test('renders structured comparison cards with reported token telemetry', async 
   await expect(page.locator('.compare-copy')).toHaveCount(2);
   await expect(page.locator('.judge-banner')).toContainText('claude-sonnet');
   await expectWindowsScreenshot(page, 'signal-desk-compare.png');
-  expect(
-    (
-      await page.locator('.compare-results').evaluate((element) => {
-        return getComputedStyle(element).gridTemplateColumns;
-      })
-    )
-      .split(' ')
-      .filter(Boolean),
-  ).toHaveLength(2);
-  await page.setViewportSize({ width: 560, height: 780 });
-  expect(
-    (
-      await page.locator('.compare-results').evaluate((element) => {
-        return getComputedStyle(element).gridTemplateColumns;
-      })
-    )
-      .split(' ')
-      .filter(Boolean),
-  ).toHaveLength(1);
+  // The cards share the whole row when wide, and each takes a full row when narrow.
+  const cardLayout = () =>
+    page.locator('.compare-results').evaluate((element) => {
+      const row = element.getBoundingClientRect();
+      const [first, second] = [...element.querySelectorAll('.compare-card')].map((card) =>
+        card.getBoundingClientRect(),
+      );
+      if (first === undefined || second === undefined) {
+        throw new Error('Expected two comparison cards');
+      }
+      return {
+        sideBySide: Math.abs(first.top - second.top) < 1,
+        startGap: Math.round(first.left - row.left),
+        endGap: Math.round(row.right - second.right),
+        firstEndGap: Math.round(row.right - first.right),
+      };
+    });
+  expect(await cardLayout()).toMatchObject({ sideBySide: true, startGap: 0, endGap: 0 });
+  await page.setViewportSize({ width: 480, height: 780 });
+  expect(await cardLayout()).toMatchObject({ sideBySide: false, startGap: 0, firstEndGap: 0 });
 });
 
 test('keeps the operational surface legible and contained at 320px', async ({ page }) => {
@@ -269,17 +270,16 @@ test('keeps the operational surface legible and contained at 320px', async ({ pa
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   );
-  for (const locator of [
-    page.locator('#sendButton'),
-    page.locator('#attachmentButton'),
-    page.locator('#moreSettingsSummary'),
-  ]) {
+  for (const locator of [page.locator('#sendButton'), page.locator('#moreSettingsSummary')]) {
     expect(
       await locator.evaluate((element) => element.getBoundingClientRect().height),
     ).toBeGreaterThanOrEqual(24);
   }
   await page.locator('#moreSettingsSummary').click();
   await expect(page.locator('.secondary-controls')).toBeVisible();
+  expect((await page.locator('#attachmentButton').boundingBox())?.height).toBeGreaterThanOrEqual(
+    24,
+  );
   const operationalFontSizes = await page
     .locator(
       '.run-model, .run-prompt, .run-phase, .run-token-chip, #tokenCount, #sendButton, #modelSelect',

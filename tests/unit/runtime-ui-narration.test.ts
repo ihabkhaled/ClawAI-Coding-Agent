@@ -88,10 +88,7 @@ describe('runtime narration', () => {
 
     projector.project(event('model.turn.started', { turnId: 'turn-0001' }));
 
-    expect(view.postEvent).toHaveBeenCalledWith(
-      { type: 'RUNTIME_PHASE', label: 'Thinking', description: '' },
-      REQUEST_ID,
-    );
+    expect(view.postEvent).toHaveBeenCalledWith({ type: 'TOOL_LIVE' }, REQUEST_ID);
   });
 
   it("shows the model's own summary of what it did", () => {
@@ -102,7 +99,7 @@ describe('runtime narration', () => {
     );
 
     expect(view.postEvent).toHaveBeenCalledWith(
-      { type: 'RUNTIME_PHASE', label: 'Summary', description: 'Rewrote the parser' },
+      { type: 'TOOL_NOTE', turnId: 'turn-0001', text: 'Rewrote the parser' },
       REQUEST_ID,
     );
   });

@@ -111,6 +111,44 @@ describe('describeRow', () => {
     expect(row.kind).toBe('other');
   });
 
+  it.each([
+    ['workspace.shell', 'run', { script: 'npm ci && npm test' }, 'npm ci && npm test'],
+    ['workspace.command', 'run', { command: 'ls -la' }, 'ls -la'],
+    ['workspace.command', 'stop', { id: 'job-7' }, 'job-7'],
+    [
+      'http.request',
+      'get',
+      { url: 'http://localhost:3000/health' },
+      'http://localhost:3000/health',
+    ],
+    ['ssh.read', 'run', { command: 'uptime' }, 'uptime'],
+    ['workspace.intelligence', 'show', { name: 'parser' }, 'parser'],
+  ])('says what a %s %s call is about', (toolName, operation, args, subject) => {
+    expect(describeRow(toolName, operation, args).subject).toBe(subject);
+  });
+
+  it('redacts a secret in a script, a url and a name', () => {
+    for (const args of [
+      { script: 'export API_KEY=not-a-real-value' },
+      { url: 'http://x.test/?token=not-a-real-value' },
+      { name: 'password=not-a-real-value' },
+    ]) {
+      const row = describeRow('http.request', 'send', args);
+      expect(`${row.subject} ${row.title}`).not.toContain('not-a-real-value');
+    }
+  });
+
+  it('redacts a secret in a path, its tooltip and a list of paths', () => {
+    for (const args of [
+      { path: 'out/token=not-a-real-value/a.ts' },
+      { operations: ['api_key=not-a-real-value.txt', 'b.ts'] },
+    ]) {
+      const row = describeRow('workspace.files', 'read', args);
+      expect(`${row.subject} ${row.title}`).not.toContain('not-a-real-value');
+      expect(row.title).toContain('[REDACTED]');
+    }
+  });
+
   it('never throws on junk arguments', () => {
     const junk: unknown[] = [
       undefined,

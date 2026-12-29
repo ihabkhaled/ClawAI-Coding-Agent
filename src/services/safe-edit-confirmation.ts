@@ -28,9 +28,10 @@ function confirmationOperation(
   additions: readonly string[],
 ): PermissionOperation {
   if (previews.some((preview) => preview.rootKey !== undefined)) return 'externalFinalDiff';
-  return previews.some((preview) => touchesProtectedFile(preview, additions))
-    ? 'protectedFinalDiff'
-    : 'finalDiff';
+  if (previews.some((preview) => touchesProtectedFile(preview, additions))) {
+    return 'protectedFinalDiff';
+  }
+  return previews.some((preview) => preview.after === null) ? 'deleteFinalDiff' : 'finalDiff';
 }
 
 export interface DiffPreviewPort {

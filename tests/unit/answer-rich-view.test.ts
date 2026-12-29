@@ -140,3 +140,60 @@ describe('answerRichExtra', () => {
     expect(markup).not.toMatch(/style=|<script/u);
   });
 });
+
+describe('answerRichParts with Markdown', () => {
+  it('lays out headings, paragraphs, inline code, bold and lists', () => {
+    const parts = answerRichParts(
+      '## Fix\nThe **`ping`** ran early.\n\n- Moved `it`\n  twice\n  - nested\n\n3. Three\n4) Four',
+      options,
+    );
+
+    expect(parts.map(({ kind }) => kind)).toEqual(['heading', 'paragraph', 'list', 'list']);
+    expect(parts[1]).toMatchObject({
+      children: [
+        { kind: 'text', text: 'The ' },
+        { children: [{ kind: 'code', text: 'ping' }], kind: 'strong' },
+        { kind: 'text', text: ' ran early.' },
+      ],
+    });
+    expect(parts[2]).toMatchObject({
+      items: [{ nested: false }, { nested: true }],
+      ordered: false,
+    });
+    expect(parts[3]).toMatchObject({ ordered: true, start: 3 });
+  });
+
+  it('keeps fences and tables as code and draws formulas inside them', () => {
+    const parts = answerRichParts(
+      'Run \\(x^2\\):\n```sh\necho "**no**"\n```\n| a |\n|---|\n$$x=1$$\n```\nnever closed',
+      options,
+    );
+
+    expect(parts.map(({ kind }) => kind)).toEqual([
+      'paragraph',
+      'source',
+      'source',
+      'math',
+      'source',
+    ]);
+    expect(parts[0]).toMatchObject({
+      children: [{ kind: 'text' }, { display: false, kind: 'math' }, { kind: 'text' }],
+    });
+    expect(parts[1]).toEqual({ kind: 'source', source: 'echo "**no**"' });
+    expect(parts[4]).toEqual({ kind: 'source', source: 'never closed' });
+  });
+
+  it('leaves markup as words and plain prose alone', () => {
+    expect(answerRichParts('<img src=x onerror=y> **<b>**', options)).toEqual([
+      {
+        children: [
+          { kind: 'text', text: '<img src=x onerror=y> ' },
+          { children: [{ kind: 'text', text: '<b>' }], kind: 'strong' },
+        ],
+        kind: 'paragraph',
+      },
+    ]);
+    expect(answerRichParts('Plain words.\n\nMore of them, 2 * 3.', options)).toEqual([]);
+    expect(answerRichParts(`A \u00000\u0000 b`, options)).toEqual([]);
+  });
+});

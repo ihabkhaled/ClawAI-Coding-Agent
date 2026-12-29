@@ -365,6 +365,7 @@ export class RuntimeRunService {
     active.controller.signal.throwIfAborted();
     this.assertCurrentEpochs(active.start.epochs);
     this.publish(active, runtimeEvent(active, invocation, result, this.dependencies.clock.now()));
+    this.showDetail(invocation, result);
     active.dispatcher.throwIfStuck();
     const lifecycle = terminalSteeringLifecycle(result, continuation);
     if (lifecycle !== undefined) {
@@ -539,6 +540,15 @@ export class RuntimeRunService {
       throw new Error('No runtime run is active');
     }
     return completed;
+  }
+
+  /** Showing output is never worth a run: the call already ran and was reported. */
+  private showDetail(invocation: ToolInvocation, result: ToolResult): void {
+    try {
+      this.dependencies.onToolDetail?.(invocation, result);
+    } catch {
+      // The row simply has nothing to unfold.
+    }
   }
 
   private publish(active: ActiveRuntimeRun, event: RuntimeEvent): void {

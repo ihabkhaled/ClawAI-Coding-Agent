@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 
 import * as vscode from 'vscode';
 
@@ -12,8 +12,9 @@ import { redactReasoningEvent } from '../core/reasoning-visibility';
 
 import { CompactionOfferHost } from './chat-compaction-offer-host';
 import { toCompareLiveMessage } from './chat-compare-message';
-import { CHAT_EXTRAS, ChatExtraRouter, ExtraStateDiff, extraStateMessages } from './chat-extras';
+import { ChatExtraRouter, ExtraStateDiff, extraStateMessages } from './chat-extras';
 import { publicHistoryMessage } from './chat-history-message';
+import { chatHtml, localResourceRoots } from './chat-html';
 import {
   inboundMessageSchema,
   promptRequestId,
@@ -21,9 +22,9 @@ import {
   type InboundMessage,
   type PromptMessage,
 } from './chat-inbound-message';
-import { renderChatMarkup } from './chat-markup';
 import { panelState } from './chat-panel-state';
 import { placementColumn } from './chat-placement';
+import { promptTurnMessage } from './chat-prompt-turn';
 import { handleSelectionControl } from './chat-selection-control';
 import { ChatSessionRegistry } from './chat-session-registry';
 import { markSessionRead, syncSessions } from './chat-session-sync';
@@ -76,7 +77,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
   ) {
     this.unsubscribe = state.subscribe((snapshot) => {
       syncSessions(this.sessions, snapshot);
-      void this.broadcast({ type: 'state', state: panelState(snapshot) });
+      void this.postState();
       for (const message of this.extraChanges.changed(extraStateMessages(snapshot))) {
         void this.broadcast(message);
       }
@@ -91,7 +92,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
       this.view = null;
       this.replay.detach();
     });
-    void this.postStateTo(view.webview);
+    void this.postStateTo(view.webview, SIDEBAR_SESSION_ID);
   }
 
   /**
@@ -115,6 +116,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
   }
 
   async revealThread(threadId: string, title: string): Promise<string> {
+    this.replay.clear();
     const sessionId = await this.createEditorSession(title, threadId);
     await this.actions.openThread({ sessionId, threadId });
     return sessionId;
@@ -131,6 +133,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
 
   releaseRequest(requestId: string): void {
     this.sessions.releaseRequest(requestId);
+    this.replay.end(requestId);
   }
 
   dropRequest(requestId: string): void {
@@ -282,7 +285,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
       placementColumn(this.placement?.get()),
       {
         enableScripts: true,
-        localResourceRoots: this.localResourceRoots(),
+        localResourceRoots: localResourceRoots(this.extensionUri),
         retainContextWhenHidden: true,
       },
     );
@@ -308,7 +311,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
       this.sessions.remove(sessionId);
       void this.offers.abandon(closed?.threadId);
     });
-    await this.postStateTo(panel.webview);
+    await this.postStateTo(panel.webview, sessionId);
     await panel.webview.postMessage({ type: 'session', session: descriptor });
     await this.offers.redeliver({ descriptor, target: panel });
     return sessionId;
@@ -361,7 +364,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
     sourceWebview: vscode.Webview,
   ): Promise<void> {
     if (request.type === 'ready') {
-      await this.postStateTo(sourceWebview);
+      await this.postStateTo(sourceWebview, sourceSessionId);
       const session = this.sessions.get(sourceSessionId);
       if (session !== undefined) {
         await sourceWebview.postMessage({ type: 'session', session: session.descriptor });
@@ -395,7 +398,8 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
       return;
     }
     const owner = this.sessions.requestOwner(request.requestId);
-    await (owner?.target.webview ?? sourceWebview).postMessage({
+    // Queued behind the turn when the tab is still loading, never dropped.
+    await this.panels.post(owner?.target.webview ?? sourceWebview, {
       type: 'error',
       message,
       requestId: request.requestId,
@@ -413,6 +417,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
     if (request.type === 'undo') {
       await this.actions.undo();
     } else if (request.type === 'newChat') {
+      this.replay.clear();
       await this.reveal();
     } else if (request.type === 'refreshModels') {
       await this.actions.refreshModels();
@@ -484,6 +489,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
       bindRequest: (sessionId) => this.bindRequest(request.requestId, sessionId),
       captureAdmission: (threadId) => this.actions.captureAdmission(threadId),
       dispatch: async (admission, sessionId) => {
+        if (sourceSessionId === SIDEBAR_SESSION_ID) await this.showTurn(sessionId, request);
         if (request.type === 'compare') {
           await this.actions.compare({ ...request, admission, sessionId });
         } else if (request.type === 'agent') {
@@ -502,6 +508,12 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
     }
   }
 
+  private async showTurn(sessionId: string, request: PromptMessage): Promise<void> {
+    const webview = this.sessions.get(sessionId)?.target.webview;
+    if (webview === undefined) return;
+    await this.panels.post(webview, promptTurnMessage(request, this.state.snapshot.models));
+  }
+
   private async selectHistory(sourceSessionId: string, threadId: string): Promise<void> {
     const thread = this.state.snapshot.history.find((entry) => entry.id === threadId);
     if (thread === undefined) {
@@ -516,6 +528,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
       await this.revealThread(threadId, title);
       return;
     }
+    this.replay.clear();
     await this.updateSession(sourceSessionId, {
       subject: title,
       threadId,
@@ -547,11 +560,22 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
   }
 
   private async postState(): Promise<void> {
-    await this.broadcast({ type: 'state', state: panelState(this.state.snapshot) });
+    await Promise.all([
+      this.view && this.postRunState(this.view.webview, SIDEBAR_SESSION_ID),
+      ...this.sessions
+        .list()
+        .map(({ descriptor, target }) => this.postRunState(target.webview, descriptor.sessionId)),
+    ]);
   }
 
-  private async postStateTo(webview: vscode.Webview): Promise<void> {
-    await webview.postMessage({ type: 'state', state: panelState(this.state.snapshot) });
+  private async postRunState(webview: vscode.Webview, sessionId: string): Promise<void> {
+    const ownsRun =
+      sessionId === SIDEBAR_SESSION_ID ? undefined : this.sessions.runsOwnedBy(sessionId);
+    await webview.postMessage({ type: 'state', state: panelState(this.state.snapshot, ownsRun) });
+  }
+
+  private async postStateTo(webview: vscode.Webview, sessionId: string): Promise<void> {
+    await this.postRunState(webview, sessionId);
     for (const message of extraStateMessages(this.state.snapshot)) {
       await webview.postMessage(message);
     }
@@ -562,36 +586,13 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
   }
 
   private configureWebview(webview: vscode.Webview, sessionId: string): void {
-    webview.options = { enableScripts: true, localResourceRoots: this.localResourceRoots() };
-    webview.html = this.html(webview);
+    webview.options = {
+      enableScripts: true,
+      localResourceRoots: localResourceRoots(this.extensionUri),
+    };
+    webview.html = chatHtml(webview, this.extensionUri);
     webview.onDidReceiveMessage((message: unknown) => {
       void this.handleMessage(message, sessionId, webview);
     });
-  }
-
-  private html(webview: vscode.Webview): string {
-    const nonce = randomBytes(24).toString('base64url');
-    const uri = (...path: string[]): string =>
-      webview.asWebviewUri(vscode.Uri.joinPath(this.extensionUri, ...path)).toString();
-    return renderChatMarkup({
-      cspSource: webview.cspSource,
-      language: vscode.env.language,
-      logoUri: uri('resources', 'icon.png'),
-      nonce,
-      scriptUri: uri('media', 'chat.js'),
-      styleUri: uri('media', 'chat.css'),
-      extras: CHAT_EXTRAS.map(({ id }) => ({
-        scriptUri: uri('media', 'extras', `${id}.js`),
-        styleUri: uri('media', 'extras', `${id}.css`),
-      })),
-      translate: (message) => vscode.l10n.t(message),
-    });
-  }
-
-  private localResourceRoots(): vscode.Uri[] {
-    return [
-      vscode.Uri.joinPath(this.extensionUri, 'media'),
-      vscode.Uri.joinPath(this.extensionUri, 'resources'),
-    ];
   }
 }

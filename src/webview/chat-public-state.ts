@@ -1,5 +1,6 @@
 import { isModelDimmed } from '../core/model-access-merge';
 import { selectedModelRunsTools } from '../core/model-tools';
+import { clampToOrganizationFloor } from '../core/organization-permission-floor';
 import { visibleThreads } from '../core/thread-list';
 import { zeroRetentionPosture } from '../core/zero-retention-posture';
 
@@ -212,7 +213,10 @@ export function toPublicChatState(snapshot: ExtensionSnapshot) {
     models: snapshot.models.map(publicModelEntry),
     effortMode: snapshot.effortMode,
     speedMode: snapshot.speedMode,
-    permissionMode: snapshot.permissionMode,
+    permissionMode: clampToOrganizationFloor(
+      snapshot.permissionMode,
+      snapshot.organizationPolicy?.minimumPermissionMode,
+    ),
     routingMode: snapshot.routingMode,
     runtime: toPublicRuntimeState(snapshot.runtime),
     selectedModel: snapshot.selectedModel,

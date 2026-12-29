@@ -1,15 +1,25 @@
 import * as vscode from 'vscode';
 
+import { appliedEditId } from '../core/applied-edit-id';
+import { redactText } from '../core/redaction';
 import { type RuntimeEvent } from '../core/runtime/runtime-protocol.schemas';
+import { commandOutput, editDiff } from '../core/tool-detail';
+import { hiddenFromDiffs } from '../infrastructure/vscode-private-files';
 
 import { offerLimitAction } from './limit-refusal-notice';
 import { localizedFailure } from './runtime-failure-wording';
 import { type ModelFallbackReason, type RuntimeApprovalPhase } from './runtime-studio.types';
 import { ToolRows } from './runtime-tool-rows';
-import { LOW_STEPS_SHARE, RUNTIME_PHASE_EVENTS } from './runtime-ui-projection.constants';
+import {
+  LOW_STEPS_SHARE,
+  RUNTIME_EMPTY_TURN_SUMMARY,
+  RUNTIME_PHASE_EVENTS,
+} from './runtime-ui-projection.constants';
 
+import type { ToolInvocation, ToolResult } from '../core/runtime/runtime-tool-contracts';
 import type { OutputLogger } from '../infrastructure/output-logger';
 import type { ChatViewProvider } from '../webview/chat-view-provider';
+import type { FileTransactionPreview } from './file-transaction-service';
 
 type TerminalKind = 'blocked' | 'completed' | 'failed' | 'cancelled';
 
@@ -113,6 +123,8 @@ export class RuntimeUiProjector {
   private settled = false;
   private readonly usage = { input: 0, output: 0 };
   private warnedLowSteps = false;
+  /** Turns whose text is the answer: their summary only repeats its first line. */
+  private readonly answerTurns = new Set<string>();
   /** One row per call, rewritten in place as the call starts, waits and finishes. */
   private readonly rows = new ToolRows(
     (row) => void this.view()?.postEvent({ ...row }, this.requestId),
@@ -126,15 +138,43 @@ export class RuntimeUiProjector {
     private readonly offerAction: (code: string) => unknown = offerLimitAction,
   ) {}
 
+  /** What a command printed, for its row to unfold. Never part of an event or the journal. */
+  toolDetail(invocation: ToolInvocation, result: ToolResult): void {
+    const callId = invocation.invocationId;
+    if (this.rows.kindOf(callId) !== 'run') return;
+    const found = commandOutput(result.structured);
+    if (found === undefined) return;
+    const output = found.background ? vscode.l10n.t('Started in the background') : found.output;
+    void this.view()?.postEvent(
+      { type: 'TOOL_DETAIL', callId, output, truncated: found.truncated },
+      this.requestId,
+    );
+  }
+
+  /** What an edit changed, matched back to the row of the call that asked for it. */
+  toolDiff(preview: FileTransactionPreview): void {
+    const { transaction, prepared } = preview;
+    const callId = this.rows.editCall(
+      transaction.transactionId,
+      prepared.map(({ operation }) => operation.path),
+    );
+    if (callId === undefined) return;
+    const diff = editDiff(prepared, hiddenFromDiffs);
+    if (diff === undefined) return;
+    // The id is what the row's "Open diff" and "Revert" hand back to the host.
+    const change = appliedEditId(preview);
+    void this.view()?.postEvent({ type: 'TOOL_DETAIL', callId, change, ...diff }, this.requestId);
+  }
+
   /** The run is blocked on a human, or has just been answered by one. */
-  approval(phase: RuntimeApprovalPhase, effect: string): void {
+  approval(phase: RuntimeApprovalPhase, effect: string, callId?: string): void {
     // The open tool row already says the call is waiting on a person, and it
     // says which call. A phase line beside it says it twice. A rejection has
     // no row to carry it, so it still posts.
-    if (phase === 'waiting' && this.rows.waiting()) {
+    if (phase === 'waiting' && this.rows.waiting(callId)) {
       return;
     }
-    if (phase === 'approved' && this.rows.answered(true)) {
+    if (phase === 'approved' && this.rows.answered(callId, true)) {
       return;
     }
     const label =
@@ -171,6 +211,7 @@ export class RuntimeUiProjector {
         return;
       }
       this.answer += text;
+      this.answerTurns.add(readText(event.payload, 'turnId'));
       this.logger.info('runtime delta posted', {
         requestId: this.requestId,
         characters: text.length,
@@ -198,11 +239,12 @@ export class RuntimeUiProjector {
       return;
     }
     if (event.type === 'model.turn.started') {
-      this.activity(vscode.l10n.t('Thinking'), '');
+      // No label, so no row: the panel's live line says the model is working.
+      void this.view()?.postEvent({ type: 'TOOL_LIVE' }, this.requestId);
       return;
     }
     if (event.type === 'model.summary' && typeof event.payload.summary === 'string') {
-      this.activity(vscode.l10n.t('Summary'), event.payload.summary);
+      this.note(readText(event.payload, 'turnId'), event.payload.summary);
       return;
     }
     if (event.type === 'run.steering.applied') {
@@ -215,6 +257,18 @@ export class RuntimeUiProjector {
       const reason = typeof event.payload.reason === 'string' ? event.payload.reason : '';
       this.activity(vscode.l10n.t('Your message arrived too late'), reason);
     }
+  }
+
+  /**
+   * The sentence the model wrote before calling a tool, as a plain line between
+   * the rows. It carries no `label`, so it is not also drawn as an activity line.
+   */
+  private note(turnId: string, summary: string): void {
+    if (this.answerTurns.has(turnId) || summary === RUNTIME_EMPTY_TURN_SUMMARY) return;
+    void this.view()?.postEvent(
+      { type: 'TOOL_NOTE', turnId, text: redactText(summary) },
+      this.requestId,
+    );
   }
 
   /** Said once, while there is still time to steer the run or ask it to wrap up. */

@@ -241,7 +241,6 @@ pre {
 /* Flex children default to min-width: auto, which makes them refuse to shrink
    and spill past the panel border. Every row that carries text opts out here,
    once, so no future row can reintroduce the overflow. */
-.status-row > *,
 .workspace-bar > *,
 .workspace-line > *,
 .workspace-actions > *,
@@ -344,6 +343,11 @@ pre {
   border-color: color-mix(in srgb, var(--claw-warning) 55%, var(--claw-border));
   color: var(--claw-warning);
   background: color-mix(in srgb, var(--claw-warning) 12%, transparent);
+}
+
+.bypass-badge {
+  border-color: var(--vscode-errorForeground);
+  color: var(--vscode-errorForeground);
 }
 
 .accent-badge {
@@ -466,11 +470,11 @@ pre {
   container: panel / inline-size;
   display: grid;
   height: 100vh;
-  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
 }
 
-/* The licence requires the copyright notice to stay visible: never hidden by width, and under the
-   header because on a short panel the composer outgrows its row and paints over a line below it. */
+/* The licence requires the copyright notice to stay visible: never hidden by width, under the
+   composer, and the body above it scrolls so nothing paints over it on a short panel. */
 .copyright-line {
   margin: 0;
   padding-inline: var(--sp-2);
@@ -495,6 +499,7 @@ pre {
   display: grid;
   min-height: 0;
   grid-template-rows: auto minmax(0, 1fr) auto auto;
+  overflow: hidden auto;
 }
 
 /* --------------------------------------------------------------------------
@@ -504,12 +509,37 @@ pre {
 .workspace-bar {
   position: relative;
   display: flex;
-  flex-wrap: wrap;
+  min-height: 32px;
   align-items: center;
-  gap: var(--sp-2) var(--sp-3);
-  padding: var(--sp-2) var(--sp-3);
+  gap: var(--sp-2);
+  padding: 2px var(--sp-3);
   border-block-end: 1px solid var(--claw-line);
   background: var(--claw-chrome);
+}
+
+/* One slim row once connected: the logo belongs to the disconnected state, and a
+   trusted workspace needs no badge (Restricted and No folder still show). */
+.workspace-bar:has(#workspaceIdentity:not([hidden])) .brand-logo,
+#trustBadge[data-status='trusted'] {
+  display: none;
+}
+
+.header-connection {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--sp-1);
+  color: var(--claw-muted);
+  font-size: var(--fs-xs);
+}
+
+.header-connection [data-status='connected'] + #backendLabel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
 }
 
 .brand-logo {
@@ -531,10 +561,11 @@ pre {
 }
 
 .workspace-identity {
-  display: grid;
+  display: flex;
   min-width: 0;
-  flex: 1 1 200px;
-  gap: 2px;
+  flex: 1 1 0;
+  align-items: center;
+  gap: var(--sp-2);
 }
 
 .conversation-heading {
@@ -551,7 +582,9 @@ pre {
   font-weight: 650;
   letter-spacing: -0.01em;
   line-height: var(--lh-tight);
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .workspace-line {
@@ -595,36 +628,86 @@ pre {
   font-weight: 600;
 }
 
-.history-select {
-  flex: 1 1 170px;
-  max-width: 280px;
+/* The history button is its select: invisible, stretched over the icon. */
+.history-button {
+  position: relative;
+  display: grid;
+  width: var(--control-h);
+  height: var(--control-h);
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: var(--radius-sm);
+}
+
+.history-button:hover {
+  background: var(--claw-hover);
+}
+
+.history-button:focus-within {
+  outline: 1px solid var(--vscode-focusBorder);
+}
+
+.history-button .history-select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
 }
 
 .workspace-actions {
   display: flex;
-  min-width: 0;
-  flex: 1 1 auto;
-  flex-wrap: wrap;
+  flex: 0 0 auto;
   align-items: center;
-  justify-content: flex-end;
   margin-inline-start: auto;
-  gap: var(--sp-2);
+  gap: var(--sp-1);
+}
+
+.workspace-actions > .icon-button {
+  border-color: transparent;
+  background: transparent;
+}
+
+.workspace-actions > .icon-button:hover {
+  background: var(--claw-hover);
 }
 
 .workspace-menu {
-  display: flex;
-  min-width: 0;
-  flex: 1 1 auto;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
+  position: absolute;
+  z-index: 15;
+  inset-inline-end: var(--sp-3);
+  inset-block-start: 100%;
+  display: grid;
+  width: min(280px, calc(100% - var(--sp-5)));
+  max-height: calc(100vh - 80px);
   gap: var(--sp-2);
+  padding: var(--sp-2);
+  overflow-y: auto;
+  border: 1px solid var(--claw-line);
+  border-radius: var(--radius-md);
+  background: var(--claw-card);
+  box-shadow: 0 14px 36px var(--claw-shadow);
 }
 
-/* Wide panels show every action inline; the kebab only exists once the row
-   would have to wrap into a second and third line. */
-.workspace-menu-toggle {
+.workspace-menu:not([data-open='true']) {
   display: none;
+}
+
+.workspace-menu .icon-button,
+.workspace-menu .quiet-button {
+  display: flex;
+  width: 100%;
+  max-width: none;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--sp-2);
+  padding-inline: var(--sp-2);
+}
+
+.workspace-menu .icon-button::after {
+  content: attr(aria-label);
+  font-size: var(--fs-xs);
 }
 
 .language-button {
@@ -905,17 +988,11 @@ pre {
 .agent-status {
   display: grid;
   gap: var(--sp-1);
-  padding: var(--sp-1) var(--sp-3);
-  border-block-end: 1px solid var(--claw-line);
-  background: var(--claw-chrome);
 }
 
-.status-row {
-  display: flex;
-  min-width: 0;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-2);
+/* Only notices and runs live here now, so an idle panel gives it no height. */
+.agent-status > * {
+  margin-inline: var(--sp-3);
 }
 
 .route-summary {
@@ -972,11 +1049,6 @@ pre {
   color: var(--claw-muted);
   font-size: var(--fs-xs);
   overflow-wrap: anywhere;
-}
-
-.route-copy #backendLabel {
-  color: var(--claw-success);
-  font-weight: 650;
 }
 
 .status-shape {
@@ -1379,17 +1451,18 @@ pre {
   display: grid;
   width: min(640px, 100%);
   min-height: 100%;
-  align-content: center;
+  /* safe: on a short panel the top stays reachable instead of being cut off. */
+  align-content: safe center;
   justify-items: center;
   margin: auto;
-  padding: var(--sp-5) var(--sp-4) var(--sp-6);
+  padding: var(--sp-3);
   text-align: center;
 }
 
 .empty-logo {
-  width: 60px;
-  height: 60px;
-  margin-block-end: var(--sp-3);
+  width: 64px;
+  height: 64px;
+  margin-block-end: var(--sp-2);
   border: 1px solid color-mix(in srgb, var(--claw-accent) 40%, var(--claw-border));
   border-radius: var(--radius-xl);
 }
@@ -1403,67 +1476,9 @@ pre {
   line-height: var(--lh-tight);
 }
 
-.empty-state > p:not(.utility-label) {
+.empty-state > p {
   max-width: 44ch;
   color: var(--claw-muted);
-}
-
-.suggestion-grid {
-  display: grid;
-  width: 100%;
-  margin-block-start: var(--sp-5);
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  gap: var(--sp-2);
-}
-
-.suggestion-card {
-  display: grid;
-  min-width: 0;
-  align-items: center;
-  gap: var(--sp-3);
-  grid-template-columns: auto minmax(0, 1fr);
-  padding: var(--sp-3);
-  border: 1px solid var(--claw-line);
-  border-radius: var(--radius-md);
-  background: var(--claw-card);
-  text-align: start;
-  transition:
-    border-color var(--dur-1) var(--ease),
-    background-color var(--dur-1) var(--ease),
-    transform var(--dur-1) var(--ease);
-}
-
-.suggestion-card:hover {
-  border-color: color-mix(in srgb, var(--claw-accent) 50%, var(--claw-border));
-  background: var(--vscode-list-hoverBackground);
-  transform: translateY(-1px);
-}
-
-.suggestion-card > span:last-child {
-  display: grid;
-  min-width: 0;
-  gap: 2px;
-}
-
-.suggestion-card strong {
-  font-size: var(--fs-sm);
-}
-
-.suggestion-card small {
-  color: var(--claw-muted);
-  font-size: var(--fs-xs);
-  line-height: 1.4;
-}
-
-.suggestion-icon {
-  display: grid;
-  width: 28px;
-  height: 28px;
-  place-items: center;
-  border: 1px solid color-mix(in srgb, var(--claw-accent) 30%, var(--claw-border));
-  border-radius: var(--radius-sm);
-  color: var(--claw-accent);
-  background: var(--claw-tint);
 }
 
 .conversation {
@@ -1473,68 +1488,25 @@ pre {
   padding: var(--sp-5) clamp(var(--sp-3), 3cqi, var(--sp-5)) var(--sp-6);
 }
 
-.execution-spine {
-  position: relative;
-}
-
-.execution-spine::before {
-  position: absolute;
-  width: 1px;
-  content: '';
-  inset-block: var(--sp-6) var(--sp-6);
-  inset-inline-start: calc(clamp(var(--sp-3), 3cqi, var(--sp-5)) + 5px);
-  background: linear-gradient(var(--claw-accent), var(--claw-line) 22%, transparent);
-}
-
+/* One continuous transcript: no cards or rail; only the user's turn is a soft bubble. */
 .timeline-item {
   position: relative;
-  display: grid;
   min-width: 0;
   margin-block-end: var(--sp-4);
-  grid-template-columns: 11px minmax(0, 1fr);
-  gap: var(--sp-3);
-}
-
-.timeline-marker {
-  z-index: 1;
-  width: 10px;
-  height: 10px;
-  margin-block-start: var(--sp-2);
-  border: 2px solid var(--claw-surface);
-  outline: 1px solid var(--claw-border);
-  background: var(--claw-card);
-  transform: rotate(45deg);
-}
-
-.message-assistant .timeline-marker {
-  outline-color: var(--claw-accent);
-  background: var(--claw-accent);
-}
-
-.message-error .timeline-marker {
-  outline-color: var(--claw-danger);
-  background: var(--claw-danger);
 }
 
 .message-card {
   min-width: 0;
-  padding: var(--sp-3);
-  border: 1px solid var(--claw-line);
-  border-radius: var(--radius-md);
-  background: var(--claw-card);
 }
 
 .message-user .message-card {
-  background: var(--claw-surface-sunken);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--claw-text) 7%, transparent);
 }
 
-.message-header {
-  display: flex;
-  min-width: 0;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-1) var(--sp-2);
-  margin-block-end: var(--sp-2);
+.message-error .message-body {
+  color: var(--claw-danger);
 }
 
 .message-meta {
@@ -1542,7 +1514,7 @@ pre {
   min-width: 0;
   flex-wrap: wrap;
   align-items: center;
-  margin-inline-start: auto;
+  margin-inline-end: auto;
   gap: var(--sp-1);
   color: var(--claw-muted);
   font-size: var(--fs-xs);
@@ -1550,13 +1522,17 @@ pre {
 
 .message-model-chip {
   min-width: 0;
-  padding: 1px var(--sp-2);
-  border: 1px solid color-mix(in srgb, var(--claw-accent) 40%, var(--claw-border));
-  border-radius: var(--radius-pill);
-  color: var(--claw-text);
-  background: var(--claw-tint);
-  font-weight: 650;
   overflow-wrap: anywhere;
+}
+
+/* The footer's token count is plain text, not a chip. */
+.message-meta .token-chip {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  font: inherit;
 }
 
 .message-meta-separator {
@@ -1681,14 +1657,14 @@ pre {
   white-space: nowrap;
 }
 
-/* Code and model prose scroll inside the card instead of widening the panel. */
+/* Code and model prose scroll inside the turn instead of widening the panel. */
 .message-body {
   min-width: 0;
   max-width: 100%;
   margin: 0;
   overflow-x: auto;
-  font-family: var(--vscode-editor-font-family);
-  font-size: var(--vscode-editor-font-size, var(--fs-sm));
+  font-family: var(--vscode-font-family);
+  font-size: var(--fs-md);
   line-height: var(--lh-body);
   white-space: pre-wrap;
 }
@@ -1701,29 +1677,99 @@ pre {
 .message-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
   margin-block-start: var(--sp-2);
-  padding-block-start: var(--sp-2);
+  padding-block-start: var(--sp-1);
   gap: var(--sp-1);
+}
+
+.message-assistant .message-actions {
   border-block-start: 1px solid var(--claw-line-soft);
 }
 
+/* A turn still running has no answer to copy or price; an error or a stop keeps its actions. */
+.message-assistant:not(.message-error, .message-stopped)
+  .message-body[data-stream-placeholder='true']
+  ~ .message-actions,
+.message-assistant .message-body:empty {
+  display: none;
+}
+
+/* The prompt's actions sit on the bubble's edge, so hidden buttons leave no gap inside it. */
+.message-user .message-actions {
+  position: absolute;
+  inset-block-start: calc(100% - var(--sp-3));
+  inset-inline-end: var(--sp-2);
+  margin: 0;
+  padding: 0;
+}
+
+.message-user .message-action {
+  background: var(--claw-surface-raised);
+}
+
+/* Icon buttons: the label stays as the accessible name, the glyph is silent. */
 .message-action {
+  display: inline-grid;
+  min-width: 24px;
   min-height: 24px;
-  padding: 2px var(--sp-2);
+  place-items: center;
+  padding: 0;
   border: 1px solid transparent;
   border-radius: var(--radius-xs);
   color: var(--claw-muted);
   background: transparent;
-  font-size: var(--fs-xs);
+  font-size: 0;
   transition:
     color var(--dur-1) var(--ease),
-    background-color var(--dur-1) var(--ease);
+    background-color var(--dur-1) var(--ease),
+    opacity var(--dur-1) var(--ease);
+}
+
+.message-action::before {
+  font-size: var(--fs-lg);
+  line-height: 1;
+}
+
+.message-action[data-action='copy']::before {
+  content: '\29C9' / '';
+}
+
+.message-action[data-action='copy'][data-state='copied']::before {
+  content: '\2713' / '';
+}
+
+.message-action[data-action='retry']::before {
+  content: '\21BB' / '';
+}
+
+.message-action[data-action='rewind']::before {
+  content: '\21B6' / '';
+}
+
+.message-action[data-action='branch']::before {
+  content: '\2442' / '';
+}
+
+.message-action[data-nav-bookmark]::before {
+  content: '\2606' / '';
+}
+
+.message-action[data-nav-bookmark][aria-pressed='true']::before {
+  content: '\2605' / '';
 }
 
 .message-action:hover {
   color: var(--claw-text);
   background: var(--claw-hover);
+}
+
+/* Shown on hover and keyboard focus; the last answer and touch screens always show them. */
+@media (hover: hover) {
+  .message:not(:hover, :focus-within, :last-of-type) .message-action {
+    opacity: 0;
+  }
 }
 
 .message-attachment-list {
@@ -1855,8 +1901,9 @@ pre {
 }
 
 .compare-results {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  /* Flex, not auto-fit grid: a full-row child keeps empty grid tracks open. */
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--sp-2);
   white-space: normal;
 }
@@ -1864,7 +1911,7 @@ pre {
 .judge-banner {
   margin: 0;
   padding: var(--sp-2);
-  grid-column: 1 / -1;
+  flex-basis: 100%;
   border-inline-start: 3px solid var(--claw-warning);
   border-radius: var(--radius-xs);
   color: var(--claw-warning);
@@ -1875,6 +1922,7 @@ pre {
 
 .compare-card {
   display: grid;
+  flex: 1 1 240px;
   min-width: 0;
   grid-template-rows: auto minmax(80px, auto) auto;
   overflow: hidden;
@@ -2004,7 +2052,7 @@ pre {
 .compare-verdict {
   display: grid;
   min-width: 0;
-  grid-column: 1 / -1;
+  flex-basis: 100%;
   gap: var(--sp-2);
   padding: var(--sp-3);
   border: 1px solid var(--claw-line-soft);
@@ -2497,20 +2545,13 @@ body[data-view-density='focus'] .conversation {
 .control-rail {
   display: flex;
   min-width: 0;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: var(--sp-2);
-  padding: var(--sp-2);
-  border-block-start: 1px solid var(--claw-line-soft);
-  background: var(--claw-surface-sunken);
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-1) var(--sp-2) var(--sp-2);
 }
 
 .primary-control-rail {
   position: relative;
-}
-
-.attachment-button {
-  align-self: end;
 }
 
 .compact-control {
@@ -2550,34 +2591,185 @@ body[data-view-density='focus'] .conversation {
 }
 
 .more-settings > summary {
-  display: flex;
+  display: grid;
+  width: var(--control-h);
   min-height: var(--control-h);
+  place-items: center;
+  border-radius: var(--radius-sm);
+  color: var(--claw-muted);
+  list-style: none;
+}
+
+.more-settings > summary:hover,
+.more-settings[open] > summary {
+  color: var(--claw-text);
+  background: var(--claw-hover);
+}
+
+.more-settings > summary:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+}
+
+/* The add menu: the composer's other actions, then the run settings. */
+.menu-actions,
+.menu-tools,
+.menu-context {
+  display: grid;
+  gap: var(--sp-1);
+  grid-column: 1 / -1;
+}
+
+.menu-actions .icon-button {
+  display: flex;
+  width: 100%;
   align-items: center;
   gap: var(--sp-2);
-  padding: 0 var(--sp-2);
-  border: 1px solid color-mix(in srgb, var(--claw-accent) 45%, var(--claw-border));
-  border-radius: var(--radius-sm);
-  color: var(--claw-text);
-  background: var(--claw-tint);
+  padding-inline: var(--sp-2);
+}
+
+.menu-actions .icon-button::after {
+  content: attr(aria-label);
   font-size: var(--fs-xs);
-  font-weight: 650;
-  list-style: none;
+}
+
+.menu-context:not(:has(> .context-meter:not([hidden]))),
+.menu-tools:empty {
+  display: none;
+}
+
+.menu-tools .chat-nav-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+
+.menu-tools .chat-nav-bar {
+  flex-direction: column;
+}
+
+.menu-model {
+  display: grid;
+  gap: var(--sp-1);
+  grid-column: 1 / -1;
+}
+
+/* One row style for every action in the add menu: full width, no border, no fill. */
+.secondary-controls
+  :is(
+    .menu-actions .icon-button,
+    .menu-tools > .quiet-button,
+    .goal-mode > .quiet-button,
+    .chat-nav-bar > .quiet-button,
+    .secondary-actions > .quiet-button,
+    .menu-model > .route-summary
+  ) {
+  display: flex;
+  width: 100%;
+  max-width: none;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-start;
+  justify-self: stretch;
+  padding-inline: var(--sp-2);
+  border-color: transparent;
+  color: var(--claw-text);
+  background: transparent;
+  text-align: start;
+  white-space: normal;
+}
+
+.secondary-controls
+  :is(
+    .menu-actions .icon-button,
+    .menu-tools > .quiet-button,
+    .goal-mode > .quiet-button,
+    .chat-nav-bar > .quiet-button,
+    .secondary-actions > .quiet-button,
+    .menu-model > .route-summary
+  ):hover:not(:disabled) {
+  background: var(--claw-hover);
+}
+
+.secondary-controls :is(.menu-actions, .chat-nav-bar) > [aria-pressed='true'] {
+  background: var(--claw-tint);
+}
+
+/* The bypass warning stays in the header while bypass is on; it shortens before anything else. */
+.workspace-bar > .bypass-badge {
+  min-width: 9ch;
+  flex: 0 100 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
-  transition:
-    background-color var(--dur-1) var(--ease),
-    border-color var(--dur-1) var(--ease);
 }
 
-.more-settings > summary:hover {
-  border-color: var(--claw-accent);
-  color: var(--claw-text);
-  background: var(--claw-tint-strong);
+.workspace-bar > .bypass-badge[hidden] {
+  display: none;
 }
 
-.more-settings[open] > summary {
-  border-color: var(--vscode-focusBorder);
+/* Only the model name gives way in a narrow panel. */
+.primary-control-rail > .compact-control.run-control,
+.primary-control-rail > .compact-control.effort-control {
+  flex-shrink: 0;
+}
+
+/* Without its eyebrow the model details row reads as a second model picker. */
+.menu-model .route-eyebrow {
+  display: block;
+}
+
+/* Chromium keeps the conversation selection when the pressed control cannot be
+   selected, which is what Quote selection quotes. */
+.more-settings {
+  user-select: none;
+}
+
+/* One compact box: the selects read as text, with no labels above them. */
+.composer-card:has(#contextMode option[value='smart']:checked) .context-hint {
+  display: none;
+}
+
+.primary-control-rail .compact-control {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.primary-control-rail > .compact-control > span {
+  display: none;
+}
+
+.primary-control-rail > .compact-control > select {
+  field-sizing: content;
+  max-width: 100%;
+  padding-inline: var(--sp-1);
+  border-color: transparent;
+  color: var(--claw-muted);
+  background: transparent;
+}
+
+.primary-control-rail > .compact-control > select:hover:not(:disabled) {
   color: var(--claw-text);
-  background: var(--claw-tint-strong);
+}
+
+.primary-control-rail > .compact-control option,
+.primary-control-rail > .compact-control optgroup {
+  color: var(--vscode-dropdown-foreground);
+  background: var(--vscode-dropdown-background);
+}
+
+.dictation-slot:empty {
+  display: none;
+}
+
+.actions .send-label {
+  display: none;
+}
+
+.actions .send-button {
+  justify-content: center;
+  min-width: var(--control-h);
+  padding-inline: var(--sp-2);
+  border-radius: var(--radius-md);
 }
 
 /* Anchored to the rail, not to the summary, so the popover is always exactly
@@ -2588,9 +2780,9 @@ body[data-view-density='focus'] .conversation {
   inset-inline: 0;
   inset-block-end: calc(100% + var(--sp-2));
   display: grid;
-  max-height: min(60vh, 420px);
+  max-height: min(75vh, 520px);
   gap: var(--sp-2);
-  grid-template-columns: repeat(auto-fit, minmax(176px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
   padding: var(--sp-3);
   overflow-y: auto;
   border: 1px solid var(--claw-line);
@@ -2628,13 +2820,6 @@ body[data-view-density='focus'] .conversation {
   height: 15px;
 }
 
-.composer-footnote {
-  margin-block-start: var(--sp-2);
-  color: var(--claw-muted);
-  font-size: var(--fs-2xs);
-  text-align: center;
-}
-
 /* --------------------------------------------------------------------------
    Overlays
    -------------------------------------------------------------------------- */
@@ -2648,7 +2833,6 @@ body[data-view-density='focus'] .conversation {
   padding: var(--sp-3);
   overflow: auto;
   background: color-mix(in srgb, var(--claw-surface) 55%, transparent);
-  backdrop-filter: blur(3px);
 }
 
 .approval-panel[hidden] {
@@ -2704,6 +2888,107 @@ body[data-view-density='focus'] .conversation {
   justify-content: flex-end;
   margin-block-start: var(--sp-3);
   gap: var(--sp-2);
+}
+
+/* The approval is not a pop-up: it is the last thing in the transcript. */
+#approvalPanel {
+  position: static;
+  grid-template-columns: minmax(0, 1fr);
+  width: min(820px, 100%);
+  margin-inline: auto;
+  padding: 0 clamp(var(--sp-3), 3cqi, var(--sp-5)) var(--sp-3);
+  overflow: visible;
+  background: none;
+}
+
+#approvalPanel .approval-card {
+  width: 100%;
+  box-shadow: none;
+}
+
+/* While it waits, the transcript ends at the card instead of filling the view. */
+.workbench:has(> #approvalPanel:not([hidden])) {
+  display: flex;
+  flex-direction: column;
+}
+
+.workbench:has(> #approvalPanel:not([hidden])) > * {
+  flex: none;
+}
+
+.workbench:has(> #approvalPanel:not([hidden])) > .conversation {
+  min-height: 0;
+  margin-block: auto 0;
+  padding-block-end: var(--sp-3);
+}
+
+/* Nothing said yet: the card still sits by the message box. */
+.workbench > .conversation:empty ~ #approvalPanel {
+  margin-block-start: auto;
+}
+
+.workbench:has(> #approvalPanel:not([hidden])) > .empty-state {
+  min-height: 0;
+}
+
+/* The permission card: title first, the call in one code block, the answers on the left. */
+#approvalPanel .approval-card {
+  border-color: var(--claw-line);
+}
+
+#approvalTitle {
+  order: -1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#approvalPanel .approval-card > p {
+  margin-block: var(--sp-1) var(--sp-2);
+}
+
+#approvalDetails {
+  max-height: min(45vh, 320px);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--claw-muted);
+  font-family: var(--vscode-font-family);
+  list-style: none;
+}
+
+#approvalDetails .approval-preview {
+  margin-block-start: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--vscode-textCodeBlock-background, var(--claw-surface-sunken));
+  color: var(--claw-text);
+  font-family: var(--vscode-editor-font-family);
+  font-size: var(--fs-sm);
+}
+
+#approvalPanel .approval-actions {
+  justify-content: flex-start;
+  margin-block-start: var(--sp-2);
+}
+
+#approvalPanel .approval-actions > button {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  min-height: var(--control-h);
+  padding: var(--sp-1) var(--sp-3);
+  white-space: normal;
+}
+
+#approvalPanel .approval-actions > .quiet-button {
+  border-color: var(--claw-line);
+  background: transparent;
+  color: var(--claw-text);
+}
+
+#approvalPanel .approval-actions > .quiet-button:hover:not(:disabled) {
+  background: var(--claw-hover);
 }
 
 /* Options stack rather than sit in a row: the sidebar can be 320px wide, and a
@@ -2797,53 +3082,6 @@ body[data-view-density='focus'] .conversation {
    trade text labels for icons once a label would crowd the row.
    -------------------------------------------------------------------------- */
 
-@container panel (max-width: 560px) {
-  .workspace-menu-toggle {
-    display: grid;
-  }
-
-  /* Collapsed: the actions become a panel-anchored menu instead of a third
-     header row. The controls keep their single place in the DOM. */
-  .workspace-menu {
-    position: absolute;
-    z-index: 15;
-    inset-inline-end: var(--sp-3);
-    inset-block-start: calc(100% - var(--sp-1));
-    display: grid;
-    width: min(280px, calc(100% - var(--sp-5)));
-    justify-content: stretch;
-    padding: var(--sp-2);
-    border: 1px solid var(--claw-line);
-    border-radius: var(--radius-md);
-    background: var(--claw-card);
-    box-shadow: 0 14px 36px var(--claw-shadow);
-  }
-
-  .workspace-menu:not([data-open='true']) {
-    display: none;
-  }
-
-  .workspace-menu .icon-button,
-  .workspace-menu .quiet-button,
-  .workspace-menu .history-select {
-    width: 100%;
-    max-width: none;
-    justify-content: flex-start;
-  }
-
-  .workspace-menu .icon-button {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-2);
-    padding-inline: var(--sp-2);
-  }
-
-  .workspace-menu .icon-button::after {
-    content: attr(aria-label);
-    font-size: var(--fs-xs);
-  }
-}
-
 @container panel (max-width: 420px) {
   .send-label,
   .more-settings-label,
@@ -2877,11 +3115,6 @@ body[data-view-density='focus'] .conversation {
     margin-inline-start: 0;
   }
 
-  .message-meta {
-    flex: 1 1 100%;
-    margin-inline-start: 0;
-  }
-
   .activity-item {
     grid-template-columns: 9px minmax(0, 1fr);
   }
@@ -2906,46 +3139,12 @@ body[data-view-density='focus'] .conversation {
 }
 
 @container panel (max-width: 272px) {
-  .composer-footnote {
-    display: none;
-  }
-
   .compact-control {
     flex-basis: 100%;
   }
 }
 
 @supports not (container-type: inline-size) {
-  @media (max-width: 560px) {
-    .workspace-menu-toggle {
-      display: grid;
-    }
-
-    .workspace-menu {
-      position: absolute;
-      z-index: 15;
-      inset-inline-end: var(--sp-3);
-      inset-block-start: calc(100% - var(--sp-1));
-      display: grid;
-      width: min(280px, calc(100% - var(--sp-5)));
-      padding: var(--sp-2);
-      border: 1px solid var(--claw-line);
-      border-radius: var(--radius-md);
-      background: var(--claw-card);
-    }
-
-    .workspace-menu:not([data-open='true']) {
-      display: none;
-    }
-
-    .workspace-menu .icon-button,
-    .workspace-menu .quiet-button,
-    .workspace-menu .history-select {
-      width: 100%;
-      max-width: none;
-    }
-  }
-
   @media (max-width: 420px) {
     .send-label,
     .more-settings-label,
@@ -2972,11 +3171,6 @@ body[data-view-density='focus'] .conversation {
       margin-inline-start: 0;
     }
 
-    .message-meta {
-      flex: 1 1 100%;
-      margin-inline-start: 0;
-    }
-
     .activity-item,
     .change-file {
       grid-template-columns: 9px minmax(0, 1fr);
@@ -2995,10 +3189,6 @@ body[data-view-density='focus'] .conversation {
   }
 
   @media (max-width: 272px) {
-    .composer-footnote {
-      display: none;
-    }
-
     .compact-control {
       flex-basis: 100%;
     }
@@ -3045,7 +3235,6 @@ body[data-view-density='focus'] .conversation {
     transition-duration: 0.01ms !important;
   }
 
-  .suggestion-card:hover,
   .send-button:active:not(:disabled) {
     transform: none;
   }
@@ -3057,16 +3246,13 @@ body[data-view-density='focus'] .conversation {
 
 @media (forced-colors: active) {
   .connection-card,
-  .message-card,
+  .message-user .message-card,
   .composer-card,
-  .suggestion-card,
   .badge,
   .status-shape,
-  .timeline-marker,
   .run-deck,
   .run-lane,
   .token-chip,
-  .message-model-chip,
   .compare-card,
   .compare-verdict,
   .compare-chip,
@@ -3084,6 +3270,19 @@ body[data-view-density='focus'] .conversation {
 
   .run-state-marker {
     background: Highlight;
+  }
+}
+
+/* High-contrast themes drop fills, so a quiet button is only visible by its border. */
+body:is(.vscode-high-contrast, .vscode-high-contrast-light) .quiet-button,
+body:is(.vscode-high-contrast, .vscode-high-contrast-light) .secondary-controls .quiet-button {
+  border-color: var(--vscode-contrastBorder, var(--claw-text));
+}
+
+@media (forced-colors: active) {
+  .quiet-button,
+  .secondary-controls .quiet-button {
+    border: 1px solid ButtonText;
   }
 }
 

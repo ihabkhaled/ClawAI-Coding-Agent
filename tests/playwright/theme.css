@@ -17,6 +17,7 @@
   --vscode-editor-font-size: 13px;
   --vscode-editorWarning-foreground: #e7b75f;
   --vscode-editorWidget-background: #202329;
+  --vscode-errorForeground: #f48771;
   --vscode-focusBorder: #dc7369;
   --vscode-font-family: Inter, 'Segoe UI', sans-serif;
   --vscode-font-size: 13px;
@@ -55,6 +56,7 @@ body[data-theme='light'] {
   --vscode-editor-background: #f7f7f9;
   --vscode-editorWarning-foreground: #8b5b00;
   --vscode-editorWidget-background: #ffffff;
+  --vscode-errorForeground: #b4232a;
   --vscode-focusBorder: #b94e45;
   --vscode-foreground: #24262d;
   --vscode-input-background: #ffffff;
@@ -89,6 +91,7 @@ body[data-theme='hc'] {
   --vscode-dropdown-foreground: #ffffff;
   --vscode-editor-background: #000000;
   --vscode-editorWidget-background: #000000;
+  --vscode-errorForeground: #ff6b6b;
   --vscode-focusBorder: #00ffff;
   --vscode-foreground: #ffffff;
   --vscode-input-background: #000000;
@@ -105,7 +108,6 @@ body[data-theme='hc'] .composer-card,
 body[data-theme='hc'] .compare-card,
 body[data-theme='hc'] .message-card,
 body[data-theme='hc'] .run-deck,
-body[data-theme='hc'] .run-lane,
-body[data-theme='hc'] .suggestion-card {
+body[data-theme='hc'] .run-lane {
   border-color: #ffffff;
 }

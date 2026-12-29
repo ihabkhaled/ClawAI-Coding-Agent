@@ -1,5 +1,8 @@
+import { randomUUID } from 'node:crypto';
+
 import * as vscode from 'vscode';
 
+import { appliedEditId } from '../core/applied-edit-id';
 import { ChangeLedger, MISSING_STATE, changeState } from '../core/change-order-ledger';
 import { workspaceFolderKey } from '../core/workspace-scope';
 
@@ -33,6 +36,8 @@ function textState(text: string | null): ChangeState {
  */
 export class RunChangeRecorder implements vscode.Disposable {
   private readonly ledger = new ChangeLedger();
+  /** Applied edit id to the ids of the files it touched, for one row's diff and undo. */
+  private readonly edits = new Map<string, readonly string[]>();
   private readonly ignored = new WeakSet<FileTransactionPreview>();
   private readonly subscriptions: { dispose(): void }[];
   private knownRuns: ReadonlySet<string> = new Set();
@@ -43,6 +48,7 @@ export class RunChangeRecorder implements vscode.Disposable {
   private isRequestActive = false;
   private startsFresh = false;
   private hasNewChanges = false;
+  private current = randomUUID();
 
   constructor(private readonly sources: RunChangeSources) {
     this.subscriptions = [
@@ -62,6 +68,21 @@ export class RunChangeRecorder implements vscode.Disposable {
 
   get files(): readonly LedgerFile[] {
     return this.ledger.files;
+  }
+
+  /** The files one applied edit of the recorded run touched; none for any other id. */
+  filesOf(editId: string): readonly string[] {
+    return this.edits.get(editId) ?? [];
+  }
+
+  /** Changes with every recorded change, so an older box cannot act on newer work. */
+  get stamp(): string {
+    return this.current;
+  }
+
+  /** False while the recorded changes still belong to an earlier run. */
+  get changedThisRun(): boolean {
+    return !this.startsFresh && this.ledger.files.length > 0;
   }
 
   /** Whether a request that may still write files is being worked on. */
@@ -91,7 +112,9 @@ export class RunChangeRecorder implements vscode.Disposable {
 
   private forget(): void {
     this.ledger.clear();
+    this.edits.clear();
     this.hasNewChanges = false;
+    this.current = randomUUID();
   }
 
   private observe(snapshot: ExtensionSnapshot): void {
@@ -120,8 +143,12 @@ export class RunChangeRecorder implements vscode.Disposable {
 
   /** The last run's changes stay until the next run really changes a file. */
   private beginChange(): void {
-    if (this.startsFresh) this.ledger.clear();
+    if (this.startsFresh) {
+      this.ledger.clear();
+      this.edits.clear();
+    }
     this.startsFresh = false;
+    this.current = randomUUID();
     if (this.isRunning) this.hasNewChanges = true;
   }
 
@@ -134,6 +161,16 @@ export class RunChangeRecorder implements vscode.Disposable {
         this.sources.logger.warn('A file change is missing from the change review.', error);
       }
     }
+    // After the records: the first of them may have started a new run's list.
+    this.edits.set(appliedEditId(preview), this.touched(preview));
+  }
+
+  private touched({ prepared }: FileTransactionPreview): string[] {
+    return prepared.flatMap(({ operation }) => {
+      if (operation.kind === 'mkdir') return [];
+      const root = this.sources.studio.files.rootUri(operation.rootKey);
+      return [fileUri(root, operation.path).toString()];
+    });
   }
 
   private async operation(prepared: PreparedFileOperation): Promise<void> {

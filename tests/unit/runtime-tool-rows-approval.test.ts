@@ -9,7 +9,7 @@ vi.mock('vscode', () => ({
 }));
 
 describe('tool row approval', () => {
-  it('marks the newest row waiting, then running again when approved', () => {
+  it('marks the asking row waiting, then running again when approved', () => {
     const posted: ToolRowMessage[] = [];
     const rows = new ToolRows((row) => posted.push(row));
 
@@ -18,12 +18,12 @@ describe('tool row approval', () => {
       invocation: { toolName: 'workspace.files', operation: 'read', arguments: { path: 'a.ts' } },
     });
 
-    expect(rows.waiting()).toBe(true);
+    expect(rows.waiting('c1')).toBe(true);
     const waiting = posted[posted.length - 1];
     expect(waiting?.state).toBe('waiting');
     expect(waiting?.reason).toBe('Waiting for your approval');
 
-    expect(rows.answered(true)).toBe(true);
+    expect(rows.answered('c1', true)).toBe(true);
     expect(posted[posted.length - 1]?.state).toBe('running');
   });
 });

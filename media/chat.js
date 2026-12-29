@@ -15,11 +15,15 @@ window.clawExtras = {
   threadId() {
     return currentSession?.threadId;
   },
+  stop(requestId) {
+    vscode.postMessage({ type: 'cancel', requestId });
+  },
 };
 const byId = (id) => document.querySelector(`#${id}`);
 const elements = {
   activeRunList: byId('activeRunList'),
   activeModeBadge: byId('activeModeBadge'),
+  bypassBadge: byId('bypassBadge'),
   agentMode: byId('agentMode'),
   agentBehavior: byId('agentBehavior'),
   announcer: byId('announcer'),
@@ -160,7 +164,10 @@ const requestTokens = new Map();
 const requestInputs = new Map();
 // What a finished answer said before its diagrams and formulas were drawn; "Copy" copies this.
 const answerSources = new WeakMap();
-const DRAWABLE_ANSWER_PATTERN = /```mermaid|\$\$|\\\[|\\\(/u;
+const DRAWABLE_ANSWER_PATTERN =
+  /`|\*\*|\$\$|\\\[|\\\(|^[ \t]{0,12}(?:[-*+]|\d{1,9}[.)]|#{1,6}) |^ {0,3}(?:~~~|\|)/mu;
+// The answer as it was written, for scripts that would otherwise read the drawn text.
+window.clawExtras.answerSource = (body) => answerSources.get(body) ?? body.textContent ?? '';
 const MAX_RETRY_INPUTS = 25;
 const MAX_RETRY_ATTACHMENT_CHARS = 32 * 1024 * 1024;
 const MAX_ATTACHMENTS = 10;
@@ -584,13 +591,21 @@ function updateRequestMeta(requestId) {
   if (!meta) {
     return;
   }
-  const provenance = [streamState?.provider, streamState?.model].filter(Boolean).join(' · ');
+  const provenance = answerModelLabel(streamState?.provider, streamState?.model);
   renderMessageMeta(
     meta,
     provenance.length > 0 ? provenance : (streamState?.submittedModelLabel ?? ''),
     '',
     receipt,
   );
+}
+
+// The catalog's display name; the raw ids only for a model the catalog does not list.
+function answerModelLabel(provider, model) {
+  const known = currentState.models.find(
+    (entry) => entry.provider === provider && entry.model === model,
+  );
+  return known?.displayName ?? [provider, model].filter(Boolean).join(' · ');
 }
 
 function setRequestTokens(requestId, receipt) {
@@ -617,6 +632,7 @@ function setRequestTokens(requestId, receipt) {
 }
 
 const QUIET_AFTER_SECONDS = 45;
+const FOLLOW_MARGIN_PX = 48;
 
 function appendActivity(requestId, key, title, description = '', tokens = 0) {
   const list = activityLists.get(requestId);
@@ -704,11 +720,12 @@ function appendReasoningActivity(requestId, streamState) {
  */
 function showStopped(requestId) {
   const responseBody = responseBodies.get(requestId);
-  const streamState = streamStates.get(requestId);
   // Text already streamed stays; only the placeholder is replaced.
-  if (responseBody && !streamState?.content) {
+  if (responseBody?.dataset.streamPlaceholder === 'true') {
     responseBody.textContent = labels.runCancelled;
   }
+  // A stopped turn is over, so its actions (retry, copy) show again.
+  responseBody?.closest('.timeline-item')?.classList.add('message-stopped');
   streamStates.delete(requestId);
   activityLists.delete(requestId);
 }
@@ -722,7 +739,11 @@ function tickActivityClocks() {
     if (!clock || !streamState || !item.dataset.startedAt) {
       continue;
     }
-    const seconds = Math.floor((now - Number(item.dataset.startedAt)) / 1000);
+    // A finished tool row carries its final duration and does not count on.
+    const seconds =
+      item.dataset.elapsed === undefined
+        ? Math.floor((now - Number(item.dataset.startedAt)) / 1000)
+        : Number(item.dataset.elapsed);
     const quiet = Math.floor((now - (streamState.lastEventAt ?? now)) / 1000);
     const elapsed = seconds > 0 ? `${String(seconds)}s` : '';
     clock.textContent =
@@ -741,6 +762,27 @@ function textElement(tag, className, text) {
   return element;
 }
 
+/**
+ * Whether the reader is still following the run. Scrolling up stops it, going
+ * back to the bottom resumes it, so a finished answer never pulls them away.
+ */
+const workbench = document.querySelector('.workbench');
+let followingAnswer = true;
+let lastScrollTop = 0;
+workbench?.addEventListener('scroll', () => {
+  const top = workbench.scrollTop;
+  if (workbench.scrollHeight - top - workbench.clientHeight <= FOLLOW_MARGIN_PX) {
+    followingAnswer = true;
+  } else if (top < lastScrollTop) {
+    followingAnswer = false;
+  }
+  lastScrollTop = top;
+});
+
+function showFinishedAnswer(body) {
+  if (followingAnswer) body.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+}
+
 function setConversationVisibility() {
   const empty = elements.conversation.childElementCount === 0;
   elements.emptyState.hidden = !empty;
@@ -750,11 +792,17 @@ function setConversationVisibility() {
 function copyButton(body) {
   const button = textElement('button', 'message-action', labels.copy);
   button.type = 'button';
+  button.dataset.action = 'copy';
+  button.title = labels.copy;
   button.addEventListener('click', async () => {
     await navigator.clipboard.writeText(answerSources.get(body) ?? body.textContent ?? '');
     button.textContent = labels.copied;
+    button.title = labels.copied;
+    button.dataset.state = 'copied';
     window.setTimeout(() => {
       button.textContent = labels.copy;
+      button.title = labels.copy;
+      delete button.dataset.state;
     }, 1200);
   });
   return button;
@@ -774,6 +822,7 @@ function retryButton(requestId) {
   const button = textElement('button', 'message-action', labels.retry);
   button.type = 'button';
   button.dataset.action = 'retry';
+  button.title = labels.retry;
   button.addEventListener('click', () => {
     const input = requestInputs.get(requestId);
     if (input) {
@@ -894,7 +943,11 @@ function renderMessageMeta(meta, modelLabel = '', detail = '', receipt, status =
     appendMetaItem(meta, textElement('span', 'message-meta-detail', detail));
   }
   if (receipt) {
-    appendMetaItem(meta, tokenChip(receipt, 'message-token-chip'));
+    // Quiet footer text; whether the count was reported or estimated stays in the tooltip.
+    const chip = tokenChip(receipt, 'message-token-chip');
+    chip.textContent = `${receipt.total} ${labels.tokens}`;
+    chip.title = `${labels[receipt.source]} · ${chip.title}`;
+    appendMetaItem(meta, chip);
   }
   if (status.length > 0) {
     appendMetaItem(meta, textElement('span', 'message-status', status));
@@ -918,20 +971,17 @@ function appendMessage(
   if (requestId.length > 0) {
     article.dataset.requestId = requestId;
   }
-  article.append(textElement('span', 'timeline-marker', ''));
   const card = document.createElement('div');
   card.className = 'message-card';
+  // Who spoke is for screen readers; sight tells the turns apart by the user's bubble.
   const header = document.createElement('header');
-  header.className = 'message-header';
+  header.className = 'message-header sr-only';
   header.append(
     textElement('span', 'message-role', role === 'user' ? labels.you : labels.assistant),
   );
-  if (modelLabel.length > 0 || meta.length > 0 || (role === 'assistant' && requestId.length > 0)) {
-    const messageMeta = textElement('span', 'message-meta', '');
-    renderMessageMeta(messageMeta, modelLabel, meta);
-    header.append(messageMeta);
-  }
   const body = textElement('div', 'message-body', content);
+  // Each turn takes its own direction, so punctuation stays put in a right-to-left panel.
+  body.dir = 'auto';
   if (role === 'assistant') {
     body.dataset.streamPlaceholder = 'true';
   }
@@ -951,6 +1001,12 @@ function appendMessage(
   if (role === 'assistant') {
     const actions = document.createElement('div');
     actions.className = 'message-actions';
+    // The footer's quiet line: model and tokens belong to the answer, never to the prompt.
+    if (modelLabel.length > 0 || meta.length > 0 || requestId.length > 0) {
+      const messageMeta = textElement('span', 'message-meta', '');
+      renderMessageMeta(messageMeta, modelLabel, meta);
+      actions.append(messageMeta);
+    }
     actions.append(copyButton(body));
     if (requestId.length > 0 && requestInputs.has(requestId)) {
       actions.append(retryButton(requestId));
@@ -964,6 +1020,8 @@ function appendMessage(
     // opening a long thread quadratic (each append re-queried every turn).
     renumberTurns();
     setConversationVisibility();
+    // A new turn is one the reader asked for: follow it.
+    followingAnswer = true;
     article.scrollIntoView({ block: 'end', behavior: 'smooth' });
   }
   return body;
@@ -981,14 +1039,14 @@ function displayHistoryContent(message) {
 
 function historyMessageMeta(message) {
   const tokenTotal = (message.inputTokens ?? 0) + (message.outputTokens ?? 0);
-  return tokenTotal > 0 ? `${tokenTotal} ${labels.tokens} · ${labels.reported}` : '';
+  return tokenTotal > 0 ? `${tokenTotal} ${labels.tokens}` : '';
 }
 
 function historyMessageModelLabel(message) {
   if (typeof message.modelDisplayName === 'string' && message.modelDisplayName.length > 0) {
     return message.modelDisplayName;
   }
-  return [message.provider, message.model].filter(Boolean).join(' · ');
+  return answerModelLabel(message.provider, message.model);
 }
 
 function renderHistoryMessages(messages) {
@@ -1054,6 +1112,7 @@ function appendRewindAction(body, messageId) {
   const button = textElement('button', 'message-action', labels.rewindToHere);
   button.type = 'button';
   button.dataset.action = 'rewind';
+  button.title = labels.rewindToHere;
   button.addEventListener('click', () => {
     vscode.postMessage({ type: 'rewindToMessage', messageId });
   });
@@ -2217,10 +2276,16 @@ function renderApproval(request) {
       ? labels.alwaysAllow
       : labels.approve;
   elements.approvalReview.hidden =
-    !['finalDiff', 'protectedFinalDiff', 'webTextFinalDiff'].includes(request.kind) &&
-    request.reviewable !== true;
+    ![
+      'finalDiff',
+      'deleteFinalDiff',
+      'sessionlessFinalDiff',
+      'protectedFinalDiff',
+      'webTextFinalDiff',
+    ].includes(request.kind) && request.reviewable !== true;
+  const kindKey = `approvalKind${request.kind.charAt(0).toUpperCase()}${request.kind.slice(1)}`;
   elements.approvalKind.textContent = [
-    request.kind.replaceAll(/([A-Z])/gu, ' $1').trim(),
+    labels[kindKey] ?? labels.approvalRequired,
     request.effect?.risk,
   ]
     .filter(Boolean)
@@ -2562,6 +2627,11 @@ function renderAccountUsage(rows) {
   }
 }
 
+/** A card that waits for an answer stays on screen while the panel is disconnected. */
+function hidesSignedInView(state) {
+  return !state.connected && state.approvalRequest === undefined;
+}
+
 function renderState(state) {
   const previousState = currentState;
   currentState = state;
@@ -2569,7 +2639,7 @@ function renderState(state) {
   applyViewDensity(state.viewDensity);
   const authorizing = !state.connected && state.backendStatus === 'loading';
   elements.connectionGate.hidden = state.connected;
-  elements.authenticatedUi.hidden = !state.connected;
+  elements.authenticatedUi.hidden = hidesSignedInView(state);
   elements.disconnectedBrand.hidden = state.connected;
   elements.workspaceIdentity.hidden = !state.connected;
   elements.workspaceActions.hidden = !state.connected;
@@ -2637,6 +2707,7 @@ function renderState(state) {
   elements.effortMode.value = pendingEffortMode ?? state.effortMode ?? 'ULTRA';
   elements.speedMode.value = pendingSpeedMode ?? state.speedMode ?? '1X';
   elements.permissionMode.value = pendingPermissionMode ?? state.permissionMode;
+  elements.bypassBadge.hidden = state.permissionMode !== 'BYPASS_PERMISSIONS';
   endModelRefreshFeedback();
   renderModels(state.models);
   renderHistory(state.history);
@@ -3354,7 +3425,22 @@ function endDictation(announcement) {
   elements.voiceButton.classList.remove('listening');
   elements.voiceButton.title = labels.dictate;
   elements.voiceButton.setAttribute('aria-label', labels.dictate);
+  placeDictationButton(false);
   elements.announcer.textContent = announcement;
+}
+
+// The dictation button lives in the add menu. While the microphone is open it
+// stands beside Send, so stopping it is never hidden behind a closed menu.
+function placeDictationButton(listening) {
+  const button = elements.voiceButton;
+  const focused = document.activeElement === button;
+  document.querySelector(listening ? '#dictationSlot' : '#voiceHome')?.append(button);
+  if (listening) {
+    closeMoreSettings();
+    button.focus();
+  } else if (focused) {
+    elements.moreSettings.querySelector('summary')?.focus();
+  }
 }
 
 function startDictation() {
@@ -3412,6 +3498,7 @@ function startDictation() {
   elements.voiceButton.classList.add('listening');
   elements.voiceButton.title = labels.dictationStop;
   elements.voiceButton.setAttribute('aria-label', labels.dictationStop);
+  placeDictationButton(true);
   elements.announcer.textContent = labels.dictationListening;
 }
 
@@ -3432,10 +3519,12 @@ elements.prompt.addEventListener('input', (event) => {
 });
 
 elements.attachmentButton.addEventListener('click', () => {
+  closeMoreSettings(true);
   elements.attachmentInput.click();
 });
 
 elements.browserAttachButton?.addEventListener('click', () => {
+  closeMoreSettings(true);
   vscode.postMessage({ type: 'attachBrowserState' });
 });
 
@@ -3769,8 +3858,10 @@ elements.speedMode.addEventListener('change', () => {
 });
 
 elements.permissionMode.addEventListener('change', () => {
-  pendingPermissionMode = elements.permissionMode.value;
-  vscode.postMessage({ type: 'selectPermissionMode', mode: pendingPermissionMode });
+  const mode = elements.permissionMode.value;
+  // A mode that warns first is not held as chosen: a refusal must show the old one again.
+  pendingPermissionMode = ['AUTONOMOUS_SCOPED', 'BYPASS_PERMISSIONS'].includes(mode) ? null : mode;
+  vscode.postMessage({ type: 'selectPermissionMode', mode });
 });
 
 elements.contextMode.addEventListener('change', renderContextHint);
@@ -3865,6 +3956,7 @@ function applyViewDensity(density) {
 }
 
 elements.focusToggle.addEventListener('click', () => {
+  closeMoreSettings(true);
   vscode.postMessage({
     type: 'selectViewDensity',
     density: document.body.dataset.viewDensity === 'focus' ? 'full' : 'focus',
@@ -3924,21 +4016,6 @@ elements.routeToggle.addEventListener('click', () => {
   elements.routeToggle.setAttribute('aria-expanded', String(!expanded));
   elements.routeRail.hidden = expanded;
 });
-
-for (const suggestion of document.querySelectorAll('[data-prompt-kind]')) {
-  suggestion.addEventListener('click', () => {
-    const kind = suggestion.dataset.promptKind;
-    const key = `prompt${kind.charAt(0).toUpperCase()}${kind.slice(1)}`;
-    elements.prompt.value = labels[key] ?? '';
-    if (kind === 'plan') {
-      elements.agentMode.value = 'PLAN';
-      elements.agentMode.dispatchEvent(new Event('change'));
-    }
-    autoGrowPrompt();
-    syncSendAvailability();
-    elements.prompt.focus();
-  });
-}
 
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && !elements.connectionSettingsPanel.hidden) {
@@ -4096,7 +4173,7 @@ window.addEventListener('message', (event) => {
     beginTurn({
       requestId: message.requestId,
       content: String(message.content ?? ''),
-      attachments: [],
+      attachments: Array.isArray(message.attachments) ? message.attachments : [],
       modelLabel: String(message.modelLabel ?? ''),
       queued: false,
       waitingText: labels.connecting,
@@ -4135,6 +4212,13 @@ window.addEventListener('message', (event) => {
     }
     if (stream.type === 'USAGE' && reconcileStreamUsage(message.requestId, stream)) {
       return;
+    }
+    // Tool rows and notes now say what is happening: the waiting line has done its job.
+    if (
+      responseBody?.dataset.streamPlaceholder === 'true' &&
+      ['TOOL_LIVE', 'TOOL_NOTE', 'TOOL_ROW'].includes(stream.type)
+    ) {
+      responseBody.textContent = '';
     }
     appendStreamActivity(message.requestId, stream);
     if (stream.type !== 'CONTENT_DELTA' && typeof stream.label === 'string') {
@@ -4197,6 +4281,7 @@ window.addEventListener('message', (event) => {
         );
       }
       updateRequestMeta(message.requestId);
+      showFinishedAnswer(responseBody);
     }
     elements.streamStatus.textContent = labels.completed;
     responseBodies.delete(message.requestId);
@@ -4212,7 +4297,7 @@ window.addEventListener('message', (event) => {
       const meta = timeline?.querySelector('.message-meta');
       if (meta) {
         const streamState = streamStates.get(message.requestId);
-        const provenance = [streamState?.provider, streamState?.model].filter(Boolean).join(' · ');
+        const provenance = answerModelLabel(streamState?.provider, streamState?.model);
         renderMessageMeta(
           meta,
           provenance.length > 0 ? provenance : (streamState?.submittedModelLabel ?? ''),

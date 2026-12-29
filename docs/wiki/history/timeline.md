@@ -17,6 +17,14 @@ engineering log is [DETAILED_CHANGELOG.md](../../releases/DETAILED_CHANGELOG.md)
 - **Coverage.** The changelog has 148 distinct version headings, from 1.0.0 to 1.148.0, and each has an entry below; versions with no changelog heading are named where they fall (1.113.0, 1.128.0, 1.146.0). Versions below 1.0.0 are not in the changelog; they come from commit subjects and the changelog's "Earlier versions" paragraph. The 1.117.0 to 1.148.0 entries were added on 2026-12-24 from the changelog, the commit messages (read-only `git log`) and the change records.
 - Versioning changed twice. On 2026-09-30 a commit "relax versioning to release-only bumps" made a bump a release decision. On 2026-10-01 (1.91.0) every change to main became a release again, bumped by the pre-commit hook.
 
+## 1.170.0 (2026-12-29)
+
+At the owner's request a Bypass permissions mode was added, which runs without asking unless a written policy or a separate consent requires it; Auto Edit now applies reviewed edits and Plan refuses them ([change record](../../changes/2026-12-29-bypass-permissions.md)).
+
+The chat panel was redesigned at the owner's request: slim header, one-box composer, no message cards, Markdown answers, day-grouped history, and "Worked for" with a changed-files box ([change record](../../changes/2026-12-29-chat-redesign.md)).
+
+The model's sentence before a tool call shows between the rows, the duplicate "Summary" line is gone, and faults in the rows, chat tabs and the sidebar are fixed ([change record](../../changes/2026-12-29-narration-lines.md)).
+
 ## 1.169.0 (2026-12-29)
 
 One row per tool call, updated in place, replaces the requested, started and completed lines and the separate run card ([change record](../../changes/2026-12-29-tool-rows.md)). Releases 1.149.0 to 1.168.0 are not yet entered on this page; see [CHANGELOG.md](../../../CHANGELOG.md).

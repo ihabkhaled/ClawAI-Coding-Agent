@@ -99,7 +99,7 @@ for (const width of WIDTHS) {
     await expect(card).not.toContainText('Reading workspace');
     await expect(page.locator('.waiting-run .waiting-reason')).toHaveText(SENTENCE);
 
-    // The approval card overlays the view, so the jump is a keyboard action: Enter on
+    // The jump is a keyboard action too: Enter on
     // the button moves focus to the approval the person has to answer.
     await page.locator('#prompt').focus();
     await card.getByRole('button', { name: 'Go to approval' }).focus();

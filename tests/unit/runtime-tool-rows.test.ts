@@ -115,8 +115,8 @@ describe('ToolRows', () => {
   it('marks the open row waiting, then running again once answered', () => {
     const { rows, posted } = harness();
     rows.requested(requested('workspace.command', 'run', { executable: 'npm' }));
-    expect(rows.waiting()).toBe(true);
-    expect(rows.answered(true)).toBe(true);
+    expect(rows.waiting('call-1')).toBe(true);
+    expect(rows.answered('call-1', true)).toBe(true);
 
     expect(posted.map((row) => row.state)).toEqual(['running', 'waiting', 'running']);
     expect(posted.every((row) => row.callId === 'call-1')).toBe(true);
@@ -125,9 +125,39 @@ describe('ToolRows', () => {
   it('says nothing about waiting when no row is open', () => {
     const { rows, posted } = harness();
 
-    expect(rows.waiting()).toBe(false);
-    expect(rows.answered(true)).toBe(false);
+    expect(rows.waiting('call-1')).toBe(false);
+    expect(rows.answered(undefined, true)).toBe(false);
     expect(posted).toHaveLength(0);
+  });
+
+  it('marks the call that asked, not the newest of two parallel ones', () => {
+    const { rows, posted } = harness();
+    rows.requested(requested('workspace.files', 'delete', { path: 'a.ts' }, 'call-1'));
+    rows.requested(requested('workspace.files', 'read', { path: 'b.ts' }, 'call-2'));
+
+    rows.waiting('call-1');
+    rows.answered('call-1', true);
+
+    expect(posted.slice(2).map((row) => [row.callId, row.state])).toEqual([
+      ['call-1', 'waiting'],
+      ['call-1', 'running'],
+    ]);
+  });
+
+  it.each(['failed', 'denied', 'timed-out'])('never says Deleted on a %s delete', (status) => {
+    const { rows, posted } = harness();
+    rows.requested(requested('workspace.files', 'delete', { path: 'app.ts' }));
+    rows.completed({ invocationId: 'call-1', status });
+
+    expect(posted[1]).toMatchObject({ state: 'failed', verb: 'Deleting' });
+  });
+
+  it('never says Deleted on a rejected approval', () => {
+    const { rows, posted } = harness();
+    rows.requested(requested('workspace.files', 'delete', { path: 'app.ts' }));
+    rows.answered('call-1', false);
+
+    expect(posted[1]).toMatchObject({ state: 'failed', verb: 'Deleting' });
   });
 
   it('leaves no row spinning when the run is stopped', () => {

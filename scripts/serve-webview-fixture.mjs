@@ -1,5 +1,5 @@
 import { Buffer } from 'node:buffer';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import process, { cwd, stdout } from 'node:process';
@@ -13,7 +13,12 @@ const nonce = 'playwright-fixture-nonce';
 // data: module.
 const bundled = await build({
   bundle: true,
-  entryPoints: [join(root, 'src', 'webview', 'chat-markup.ts')],
+  stdin: {
+    contents:
+      "export { renderChatMarkup } from './src/webview/chat-markup';\nexport { CHAT_EXTRAS } from './src/webview/chat-extras';",
+    loader: 'ts',
+    resolveDir: root,
+  },
   external: ['vscode'],
   format: 'esm',
   platform: 'node',
@@ -50,6 +55,11 @@ const baseHtml = markupModule.renderChatMarkup({
   nonce,
   scriptUri: '/media/chat.js',
   styleUri: '/media/chat.css',
+  // The same extras, in the same order, as the panel loads.
+  extras: markupModule.CHAT_EXTRAS.map(({ id }) => ({
+    scriptUri: `/media/extras/${id}.js`,
+    styleUri: `/media/extras/${id}.css`,
+  })),
   translate: (message) => message,
 });
 const html = baseHtml
@@ -90,6 +100,18 @@ const assets = new Map([
     },
   ],
 ]);
+
+for (const { id } of markupModule.CHAT_EXTRAS) {
+  for (const [kind, type] of [
+    ['js', 'text/javascript; charset=utf-8'],
+    ['css', 'text/css; charset=utf-8'],
+  ]) {
+    const file = join(root, 'media', 'extras', `${id}.${kind}`);
+    if (existsSync(file)) {
+      assets.set(`/media/extras/${id}.${kind}`, { body: readFileSync(file), type });
+    }
+  }
+}
 
 const server = createServer((request, response) => {
   const asset = assets.get(request.url ?? '/');

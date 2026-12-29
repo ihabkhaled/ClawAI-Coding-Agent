@@ -1,9 +1,27 @@
 import type { DiagramPicture } from './diagram.types';
 import type { MathNode } from './tex-math.types';
 
+export interface AnswerRichListItem {
+  readonly children: readonly AnswerRichPart[];
+  readonly nested: boolean;
+}
+
 /** One piece of a finished answer, ready for the panel to draw without parsing anything. */
 export type AnswerRichPart =
   | { readonly kind: 'text'; readonly text: string }
+  | { readonly kind: 'code'; readonly text: string }
+  | { readonly kind: 'strong' | 'paragraph'; readonly children: readonly AnswerRichPart[] }
+  | {
+      readonly kind: 'heading';
+      readonly level: number;
+      readonly children: readonly AnswerRichPart[];
+    }
+  | {
+      readonly kind: 'list';
+      readonly ordered: boolean;
+      readonly start: number;
+      readonly items: readonly AnswerRichListItem[];
+    }
   /** A block this renderer does not draw, shown as code. */
   | { readonly kind: 'source'; readonly source: string }
   | {

@@ -26,6 +26,9 @@ export interface SessionConfigurationPort {
   selectEffortMode(mode: EffortMode): Promise<void>;
   selectSpeedMode(mode: SpeedMode): Promise<void>;
   selectPermissionMode(mode: PermissionMode): Promise<boolean>;
+  /** Bypass is named in the user's settings and has not been confirmed. */
+  settingsAskBypass?(changed: boolean): boolean;
+  adoptSettingsBypass?(): Promise<void>;
 }
 
 export interface SessionStatePort {
@@ -39,7 +42,11 @@ export interface SessionStatePort {
   /** Only the one field this service needs to read, from the wider snapshot. */
   readonly snapshot: {
     readonly organizationPolicy:
-      { readonly minimumPermissionMode: RankedPermissionMode | null } | undefined;
+      | {
+          readonly minimumPermissionMode: RankedPermissionMode | null;
+          readonly requireApproval?: readonly string[];
+        }
+      | undefined;
   };
 }
 

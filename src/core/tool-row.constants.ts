@@ -60,5 +60,11 @@ export const TOOL_ROW_LIST_KEYS: readonly string[] = ['operations', 'paths', 'fi
 /** Argument names holding what a call is about when it is not a file. */
 export const TOOL_ROW_QUERY_KEYS: readonly string[] = ['query', 'pattern', 'url'];
 
+/** Command text, for a call that is not an argv: shown from its start. */
+export const TOOL_ROW_COMMAND_KEYS: readonly string[] = ['command', 'script'];
+
+/** What else names a call that has no file, command or query. */
+export const TOOL_ROW_NAME_KEYS: readonly string[] = ['url', 'name', 'id'];
+
 /** Operation whose subjects are the quoted thing a search looked for. */
 export const TOOL_ROW_SEARCH_OPERATIONS: readonly string[] = ['search', 'glob'];

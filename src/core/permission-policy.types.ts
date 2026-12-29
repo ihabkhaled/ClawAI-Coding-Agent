@@ -11,15 +11,19 @@ export type PermissionMode =
   | 'MANUAL';
 export type PermissionOperation =
   | 'commandExecution'
+  | 'deleteFinalDiff'
   | 'editGeneration'
   | 'externalFinalDiff'
   | 'finalDiff'
   | 'protectedFinalDiff'
+  | 'sessionlessFinalDiff'
   | 'webTextFinalDiff'
   | 'workspaceContext';
 export type PermissionOutcome = 'allow' | 'ask' | 'deny';
 export type PermissionReason =
+  | 'bypassPermissions'
   | 'commandReviewRequired'
+  | 'deleteFinalDiffRequired'
   | 'finalDiffRequired'
   | 'externalFinalDiffRequired'
   | 'protectedFinalDiffRequired'
@@ -30,6 +34,7 @@ export type PermissionReason =
   | 'planReadOnly'
   | 'sensitivePath'
   | 'sessionApproval'
+  | 'sessionlessFinalDiffRequired'
   | 'strictApproval'
   | 'workspaceUntrusted';
 

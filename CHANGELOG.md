@@ -2,6 +2,48 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.170.0
+
+- The task list the agent keeps while it works shows in the answer as a live checklist ("Plan · 2 of 4") with done, current, pending and blocked steps, only in the answer of the run that set it.
+- New approval mode, Bypass permissions: commands, edits (protected files included) and tools run without asking. It warns when you switch it on and shows a badge in the header while it is on. It is not available under an organization limit, and a workspace or folder setting cannot switch it on. Secret paths, Workspace Trust and policy denies still apply. Questions your organization or project policy requires, connected-app consent, remote-control and scheduled-job approvals, and starting desktop control or sending screenshots still ask; single desktop actions do not.
+- Fixed: Auto Edit applies a reviewed edit without asking. Protected files, external output folders and changes after web text still ask.
+- Fixed: the Plan approval mode refuses final diffs instead of asking to apply them.
+- Bypass stays off until your organization's policy is loaded, and the Plan agent overrides it.
+- Fixed: Auto Edit asks before deleting, before writing specs, diagrams or debug cleanup, and where a policy requires approval. The Plan agent writes no file.
+- Fixed: command output and diffs on tool rows mask more secret assignments and hide the content of excluded files.
+- Changed: a stored `BYPASS_PERMISSIONS` no longer counts as Autonomous Scoped. In your own settings it takes effect only after you accept the warning.
+- Slimmer chat header in one row. The model card, token count and routing moved into the message box's add (+) menu, the Auto badge left the header, and the copyright line sits under the message box.
+- One message box. Attach, dictate, focus view, goal mode, find, pin, quote, bookmarks and the context meter are in its add (+) menu; while you dictate, or when the context is nearly full, the control comes out of the menu.
+- Messages are no longer cards. Your prompt is a soft bubble, and answers show headings, lists, code and bold, drawn as text only.
+- The empty chat no longer shows the four suggestion cards.
+- The approval card is no longer a pop-up: it sits at the end of the conversation, above the message box. A card that still waits stays visible if the panel disconnects.
+- A smaller approval card with the command in a code block, and Approve first. What is asked, and when, is not changed by the card.
+- History is grouped by day, and the model list is drawn by the panel.
+- A finished answer shows how long it took ("Worked for"), with a box of the changed files, Review and Undo.
+- The sentence the model writes before a tool call now shows as a plain line between the rows, and the "Summary" line that repeated the answer is gone. Only models that call tools natively write one.
+- Tool calls made one after another are grouped under one "Explored" or "Worked" header with counts. A running group shows its latest three rows, a finished one folds, and a failure that was not later fixed keeps it open.
+- A command row can show its output and an edit row its changes, with added and removed line counts. Both are cut to the latest or first lines, and a failed row opens by itself.
+- While a run is working, one line at the bottom counts the seconds and says when nothing has arrived for a while.
+- Esc stops the one working run on screen, when no menu, list, question or find bar is open and you are not typing in a field; with two it stops neither. An edit row offers Open diff and Revert (every change of the last run to those files, after a confirmation), and a long command output opens on its last lines with "Show all N lines" up to the size cap.
+- A finished answer scrolls into view, unless you had scrolled up.
+- Fixed: with parallel calls, "Waiting for your approval" could show on the wrong row.
+- Fixed: shell, HTTP and command rows now say what they are about, and file paths are redacted like the rest.
+- Fixed: a failed or denied row no longer uses the success word ("Deleted"), and a finished row no longer restarts its clock.
+- Fixed: a message sent from the sidebar opened an empty tab; it now shows your message and answer.
+- Fixed: a chat tab received other conversations' run details; each tab gets only its own.
+- Fixed: "Continuing an interrupted run" came back after reload once the run ended or you switched conversation.
+- Fixed: stopping a run replaced the answer text already on screen with the "cancelled" line. The text now stays.
+- Fixed: in a narrow message box, the run mode and effort stay readable; only the model name shrinks.
+- Fixed: a running turn has no footer, and "Connecting" clears once tool rows arrive.
+- Fixed: each message and paragraph takes its own direction, so right-to-left text keeps its punctuation.
+- Fixed: the answer footer shows the model's display name, and the approval card shows a translated kind label.
+- The approval overlay no longer blurs the chat behind it, and the add (+) menu fits a 320px panel.
+- Fixed: high-contrast themes show button borders.
+- The model details appear once, in the add menu, labelled "Current model".
+- The Bypass permissions warning is visible in the header, not behind a menu.
+- Fixed: text such as `2**8` or `src/**` is no longer drawn bold, and fenced code inside a list keeps its indentation. The Markdown patterns are faster.
+- Fixed: picking the conversation that is already open no longer reloads it.
+
 ## 1.169.0
 
 - Each tool call is now one row in the chat timeline that updates in place: Reading becomes Read, a failed row shows why, and Stop ends the spinning rows.

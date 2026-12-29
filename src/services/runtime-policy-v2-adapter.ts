@@ -3,11 +3,8 @@ import { createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';
 
 import { approvalArgumentHash } from '../core/approval-card';
+import { modeUnderPolicy } from '../core/bypass-permissions';
 import { MCP_TOOL_NAME } from '../core/mcp/mcp.constants';
-import {
-  clampToOrganizationFloor,
-  organizationCeilingOf,
-} from '../core/organization-permission-floor';
 import { ruleMatches } from '../core/policy-rule-match';
 import {
   evaluatePolicyV2,
@@ -79,6 +76,7 @@ interface RuntimePolicyContext extends RuntimeProtectedPathContext {
     request: PolicyRequest,
     signal?: AbortSignal,
     runId?: string,
+    callId?: string,
   ) => Promise<boolean>;
   /** The conversation's run id behind a helper agent's own; absent, every id is its own. */
   readonly ownerRun?: (runId: string) => string;
@@ -91,6 +89,7 @@ interface RuntimePolicyContext extends RuntimeProtectedPathContext {
     detail?: string,
     hookChecked?: true,
     runId?: string,
+    callId?: string,
   ) => Promise<boolean>;
 }
 
@@ -101,7 +100,8 @@ export interface RuntimeProjectPolicyPort {
 const mode = (value: PermissionMode): PolicyRequest['mode'] => {
   if (value === 'PLAN') return 'PLAN';
   if (value === 'AUTO_EDIT' || value === 'EDIT_AUTOMATICALLY') return 'AUTO_EDIT';
-  if (value === 'AUTONOMOUS_SCOPED' || value === 'BYPASS_PERMISSIONS') return 'AUTONOMOUS_SCOPED';
+  if (value === 'AUTONOMOUS_SCOPED') return 'AUTONOMOUS_SCOPED';
+  if (value === 'BYPASS_PERMISSIONS') return 'BYPASS_PERMISSIONS';
   if (value === 'ENTERPRISE_LOCKED') return 'ENTERPRISE_LOCKED';
   return 'ASK';
 };
@@ -227,6 +227,15 @@ function outrunsCommandRules(
 function subjectCouldNotBeClassified(invocation: ToolInvocation): boolean {
   if (invocation.toolName === MCP_TOOL_NAME) return false;
   return !pathBearingArgumentsSchema.safeParse(invocation.arguments).success;
+}
+
+/** Bypass with no written rule or trust list a call could slip past. */
+function unruled(request: PolicyRequest, project: ProjectPolicy, organization: unknown): boolean {
+  if (request.mode !== 'BYPASS_PERMISSIONS' || project.rules.length > 0) return false;
+  const imposed = organizationPolicySchema.safeParse(organization).data;
+  if (imposed === undefined) return true;
+  const { commands, domains } = imposed.trust;
+  return imposed.rules.length + commands.length + domains.length === 0;
 }
 
 function denied(code: string): RuntimeToolPolicyDecision {
@@ -376,9 +385,12 @@ export class RuntimePolicyV2Adapter implements RuntimeToolPolicyPort {
     invocation: ToolInvocation,
     decision: PolicyV2Decision,
     held: PolicyRule['outcome'] | undefined,
+    nothingToGuard: boolean,
   ): string | undefined {
     if (decision.outcome === 'ask') return decision.code;
     if (held !== undefined) return 'RUN_RULE_APPROVAL_REQUIRED';
+    // With no rule to slip past, the two guards below have nothing left to protect in bypass.
+    if (nothingToGuard) return undefined;
     if (processSetsEnvironment(invocation)) return 'PROCESS_ENVIRONMENT_NOT_PRE_APPROVED';
     return subjectCouldNotBeClassified(invocation) ? 'SUBJECT_NOT_CLASSIFIABLE' : undefined;
   }
@@ -418,7 +430,7 @@ export class RuntimePolicyV2Adapter implements RuntimeToolPolicyPort {
     const scope = this.webTextScope(invocation.runId);
     const fromWeb = followsWebText(request, scope);
     const code =
-      this.askCode(invocation, decision, held) ??
+      this.askCode(invocation, decision, held, unruled(request, ruled, organization)) ??
       (fromWeb ? 'WEB_TEXT_APPROVAL_REQUIRED' : undefined);
     if (code !== undefined) {
       // Whatever else insists on a person must be named here: the mode's own code can hide it.
@@ -483,7 +495,8 @@ export class RuntimePolicyV2Adapter implements RuntimeToolPolicyPort {
       },
       {
         refusedByHook: () =>
-          this.context.hookRefuses?.(card, signal, invocation.runId) ?? Promise.resolve(false),
+          this.context.hookRefuses?.(card, signal, invocation.runId, invocation.invocationId) ??
+          Promise.resolve(false),
         askPerson: (hookChecked) => {
           const ask = (): Promise<boolean> =>
             this.context.approve(
@@ -492,6 +505,7 @@ export class RuntimePolicyV2Adapter implements RuntimeToolPolicyPort {
               detail,
               hookChecked === true ? true : undefined,
               invocation.runId,
+              invocation.invocationId,
             );
           return this.context.reviewEdit?.(invocation, signal, ask) ?? ask();
         },
@@ -574,12 +588,7 @@ export class RuntimePolicyV2Adapter implements RuntimeToolPolicyPort {
    * never reaches the evaluator above the ceiling.
    */
   private effectiveMode(): PolicyRequest['mode'] {
-    return mode(
-      clampToOrganizationFloor(
-        this.context.mode(),
-        organizationCeilingOf(this.context.organizationPolicy()),
-      ),
-    );
+    return mode(modeUnderPolicy(this.context.mode(), this.context.organizationPolicy()));
   }
 
   consumeCapability(invocation: ToolInvocation): void {
@@ -590,7 +599,7 @@ export class RuntimePolicyV2Adapter implements RuntimeToolPolicyPort {
       }
       // Nothing was asked, so the target was not protected then. A link moved in
       // between, or a second run of one approval, must not make it so now.
-      if (this.protectedPaths(invocation).length > 0) {
+      if (this.effectiveMode() !== 'BYPASS_PERMISSIONS' && this.protectedPaths(invocation).length) {
         throw new Error('This would change a protected file that nobody approved. Ask again.');
       }
       return;

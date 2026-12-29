@@ -5,7 +5,7 @@
   const section = document.querySelector('#hunkReview');
   const actions = document.querySelector('#approvalPanel .approval-actions');
   if (!section || !actions || !window.clawExtras) return;
-  // The approval is a modal dialog that covers the page, so the list lives in it.
+  // The list belongs to the approval, so it lives inside the approval card.
   actions.before(section);
 
   const list = section.querySelector('#hunkReviewList');

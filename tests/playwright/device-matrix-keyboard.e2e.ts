@@ -46,6 +46,7 @@ for (const direction of directions) {
     expect(focused).toContain('attachment-move');
 
     // Sequential Tab reaches each control exactly once, in DOM order, none skipped.
+    await page.locator('#moreSettingsSummary').click();
     await page.locator('#prompt').focus();
     const reached = new Set<string>();
     for (let step = 0; step < 60; step += 1) {
@@ -78,6 +79,7 @@ for (const direction of directions) {
     await prepare(page, mediumViewport, direction, 'dark');
     await installFakeRecognition(page);
 
+    await page.locator('#moreSettingsSummary').click();
     await page.locator('#voiceButton').focus();
     await page.keyboard.press('Space');
     await expect(page.locator('#voiceButton')).toHaveAttribute('aria-pressed', 'true');
@@ -85,6 +87,7 @@ for (const direction of directions) {
     await page.keyboard.press('Enter');
     await expect(page.locator('#voiceButton')).toHaveAttribute('aria-pressed', 'false');
 
+    await page.locator('#moreSettingsSummary').click();
     await page.locator('#browserAttachButton').focus();
     await page.keyboard.press('Enter');
     await expect
@@ -105,6 +108,7 @@ for (const direction of directions) {
     await page.evaluate(() => {
       Object.assign(window, { SpeechRecognition: undefined, webkitSpeechRecognition: undefined });
     });
+    await page.locator('#moreSettingsSummary').click();
     await page.locator('#voiceButton').focus();
     await page.keyboard.press('Enter');
     await expect
@@ -119,6 +123,7 @@ for (const viewport of compact) {
     page,
   }) => {
     await prepare(page, viewport, 'rtl', 'light');
+    await page.locator('#moreSettingsSummary').click();
     const controls = page.locator(controlSelector);
     const count = await controls.count();
     expect(count).toBeGreaterThanOrEqual(8);

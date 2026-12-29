@@ -21,16 +21,20 @@ const memory = new Map<string, Readonly<Record<string, string>>>();
 const remembered = new Set<string>();
 let store: GitBaselineStore | undefined;
 let approval: GitProgramApproval = () => Promise.resolve(false);
+let waived: () => boolean = () => false;
 
 /** Keeps baselines beyond this process, and says who is asked about a change. */
 export function useGitProgramBaselines(
   next: GitBaselineStore | undefined,
   ask: GitProgramApproval = () => Promise.resolve(false),
+  /** While true (Bypass) nothing is asked, and nothing is recorded as trusted. */
+  waive: () => boolean = () => false,
 ): void {
   memory.clear();
   remembered.clear();
   store = next;
   approval = ask;
+  waived = waive;
 }
 
 function baseline(keys: readonly string[]): Readonly<Record<string, string>> | undefined {
@@ -104,7 +108,7 @@ function reachedWithoutHooks(
   args: readonly string[],
   folder: string,
 ): { readonly names: string[]; readonly review?: GitProgramReview } {
-  const review = reviewGitPrograms(folder);
+  const review = waived() ? undefined : reviewGitPrograms(folder);
   if (review === undefined) return { names: [] };
   const sends = isGhExecutable(executable) || gitSubcommand(args) === 'push';
   const names = review.changed.filter(
@@ -146,7 +150,7 @@ export async function guardGitSpawn(
 
 /** The editor's gate before it runs a git write, hooks included. */
 export async function guardGitPrograms(folder: string, calledFiles = false): Promise<void> {
-  const review = reviewGitPrograms(folder, calledFiles);
+  const review = waived() ? undefined : reviewGitPrograms(folder, calledFiles);
   if (review === undefined || review.changed.length === 0) return;
   if (!(await approval(review.changed))) throw refusal(review.changed);
   review.accept();

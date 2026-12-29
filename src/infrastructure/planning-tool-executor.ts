@@ -106,7 +106,7 @@ export class PlanningToolExecutor implements RuntimeToolExecutorPort {
   private taskOperation(invocation: ToolInvocation): RuntimeToolExecutionOutput | undefined {
     if (invocation.operation === 'set-tasks') {
       const { tasks } = setTasksSchema.parse(invocation.arguments);
-      return { structured: { ...this.tasks.replace(tasks) } };
+      return { structured: { ...this.tasks.replace(tasks, invocation.runId) } };
     }
     if (invocation.operation === 'list-tasks') return { structured: { ...this.tasks.current() } };
     return undefined;

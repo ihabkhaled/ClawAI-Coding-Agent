@@ -63,8 +63,7 @@
 }
 
 .tool-row[data-state='done'] .activity-marker {
-  background: var(--vscode-descriptionForeground, currentColor);
-  opacity: 0.7;
+  background: var(--vscode-charts-green, currentColor);
 }
 
 .tool-row[data-state='failed'] {
@@ -86,6 +85,105 @@
 
 .tool-row[data-state='waiting'] .activity-marker {
   background: var(--vscode-editorWarning-foreground, currentColor);
+}
+
+/* A run of calls folds under one header; a single call shows as it is. */
+.tool-group,
+.tool-group-rows {
+  display: block;
+  min-width: 0;
+}
+
+.tool-group > details {
+  min-width: 0;
+}
+
+.tool-group-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tool-group summary:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4em;
+  min-width: 0;
+  cursor: pointer;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.tool-group summary::-webkit-details-marker {
+  display: none;
+}
+
+.tool-group summary:not([hidden])::after {
+  content: '\25B8';
+  color: var(--vscode-descriptionForeground, inherit);
+}
+
+.tool-group details[open] > summary:not([hidden])::after {
+  content: '\25BE';
+}
+
+.tool-group summary .activity-marker {
+  flex: 0 0 auto;
+  align-self: center;
+  inline-size: 0.6em;
+  block-size: 0.6em;
+  border-radius: 50%;
+  background: var(--vscode-descriptionForeground, currentColor);
+}
+
+.tool-group[data-state='done'] summary .activity-marker {
+  background: var(--vscode-charts-green, currentColor);
+}
+
+.tool-group[data-state='failed'] summary .activity-marker {
+  background: var(--vscode-errorForeground, currentColor);
+}
+
+.tool-group-counts,
+.tool-group-failed {
+  color: var(--vscode-descriptionForeground, inherit);
+}
+
+.tool-group-failed:empty {
+  display: none;
+}
+
+.tool-group summary:not([hidden]) ~ .tool-group-rows {
+  padding-inline-start: 1.1em;
+}
+
+.tool-group-earlier:not([hidden]) {
+  display: block;
+  margin-inline-start: 1.1em;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--vscode-textLink-foreground, inherit);
+  font: inherit;
+  font-size: 0.85em;
+  cursor: pointer;
+}
+
+.tool-row[hidden] {
+  display: none;
+}
+
+/* The model's own sentence between rows: plain text, lined up with the row text. */
+.tool-note {
+  display: block;
+  min-width: 0;
+  margin-block: 0.4em;
+  padding-inline-start: 1.1em;
+  color: var(--vscode-foreground, inherit);
+  font-size: var(--fs-md, inherit);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 @keyframes tool-row-spin {

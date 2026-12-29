@@ -1,8 +1,6 @@
 /* chat-navigation: colours come from the editor theme; every offset is logical, so right to left works. */
 .chat-nav {
   display: grid;
-  gap: var(--sp-1);
-  padding-block: var(--sp-1);
   padding-inline: var(--sp-2);
   font-size: var(--fs-xs);
 }
@@ -129,6 +127,7 @@
 
 .message.chat-nav-current .message-card {
   outline: 1px dashed var(--vscode-editor-findMatchBorder, var(--vscode-focusBorder));
+  outline-offset: 4px;
 }
 
 .message.chat-nav-flash .message-card {

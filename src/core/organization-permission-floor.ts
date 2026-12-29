@@ -30,8 +30,9 @@ const PERMISSIVENESS: Readonly<Record<PermissionMode, number>> = {
   ASK: 2,
   EDIT_AUTOMATICALLY: 3,
   AUTO_EDIT: 3,
-  BYPASS_PERMISSIONS: 4,
   AUTONOMOUS_SCOPED: 4,
+  // Above every ceiling an organization can name, so any ceiling rules it out.
+  BYPASS_PERMISSIONS: 5,
 };
 
 const CEILING_RANK: Readonly<Record<RankedPermissionMode, number>> = {

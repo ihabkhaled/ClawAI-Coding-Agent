@@ -44,8 +44,14 @@ export class RuntimeRecoveryLauncher {
         }
         projector.project(event);
       },
-      onApproval: (phase, effect) => {
-        projector.approval(phase, effect);
+      onApproval: (phase, effect, callId) => {
+        projector.approval(phase, effect, callId);
+      },
+      onToolDetail: (invocation, result) => {
+        projector.toolDetail(invocation, result);
+      },
+      onToolDiff: (preview) => {
+        projector.toolDiff(preview);
       },
       // A window message, not a panel notice: at startup no panel may be open.
       onToolCallInterrupted: () => {
@@ -58,21 +64,26 @@ export class RuntimeRecoveryLauncher {
     };
     void withStudioAppApprovals(this.studio, input, (next) => this.studio.recover(next))
       .then(async (recovered) => {
-        if (recovered || cardPosted) await this.settle(projector, controller.signal);
+        if (recovered || cardPosted) await this.settle(projector, requestId, controller.signal);
       })
       .catch(async (error: unknown) => {
         if (!controller.signal.aborted) this.logger.error('Runtime startup recovery failed', error);
         // A card on screen must end, or it spins for ever.
-        if (cardPosted) await this.settle(projector, controller.signal);
+        if (cardPosted) await this.settle(projector, requestId, controller.signal);
       })
       .finally(() => {
         if (this.controller === controller) this.controller = undefined;
       });
   }
 
-  private async settle(projector: RuntimeUiProjector, signal: AbortSignal): Promise<void> {
+  private async settle(
+    projector: RuntimeUiProjector,
+    requestId: string,
+    signal: AbortSignal,
+  ): Promise<void> {
     if (signal.aborted) await projector.settleStopped(signal);
     else await projector.settle();
+    this.view()?.releaseRequest(requestId);
   }
 
   dispose(): void {

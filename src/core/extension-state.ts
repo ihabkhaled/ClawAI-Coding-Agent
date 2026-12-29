@@ -41,6 +41,8 @@ export interface ExtensionSnapshot {
   questionRequest: UserQuestion | undefined;
   findings: readonly Finding[];
   tasks: readonly AgentTask[];
+  /** The request whose run set `tasks`: the only answer they are drawn in. */
+  tasksRequestId?: string | undefined;
   artifacts: readonly DeliveredArtifact[];
   organizationPolicy: OrganizationPolicy | undefined;
   backendUrl: string;

@@ -17,6 +17,7 @@ const EVENT = { type: 'text', payload: {} };
 function harness(recover: (input: RuntimeStudioInput) => Promise<boolean>) {
   const view = {
     keepRequest: vi.fn(),
+    releaseRequest: vi.fn(),
     postCommandTurn: vi.fn(async () => undefined),
     postEvent: vi.fn(async () => undefined),
     postError: vi.fn(async () => undefined),
@@ -48,6 +49,10 @@ describe('RuntimeRecoveryLauncher chat card', () => {
     expect(view.postCommandTurn).toHaveBeenCalledTimes(1);
     expect(view.keepRequest).toHaveBeenCalledWith(expect.stringContaining('runtime-recovery:'));
     expect(view.keepRequest).toHaveBeenCalledBefore(view.postCommandTurn);
+    // The run is over, so the kept card must not come back on a later reload.
+    await vi.waitFor(() => {
+      expect(view.releaseRequest).toHaveBeenCalledWith(view.keepRequest.mock.calls[0]?.[0]);
+    });
   });
 
   it('posts no card and settles nothing when no event arrives', async () => {

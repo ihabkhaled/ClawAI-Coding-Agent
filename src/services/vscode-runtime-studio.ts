@@ -25,12 +25,6 @@ import {
 } from '../infrastructure/quality-tool-executor';
 import { nodeTimers, WorkspaceScheduleStore } from '../infrastructure/schedule-store';
 import { createVscodeCrossWindowMailbox } from '../infrastructure/vscode-cross-window-mailbox';
-import {
-  SocketPortInspector,
-  VscodeDevelopmentServiceAdapter,
-  VscodeDevelopmentServiceReadiness,
-  VscodeServiceCheckpointStore,
-} from '../infrastructure/vscode-development-service-adapter';
 import { VscodeFileTransactionAdapter } from '../infrastructure/vscode-file-transaction-adapter';
 import { VscodeIntelligenceIndex } from '../infrastructure/vscode-intelligence-index';
 import { VscodeObservabilitySink } from '../infrastructure/vscode-observability-sink';
@@ -51,7 +45,6 @@ import { attachClawAiConnections } from './clawai-connections-vscode';
 import { ContainerEngineService } from './container-engine-service';
 import { conversationEndPort } from './conversation-end-service';
 import { desktopToolRegistrations } from './desktop-screen-registry';
-import { DevelopmentServiceManager } from './development-service-manager';
 import { EvidenceBundleService } from './evidence-bundle-service';
 import { ExecutionTargetRegistry } from './execution-target-registry';
 import { userRunsRepositoryHooks } from './feature-settings';
@@ -73,6 +66,7 @@ import { watchedRouter, type RuntimeToolRouter } from './runtime-outside-text';
 import { RuntimePolicyV2Adapter } from './runtime-policy-v2-adapter';
 import { browserOriginApproval, gitCommitApproval } from './runtime-studio-approvals';
 import { databaseToolRegistration } from './runtime-studio-database';
+import { assembleDevelopmentServices } from './runtime-studio-development-services';
 import { elevationBroker } from './runtime-studio-elevation';
 import { executeRuntimeStudio } from './runtime-studio-execution';
 import { gitToolRegistration } from './runtime-studio-git';
@@ -81,6 +75,7 @@ import {
   hashRuntimeValue,
   runtimeBrowserScope,
   enforcedModeOf,
+  studioDirectApprovals,
   protectedPathPorts,
   runtimeFingerprint,
   runtimeFlagshipHostIdentityHash,
@@ -184,6 +179,7 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
       new WorkspaceMutationGate(),
       () => this.configuration.read().autosave,
     );
+    this.runs.edits = this.transactions.onDidApply;
     this.schedules = new ScheduledTaskService(
       new WorkspaceScheduleStore(context.workspaceState),
       nodeTimers,
@@ -239,12 +235,9 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
       },
       new ProjectPolicyService(this.workspaceScope),
     );
-    this.git = new GitAgentService(
-      this.files,
-      gitCommitApproval(approvals),
-      userRunsRepositoryHooks,
-    );
-    this.pullRequests = assemblePullRequests({ files: this.files, git: this.git, approvals });
+    const ask = studioDirectApprovals(approvals, this.configuration, this.state);
+    this.git = new GitAgentService(this.files, gitCommitApproval(ask), userRunsRepositoryHooks);
+    this.pullRequests = assemblePullRequests({ files: this.files, git: this.git, approvals: ask });
     const containers = new ContainerEngineService(
       this.files,
       () => this.state.snapshot.user?.id ?? 'account:anonymous',
@@ -262,7 +255,7 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
     const browser = new BrowserControllerService(
       browserDriver,
       () => runtimeBrowserScope(this.configuration.read()),
-      browserOriginApproval(approvals),
+      browserOriginApproval(ask),
     );
     const readiness = new ServerReadinessService(
       () => runtimeBrowserScope(this.configuration.read()),
@@ -279,24 +272,21 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
       new VscodeWorkspaceDiagnostics(),
       new VscodeWorkspaceSymbols(this.files),
     );
-    this.stores = createRunScopedStores(this.state);
+    this.stores = createRunScopedStores(this.state, (runId) => this.runs.inputOf(runId)?.requestId);
     this.journals = new RunJournalService(
       new VscodeRunJournalStorage(context.globalStorageUri),
       new VscodeRunJournalKeyStore(context.secrets),
     );
     const evidence = new EvidenceBundleService(new DeterministicEvidenceArchive());
-    const developmentServices = new DevelopmentServiceManager(
-      new VscodeDevelopmentServiceAdapter(
-        this.processes,
-        containers,
-        this.files,
-        () => this.state.snapshot.user?.id ?? 'account:anonymous',
-        () => this.workspaceScope.snapshot().selectedFolderKey ?? 'workspace:missing',
-      ),
-      new VscodeDevelopmentServiceReadiness(readiness),
-      new SocketPortInspector(),
-      new VscodeServiceCheckpointStore(context.workspaceState),
-    );
+    const developmentServices = assembleDevelopmentServices({
+      processes: this.processes,
+      containers,
+      files: this.files,
+      readiness,
+      workspaceState: context.workspaceState,
+      accountId: () => this.state.snapshot.user?.id ?? 'account:anonymous',
+      folderKey: () => this.workspaceScope.snapshot().selectedFolderKey ?? 'workspace:missing',
+    });
     const subAgentLane = assembleSubAgents({
       runtime: {
         backend,
@@ -340,7 +330,7 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
           this.targetManifestHash,
         ),
     });
-    const elevation = elevationBroker(context.extensionUri, approvals);
+    const elevation = elevationBroker(context.extensionUri, ask);
     this.mcp = mcpToolRegistration(
       context,
       this.workspaceScope,
@@ -366,7 +356,7 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
       this.pullRequests.registration,
       reviewToolRegistration({ git: this.git, agents: subAgents, findings: this.stores.findings }),
       { definition: containerToolDefinition, executor: new ContainerToolExecutor(containers) },
-      databaseToolRegistration(context, this.files, approvals),
+      databaseToolRegistration(context, this.files, ask),
       { definition: qualityToolDefinition, executor: quality },
       {
         definition: browserToolDefinition,

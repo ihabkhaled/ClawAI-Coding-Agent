@@ -61,3 +61,16 @@ describe('AgentTaskService', () => {
     expect(update).toHaveBeenLastCalledWith({ tasks: [] });
   });
 });
+
+describe('AgentTaskService ownership', () => {
+  it('publishes the request behind the run that set the list', () => {
+    const update = vi.fn();
+    const tasks = new AgentTaskService({ update }, (runId) => `request-of-${runId}`);
+
+    tasks.replace([task()], 'run-1');
+    tasks.clear();
+
+    expect(update.mock.calls[0]?.[0]).toMatchObject({ tasksRequestId: 'request-of-run-1' });
+    expect(update.mock.calls[1]?.[0]).toEqual({ tasks: [], tasksRequestId: undefined });
+  });
+});

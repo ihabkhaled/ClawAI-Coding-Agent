@@ -36,6 +36,15 @@
   const noBookmarks = byId('chatNavNoBookmarks');
   const announcer = byId('chatNavAnnouncer');
   const historySelect = byId('historySelect');
+  // The four tools live in the composer's add menu; find and bookmarks open above the composer.
+  const menu = byId('moreSettings');
+  const toolbar = findButton.parentElement;
+  byId('menuTools')?.append(toolbar);
+  const closeMenu = () => {
+    if (menu !== null) menu.open = false;
+  };
+  const focusTool = (tool) =>
+    (menu === null || menu.open ? tool : menu.querySelector('summary'))?.focus();
   const highlights =
     typeof CSS !== 'undefined' && 'highlights' in CSS && typeof Highlight === 'function';
 
@@ -143,10 +152,13 @@
     const text = selectedAnswerText();
     // Moving to the button with the keyboard keeps the selection; anything else forgets it.
     if (text !== '') quote = text;
-    else if (!root.contains(document.activeElement)) quote = '';
+    else if (!(menu ?? root).contains(document.activeElement)) quote = '';
     quoteButton.disabled = quote === '';
   });
-  quoteButton.addEventListener('click', insertQuote);
+  quoteButton.addEventListener('click', () => {
+    closeMenu();
+    insertQuote();
+  });
 
   // ----- Find -----
 
@@ -247,10 +259,14 @@
     find = { ranges: [], index: -1, capped: false };
     clearPaint();
     findCount.textContent = '';
-    findButton.focus();
+    focusTool(findButton);
   }
 
-  findButton.addEventListener('click', () => (findBar.hidden ? openFind() : closeFind()));
+  findButton.addEventListener('click', () => {
+    closeMenu();
+    if (findBar.hidden) openFind();
+    else closeFind();
+  });
   byId('chatNavNext').addEventListener('click', () => step(1));
   byId('chatNavPrevious').addEventListener('click', () => step(-1));
   byId('chatNavFindClose').addEventListener('click', closeFind);
@@ -368,13 +384,16 @@
     const open = bookmarkList.hidden;
     bookmarkList.hidden = !open;
     bookmarksButton.setAttribute('aria-expanded', String(open));
+    closeMenu();
+    if (open) bookmarkList.focus();
+    else focusTool(bookmarksButton);
   });
   bookmarkList.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
     event.preventDefault();
     bookmarkList.hidden = true;
     bookmarksButton.setAttribute('aria-expanded', 'false');
-    bookmarksButton.focus();
+    focusTool(bookmarksButton);
   });
 
   function startJump({ messageId, threadId: thread }) {
@@ -457,7 +476,7 @@
   }
 
   function decorateCode(article, body) {
-    const blocks = parseBlocks(body.textContent ?? '');
+    const blocks = parseBlocks(window.clawExtras.answerSource?.(body) ?? body.textContent ?? '');
     const signature = blocks.map((block) => `${block.info}\u0001${block.code}`).join('\u0002');
     if (codeSignatures.get(article) === signature) return;
     codeSignatures.set(article, signature);
@@ -480,6 +499,7 @@
     if (article.querySelector('[data-nav-bookmark]') === null) {
       const toggle = button('message-action', labels.bookmark, () => toggleBookmark(article));
       toggle.dataset.navBookmark = 'true';
+      toggle.title = labels.bookmark;
       toggle.setAttribute('aria-pressed', 'false');
       article.dataset.navBookmarked = 'true';
       (article.querySelector('.message-actions') ?? article.querySelector('.message-card')).append(

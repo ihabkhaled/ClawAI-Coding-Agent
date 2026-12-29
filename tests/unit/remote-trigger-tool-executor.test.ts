@@ -207,6 +207,7 @@ describe('runtime.remote policy classification', () => {
       undefined,
       undefined,
       expect.any(String),
+      expect.any(String),
     );
   });
 });

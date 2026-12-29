@@ -14,6 +14,7 @@ vi.mock('vscode', () => ({
 }));
 
 import { RuntimeUiProjector } from '../../src/services/runtime-ui-projection';
+import { RUNTIME_EMPTY_TURN_SUMMARY } from '../../src/services/runtime-ui-projection.constants';
 
 import type { RuntimeEvent } from '../../src/core/runtime/runtime-protocol.schemas';
 import type { OutputLogger } from '../../src/infrastructure/output-logger';
@@ -94,6 +95,48 @@ describe('runtime UI projection', () => {
       REQUEST_ID,
     );
     expect(view.postError).not.toHaveBeenCalled();
+  });
+
+  const notes = (view: ReturnType<typeof harness>['view']) =>
+    view.postEvent.mock.calls
+      .map(([posted]) => posted as { type: string })
+      .filter((posted) => posted.type === 'TOOL_NOTE');
+
+  it('posts one note, and no Summary line, for a turn that only narrates', () => {
+    const { projector, view } = harness();
+    projector.project(event('model.summary', { turnId: 'turn-0001', summary: 'Reading it.' }));
+
+    expect(view.postEvent.mock.calls).toEqual([
+      [{ type: 'TOOL_NOTE', turnId: 'turn-0001', text: 'Reading it.' }, REQUEST_ID],
+    ]);
+  });
+
+  it('posts no note for the answer turn, whose summary repeats the answer', () => {
+    const { projector, view } = harness();
+    projector.project(event('model.delta', { turnId: 'turn-0002', text: 'Done.\nMore.' }));
+    projector.project(event('model.summary', { turnId: 'turn-0002', summary: 'Done.' }));
+
+    expect(notes(view)).toEqual([]);
+    expect(view.postEvent).toHaveBeenCalledTimes(1);
+  });
+
+  it('posts no note for a turn with no text', () => {
+    const { projector, view } = harness();
+    projector.project(
+      event('model.summary', { turnId: 'turn-0003', summary: RUNTIME_EMPTY_TURN_SUMMARY }),
+    );
+
+    expect(view.postEvent).not.toHaveBeenCalled();
+  });
+
+  it('redacts a secret in a note', () => {
+    const { projector, view } = harness();
+    projector.project(
+      event('model.summary', { turnId: 'turn-0004', summary: 'Using api_key=not-a-real-value' }),
+    );
+
+    expect(JSON.stringify(notes(view))).not.toContain('not-a-real-value');
+    expect(JSON.stringify(notes(view))).toContain('[REDACTED]');
   });
 
   it('reports a terminal failure with its stable reason instead of leaving the card running', async () => {

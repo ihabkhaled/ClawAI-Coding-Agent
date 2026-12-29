@@ -28,6 +28,7 @@ describe('RuntimePolicyV2Adapter effect classification', () => {
       undefined,
       undefined,
       expect.any(String),
+      expect.any(String),
     );
   });
 
@@ -54,6 +55,7 @@ describe('RuntimePolicyV2Adapter effect classification', () => {
       undefined,
       undefined,
       undefined,
+      expect.any(String),
       expect.any(String),
     );
   });

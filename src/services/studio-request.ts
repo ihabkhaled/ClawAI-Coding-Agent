@@ -55,8 +55,14 @@ export async function runStudioRequest(
         watch.event(event);
         projector.project(event);
       },
-      onApproval: (phase, effect) => {
-        projector.approval(phase, effect);
+      onApproval: (phase, effect, callId) => {
+        projector.approval(phase, effect, callId);
+      },
+      onToolDetail: (invocation, result) => {
+        projector.toolDetail(invocation, result);
+      },
+      onToolDiff: (preview) => {
+        projector.toolDiff(preview);
       },
       onModelFallback: (info) => {
         watch.modelFallback(info);

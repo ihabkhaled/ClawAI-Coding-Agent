@@ -37,6 +37,7 @@ test('renders the workspace-ready editor workbench without an active file', asyn
   await expect(page.locator('#modelSelect')).toContainText('Qwen 2.5 Coder 7B');
   await expect(page.locator('#runMode')).toHaveValue('agent');
   await expect(page.locator('#emptyState')).toBeVisible();
+  await page.locator('#workspaceMenuToggle').click();
   await page.locator('#refreshModelsButton').click();
   await expect
     .poll(() => page.evaluate(() => window.__clawMock.messages.at(-1)))
@@ -60,7 +61,7 @@ test('submits coding prompts to the agent execution path by default', async ({ p
       modelKey: 'AUTO',
       requestId: expect.any(String),
     });
-  await expect(page.locator('.message-user .message-model-chip')).toHaveText('Automatic routing');
+  await expect(page.locator('.message-user .message-model-chip')).toHaveCount(0);
   await expect(page.locator('.message-assistant .message-model-chip')).toHaveText(
     'Automatic routing',
   );
@@ -197,6 +198,7 @@ test('shows the owned folder and live coding-agent execution state', async ({ pa
     },
   });
 
+  await page.locator('#workspaceMenuToggle').click();
   await expect(page.locator('#workspaceSelect')).toBeVisible();
   await expect(page.locator('#workspaceSelect')).toHaveValue('web-key');
   await expect(page.locator('#runDeck')).toBeVisible();
@@ -207,6 +209,8 @@ test('shows the owned folder and live coding-agent execution state', async ({ pa
   await expect(page.locator('.run-lane')).toContainText('app/for-loop.js');
   await expectWindowsScreenshot(page, 'workbench-agent-run.png');
 
+  // Using the run details is an outside click, which closes the workspace menu.
+  await page.locator('#workspaceMenuToggle').click();
   await page.locator('#workspaceSelect').selectOption('api-key');
   await expect
     .poll(() => page.evaluate(() => window.__clawMock.messages.at(-1)))
@@ -415,9 +419,9 @@ test('switches backend conversation history inside the current chat tab', async 
   await expect(page.locator('#conversationTitle')).toHaveText('Create loop file');
   await expect(page.locator('.message-user')).toContainText('Create the loop file');
   await expect(page.locator('.message-assistant')).toContainText('Created app/for-loop.js');
-  await expect(page.locator('.message-user .message-model-chip')).toHaveText('Qwen 2.5 Coder 7B');
+  await expect(page.locator('.message-user .message-model-chip')).toHaveCount(0);
   await expect(page.locator('.message-assistant .message-model-chip')).toHaveText(
-    'OLLAMA · qwen2.5-coder:7b',
+    'Qwen 2.5 Coder 7B',
   );
 });
 
@@ -475,13 +479,10 @@ test('keeps manual model and mode selections stable through state round trips', 
   await expect(page.locator('#permissionMode')).toHaveValue('AUTO_EDIT');
 });
 
-test('supports narrow responsive use, suggestions, streaming, success, and errors', async ({
-  page,
-}) => {
+test('supports narrow responsive use, streaming, success, and errors', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 780 });
-  await page.locator('[data-prompt-kind="plan"]').click();
-  await expect(page.locator('#prompt')).not.toHaveValue('');
-  await expect(page.locator('#agentMode')).toHaveValue('PLAN');
+  await expect(page.locator('#emptyState h1')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('#emptyState p')).toBeInViewport({ ratio: 1 });
 
   await page.locator('#prompt').fill('Say hi');
   await page.locator('#prompt').press('Control+Enter');
@@ -501,10 +502,10 @@ test('supports narrow responsive use, suggestions, streaming, success, and error
   }, helloRequestId);
   await expect(page.locator('.message-assistant .message-body')).toHaveText('Hello from ClawAI');
   await expect(page.locator('.message-assistant .message-meta')).toContainText(
-    /OLLAMA · qwen2\.5-coder:7b · \d+ tokens · estimated/u,
+    /Qwen 2\.5 Coder 7B · \d+ tokens/u,
   );
   await expect(page.locator('.message-assistant .message-model-chip').first()).toHaveText(
-    'OLLAMA · qwen2.5-coder:7b',
+    'Qwen 2.5 Coder 7B',
   );
 
   await page.locator('#prompt').fill('Fail safely');

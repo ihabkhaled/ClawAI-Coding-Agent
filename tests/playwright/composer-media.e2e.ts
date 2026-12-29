@@ -111,6 +111,7 @@ test('leaves a small image byte-for-byte alone', async ({ page }) => {
 test('dictates into the composer at the caret and stops on demand', async ({ page }) => {
   await installFakeRecognition(page);
   await page.locator('#prompt').fill('fix the bug in');
+  await page.locator('#moreSettingsSummary').click();
   await page.locator('#voiceButton').click();
   await expect(page.locator('#voiceButton')).toHaveAttribute('aria-pressed', 'true');
 
@@ -135,6 +136,7 @@ test('reports an unavailable recogniser to the host instead of failing silently'
     target.webkitSpeechRecognition = undefined;
     target.SpeechRecognition = undefined;
   });
+  await page.locator('#moreSettingsSummary').click();
   await page.locator('#voiceButton').click();
   const messages = await page.evaluate(() => window.__clawMock.messages);
   expect(JSON.stringify(messages)).toContain('dictationUnavailable');
@@ -143,6 +145,7 @@ test('reports an unavailable recogniser to the host instead of failing silently'
 
 test('a denied microphone ends dictation and tells the host why', async ({ page }) => {
   await installFakeRecognition(page);
+  await page.locator('#moreSettingsSummary').click();
   await page.locator('#voiceButton').click();
   await page.evaluate(() => {
     (window as unknown as FakeRecognitionWindow).__recognition?.fail('not-allowed');

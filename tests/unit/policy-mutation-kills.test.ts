@@ -206,7 +206,6 @@ describe('permission policy: the guards that flipping a condition would remove',
       'AUTO_EDIT',
       'AUTONOMOUS_SCOPED',
       'ENTERPRISE_LOCKED',
-      'BYPASS_PERMISSIONS',
       'EDIT_AUTOMATICALLY',
       'MANUAL',
     ];
@@ -226,12 +225,12 @@ describe('permission policy: the guards that flipping a condition would remove',
     }
   });
 
-  it('final diffs are pre-approved only under full access, and ask with their own reason otherwise', () => {
+  it('final diffs are pre-approved from Auto Edit up, and ask with their own reason otherwise', () => {
     expect(decide({ operation: 'finalDiff', permissionMode: 'BYPASS_PERMISSIONS' })).toEqual({
       outcome: 'allow',
-      reason: 'scopedAccess',
+      reason: 'bypassPermissions',
     });
-    for (const permissionMode of ['ASK', 'AUTO_EDIT', 'MANUAL', 'EDIT_AUTOMATICALLY'] as const) {
+    for (const permissionMode of ['ASK', 'MANUAL'] as const) {
       expect(decide({ operation: 'finalDiff', permissionMode })).toEqual({
         outcome: 'ask',
         reason: 'finalDiffRequired',

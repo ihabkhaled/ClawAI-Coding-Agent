@@ -2,7 +2,9 @@ import * as vscode from 'vscode';
 import { z } from 'zod';
 
 import { buildChangeReview } from '../../core/change-order-review';
+import { turnSummary } from '../../core/turn-summary';
 import { userSetting } from '../feature-settings';
+import { plainNotice } from '../merge-conflict-messages';
 import { ReviewAllChangesDocuments } from '../review-all-changes-documents';
 import {
   refusalLabel,
@@ -14,7 +16,18 @@ import { undoUnits } from '../review-all-changes-undo';
 import { RunChangeRecorder } from '../run-change-recorder';
 
 import type { ChangeReview, UndoUnit } from '../../core/change-order.types';
+import type { TurnSummary } from '../../core/turn-summary.types';
 import type { FeatureHost, RegisterFeature } from '../feature-host.types';
+
+const turnSummaryRequest = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('summary'), requestId: z.string().max(200) }).strict(),
+  z.object({ action: z.literal('review') }).strict(),
+  z.object({ action: z.literal('undo'), run: z.string().max(200) }).strict(),
+]);
+
+const toolDetailRequest = z
+  .object({ action: z.enum(['diff', 'revert']), change: z.string().min(1).max(200) })
+  .strict();
 
 class ReviewAllChanges {
   constructor(
@@ -37,8 +50,12 @@ class ReviewAllChanges {
     this.offer(reviewSummary(review), vscode.l10n.t('Undo changes…'), () => this.undo());
   }
 
-  /** Asks which changes to take back, then checks every file again before writing. */
-  async undo(): Promise<void> {
+  /**
+   * Asks which changes to take back, then checks every file again before
+   * writing. `run` is the record the person was looking at.
+   */
+  async undo(run = this.recorder.stamp): Promise<void> {
+    if (this.isOutdated(run)) return;
     const review = await this.review();
     if (review === undefined || this.refuseWhileBusy()) return;
     const everything = { label: vscode.l10n.t('All files'), id: undefined };
@@ -57,13 +74,88 @@ class ReviewAllChanges {
     if (picked === undefined) return;
     if (picked.id === undefined && !(await this.confirmAll(review.units))) return;
     // The question may have been open for minutes: look at the files again.
-    if (this.refuseWhileBusy()) return;
+    if (!this.mayStillUndo(run)) return;
     const latest = await this.review();
     if (latest === undefined) return;
     await this.apply(
       picked.id === undefined ? latest.units : latest.units.filter(({ id }) => id === picked.id),
       picked.id !== undefined,
     );
+  }
+
+  /** One row's "Open diff": the files of that edit, against their content before the run. */
+  async openEdit(change: string): Promise<void> {
+    const review = await this.review();
+    if (review === undefined) return;
+    const ids = new Set(this.recorder.filesOf(change));
+    const rows = review.rows.filter(({ id }) => ids.has(id));
+    if (rows.length === 0) {
+      this.nothingToShow();
+      return;
+    }
+    await vscode.commands.executeCommand(
+      'vscode.changes',
+      vscode.l10n.t('ClawAI changes, key files first'),
+      this.documents.resources(rows),
+    );
+  }
+
+  /**
+   * One row's "Revert". The record only knows each file as it was before the
+   * run, so the question says that every change of the run to them goes back.
+   */
+  async revertEdit(change: string): Promise<void> {
+    const units = await this.unitsOf(change);
+    if (units === undefined) return;
+    const undo = vscode.l10n.t('Undo');
+    const answer = await vscode.window.showWarningMessage(
+      vscode.l10n.t(
+        'Undo every change ClawAI made in its last run to these files: {0}?',
+        units.map(({ path }) => plainNotice(path)).join(', '),
+      ),
+      { modal: true, detail: undoAllDetail(units) },
+      undo,
+    );
+    if (answer !== undo) return;
+    // The question may have been open for minutes: look at the files again.
+    const latest = await this.unitsOf(change);
+    if (latest !== undefined) await this.apply(latest, latest.length === 1);
+  }
+
+  private async unitsOf(change: string): Promise<readonly UndoUnit[] | undefined> {
+    const review = await this.review();
+    if (review === undefined || this.refuseWhileBusy()) return undefined;
+    const ids = new Set(this.recorder.filesOf(change));
+    const units = review.units.filter(({ id }) => ids.has(id));
+    if (units.length > 0) return units;
+    this.nothingToShow();
+    return undefined;
+  }
+
+  private mayStillUndo(run: string): boolean {
+    return !this.refuseWhileBusy() && !this.isOutdated(run);
+  }
+
+  private isOutdated(run: string): boolean {
+    if (run === this.recorder.stamp) return false;
+    void vscode.window.showInformationMessage(
+      vscode.l10n.t('A newer run has changed files since. Use the newest box to undo.'),
+    );
+    return true;
+  }
+
+  private nothingToShow(): void {
+    void vscode.window.showInformationMessage(
+      vscode.l10n.t('There are no ClawAI file changes to review.'),
+    );
+  }
+
+  /** What the run that just ended changed, for the box under its answer. */
+  async summary(): Promise<(TurnSummary & { readonly run: string }) | undefined> {
+    if (!vscode.workspace.isTrusted || !this.recorder.changedThisRun) return undefined;
+    const run = this.recorder.stamp;
+    const current = await this.recorder.currentFiles();
+    return { ...turnSummary(buildChangeReview(this.recorder.files, current)), run };
   }
 
   /** Tells the user that a run has ended with changes, unless they switched that off. */
@@ -109,9 +201,7 @@ class ReviewAllChanges {
     }
     const review = buildChangeReview(this.recorder.files, await this.recorder.currentFiles());
     if (review.units.length > 0) return review;
-    void vscode.window.showInformationMessage(
-      vscode.l10n.t('There are no ClawAI file changes to review.'),
-    );
+    this.nothingToShow();
     return undefined;
   }
 
@@ -180,6 +270,25 @@ export const registerReviewAllChanges: RegisterFeature = (host) => {
   return [
     documents,
     recorder,
+    host.chatView.extras.on('turn-summary', async (payload, panel) => {
+      const request = turnSummaryRequest.safeParse(payload);
+      if (!request.success) return;
+      const { data } = request;
+      if (data.action === 'review') await changes.guarded(() => changes.open());
+      else if (data.action === 'undo') await changes.guarded(() => changes.undo(data.run));
+      else {
+        const summary = await changes.summary();
+        if (summary !== undefined) await panel.reply({ requestId: data.requestId, ...summary });
+      }
+    }),
+    host.chatView.extras.on('tool-detail', async (payload) => {
+      const request = toolDetailRequest.safeParse(payload);
+      if (!request.success) return;
+      const { action, change } = request.data;
+      await changes.guarded(() =>
+        action === 'diff' ? changes.openEdit(change) : changes.revertEdit(change),
+      );
+    }),
     vscode.commands.registerCommand('clawAI.reviewAllChanges', () =>
       changes.guarded(() => changes.open()),
     ),

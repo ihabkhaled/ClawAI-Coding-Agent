@@ -1,6 +1,7 @@
 import { userProtectedPaths } from './feature-settings';
 import { confirmSafeEdits } from './safe-edit-confirmation';
 import { SafeEditService } from './safe-edit-service';
+import { askingWithoutRun } from './web-text-session';
 
 import type { ReadOutsideHistory } from '../core/outside-answer.types';
 import type { DiffPreviewProvider } from '../views/diff-preview-provider';
@@ -21,7 +22,7 @@ export function coordinatorSafeEdits(
   const safeEdits = new SafeEditService(adapter, (previews, summary, session, signal) =>
     confirmSafeEdits(
       diffPreview,
-      session ?? sessionControls,
+      session ?? askingWithoutRun(sessionControls),
       previews,
       summary,
       signal,

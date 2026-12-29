@@ -163,7 +163,8 @@ For every valid plan, the extension:
    workspace folder changes).
 
 The permission mode is `clawAI.permissionMode`: `PLAN`, `ASK` (default), `AUTO_EDIT`,
-`AUTONOMOUS_SCOPED` and `ENTERPRISE_LOCKED` (shown as Plan, Ask, Auto, Full and Strict). A workspace
+`AUTONOMOUS_SCOPED`, `ENTERPRISE_LOCKED` and `BYPASS_PERMISSIONS` (shown as Plan, Ask, Auto, Full, Strict and
+Bypass permissions; the last asks nothing and needs one confirmation, see [SECURITY](SECURITY.md#bypass-permissions)). A workspace
 setting can only make it stricter, and an organization ceiling can only narrow it. In the reviewed-edit
 flow the first routine context or edit-generation prompt offers **Always allow in this workspace**; that
 consent survives reloads for the same trusted workspace. In Runtime V2 each operation's decision per mode
@@ -301,6 +302,18 @@ Editor only; none is exported by the SDK or offered by the command line.
 
 `ssh.read` and `workspace.contract` are opt-in registrations (`services/runtime-studio-opt-in-tools.ts`): always
 registered, offered only when switched on, and each call checks the switch again.
+
+## Webview: which panel gets which run
+
+A tab receives only the runs it owns; the sidebar receives all. A prompt sent from the sidebar is
+announced to the new tab as a turn before any of its events.
+
+## Webview extras
+
+The panel loads its add-ons from `CHAT_EXTRAS` (`src/webview/chat-extras.ts`), in this order: `answer-rich`, `context-meter`, `goal-mode`, `browser-evidence`, `hunk-review`, `model-team`, `prompt-improver`, `chat-navigation`, `next-prompt`, `conversation-branch`, `editor-readers`, `slash-commands`, `tool-timeline`, `tool-detail`, `tool-live`, `pickers`, `turn-summary`.
+Each has a host file in `src/webview/extras/` and a script in `media/extras/`. `pickers` draws the history and model
+lists over the existing `<select>` controls; `turn-summary` draws "Worked for" and the changed-files box, and the host
+(`services/features/review-all-changes-feature.ts`) answers it with counts from `core/turn-summary.ts`.
 
 ## Run lifecycle: how a run ends
 

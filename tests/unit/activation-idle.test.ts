@@ -35,10 +35,14 @@ const host = vi.hoisted(() => {
     setKeysForSync: () => undefined,
   };
   const noopDisposable = { dispose: () => undefined };
+  const settings: { globalPermissionMode?: string | undefined } = {};
   const configuration = {
     get: (_key: string, fallback?: unknown) => fallback,
     has: () => false,
-    inspect: () => undefined,
+    inspect: (key: string): unknown =>
+      settings.globalPermissionMode !== undefined && key === 'permissionMode'
+        ? { globalValue: settings.globalPermissionMode }
+        : undefined,
     update: () => Promise.resolve(),
   };
   class Emitter {
@@ -173,7 +177,7 @@ const host = vi.hoisted(() => {
     commands: withStubs(commands),
   };
   const vscode = { ...members, default: members };
-  return { vscode, memento, outputLines, registeredCommands };
+  return { vscode, memento, outputLines, registeredCommands, settings };
 });
 
 const processSpies = vi.hoisted(() => ({
@@ -197,6 +201,7 @@ vi.mock('node:http', async (importOriginal) => ({
   createServer: processSpies.createServer,
 }));
 
+import { ApprovalBroker } from '../../src/core/approval-broker';
 import { ExtensionState } from '../../src/core/extension-state';
 import { activate } from '../../src/extension';
 
@@ -269,6 +274,21 @@ describe('activate() while signed out', () => {
     expect(processSpies.connect).not.toHaveBeenCalled();
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(context.subscriptions.length).toBeGreaterThan(10);
+  });
+
+  it.each([
+    ['BYPASS_PERMISSIONS', 1],
+    ['ASK', 0],
+  ])('with %s already in settings, shows %i Bypass warning at start-up', async (mode, warnings) => {
+    host.settings.globalPermissionMode = mode;
+    const request = vi.spyOn(ApprovalBroker.prototype, 'request');
+
+    activate(fakeContext());
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(request).toHaveBeenCalledTimes(warnings);
+    host.settings.globalPermissionMode = undefined;
+    request.mockRestore();
   });
 
   it('registers every command the manifest advertises, exactly once', async () => {

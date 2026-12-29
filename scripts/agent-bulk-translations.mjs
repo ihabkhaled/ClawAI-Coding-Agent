@@ -972,6 +972,8 @@ export const agentBulkTranslations = {
     'These files stay as they are: {0}.': 'ستبقى هذه الملفات كما هي: {0}.',
     '{0} and {1} more': '{0} و{1} أخرى',
     'Undo changes…': 'التراجع عن التغييرات…',
+    'A newer run has changed files since. Use the newest box to undo.':
+      'غيّر تشغيل أحدث الملفات بعد ذلك. استخدم أحدث مربع للتراجع.',
     'Undo which changes?': 'ما التغييرات التي تريد التراجع عنها؟',
     'All files': 'كل الملفات',
     'There are no ClawAI file changes to review.': 'لا توجد تغييرات ملفات من ClawAI لمراجعتها.',
@@ -2749,6 +2751,8 @@ export const agentBulkTranslations = {
     'These files stay as they are: {0}.': 'Diese Dateien bleiben unverändert: {0}.',
     '{0} and {1} more': '{0} und {1} weitere',
     'Undo changes…': 'Änderungen rückgängig machen…',
+    'A newer run has changed files since. Use the newest box to undo.':
+      'Ein neuerer Lauf hat seitdem Dateien geändert. Verwenden Sie zum Rückgängigmachen das neueste Feld.',
     'Undo which changes?': 'Welche Änderungen rückgängig machen?',
     'All files': 'Alle Dateien',
     'There are no ClawAI file changes to review.':
@@ -4562,6 +4566,8 @@ export const agentBulkTranslations = {
     'These files stay as they are: {0}.': 'Estos archivos se quedan como están: {0}.',
     '{0} and {1} more': '{0} y {1} más',
     'Undo changes…': 'Deshacer cambios…',
+    'A newer run has changed files since. Use the newest box to undo.':
+      'Una ejecución posterior ha cambiado archivos. Usa el cuadro más reciente para deshacer.',
     'Undo which changes?': '¿Qué cambios quieres deshacer?',
     'All files': 'Todos los archivos',
     'There are no ClawAI file changes to review.':
@@ -6328,6 +6334,8 @@ export const agentBulkTranslations = {
     'These files stay as they are: {0}.': 'این فایل‌ها همان‌طور می‌مانند: {0}.',
     '{0} and {1} more': '{0} و {1} مورد دیگر',
     'Undo changes…': 'واگرد تغییرات…',
+    'A newer run has changed files since. Use the newest box to undo.':
+      'اجرای تازه‌تری پس از آن فایل‌ها را تغییر داده است. برای واگرد از تازه‌ترین کادر استفاده کنید.',
     'Undo which changes?': 'کدام تغییرات واگرد شوند؟',
     'All files': 'همه فایل‌ها',
     'There are no ClawAI file changes to review.': 'هیچ تغییر فایلی از ClawAI برای بازبینی نیست.',
@@ -8129,6 +8137,8 @@ export const agentBulkTranslations = {
     'These files stay as they are: {0}.': 'Ces fichiers restent tels quels : {0}.',
     '{0} and {1} more': '{0} et {1} de plus',
     'Undo changes…': 'Annuler des modifications…',
+    'A newer run has changed files since. Use the newest box to undo.':
+      'Une exécution plus récente a modifié des fichiers depuis. Utilisez le bloc le plus récent pour annuler.',
     'Undo which changes?': 'Quelles modifications annuler ?',
     'All files': 'Tous les fichiers',
     'There are no ClawAI file changes to review.':
@@ -9909,6 +9919,8 @@ export const agentBulkTranslations = {
     'These files stay as they are: {0}.': 'ये फ़ाइलें जैसी हैं वैसी ही रहेंगी: {0}.',
     '{0} and {1} more': '{0} और {1} अन्य',
     'Undo changes…': 'बदलाव पूर्ववत करें…',
+    'A newer run has changed files since. Use the newest box to undo.':
+      'इसके बाद एक नए रन ने फ़ाइलें बदली हैं। पूर्ववत करने के लिए सबसे नए बॉक्स का उपयोग करें।',
     'Undo which changes?': 'कौन से बदलाव पूर्ववत करें?',
     'All files': 'सभी फ़ाइलें',
     'There are no ClawAI file changes to review.':
@@ -11698,6 +11710,8 @@ export const agentBulkTranslations = {
     'These files stay as they are: {0}.': 'Questi file restano come sono: {0}.',
     '{0} and {1} more': '{0} e altri {1}',
     'Undo changes…': 'Annulla modifiche…',
+    'A newer run has changed files since. Use the newest box to undo.':
+      "Un'esecuzione più recente ha modificato dei file. Usa il riquadro più recente per annullare.",
     'Undo which changes?': 'Quali modifiche annullare?',
     'All files': 'Tutti i file',
     'There are no ClawAI file changes to review.':
@@ -13493,6 +13507,8 @@ export const agentBulkTranslations = {
     'These files stay as they are: {0}.': '次のファイルはそのまま残ります: {0}。',
     '{0} and {1} more': '{0} 他 {1} 件',
     'Undo changes…': '変更を元に戻す…',
+    'A newer run has changed files since. Use the newest box to undo.':
+      'その後、新しい実行がファイルを変更しました。元に戻すには最新のボックスを使ってください。',
     'Undo which changes?': 'どの変更を元に戻しますか？',
     'All files': 'すべてのファイル',
     'There are no ClawAI file changes to review.':
@@ -15286,6 +15302,8 @@ export const agentBulkTranslations = {
     'These files stay as they are: {0}.': 'Estes arquivos ficam como estão: {0}.',
     '{0} and {1} more': '{0} e mais {1}',
     'Undo changes…': 'Desfazer alterações…',
+    'A newer run has changed files since. Use the newest box to undo.':
+      'Uma execução mais recente alterou arquivos desde então. Use a caixa mais recente para desfazer.',
     'Undo which changes?': 'Quais alterações desfazer?',
     'All files': 'Todos os arquivos',
     'There are no ClawAI file changes to review.':
@@ -17060,6 +17078,8 @@ export const agentBulkTranslations = {
     'These files stay as they are: {0}.': 'Эти файлы останутся как есть: {0}.',
     '{0} and {1} more': '{0} и ещё {1}',
     'Undo changes…': 'Отменить изменения…',
+    'A newer run has changed files since. Use the newest box to undo.':
+      'С тех пор более новый запуск изменил файлы. Для отмены используйте самый новый блок.',
     'Undo which changes?': 'Какие изменения отменить?',
     'All files': 'Все файлы',
     'There are no ClawAI file changes to review.': 'Нет изменений файлов ClawAI для просмотра.',
@@ -18810,6 +18830,8 @@ export const agentBulkTranslations = {
     'These files stay as they are: {0}.': 'ไฟล์เหล่านี้จะคงอยู่ตามเดิม: {0}',
     '{0} and {1} more': '{0} และอีก {1} รายการ',
     'Undo changes…': 'เลิกทำการเปลี่ยนแปลง…',
+    'A newer run has changed files since. Use the newest box to undo.':
+      'มีการทำงานรอบใหม่กว่าเปลี่ยนไฟล์หลังจากนั้นแล้ว ใช้กล่องล่าสุดเพื่อเลิกทำ',
     'Undo which changes?': 'เลิกทำการเปลี่ยนแปลงใด',
     'All files': 'ไฟล์ทั้งหมด',
     'There are no ClawAI file changes to review.': 'ไม่มีการเปลี่ยนแปลงไฟล์ของ ClawAI ให้ตรวจทาน',
@@ -20490,6 +20512,8 @@ export const agentBulkTranslations = {
     'These files stay as they are: {0}.': '以下文件保持原样：{0}。',
     '{0} and {1} more': '{0} 等另外 {1} 个',
     'Undo changes…': '撤销更改…',
+    'A newer run has changed files since. Use the newest box to undo.':
+      '之后有更新的运行修改了文件。请使用最新的框来撤销。',
     'Undo which changes?': '要撤销哪些更改？',
     'All files': '所有文件',
     'There are no ClawAI file changes to review.': '没有可审查的 ClawAI 文件更改。',

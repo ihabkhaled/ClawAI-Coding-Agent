@@ -65,6 +65,7 @@ describe('RuntimePolicyV2Adapter repository trust', () => {
       undefined,
       undefined,
       expect.any(String),
+      expect.any(String),
     );
     expect(() => {
       policy.consumeCapability(invocation);

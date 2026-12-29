@@ -3,10 +3,11 @@ import { iconMarkup } from './chat-icons';
 import type { ChatMarkupTranslator } from './chat-markup.types';
 
 /**
- * The composer owns the three controls a run depends on most — model, run mode
- * and effort — inline beside Send. Everything else stays one click away in the
- * settings popover, which is anchored to the card so it can never be clipped by
- * a narrow panel.
+ * One box: the text, then one row with add, run mode, model, effort and Send.
+ * Everything else is in the add menu, which is anchored to the card so it can
+ * never be clipped by a narrow panel. `menuTools` and `composerContext` are
+ * where the goal mode, conversation tool and context meter scripts put their
+ * controls; the dictation button sits in `dictationSlot` only while listening.
  */
 export function renderComposerMarkup(translated: ChatMarkupTranslator): string {
   return `<form id="composer" class="composer">
@@ -16,7 +17,7 @@ export function renderComposerMarkup(translated: ChatMarkupTranslator): string {
           <span id="contextHintText">${translated('Smart context will choose the best available source')}</span>
         </div>
         <label class="sr-only" for="prompt">${translated('Ask ClawAI')}</label>
-        <textarea id="prompt" class="prompt-field" rows="2" maxlength="20000" placeholder="${translated('Ask ClawAI to inspect, plan, or build…')}" required></textarea>
+        <textarea id="prompt" class="prompt-field" rows="2" maxlength="20000" placeholder="${translated('Ask ClawAI to inspect, plan, or build…')}" required dir="auto"></textarea>
         <p id="contextWarning" class="context-warning" role="status" aria-live="polite" hidden></p>
         <div id="mentionPanel" class="mention-panel" hidden>
           <ul id="mentionList" class="mention-list" role="listbox" aria-label="${translated('Workspace files')}"></ul>
@@ -28,44 +29,42 @@ export function renderComposerMarkup(translated: ChatMarkupTranslator): string {
         </div>
         <div class="control-rail primary-control-rail">
           <input id="attachmentInput" class="sr-only" type="file" multiple>
-          <button id="attachmentButton" class="icon-button attachment-button" type="button" title="${translated('Attach files')}" aria-label="${translated('Attach files')}">
-            ${iconMarkup('attach')}
-          </button>
-          <button id="browserAttachButton" class="icon-button browser-attach-button" type="button" title="${translated('Attach the agent browser page')}" aria-label="${translated('Attach the agent browser page')}">
-            ${iconMarkup('globe')}
-          </button>
-          <button id="voiceButton" class="icon-button voice-button" type="button" aria-pressed="false" title="${translated('Dictate')}" aria-label="${translated('Dictate')}">
-            ${iconMarkup('mic')}
-          </button>
-          <button id="focusToggle" class="icon-button focus-toggle" type="button" aria-pressed="false" title="${translated('Focus view')}" aria-label="${translated('Focus view')}">
-            <span aria-hidden="true">&#9678;</span>
-          </button>
-          <label class="compact-control model-control" for="modelSelect"><span>${translated('Model')}</span>
-            <select id="modelSelect" aria-label="${translated('Model')}" title="${translated('Automatic routing')}">
-              <option value="AUTO">${translated('Automatic routing')}</option>
-            </select>
-          </label>
-          <label class="compact-control run-control" for="runMode"><span>${translated('Run')}</span>
-            <select id="runMode" aria-label="${translated('Run')}" title="${translated('Agent')}">
-              <option value="agent">${translated('Agent')}</option>
-              <option value="chat">${translated('Chat')}</option>
-              <option value="compare">${translated('Compare')}</option>
-              <option value="judge">${translated('Compare + Judge')}</option>
-            </select>
-          </label>
-          <label class="compact-control effort-control" for="effortMode"><span>${translated('Effort')}</span>
-            <select id="effortMode" aria-label="${translated('Effort')}" title="${translated('Ultra')}">
-              <option value="LOW">${translated('Low')}</option>
-              <option value="MEDIUM">${translated('Medium')}</option>
-              <option value="HIGH">${translated('High')}</option>
-              <option value="MAX">${translated('Max')}</option>
-              <option value="XHIGH">${translated('xHigh')}</option>
-              <option value="ULTRA">${translated('Ultra')}</option>
-            </select>
-          </label>
           <details id="moreSettings" class="more-settings">
-            <summary id="moreSettingsSummary" title="${translated('More settings')}">${iconMarkup('settings')}<span class="more-settings-label">${translated('More settings')}</span></summary>
+            <summary id="moreSettingsSummary" title="${translated('More settings')}">${iconMarkup('plus')}<span class="sr-only">${translated('More settings')}</span></summary>
             <div class="secondary-controls">
+              <div class="menu-actions">
+                <button id="attachmentButton" class="icon-button attachment-button" type="button" title="${translated('Attach files')}" aria-label="${translated('Attach files')}">
+                  ${iconMarkup('attach')}
+                </button>
+                <button id="browserAttachButton" class="icon-button browser-attach-button" type="button" title="${translated('Attach the agent browser page')}" aria-label="${translated('Attach the agent browser page')}">
+                  ${iconMarkup('globe')}
+                </button>
+                <span id="voiceHome" class="voice-home">
+                  <button id="voiceButton" class="icon-button voice-button" type="button" aria-pressed="false" title="${translated('Dictate')}" aria-label="${translated('Dictate')}">
+                    ${iconMarkup('mic')}
+                  </button>
+                </span>
+                <button id="focusToggle" class="icon-button focus-toggle" type="button" aria-pressed="false" title="${translated('Focus view')}" aria-label="${translated('Focus view')}">
+                  <span aria-hidden="true">&#9678;</span>
+                </button>
+              </div>
+              <div id="menuTools" class="menu-tools"></div>
+              <div id="composerContext" class="menu-context"></div>
+              <div class="menu-model">
+                <button id="routeToggle" class="route-summary" type="button" aria-expanded="false" aria-controls="routeRail">
+                  <span class="route-copy">
+                    <small class="route-eyebrow">${translated('Current model')}</small>
+                    <strong id="routeModel">AUTO</strong>
+                  </span>
+                  <span class="chevron" aria-hidden="true">${iconMarkup('chevron')}</span>
+                </button>
+                <dl id="routeRail" class="route-rail" hidden>
+                  <div><dt>${translated('Routing')}</dt><dd id="routeMode">${translated('Automatic')}</dd></div>
+                  <div><dt>${translated('Context used')}</dt><dd id="contextCount">${translated('Not collected yet')}</dd></div>
+                  <div><dt>${translated('Agent behavior')}</dt><dd id="agentBehavior">${translated('Coding automatically')}</dd></div>
+                  <div><dt>${translated('Conversation token usage')}</dt><dd><span id="conversationTokenMeter" class="conversation-token-meter" role="status" aria-live="polite"><span id="tokenCount">&mdash;</span></span></dd></div>
+                </dl>
+              </div>
               <label class="compact-control" for="agentMode"><span>${translated('Agent')}</span>
                 <select id="agentMode" aria-label="${translated('Agent')}" title="${translated('Auto')}">
                   <option value="AUTO">${translated('Auto')}</option>
@@ -86,6 +85,7 @@ export function renderComposerMarkup(translated: ChatMarkupTranslator): string {
                   <option value="AUTO_EDIT">${translated('Auto Edit')}</option>
                   <option value="AUTONOMOUS_SCOPED">${translated('Autonomous Scoped')}</option>
                   <option value="ENTERPRISE_LOCKED">${translated('Strict')}</option>
+                  <option value="BYPASS_PERMISSIONS">${translated('Bypass permissions')}</option>
                 </select>
               </label>
               <label class="compact-control" for="contextMode"><span>${translated('Context')}</span>
@@ -118,6 +118,30 @@ export function renderComposerMarkup(translated: ChatMarkupTranslator): string {
               </div>
             </div>
           </details>
+          <label class="compact-control run-control" for="runMode"><span>${translated('Run')}</span>
+            <select id="runMode" aria-label="${translated('Run')}" title="${translated('Agent')}">
+              <option value="agent">${translated('Agent')}</option>
+              <option value="chat">${translated('Chat')}</option>
+              <option value="compare">${translated('Compare')}</option>
+              <option value="judge">${translated('Compare + Judge')}</option>
+            </select>
+          </label>
+          <label class="compact-control model-control" for="modelSelect"><span>${translated('Model')}</span>
+            <select id="modelSelect" aria-label="${translated('Model')}" title="${translated('Automatic routing')}">
+              <option value="AUTO">${translated('Automatic routing')}</option>
+            </select>
+          </label>
+          <label class="compact-control effort-control" for="effortMode"><span>${translated('Effort')}</span>
+            <select id="effortMode" aria-label="${translated('Effort')}" title="${translated('Ultra')}">
+              <option value="LOW">${translated('Low')}</option>
+              <option value="MEDIUM">${translated('Medium')}</option>
+              <option value="HIGH">${translated('High')}</option>
+              <option value="MAX">${translated('Max')}</option>
+              <option value="XHIGH">${translated('xHigh')}</option>
+              <option value="ULTRA">${translated('Ultra')}</option>
+            </select>
+          </label>
+          <span id="dictationSlot" class="dictation-slot"></span>
           <div class="actions">
             <button id="sendButton" class="send-button" type="submit" aria-label="${translated('Send message')}" title="${translated('Send · Ctrl/⌘ + Enter')}">
               <span id="sendButtonLabel" class="send-label">${translated('Send')}</span>
@@ -126,6 +150,5 @@ export function renderComposerMarkup(translated: ChatMarkupTranslator): string {
           </div>
         </div>
       </div>
-      <p class="composer-footnote">${translated('Ctrl/⌘ + Enter to send · approval follows the selected mode')}</p>
     </form>`;
 }

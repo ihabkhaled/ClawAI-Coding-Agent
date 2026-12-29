@@ -18,3 +18,6 @@ export const STEERING_REJECTION_REASONS: readonly string[] = [
 
 /** The share of a run's model turns that is left when the panel says so. */
 export const LOW_STEPS_SHARE = 0.2;
+
+/** What the backend puts in `model.summary` for a turn with no text; never shown as narration. */
+export const RUNTIME_EMPTY_TURN_SUMMARY = 'The model returned no text for this turn.';

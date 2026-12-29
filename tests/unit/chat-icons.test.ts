@@ -10,6 +10,7 @@ const names: ClawIconName[] = [
   'close',
   'explain',
   'globe',
+  'history',
   'more',
   'plan',
   'plus',

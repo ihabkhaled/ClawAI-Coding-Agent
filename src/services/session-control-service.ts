@@ -1,8 +1,10 @@
 import * as vscode from 'vscode';
 
+import { modeUnderPolicy } from '../core/bypass-permissions';
 import { clampToOrganizationFloor } from '../core/organization-permission-floor';
 import { outputStylePreamble } from '../core/output-style';
 import { decidePermission } from '../core/permission-policy';
+import { OPERATION_EFFECTS } from '../core/permission-policy.constants';
 import { composePrompt } from '../core/prompt-composition';
 
 import type { AgentMode } from '../core/agent-mode.types';
@@ -82,7 +84,18 @@ export class SessionControlService {
     private readonly configuration: SessionConfigurationPort,
     private readonly approvals: SessionApprovalPort,
     private readonly approvalMemory?: SessionApprovalMemoryPort,
+    /** The effects the project policy says a person must approve. */
+    private readonly projectAsks: () => Promise<readonly string[]> = () => Promise.resolve([]),
   ) {}
+
+  /** A question the organization or the project wrote down, which no approval mode answers. */
+  private async writtenQuestion(operation: PermissionOperation): Promise<boolean> {
+    const effects = OPERATION_EFFECTS[operation];
+    if (effects === undefined) return false;
+    const organization = this.state.snapshot.organizationPolicy?.requireApproval ?? [];
+    const written = [...organization, ...(await this.projectAsks())];
+    return effects.some((effect) => written.includes(effect));
+  }
 
   async authorize(
     operation: PermissionOperation,
@@ -135,16 +148,20 @@ export class SessionControlService {
     const decision = decidePermission({
       agentMode: policy.agentMode,
       operation,
-      permissionMode: policy.permissionMode,
+      // Held under the ceiling here too: a mode chosen before the organization tightened.
+      permissionMode: modeUnderPolicy(
+        policy.permissionMode,
+        this.state.snapshot.organizationPolicy,
+      ),
       sensitive: false,
       // Trust can only become more restrictive after submission, never more permissive.
       trusted: policy.trusted && vscode.workspace.isTrusted,
     });
-    if (decision.outcome === 'allow') {
-      return true;
-    }
     if (decision.outcome === 'deny') {
       return false;
+    }
+    if (decision.outcome === 'allow' && !(await this.writtenQuestion(operation))) {
+      return true;
     }
     const routineOperation = isRememberable(operation, decision);
     if (routineOperation && this.approvalMemory?.hasRoutineAccess() === true) {
@@ -212,21 +229,9 @@ export class SessionControlService {
         requested,
         this.state.snapshot.organizationPolicy?.minimumPermissionMode,
       );
-      const autonomousRequested = mode === 'AUTONOMOUS_SCOPED' || mode === 'BYPASS_PERMISSIONS';
-      const autonomousActive = ['AUTONOMOUS_SCOPED', 'BYPASS_PERMISSIONS'].includes(
-        this.configuration.read().permissionMode,
-      );
-      if (
-        autonomousRequested &&
-        !autonomousActive &&
-        !(await this.approvals.request({
-          kind: 'enableFullAccess',
-          message: vscode.l10n.t(
-            'Autonomous Scoped mode can apply approved low-risk effects inside the current workspace. Elevation, production, destructive, publication, Workspace Trust, secret exclusions, path boundaries, and stale-state checks remain protected.',
-          ),
-          title: vscode.l10n.t('Enable Autonomous Scoped mode'),
-        }))
-      ) {
+      if (!(await this.confirmLooserMode(mode))) {
+        // Said back to the panel, so its selector returns to the mode in force.
+        this.state.update({ permissionMode: this.configuration.read().permissionMode });
         return false;
       }
       const selected = await this.configuration.selectPermissionMode(mode);
@@ -242,6 +247,48 @@ export class SessionControlService {
         permissionMode: selected ? mode : this.configuration.read().permissionMode,
       });
       return selected;
+    });
+  }
+
+  /**
+   * Bypass named in the user's own settings.json or Settings page. It takes
+   * effect only after the same warning the selector shows.
+   */
+  settingsPermissionChanged(changed: boolean): Promise<void> {
+    return this.enqueueMutation(async () => {
+      if (this.configuration.settingsAskBypass?.(changed) !== true) return;
+      const allowed = clampToOrganizationFloor(
+        'BYPASS_PERMISSIONS',
+        this.state.snapshot.organizationPolicy?.minimumPermissionMode,
+      );
+      if (allowed !== 'BYPASS_PERMISSIONS' || !(await this.confirmBypass())) return;
+      await this.configuration.adoptSettingsBypass?.();
+      this.state.update({ permissionMode: this.configuration.read().permissionMode });
+    });
+  }
+
+  /** True when the mode needs no warning, or the person accepted it. */
+  private async confirmLooserMode(mode: PermissionMode): Promise<boolean> {
+    const active = this.configuration.read().permissionMode;
+    if (mode === 'BYPASS_PERMISSIONS') return active === mode || this.confirmBypass();
+    if (mode !== 'AUTONOMOUS_SCOPED') return true;
+    if (active === 'AUTONOMOUS_SCOPED' || active === 'BYPASS_PERMISSIONS') return true;
+    return this.approvals.request({
+      kind: 'enableFullAccess',
+      message: vscode.l10n.t(
+        'Autonomous Scoped mode can apply approved low-risk effects inside the current workspace. Elevation, production, destructive, publication, Workspace Trust, secret exclusions, path boundaries, and stale-state checks remain protected.',
+      ),
+      title: vscode.l10n.t('Enable Autonomous Scoped mode'),
+    });
+  }
+
+  private confirmBypass(): Promise<boolean> {
+    return this.approvals.request({
+      kind: 'enableFullAccess',
+      message: vscode.l10n.t(
+        'Bypass permissions runs every command, edit and tool without asking, including protected files, deletes, pushes and changes that follow web text. A mistake or a hostile page can damage files, leak data or cost money. Workspace Trust, your organization policy and secret file protection still apply.',
+      ),
+      title: vscode.l10n.t('Enable Bypass permissions'),
     });
   }
 

@@ -65,6 +65,10 @@ export class ChatSessionRegistry<TTarget extends ChatSessionTarget = ChatSession
     return sessionId === undefined ? undefined : this.sessions.get(sessionId);
   }
 
+  runsOwnedBy(sessionId: string): (requestId: string) => boolean {
+    return (requestId) => this.requests.get(requestId) === sessionId;
+  }
+
   releaseRequest(requestId: string): void {
     this.requests.delete(requestId);
   }

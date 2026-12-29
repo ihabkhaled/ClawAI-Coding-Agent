@@ -4,6 +4,7 @@ import * as vscode from 'vscode';
 
 import { enforcedPermissionMode } from '../core/agent-mode';
 import { browserAllowedOrigins } from '../core/browser-origins';
+import { bypassActive, bypassableApprovals } from '../core/bypass-permissions';
 import { flagshipHostIdentityHash } from '../core/flagship-delivery';
 import { MCP_TOOL_NAME } from '../core/mcp/mcp.constants';
 import { PROCESS_TOOL_NAME } from '../core/process-tool.constants';
@@ -53,11 +54,12 @@ export async function approveRuntimeEffect(
   hooks?: LifecycleEventPort,
   hookChecked = false,
   runId?: string,
+  callId?: string,
 ): Promise<boolean> {
-  notify?.('waiting', request.effect);
+  notify?.('waiting', request.effect, callId);
   try {
     if (!hookChecked && (await hookRefusesApproval(hooks, request, signal))) {
-      notify?.('rejected', request.effect);
+      notify?.('rejected', request.effect, callId);
       return false;
     }
     const approved = await askWithFullText(approvalPreviewText(request, detail), (preview) =>
@@ -79,10 +81,10 @@ export async function approveRuntimeEffect(
         runId,
       ),
     );
-    notify?.(approved ? 'approved' : 'rejected', request.effect);
+    notify?.(approved ? 'approved' : 'rejected', request.effect, callId);
     return approved;
   } catch (error: unknown) {
-    notify?.('rejected', request.effect);
+    notify?.('rejected', request.effect, callId);
     throw error;
   }
 }
@@ -153,6 +155,24 @@ export function runtimeFlagshipHostIdentityHash(
       String(vscode.workspace.isTrusted),
     ].join('|'),
   });
+}
+
+/** The tools' own second questions, answered for them while Bypass is in force. */
+export function studioDirectApprovals(
+  approvals: ApprovalBroker,
+  configuration: ConfigurationService,
+  state: ExtensionState,
+): Pick<ApprovalBroker, 'request'> {
+  return bypassableApprovals(approvals, () => bypassInForce(configuration, state));
+}
+
+/** True while Bypass answers for the person; the Plan agent and an unknown policy rule it out. */
+export function bypassInForce(configuration: ConfigurationService, state: ExtensionState): boolean {
+  return bypassActive(
+    enforcedModeOf(configuration),
+    state.snapshot.organizationPolicy,
+    vscode.workspace.isTrusted,
+  );
 }
 
 /** What the tool policy enforces right now: the approval mode, or Plan when the Plan agent is chosen. */
@@ -347,6 +367,7 @@ export function studioApprovalPorts(
     request: PolicyRequest,
     signal?: AbortSignal,
     runId?: string,
+    callId?: string,
   ) => Promise<boolean>;
   readonly approve: (
     request: PolicyRequest,
@@ -354,6 +375,7 @@ export function studioApprovalPorts(
     detail?: string,
     hookChecked?: true,
     runId?: string,
+    callId?: string,
   ) => Promise<boolean>;
 } {
   return {
@@ -370,12 +392,12 @@ export function studioApprovalPorts(
       if (invocation.toolName === PROCESS_TOOL_NAME) return undefined;
       return runtimeApprovalDetail(invocation, browserPageOrigin(invocation, pageOrigin));
     },
-    hookRefuses: async (request, signal, runId) => {
+    hookRefuses: async (request, signal, runId, callId) => {
       if (!(await hookRefusesApproval(hooks, request, signal))) return false;
-      runs.inputOf(runId)?.onApproval?.('rejected', request.effect);
+      runs.inputOf(runId)?.onApproval?.('rejected', request.effect, callId);
       return true;
     },
-    approve: (request, signal, detail, hookChecked, runId) =>
+    approve: (request, signal, detail, hookChecked, runId, callId) =>
       approveRuntimeEffect(
         approvals,
         request,
@@ -385,6 +407,7 @@ export function studioApprovalPorts(
         hooks,
         hookChecked === true,
         runId === undefined ? undefined : runs.ownerOf(runId),
+        callId,
       ),
   };
 }

@@ -9,7 +9,7 @@ import type { FileLeaseService } from '../core/file-lease';
 import type { ReviewedChangeSource } from '../core/reviewed-transaction.types';
 import type { DeferredToolLoaderPort } from '../core/runtime/runtime-deferred-tools.types';
 import type { RuntimeEvent } from '../core/runtime/runtime-protocol.schemas';
-import type { ToolInvocation } from '../core/runtime/runtime-tool-contracts';
+import type { ToolInvocation, ToolResult } from '../core/runtime/runtime-tool-contracts';
 import type { RuntimeStartCarriers } from '../core/runtime-start-carriers.types';
 import type { AdvisorPort } from '../infrastructure/advisor-tool-executor.types';
 import type { UserQuestionPort } from '../infrastructure/ask-user-tool-executor';
@@ -23,7 +23,7 @@ import type { AgentTaskService } from './agent-task-service';
 import type { DevelopmentServiceManager } from './development-service-manager';
 import type { ElevationBrokerService } from './elevation-broker-service';
 import type { EvidenceBundleService } from './evidence-bundle-service';
-import type { FileTransactionService } from './file-transaction-service';
+import type { FileTransactionPreview, FileTransactionService } from './file-transaction-service';
 import type { FindingsService } from './findings-service';
 import type { FlagshipDeliveryService } from './flagship-delivery-service';
 import type { IntegrationCoordinatorService } from './integration-coordinator-service';
@@ -152,7 +152,16 @@ export interface RuntimeStudioInput {
    * hung. Only one Runtime V2 run is active per extension host, so the studio
    * can attribute an approval to the request that asked for it.
    */
-  readonly onApproval?: (phase: RuntimeApprovalPhase, effect: string) => void;
+  readonly onApproval?: (
+    phase: RuntimeApprovalPhase,
+    effect: string,
+    /** The tool call that asked, so its own row says so. */
+    callId?: string,
+  ) => void;
+  /** A finished call and its whole result, for the panel to show. */
+  readonly onToolDetail?: (invocation: ToolInvocation, result: ToolResult) => void;
+  /** A file change that reached the workspace while this run was active. */
+  readonly onToolDiff?: (preview: FileTransactionPreview) => void;
   /** Recovery only: the conversation of the run being resumed. */
   readonly onResumedThread?: (threadId: string) => void;
   /** Recovery only: a restart cut a tool call short, so its effect is unknown. Called at most once. */

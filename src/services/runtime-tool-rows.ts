@@ -63,6 +63,24 @@ interface OpenRow {
   readonly startedAt: number;
 }
 
+interface KnownCall {
+  readonly kind: ToolKind;
+  readonly transactionId: string | undefined;
+  readonly paths: readonly string[];
+}
+
+/** The files a change call named, in either of the two shapes it may take. */
+function declaredEdit(args: unknown): Omit<KnownCall, 'kind'> {
+  const outer = record(args);
+  const transaction = outer.transaction === undefined ? outer : record(outer.transaction);
+  const operations = Array.isArray(transaction.operations) ? transaction.operations : [transaction];
+  const id = text(transaction, 'transactionId');
+  return {
+    transactionId: id.length > 0 ? id : undefined,
+    paths: operations.map((entry) => text(record(entry), 'path')).filter((path) => path.length > 0),
+  };
+}
+
 function record(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
 }
@@ -85,6 +103,8 @@ function text(source: Record<string, unknown>, key: string): string {
  */
 export class ToolRows {
   private readonly open = new Map<string, OpenRow>();
+  /** Kept after a call ends: its output or diff can arrive on either side of that. */
+  private readonly calls = new Map<string, KnownCall>();
 
   constructor(private readonly post: (row: ToolRowMessage) => void) {}
 
@@ -98,6 +118,7 @@ export class ToolRows {
     const args = invocation.arguments;
     this.open.set(callId, { invocation, args, startedAt: Date.now() });
     const row = describeRow(toolName, operation, args);
+    this.calls.set(callId, { kind: row.kind, ...declaredEdit(args) });
     this.post({
       type: 'TOOL_ROW',
       callId,
@@ -140,7 +161,7 @@ export class ToolRows {
       type: 'TOOL_ROW',
       callId,
       group: row.kind,
-      verb: verbFor(row.kind, false),
+      verb: verbFor(row.kind, !succeededOrRan(state, exit)),
       subject: row.subject,
       title: row.title,
       state,
@@ -160,30 +181,47 @@ export class ToolRows {
   }
 
   /**
-   * The newest open row is blocked on the user's approval.
+   * That call is blocked on the user's approval. Matched by id: with parallel
+   * calls the newest row need not be the one that asked.
    *
-   * Returns whether there was one: a run waiting on a dialog must not also get
-   * the prose line, or the same fact is said twice in two different shapes.
+   * Returns whether its row was open: a run waiting on a dialog must not also
+   * get the prose line, or the same fact is said twice in two different shapes.
    */
-  waiting(): boolean {
-    const [callId] = [...this.open.keys()].slice(-1);
-    if (callId === undefined) return false;
-    const open = this.open.get(callId);
-    if (open === undefined) return false;
+  waiting(callId: string | undefined): boolean {
+    const open = callId === undefined ? undefined : this.open.get(callId);
+    if (callId === undefined || open === undefined) return false;
     this.repost(callId, open, 'waiting', vscode.l10n.t('Waiting for your approval'));
     return true;
   }
 
-  /** The answer arrived: that row is running again. */
-  answered(approved: boolean): boolean {
-    const [callId] = [...this.open.keys()].slice(-1);
-    if (callId === undefined) return false;
-    const open = this.open.get(callId);
-    if (open === undefined) return false;
+  /** The answer arrived for that call: its row is running again, or failed. */
+  answered(callId: string | undefined, approved: boolean): boolean {
+    const open = callId === undefined ? undefined : this.open.get(callId);
+    if (callId === undefined || open === undefined) return false;
     // A rejection ends the call: the row stays where it is, marked failed, and
     // the rejection itself is still said in words by the projector.
-    this.repost(callId, open, approved ? 'running' : 'failed', approved ? '' : '');
+    this.repost(callId, open, approved ? 'running' : 'failed', '');
     return true;
+  }
+
+  /** What kind of row this call got; `undefined` for a call that has none. */
+  kindOf(callId: string): ToolKind | undefined {
+    return this.calls.get(callId)?.kind;
+  }
+
+  /**
+   * The newest call that asked for this change. The id alone is not enough: the
+   * model chooses it, so the paths have to be ones that call named. A reviewer
+   * may have dropped some, never added one.
+   */
+  editCall(transactionId: string, paths: readonly string[]): string | undefined {
+    if (paths.length === 0) return undefined;
+    const matches = [...this.calls].filter(
+      ([, call]) =>
+        (call.transactionId === undefined || call.transactionId === transactionId) &&
+        paths.every((path) => call.paths.includes(path)),
+    );
+    return matches.at(-1)?.[0];
   }
 
   /** Whether a row is still open for this call. */
@@ -207,9 +245,8 @@ export class ToolRows {
       type: 'TOOL_ROW',
       callId,
       group: row.kind,
-      // A row that is waiting or stopped is not yet done: it keeps the tense
-      // of a call in progress, which is the truth about it.
-      verb: verbFor(row.kind, state === 'running' || state === 'waiting' || state === 'stopped'),
+      // Only a row that is done takes the past tense, and none reposted here is.
+      verb: verbFor(row.kind, true),
       subject: row.subject,
       title: row.title,
       state,
@@ -234,6 +271,14 @@ function stateOf(status: string, exit: number | undefined): ToolRowState {
   if (status === 'failed' || status === 'denied' || status === 'timed-out') return 'failed';
   if (exit !== undefined && exit !== 0) return 'failed';
   return 'done';
+}
+
+/**
+ * Whether the past tense is true. "Deleted" would claim a call that never
+ * worked; a non-zero exit keeps it, because the command did run.
+ */
+function succeededOrRan(state: ToolRowState, exit: number | undefined): boolean {
+  return state === 'done' || (state === 'failed' && exit !== undefined && exit !== 0);
 }
 
 /** How many things a count outcome counted, when it said. */

@@ -18,7 +18,7 @@ import type { DatabaseProfileMetadata } from './database-profile-vault';
 
 /** One such dialog around the full text of what is sent, posted, run or committed. */
 function askEffect(
-  approvals: ApprovalBroker,
+  approvals: Pick<ApprovalBroker, 'request'>,
   card: {
     readonly title: string;
     readonly message: string;
@@ -43,7 +43,7 @@ function askEffect(
 
 /** The reviewed-diff approval a Git commit needs before it is created. */
 export function gitCommitApproval(
-  approvals: ApprovalBroker,
+  approvals: Pick<ApprovalBroker, 'request'>,
 ): (diff: string, hash: string, signal?: AbortSignal) => Promise<boolean> {
   return (diff, hash, signal) =>
     askEffect(
@@ -66,7 +66,7 @@ export function gitCommitApproval(
 
 /** The exact words of a pull request review or merge, shown before either happens. */
 export function pullRequestActionApproval(
-  approvals: ApprovalBroker,
+  approvals: Pick<ApprovalBroker, 'request'>,
 ): (
   action: 'merge' | 'review',
   preview: string,
@@ -105,7 +105,7 @@ export function pullRequestActionApproval(
 
 /** The exact title and description a pull request is opened with, shown before it is. */
 export function pullRequestApproval(
-  approvals: ApprovalBroker,
+  approvals: Pick<ApprovalBroker, 'request'>,
 ): (preview: string, hash: string, signal?: AbortSignal) => Promise<boolean> {
   return (preview, hash, signal) =>
     askEffect(
@@ -133,7 +133,7 @@ export function pullRequestApproval(
 }
 
 /** The approval a database write needs, with the statement; production raises the risk to R4. */
-export function databaseWriteApproval(approvals: ApprovalBroker): (
+export function databaseWriteApproval(approvals: Pick<ApprovalBroker, 'request'>): (
   profile: DatabaseProfileMetadata,
   classification: DatabaseStatementClass,
   statementHash: string,
@@ -176,7 +176,9 @@ export function databaseWriteApproval(approvals: ApprovalBroker): (
 }
 
 /** The approval navigating to an origin outside the browser scope needs. */
-export function browserOriginApproval(approvals: ApprovalBroker): BrowserNavigationApprovalPort {
+export function browserOriginApproval(
+  approvals: Pick<ApprovalBroker, 'request'>,
+): BrowserNavigationApprovalPort {
   return {
     approveOrigin: (origin, signal) =>
       approvals.request(

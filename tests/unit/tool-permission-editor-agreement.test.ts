@@ -123,10 +123,12 @@ describe('the SDK table and the editor policy agree', () => {
 });
 
 describe('the Approval dropdown', () => {
-  it('offers exactly the five modes the SDK maps to', () => {
+  it('offers the five modes the SDK maps to, and the editor-only Bypass', () => {
     const markup = readFileSync(join(process.cwd(), 'src/webview/chat-composer-markup.ts'), 'utf8');
     const select = /<select id="permissionMode"[\s\S]*?<\/select>/u.exec(markup)?.[0] ?? '';
     const options = [...select.matchAll(/<option value="([A-Z_]+)"/gu)].map((match) => match[1]);
-    expect(options.sort()).toEqual(Object.values(EDITOR_MODE_NAMES).sort());
+    expect(options.sort()).toEqual(
+      [...Object.values(EDITOR_MODE_NAMES), 'BYPASS_PERMISSIONS'].sort(),
+    );
   });
 });

@@ -20,7 +20,7 @@ import type * as vscode from 'vscode';
 export function databaseToolRegistration(
   context: vscode.ExtensionContext,
   files: VscodeFileTransactionAdapter,
-  approvals: ApprovalBroker,
+  approvals: Pick<ApprovalBroker, 'request'>,
 ): RuntimeToolRegistration {
   const profiles = databaseProfileVault(context);
   const databases = new DatabaseWorkbenchService(

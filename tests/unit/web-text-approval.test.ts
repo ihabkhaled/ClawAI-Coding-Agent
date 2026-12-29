@@ -29,7 +29,6 @@ const MODES: readonly PermissionMode[] = [
   'AUTO_EDIT',
   'EDIT_AUTOMATICALLY',
   'AUTONOMOUS_SCOPED',
-  'BYPASS_PERMISSIONS',
   'ENTERPRISE_LOCKED',
 ];
 
@@ -154,7 +153,7 @@ describe('the older engine after web research', () => {
       () => undefined,
     );
 
-    const { approve } = await oldEngine('BYPASS_PERMISSIONS', { threadId: 'thread-web' });
+    const { approve } = await oldEngine('AUTONOMOUS_SCOPED', { threadId: 'thread-web' });
 
     expect(approve).toHaveBeenCalledTimes(1);
   });
@@ -244,7 +243,7 @@ describe('the new engine after web research', () => {
   });
 
   it('holds it over a conversation the older engine researched', async () => {
-    const { adapter, approve } = newEngine('BYPASS_PERMISSIONS');
+    const { adapter, approve } = newEngine('AUTONOMOUS_SCOPED');
     webText.mark('thread-a');
 
     await adapter.evaluate(write());

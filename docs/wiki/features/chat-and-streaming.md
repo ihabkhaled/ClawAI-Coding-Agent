@@ -15,7 +15,7 @@
 - Problem: developers want to ask a model about their code without leaving the editor and without pasting secrets into a web page.
 - Users: developers on a local ClawAI, teams on the hosted deployment, administrators checking routing ([PRODUCT.md](../../PRODUCT.md), Users).
 - How it shows up:
-  - A chat panel with a composer. Controls for Run (Agent, Chat, Compare, Compare + Judge), Effort, Speed, Approval, Context and Web research ([web-research-parity.md](../../parity/web-research-parity.md), section 1). Since 1.88.0 the box remembers Run, Context and Web research after a reload.
+  - A chat panel with a one-box composer (1.170.0): Run (Agent, Chat, Compare, Compare + Judge), Model and Effort beside Send; Speed, Approval, Context, Web research and the other tools in the add menu ([web-research-parity.md](../../parity/web-research-parity.md), section 1). Since 1.88.0 the box remembers Run, Context and Web research after a reload.
   - Several chats in separate editor tabs, with tab markers for running, awaiting approval, failed and unread (F064, F066 in [AUDIT_F056_F087.md](../../parity/AUDIT_F056_F087.md)).
   - History: "Rename Conversation" (`clawAI.renameChat`), "Archive Conversation" (`clawAI.archiveChat`), "Pin or Unpin a Conversation" (`clawAI.pinConversation`), "Group Conversation" (`clawAI.groupConversation`), "Search Run History" (`clawAI.searchRunHistory`, Ctrl+Alt+H), "Reopen Closed Chat" (`clawAI.reopenClosedChat`, Ctrl+Alt+T), open in a new window, "Export Transcript" (`clawAI.exportTranscript`) to Markdown or JSON (F060 to F065, F075).
   - "Go Back to an Earlier Message…" (`clawAI.rewindConversation`) rewinds the conversation (`POST /chat-threads/:id/rewind`).
@@ -45,6 +45,15 @@
 - Security boundaries: webview CSP `default-src 'none'` with a nonce; inbound messages are a Zod discriminated union; model text is rendered as text nodes, never `innerHTML` ([SECURITY.md](../../SECURITY.md), Webview injection).
 - The agent's own conversations are tagged as coding agent threads and do not appear in the normal chat list; the web app shows them read-only (1.67.0). The CLI uses a separate origin `CODING_AGENT_CLI` (F094).
 
+## What the conversation looks like (1.170.0)
+
+- No message cards: the prompt is a soft bubble, the answer is plain text on the panel with a quiet footer (model, tokens, actions).
+- The host parses the Markdown an answer normally uses (`src/core/answer-markdown.ts`); `media/extras/answer-rich.js` draws it with `textContent`. Links and other syntax stay as written; tables are shown as code.
+- The empty chat is a logo, a heading and one line; there are no suggestion cards.
+- History is grouped by day (pinned first) and the model list is drawn by the panel (`media/extras/pickers.js`).
+- A finished agent or chat run shows "Worked for"; a run that changed files adds a box with line counts, Review and Undo changes; Undo acts only while that box still shows the newest recorded change, and a row's Open diff and Revert use a host id, never the model's transaction id (`media/extras/turn-summary.js`, `src/core/turn-summary.ts`).
+- The approval card is compact, with the call in a code block ([change record](../../changes/2026-12-29-chat-redesign.md)).
+
 ## Decisions
 
 - Open the SSE stream before sending the message, so no early event is lost. Alternative rejected: not stated in the docs.
@@ -68,6 +77,8 @@
 - 2026-09-17: agent threads tagged and hidden from the normal list (1.67.0); tool lines name their subject (1.68.0); narration between tool calls and mid-run messages confirmed (1.69.0); finished calls say what they did (1.70.0).
 - 2026-09-30: faster opening of long conversations; history paging fix (1.85.0).
 - 2026-10-01: Compare cards fill live (1.90.0); Run, Context and Web research remembered (1.88.0).
+- 2026-12-29: narration lines between tool rows; a tab receives only its own runs; a sidebar prompt shows in the tab it opens (1.170.0).
+- 2026-12-29: chat redesign, requested by the owner: slim header, one-box composer, no cards, Markdown answers, day-grouped history, "Worked for" and changed files (1.170.0).
 - 2026-11-01: repeated-call guard, stream-idle recovery, GET retries, inline compaction card (1.102.0).
 
 ## Tests and evidence
@@ -101,3 +112,7 @@
 - `RUNTIME_STREAM_IDLE_MS` or the context budget in `src/core/context-budget.ts` changes.
 
 Last verified: 2026-12-24 against version 1.148.0.
+
+## Plan checklist (1.170.0)
+
+The task list the agent sets with `workspace.planning set-tasks` is drawn as `Plan · done of total` inside the answer of the request whose run set it, and nowhere else (`tasksRequestId`). Code: `src/webview/extras/plan-checklist-extra.ts` (redacted titles and statuses only) and `media/extras/plan-checklist.js` (text only). The list is run state: it is not saved with the conversation, so it is gone after a reload.

@@ -10,7 +10,7 @@ interface RunScopedStatePort {
   update(
     patch:
       | { findings: readonly Finding[] }
-      | { tasks: readonly AgentTask[] }
+      | { tasks: readonly AgentTask[]; tasksRequestId?: string | undefined }
       | { artifacts: readonly DeliveredArtifact[] },
   ): void;
 }
@@ -31,9 +31,12 @@ export interface RunScopedStores {
  * created and forgotten together rather than by two calls a future change can
  * forget to keep in step.
  */
-export function createRunScopedStores(state: RunScopedStatePort): RunScopedStores {
+export function createRunScopedStores(
+  state: RunScopedStatePort,
+  requestOf?: (runId: string) => string | undefined,
+): RunScopedStores {
   const findings = new FindingsService(state);
-  const tasks = new AgentTaskService(state);
+  const tasks = new AgentTaskService(state, requestOf);
   const artifacts = new ArtifactDeliveryService(state);
   return {
     findings,

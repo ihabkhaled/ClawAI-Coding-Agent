@@ -35,14 +35,22 @@ From [UX_GUIDELINES](../../UX_GUIDELINES.md):
 - Show what an approval will really do (the full command, request, statement or typed text), and never run a call that cannot be shown honestly.
 - Keep the copyright notice visible on every surface ([RULES](../../RULES.md) rule 28).
 
-## Run timeline (1.169.0)
+## Run timeline (1.170.0)
 
 - One row per tool call, updated in place: a plain verb, a short subject (the full path on hover), then small facts (line range, matches, exit code, seconds). No byte counts or call ids.
 - State is carried by words as well as by the marker colour, so it survives high-contrast themes; the spinner stops under `prefers-reduced-motion`.
+- What the model says before a call is a plain line between the rows, in the normal text colour with no marker. The final answer is not repeated as a "Summary" line. Models that answer in text JSON say nothing between calls, and no text is invented for them.
+- A row that did not succeed never uses the success word, and a finished row keeps the time it took.
+- When a run finishes, the answer is scrolled into view unless the reader scrolled up.
 - There is no separate run card. The step allowance is one line in the timeline when few steps are left.
 - A run resumed at startup appears as its own turn, "Continuing an interrupted run", also in a panel opened after it began.
+- A running turn has no footer, and the waiting line clears once tool rows or notes arrive. The footer names the model by its display name (1.170.0).
+- Messages and paragraphs use `dir="auto"`, so right-to-left text reads correctly; code stays left to right (1.170.0).
+- A narrow composer shrinks the model name, not the run mode or effort. The add menu is as wide as the composer and scrolls, so it fits 320px (1.170.0).
+- High-contrast themes draw button borders; the approval overlay does not blur the chat; approval kind badges are translated (1.170.0).
+- Picking the already open conversation does nothing (1.170.0).
 
-Why and what was weighed: [change record](../../changes/2026-12-29-tool-rows.md).
+Why and what was weighed: [rows](../../changes/2026-12-29-tool-rows.md), [narration and fixes](../../changes/2026-12-29-narration-lines.md).
 
 ## Panel layout
 
@@ -65,16 +73,16 @@ One Activity Bar container, **ClawAI**, holds twelve views ([webview page](../fe
 
 The chat panel itself:
 
-- **Route rail.** Keeps backend, route, context, token and plan provenance visible. At narrow widths it collapses but never hides the
-  active route summary. Details stay one compact line until expanded (checked in [UAT](../../UAT.md)).
-- **Composer.** Controls: Run (Agent, Chat, Compare, Compare + Judge), Context, Web research, Effort, Speed, and Approval under **More settings**.
-  Since 1.88.0 the box remembers Run, Context and Web research across reloads. Up and Down arrows recall earlier prompts.
+- **Header** (1.170.0). One row: title, connection, new chat, history, More. The model card, token count and routing are in the composer add menu; the Bypass permissions badge stays in the header while that mode is on. History is grouped by day, pinned first.
+- **Composer** (1.170.0). One box: the text, then add (+), Run, Model, Effort and Send. The add menu holds attach, browser page, dictate, focus view, goal mode, find, pin, quote, bookmarks, context meter, Agent, Speed, Approval, Context, Web research and Theme.
+  Since 1.88.0 the box remembers Run, Context and Web research across reloads. Up and Down arrows recall earlier prompts. The copyright line is under it.
+- **Conversation** (1.170.0). No message cards: the prompt is a soft bubble and the answer is plain, with Markdown drawn as text only. An empty chat shows a logo, a heading and one line. A finished turn says "Worked for" and lists changed files ([change record](../../changes/2026-12-29-chat-redesign.md)).
 - **Compare tray.** Shown only in Compare or Compare + Judge. It enforces two to five models. Each model gets a card the moment it starts
   (Connecting, Thinking, Writing, Finishing), then a judge verdict with winner, ranks, scores and reasons (1.90.0).
 - **Tabs.** Several chats in editor tabs, with markers for running, awaiting approval, failed and unread. Two can run at once.
 - **Status bar.** Backend, connection state, what the agent is doing, queue depth and the model the next prompt will use. A pending question
   outranks running work.
-- **Focus view** (`clawAI.viewDensity`, Ctrl+Alt+F). Hides the compare tray and run deck. The toggle stays in the composer rail.
+- **Focus view** (`clawAI.viewDensity`, Ctrl+Alt+F). Hides the compare tray and run deck. The toggle is in the composer add menu.
 - **Other homes.** `@clawai` in VS Code's own Chat view; commands to move the panel to the secondary side bar and back; `vscode://` deep links
   that open the view or one conversation, never sign in ([ADR 0001](../../adr/0001-uri-handler-navigation-only.md)).
 
@@ -113,8 +121,8 @@ Full list: [README](../../../README.md#commands-and-shortcuts). Settings are in 
 
 ## Approvals
 
-- **Five levels** under More settings: Plan, Ask for Approval (default), Auto Edit, Autonomous Scoped, Strict. See [permission modes](../features/permission-modes-approvals.md).
-- **Approval card.** "Approval required" appears in the chat, a notice says ClawAI is waiting, and the Needs You view lists it. Buttons: Approve and Reject.
+- **Five levels** in the composer add menu: Plan, Ask for Approval (default), Auto Edit, Autonomous Scoped, Strict. See [permission modes](../features/permission-modes-approvals.md).
+- **Approval card.** "Approval required" appears in the chat, a notice says ClawAI is waiting, and the Needs You view lists it. A compact card with the call in a code block; buttons: Approve, Review changes when there is a diff, and Reject (1.170.0).
   The first routine request is titled "Enable routine workspace access" and the button reads **Always allow in this workspace**.
 - **Review before apply.** "Review changes" opens normal VS Code diffs. The right pane is an editable draft. A review that goes stale needs a new one. When ClawAI shows an edit plan you can accept or reject each change on its own; file edits made step by step in an agent run are still approved one call at a time.
 - **The card tells the truth.** Since 1.147.0 an approval shows the real effect of the tool: the full command, request, database statement, commit or typed text, hidden characters made visible and secrets hidden. Text too long for the card opens in full beside it, and a call that cannot be shown honestly is not run.
@@ -123,7 +131,7 @@ Full list: [README](../../../README.md#commands-and-shortcuts). Settings are in 
 - **Strict reading of "yes".** Only a real yes approves; anything else counts as no (1.92.0). A deny rule always wins.
 - **Stop and undo.** Cancel button or Ctrl+Alt+Escape. Undo up to twenty edits. **Rewind to here** and checkpoints for bigger steps, each with a confirmation.
 - **Timeouts.** Remote commands with no answer in two minutes are refused.
-- **Fullness.** The context meter above the message box shows how full the model's window is when you pick a model yourself, and offers to summarize ([context meter](../features/context-meter.md)).
+- **Fullness.** The context meter (in the add menu; above the message box when the window is tight or a summary is offered) shows how full the model's window is when you pick a model yourself, and offers to summarize ([context meter](../features/context-meter.md)).
 - **Mid-run messages** are queued, and confirmed or refused with the reason (1.69.0).
 
 ## What users see on errors and limits
@@ -175,7 +183,7 @@ Practices recorded in the docs ([localization and accessibility](../features/loc
 | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | Disconnected state is a gateway, not a disabled workbench                                   | Reason not recorded; the gateway lists only identity, origin, Connect and a security note                | [UX_GUIDELINES](../../UX_GUIDELINES.md)                                      |
 | Turn navigation stops at the ends                                                           | Wrapping "teleports a reader from the newest message to the oldest"                                      | Audit F070                                                                   |
-| Focus-view toggle stays in the composer rail                                                | "A mode you cannot leave is not a mode"                                                                  | Audit F068                                                                   |
+| Focus-view toggle is in the composer add menu                                               | "A mode you cannot leave is not a mode"                                                                  | Audit F068                                                                   |
 | Compaction offer is an inline card, not a dialog                                            | A dialog would block the editor (1.102.0)                                                                | [chat page](../features/chat-and-streaming.md)                               |
 | Needs You badge counts approvals, questions and failures only                               | Counts "not busy time"; a fuller reason is not recorded                                                  | Audit F102                                                                   |
 | "Enterprise Locked" shown as Strict                                                         | The old name "advertised an organizational lock that did not exist"                                      | [ADR 0003](../../adr/0003-permission-modes-under-an-organization-ceiling.md) |

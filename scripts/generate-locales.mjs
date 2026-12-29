@@ -11,6 +11,7 @@ import { conversationRewindTranslations } from './conversation-rewind-translatio
 import { integrationTranslations } from './integration-translations.mjs';
 import { pairingRetentionTranslations } from './pairing-retention-translations.mjs';
 import { parityComposerTranslations } from './parity-composer-translations.mjs';
+import { bypassPermissionsTranslations } from './bypass-permissions-translations.mjs';
 import { permissionModeTranslations } from './permission-mode-translations.mjs';
 import { fallbackCreditTranslations } from './fallback-credit-translations.mjs';
 import { limitRefusalStatusBarTranslations } from './limit-refusal-status-bar-translations.mjs';
@@ -36,6 +37,7 @@ import { loadKnowledgeTranslations } from './load-knowledge-translations.mjs';
 import { idleRunTranslations } from './idle-run-translations.mjs';
 import { runVisibilityTranslations } from './run-visibility-translations.mjs';
 import { toolRowTranslations } from './tool-row-translations.mjs';
+import { toolTimelineTranslations } from './tool-timeline-translations.mjs';
 import { mcpApprovalTranslations } from './mcp-approval-translations.mjs';
 import { modelCostTranslations } from './model-cost-translations.mjs';
 import { walkthroughMarkdownTranslations } from './walkthrough-markdown-translations.mjs';
@@ -48,6 +50,10 @@ import { engineReviewTranslations } from './engine-review-translations.mjs';
 import { modelChoiceTranslations } from './model-choice-translations.mjs';
 import { diagnosticReportTranslations } from './diagnostic-report-translations.mjs';
 import { desktopControlTranslations } from './desktop-control-translations.mjs';
+import { emptyStateTranslations } from './empty-state-translations.mjs';
+import { planChecklistTranslations } from './plan-checklist-translations.mjs';
+import { turnSummaryTranslations } from './turn-summary-translations.mjs';
+import { approvalKindTranslations } from './approval-kind-translations.mjs';
 
 const root = cwd();
 const localeNames = {
@@ -4849,6 +4855,7 @@ function translate(locale, message) {
     compareLiveTranslations[locale][message] ??
     compactionOfferTranslations[locale][message] ??
     loadKnowledgeTranslations[locale][message] ??
+    toolTimelineTranslations[locale]?.[message] ??
     toolRowTranslations[locale]?.[message] ??
     runVisibilityTranslations[locale][message] ??
     idleRunTranslations[locale][message] ??
@@ -4864,6 +4871,7 @@ function translate(locale, message) {
     fallbackCreditTranslations[locale][message] ??
     limitRefusalStatusBarTranslations[locale][message] ??
     permissionModeTranslations[locale][message] ??
+    bypassPermissionsTranslations[locale][message] ??
     pullRequestTranslations[locale][message] ??
     remoteChannelTranslations[locale][message] ??
     statusLineTranslations[locale][message] ??
@@ -4926,6 +4934,10 @@ function translate(locale, message) {
     engineReviewTranslations[locale][message] ??
     diagnosticReportTranslations[locale][message] ??
     desktopControlTranslations[locale][message] ??
+    emptyStateTranslations[locale][message] ??
+    turnSummaryTranslations[locale][message] ??
+    planChecklistTranslations[locale][message] ??
+    approvalKindTranslations[locale][message] ??
     message
   );
 }

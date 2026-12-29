@@ -89,7 +89,14 @@
     post({ type: 'goalModeAnswer', passed, note: note.value });
   }
 
-  toggle.addEventListener('click', () => showForm(form.hidden));
+  // The button lives in the composer's add menu; the form stays above the composer.
+  const menu = byId('moreSettings');
+  byId('menuTools')?.append(toggle);
+  const focusToggle = () => (menu === null ? toggle : menu.querySelector('summary'))?.focus();
+  toggle.addEventListener('click', () => {
+    if (menu !== null) menu.open = false;
+    showForm(form.hidden);
+  });
   addCheck.addEventListener('click', () => addCheckRow(true));
   stop.addEventListener('click', () => post({ type: 'goalModeStop' }));
   byId('goalAnswerYes').addEventListener('click', () => reply(true));
@@ -100,7 +107,7 @@
   close.addEventListener('click', () => {
     live.hidden = true;
     toggle.hidden = false;
-    toggle.focus();
+    focusToggle();
   });
   form.addEventListener('submit', (event) => {
     event.preventDefault();

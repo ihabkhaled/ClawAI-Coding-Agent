@@ -49,10 +49,10 @@ describe('copyright notice', () => {
     const main = html.slice(html.indexOf('<main'), html.indexOf('</main>'));
     const settings = html.slice(html.indexOf('id="connectionSettingsPanel"'));
 
-    // Before both states' containers, so hiding either one never hides the notice.
+    // Under both states' containers and inside neither, so hiding either never hides the notice.
     const notice = main.indexOf('class="copyright-notice"');
-    expect(notice).toBeGreaterThan(main.indexOf('</header>'));
-    expect(notice).toBeLessThan(main.indexOf('id="connectionGate"'));
+    expect(notice).toBeGreaterThan(main.indexOf('id="connectionGate"'));
+    expect(notice).toBeGreaterThan(main.indexOf('class="composer'));
     expect(settings.slice(0, settings.indexOf('</section>'))).toContain(HOLDER);
   });
 

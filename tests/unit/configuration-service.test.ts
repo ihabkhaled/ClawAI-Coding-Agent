@@ -97,7 +97,7 @@ describe('ConfigurationService model selection', () => {
     expect(vscodeConfiguration.updates).toEqual(['routingMode:AUTO', 'selectedModel:']);
   });
 
-  it('persists the canonical autonomous mode after a legacy full-access choice is approved', async () => {
+  it('persists Bypass permissions as its own mode once it is approved', async () => {
     const service = new ConfigurationService();
 
     usePermissionChoiceStore({
@@ -112,7 +112,7 @@ describe('ConfigurationService model selection', () => {
     expect(vscodeConfiguration.updates).toEqual([
       'choice:PLAN',
       'agentMode:PLAN',
-      'choice:AUTONOMOUS_SCOPED',
+      'choice:BYPASS_PERMISSIONS',
     ]);
     usePermissionChoiceStore(undefined);
   });

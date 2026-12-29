@@ -47,6 +47,7 @@ import { registerReopenClosedChatCommand } from './services/register-reopen-clos
 import { registerWorkspaceCommands } from './services/register-workspace-commands';
 import { registerRemoteChannelCommands } from './services/remote-channel-commands';
 import { registerRemoteSessionCommands } from './services/remote-session-commands';
+import { bypassInForce } from './services/runtime-studio-helpers';
 import { ThreadGroupStore } from './services/thread-group-store';
 import { WorkspaceContextService } from './services/workspace-context-service';
 import { WorkspaceScopeService } from './services/workspace-scope-service';
@@ -70,7 +71,6 @@ const CHAT_COLUMN_KEY = 'clawAI.chatEditorColumn';
 export function activate(context: vscode.ExtensionContext): ClawTestApi | undefined {
   setGitWorkspaceTrustProbe(() => vscode.workspace.isTrusted);
   usePermissionChoiceStore(context.workspaceState);
-  useEditorGitProgramBaselines(context.workspaceState);
   webText.use(context.workspaceState);
   localizeRedirectMessage(
     vscode.l10n.t(
@@ -128,6 +128,9 @@ export function activate(context: vscode.ExtensionContext): ClawTestApi | undefi
     user: undefined,
     workspaceScope: workspaceScope.snapshot(),
   });
+  useEditorGitProgramBaselines(context.workspaceState, () =>
+    bypassInForce(connectionConfiguration, state),
+  );
   const logger = createOutputLogger('ClawAI');
   logRunStateDisagreements(state, logger);
   const externalOutputStore = new ExternalOutputGrantStore(context.workspaceState);
@@ -327,6 +330,9 @@ export function activate(context: vscode.ExtensionContext): ClawTestApi | undefi
     vscode.workspace.onDidChangeConfiguration((event) => {
       if (!event.affectsConfiguration('clawAI')) return;
       void coordinator.configurationChanged();
+      void coordinator.sessionControls.settingsPermissionChanged(
+        event.affectsConfiguration('clawAI.permissionMode'),
+      );
       // Opt-in tools are advertised only while their setting is on.
       if (event.affectsConfiguration('clawAI.tools')) state.setCapabilityManifest(buildManifest());
     }),
@@ -353,6 +359,8 @@ export function activate(context: vscode.ExtensionContext): ClawTestApi | undefi
     }),
   );
   workspaceContext.noteEditor(vscode.window.activeTextEditor);
+  // Bypass already named in settings.json is asked about now, not at the next settings change.
+  void coordinator.sessionControls.settingsPermissionChanged(false);
   context.subscriptions.push(
     registerAccountPresence({ context, state, coordinator, logger }),
     terminals,

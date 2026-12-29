@@ -12,7 +12,8 @@ type Requester = <T>(path: string, schema: z.ZodType<T>) => Promise<T>;
  * at an older deployment keeps working rather than refusing every tool call.
  * Failing open is right here and only here: this endpoint exists to TIGHTEN, so
  * its absence can only mean that nothing extra is imposed. An endpoint that
- * granted anything would have to fail closed.
+ * granted anything would have to fail closed. Bypass permissions is the one
+ * thing that waits for a policy: without one it stays off (`modeUnderPolicy`).
  */
 export async function fetchOrganizationPolicy(
   request: Requester,

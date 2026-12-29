@@ -1,0 +1,72 @@
+.turn-worked {
+  margin-inline-end: auto;
+  color: var(--claw-muted);
+  font-size: var(--fs-xs);
+}
+
+.turn-files {
+  margin-block-start: var(--sp-3);
+  padding: var(--sp-3);
+  border: 1px solid var(--claw-line-soft);
+  border-radius: 12px;
+}
+
+.turn-files-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.turn-files-list {
+  margin: var(--sp-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.turn-file {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-1) var(--sp-2);
+}
+
+.turn-file code {
+  overflow: hidden;
+  background: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.turn-counts {
+  display: inline-flex;
+  flex: none;
+  gap: var(--sp-1);
+}
+
+.turn-added {
+  color: var(--vscode-gitDecoration-addedResourceForeground, #5ecc8b);
+}
+
+.turn-removed {
+  color: var(--vscode-gitDecoration-deletedResourceForeground, #f07b7b);
+}
+
+.turn-files-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-block-start: var(--sp-2);
+}
+
+.turn-review {
+  padding: var(--sp-1) var(--sp-3);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+  cursor: pointer;
+}
+
+.turn-review:hover {
+  background: var(--vscode-button-hoverBackground);
+}

@@ -134,4 +134,54 @@ describe('a run no panel asked for', () => {
     await chat.postResult({ content: 'later' }, 'another');
     expect(opened.turns()).toEqual(['result']);
   });
+
+  it('is not shown again after it ended and a panel saw it', async () => {
+    const chat = provider();
+    const first = sidebar();
+    chat.resolveWebviewView(first.view);
+    first.ready();
+    chat.keepRequest(REQUEST);
+    await chat.postCommandTurn(REQUEST, 'resume', '');
+    await chat.postResult({ content: 'done' }, REQUEST);
+    chat.releaseRequest(REQUEST);
+
+    const reloaded = sidebar();
+    chat.resolveWebviewView(reloaded.view);
+    reloaded.ready();
+    await chat.postResult({ content: 'later' }, 'another');
+    expect(reloaded.turns()).toEqual(['result']);
+  });
+
+  it('is shown once when it ended before any panel opened', async () => {
+    const chat = provider();
+    chat.keepRequest(REQUEST);
+    await chat.postCommandTurn(REQUEST, 'resume', '');
+    chat.releaseRequest(REQUEST);
+
+    const opened = sidebar();
+    chat.resolveWebviewView(opened.view);
+    opened.ready();
+    await vi.waitFor(() => {
+      expect(opened.turns()).toEqual(['commandTurn']);
+    });
+
+    const reloaded = sidebar();
+    chat.resolveWebviewView(reloaded.view);
+    reloaded.ready();
+    await chat.postResult({ content: 'later' }, 'another');
+    expect(reloaded.turns()).toEqual(['result']);
+  });
+
+  it('is forgotten when the user moves to another conversation', async () => {
+    const chat = provider();
+    chat.keepRequest(REQUEST);
+    await chat.postCommandTurn(REQUEST, 'resume', '');
+    await chat.revealThread('thread-2', 'Other').catch(() => undefined);
+
+    const opened = sidebar();
+    chat.resolveWebviewView(opened.view);
+    opened.ready();
+    await chat.postResult({ content: 'later' }, 'another');
+    expect(opened.turns()).toEqual(['result']);
+  });
 });
