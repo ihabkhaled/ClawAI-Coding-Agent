@@ -2,6 +2,10 @@
 
 This file holds the engineering log for 1.98.0, 1.99.0 and 1.169.0: internal notes, decisions and verification detail. It was not kept for the releases between them (checked 2026-12-24). For those releases the detail is in [`docs/changes/`](../changes/), the commit messages and the longer entries of the changelog. Why it stopped: _Unknown - ask the owner and record the answer._ The short, user-facing release notes are in [CHANGELOG.md](../../CHANGELOG.md).
 
+## 1.174.0
+
+Fixed: an answer line that starts with three backticks and closes them on the same line no longer turns the rest of the answer into code, and a line that names a language no longer closes a code block early. An opener may hold no backtick after its fence characters (`FENCE_PATTERN`, `ITEM_FENCE_PATTERN`, `MARKDOWN_PATTERN`); a closing line is fence characters and whitespace only, in the list and line parser (`closesFence` in `core/answer-markdown.ts`) and in the formula splitter (`matchFence` in `core/answer-rich-blocks.ts`). Tests: `tests/unit/answer-markdown.test.ts`, `tests/unit/answer-rich-view.test.ts`.
+
 ## 1.173.0
 
 Fixed: under Bypass permissions the older run path skipped a written policy question whose effect its hand-typed list did not name. `ANY_EFFECTS` in `core/permission-policy.constants.ts` is now `EFFECT_KINDS` from `core/policy-v2.ts` itself, so a command is asked about for every effect a policy can name (`elevation` and `production` were missing). `protectedFinalDiff` and `externalFinalDiff` now name `destructive` beside `workspace-write`: those previews do not say whether the change deletes, and `confirmationOperation` in `services/safe-edit-confirmation.ts` picks them for any protected-file or outside-folder write before it looks for a delete, so under a written `destructive` policy every such write asks too. Asking more is the safe side. Tests: `tests/unit/approval-findings.test.ts` block `3b` covers all five command effects and both preview operations, for organization and project, plus two controls that no written question is invented when the policy names none.

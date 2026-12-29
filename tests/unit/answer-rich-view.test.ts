@@ -7,6 +7,7 @@ vi.mock('vscode', () => ({
   },
 }));
 
+import { parseAnswerRichBlocks } from '../../src/core/answer-rich-blocks';
 import { answerRichParts } from '../../src/core/answer-rich-view';
 import { ANSWER_RICH_MAX_BLOCKS } from '../../src/core/answer-rich-view.constants';
 import { registerAnswerRich } from '../../src/services/features/answer-rich-feature';
@@ -79,6 +80,19 @@ describe('answerRichParts', () => {
       'text',
       'source',
     ]);
+  });
+});
+
+describe('parseAnswerRichBlocks code fences', () => {
+  const kinds = (markdown: string): string[] =>
+    parseAnswerRichBlocks(markdown).segments.map(({ kind }) => kind);
+
+  it('does not close a fence on a line that carries a language', () => {
+    expect(kinds('```md\n```bash\n$$y=1$$\n```\nafter')).toEqual(['text']);
+  });
+
+  it('closes on a longer CRLF fence and leaves no backtick behind', () => {
+    expect(kinds('```\r\nls\r\n````\r\n$$y=1$$ `x`')).toEqual(['text', 'math-block', 'text']);
   });
 });
 

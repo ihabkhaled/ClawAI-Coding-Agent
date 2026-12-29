@@ -5,6 +5,10 @@ import { markdownParts } from '../../src/core/answer-markdown';
 const strong = (text: string): boolean =>
   JSON.stringify(markdownParts(text, [])).includes('strong');
 
+const kinds = (text: string): readonly string[] => markdownParts(text, []).map((part) => part.kind);
+
+const words = (text: string): string => JSON.stringify(markdownParts(text, []));
+
 describe('markdownParts bold', () => {
   it('bolds words that the stars hug', () => {
     for (const text of ['**bold**', 'a **bold** word', '(**bold**).', '这是**重要**的']) {
@@ -63,6 +67,57 @@ describe('markdownParts fences in list items', () => {
           },
         ],
       },
+    ]);
+  });
+
+  it('does not close an item fence on a line that carries a language', () => {
+    const text = '- Run:\n  ```md\n  ```bash\n  ls\n  ```\n  done\n- Stop';
+    const parts = markdownParts(text, []);
+    const first = parts[0];
+    const children = first?.kind === 'list' ? (first.items[0]?.children ?? []) : [];
+    const code = children.find((part) => part.kind === 'source');
+
+    // The bare line closes the block, so what follows it is text again.
+    expect(code).toEqual({ kind: 'source', source: '```bash\nls' });
+    expect(JSON.stringify(parts)).toContain('Stop');
+    expect(kinds(text)).toEqual(['list']);
+  });
+});
+
+describe('markdownParts fences that are only text', () => {
+  it('keeps the text after an inline triple-backtick line', () => {
+    const text = 'Run ```npm test``` and done.\nThen this paragraph stays.';
+
+    expect(kinds(text)).not.toContain('source');
+    expect(kinds(text)).toEqual(['paragraph']);
+    expect(words(text)).toContain('Run');
+    expect(words(text)).toContain('and done.');
+    expect(words(text)).toContain('Then this paragraph stays.');
+  });
+
+  it('does not open a fence on a line whose language holds a backtick', () => {
+    const text = '```a``` more\nstill text';
+    const parts = markdownParts(text, []);
+
+    expect(kinds(text)).toEqual(['paragraph']);
+    expect(parts).toEqual([
+      {
+        children: [
+          { kind: 'text', text: '``' },
+          { kind: 'code', text: 'a' },
+          { kind: 'text', text: '`` more\nstill text' },
+        ],
+        kind: 'paragraph',
+      },
+    ]);
+  });
+
+  it('does not close a fence on a line that carries a language', () => {
+    const text = '````md\n```bash\nls -la\n```\nmore code\n````\nafter';
+
+    expect(markdownParts(text, [])).toEqual([
+      { kind: 'source', source: '```bash\nls -la\n```\nmore code' },
+      { children: [{ kind: 'text', text: 'after' }], kind: 'paragraph' },
     ]);
   });
 });

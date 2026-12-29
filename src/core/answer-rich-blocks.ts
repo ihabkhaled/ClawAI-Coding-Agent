@@ -14,6 +14,8 @@ import type {
 } from './answer-rich-blocks.types';
 
 const OPENER_PATTERN = /`+|\$\$|\\\[|\\\(/gu;
+/** A closing fence line, once trimmed: one that names a language is code, not a close. */
+const ONLY_BACKTICKS_PATTERN = /^`+$/u;
 const BRACKET_PATTERN = /\\[[\]]/gu;
 const TEXT_COMMAND_PATTERN = /\\(?:text|textbf|textit|mathrm|mathbf|operatorname)\s*\{[^{}]*\}/gu;
 const COMMAND_PATTERN = /\\[a-zA-Z]+/gu;
@@ -128,8 +130,9 @@ function matchFence(markdown: string, bodyStart: number, length: number): Answer
   while (lineBreak >= 0) {
     const nextBreak = markdown.indexOf('\n', lineBreak + 1);
     const line = markdown.slice(lineBreak + 1, nextBreak < 0 ? undefined : nextBreak);
-    if (line.trimStart().startsWith(fence)) {
-      const end = markdown.indexOf(fence, lineBreak + 1) + length;
+    const close = line.trim();
+    if (close.startsWith(fence) && ONLY_BACKTICKS_PATTERN.test(close)) {
+      const end = lineBreak + 1 + line.trimEnd().length;
       const block = mermaidBlock(
         info,
         markdown.slice(infoEnd + 1, Math.max(lineBreak, infoEnd + 1)),

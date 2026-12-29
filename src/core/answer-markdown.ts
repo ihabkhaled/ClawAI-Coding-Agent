@@ -1,5 +1,6 @@
 import {
   BLOCK_PLACEHOLDER_PATTERN,
+  FENCE_CLOSE_PATTERN,
   FENCE_PATTERN,
   HEADING_PATTERN,
   INLINE_PATTERN,
@@ -78,11 +79,18 @@ function isInline(part: AnswerRichPart): boolean {
  */
 function readFence(lines: readonly string[], index: number, fence: string, indent = 0): ReadBlock {
   let end = index + 1;
-  while (end < lines.length && !(lines[end] ?? '').trimStart().startsWith(fence)) end += 1;
+  while (end < lines.length && !closesFence(lines[end] ?? '', fence)) end += 1;
   const code = lines
     .slice(index + 1, end)
     .map((line) => line.slice(Math.min(indent, line.length - line.trimStart().length)));
   return { next: end + 1, part: { kind: 'source', source: code.join('\n') } };
+}
+
+/** Only fence characters and whitespace close, so an inner fence that names a language stays code. */
+function closesFence(line: string, fence: string): boolean {
+  const close = FENCE_CLOSE_PATTERN.exec(line)?.[1];
+  // A fence is one character repeated, so a prefix match covers both the kind and the length.
+  return close?.startsWith(fence) === true;
 }
 
 function readTable(lines: readonly string[], index: number): ReadBlock {
