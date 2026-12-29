@@ -20,6 +20,8 @@ export interface QueuedAgentView {
 /** The request itself. */
 export interface QueuedAgentInput {
   readonly queuedInput: Awaited<ReturnType<AgentWorkflowService['snapshot']>>;
+  /** What the person typed, before a slash command was expanded into its skill. */
+  readonly typed?: string;
   readonly requestId: string;
   readonly signal: AbortSignal;
 }

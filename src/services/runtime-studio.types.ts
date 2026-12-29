@@ -64,6 +64,8 @@ export interface RuntimeStudioWorkspaceTools {
   readonly leases?: FileLeaseService;
   /** What the reviewer changed or refused on a file approval. */
   readonly reviews?: ReviewedChangeSource;
+  /** What written rules keep out of search results. */
+  readonly hiddenPaths?: () => Promise<(path: string) => boolean>;
 }
 
 export interface RuntimeStudioAnalysisTools {

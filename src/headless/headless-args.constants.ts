@@ -189,7 +189,7 @@ export const HEADLESS_USAGE = [
   '                               Approvals are asked on a terminal; with none, they are denied.',
   '  --effort <level>             LOW | MEDIUM | HIGH | MAX | XHIGH | ULTRA: the run budget, from the editor',
   '                               Effort table. Replaces --budget; give one of them.',
-  '  --speed <1X|1.5X|2X>         Parallel workspace lookups while --context-mode reads the workspace.',
+  '  --speed <1X|1.5X|2X|THOROUGH> Parallel workspace lookups while --context-mode reads the workspace.',
   '  --context-mode <mode>        none | file | selection | smart | workspace: context put in front of the',
   '                               prompt (default: none). smart picks selection, file, workspace, in that order.',
   '  --context-file <path>        Workspace-relative file for file, or "a file is open" for smart.',

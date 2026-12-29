@@ -7,11 +7,12 @@ import {
   forEachPrefetched,
   normalizeSpeedMode,
   readConcurrency,
+  speedRoutingMode,
 } from '../../src/core/speed-mode';
 
 describe('speed modes', () => {
   it('gives every mode a strictly higher read concurrency than the one below it', () => {
-    const ladder = SPEED_MODES.map((mode) => readConcurrency(mode));
+    const ladder = SPEED_MODES.filter((mode) => mode !== 'THOROUGH').map(readConcurrency);
     expect(ladder).toEqual([1, 4, 8]);
     ladder.reduce((previous, value) => {
       expect(value).toBeGreaterThan(previous);
@@ -22,6 +23,17 @@ describe('speed modes', () => {
   it('keeps the baseline at one read in flight so 1X is the previous behaviour', () => {
     expect(DEFAULT_SPEED_MODE).toBe('1X');
     expect(readConcurrency('1X')).toBe(1);
+  });
+
+  it('routes by speed only when routing is automatic', () => {
+    expect(speedRoutingMode('AUTO', '1X')).toBe('AUTO');
+    expect(speedRoutingMode('AUTO', '1.5X')).toBe('AUTO');
+    expect(speedRoutingMode('AUTO', '2X')).toBe('LOW_LATENCY');
+    expect(speedRoutingMode('AUTO', 'THOROUGH')).toBe('HIGH_REASONING');
+    for (const picked of ['MANUAL_MODEL', 'LOCAL_ONLY', 'PRIVACY_FIRST', 'COST_SAVER'] as const) {
+      expect(speedRoutingMode(picked, '2X')).toBe(picked);
+      expect(speedRoutingMode(picked, 'THOROUGH')).toBe(picked);
+    }
   });
 
   it('documents a distinct contract for every mode', () => {

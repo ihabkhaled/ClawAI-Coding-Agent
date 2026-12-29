@@ -12,6 +12,15 @@ describe('runtime studio plan mode', () => {
     expect(capture.starts[0]?.prompt).toContain('add a test');
   });
 
+  it('holds a Plan run to Plan for its whole life, and an Auto run not at all', async () => {
+    const plan = studioHarness('HIGH', 'PLAN');
+    const auto = studioHarness('HIGH', 'AUTO');
+    await plan.run();
+    await auto.run();
+
+    expect([plan.capture.pins, auto.capture.pins]).toEqual([1, 0]);
+  });
+
   it('sends an Auto prompt exactly as the user wrote it', async () => {
     const { capture, run } = studioHarness('HIGH', 'AUTO');
     await run();

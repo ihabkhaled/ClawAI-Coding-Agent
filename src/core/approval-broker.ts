@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { visibleText } from './approval-card';
+import { currentRunOwner } from './run-owner';
 import { resolveQuestionAnswer } from './user-question';
 
 import type { PermissionOperation } from './permission-policy.types';
@@ -48,6 +49,8 @@ export interface ApprovalRequestInput {
 
 export interface ApprovalRequest extends ApprovalRequestInput {
   id: string;
+  /** The panel request whose run asks; only its tab (and the sidebar) shows the card. */
+  ownerRequestId?: string;
 }
 
 export interface ApprovalStatePort {
@@ -104,6 +107,11 @@ function shownEffect(effect: ApprovalEffectSummary): ApprovalEffectSummary {
   };
 }
 
+function ownedByRun(): { ownerRequestId?: string } {
+  const ownerRequestId = currentRunOwner();
+  return ownerRequestId === undefined ? {} : { ownerRequestId };
+}
+
 function repeatOf(repeatKey: string | undefined, runId: string | undefined): string | undefined {
   return repeatKey === undefined || runId === undefined ? undefined : `${runId}\n${repeatKey}`;
 }
@@ -136,6 +144,7 @@ export class ApprovalBroker {
         : { details: input.details.slice(0, 100).map(visibleText) }),
       ...(input.effect === undefined ? {} : { effect: shownEffect(input.effect) }),
       id: randomUUID(),
+      ...ownedByRun(),
     };
     let resolveApproval: ((approved: boolean) => void) | undefined;
     const completion = new Promise<boolean>((resolve) => {
@@ -172,7 +181,7 @@ export class ApprovalBroker {
     if (this.disposed || signal?.aborted === true) {
       return Promise.resolve({ kind: 'dismissed' });
     }
-    const question: UserQuestion = { ...input, id: randomUUID() };
+    const question: UserQuestion = { ...input, id: randomUUID(), ...ownedByRun() };
     let resolveAnswer: ((answer: UserQuestionAnswer) => void) | undefined;
     const completion = new Promise<UserQuestionAnswer>((resolve) => {
       resolveAnswer = resolve;

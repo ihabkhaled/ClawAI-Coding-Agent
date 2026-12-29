@@ -306,6 +306,7 @@ export function workspaceToolRegistrations(
         currentToolLimits,
         parts.leases,
         parts.reviews,
+        parts.hiddenPaths,
       ),
     },
     {

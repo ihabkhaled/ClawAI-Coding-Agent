@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 
 import { accountRefusalMessage } from '../backend/backend-error-message';
+import { runAsOwner } from '../core/run-owner';
 
 import type { AgentRunSnapshot } from '../core/agent-run';
 import type { ExtensionState } from '../core/extension-state';
@@ -99,28 +100,30 @@ export class AgentExecutionPresenter {
     signal: AbortSignal,
     requestId: string,
   ): Promise<AgentRunResult> {
-    return this.runs.run(
-      {
-        ...input,
-        signal,
-      },
-      {
-        onEvent: (event) => {
-          if (!signal.aborted) {
-            void this.view()?.postEvent(event, requestId);
-          }
+    return runAsOwner(requestId, () =>
+      this.runs.run(
+        {
+          ...input,
+          signal,
         },
-        onPhase: (agentRun) => {
-          if (!signal.aborted) {
-            this.publishRun(agentRun, requestId);
-          }
+        {
+          onEvent: (event) => {
+            if (!signal.aborted) {
+              void this.view()?.postEvent(event, requestId);
+            }
+          },
+          onPhase: (agentRun) => {
+            if (!signal.aborted) {
+              this.publishRun(agentRun, requestId);
+            }
+          },
+          onThread: (threadId) => {
+            if (!signal.aborted) {
+              this.threadChanged(threadId, requestId);
+            }
+          },
         },
-        onThread: (threadId) => {
-          if (!signal.aborted) {
-            this.threadChanged(threadId, requestId);
-          }
-        },
-      },
+      ),
     );
   }
 

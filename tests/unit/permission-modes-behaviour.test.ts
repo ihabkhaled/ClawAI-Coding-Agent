@@ -286,6 +286,22 @@ describe('Bypass permissions', () => {
     expect(app.configuration.read().permissionMode).toBe('ASK');
   });
 
+  it('remembers a declined warning until the setting changes, and holds no run behind it', async () => {
+    host.settings = { globalValue: 'BYPASS_PERMISSIONS' };
+    const app = editor({ accept: false });
+    await app.session.settingsPermissionChanged(false);
+    await app.session.settingsPermissionChanged(false);
+    await app.session.settingsPermissionChanged(true);
+    expect(app.prompts).toHaveBeenCalledTimes(1);
+    host.settings = { globalValue: 'ASK' };
+    await app.session.settingsPermissionChanged(true);
+    host.settings = { globalValue: 'BYPASS_PERMISSIONS' };
+    const waiting = app.session.settingsPermissionChanged(true);
+    await expect(app.session.capture()).resolves.toBeDefined();
+    await waiting;
+    expect(app.prompts).toHaveBeenCalledTimes(2);
+  });
+
   it('respects Workspace Trust', async () => {
     const app = await inMode('BYPASS_PERMISSIONS');
     host.trusted = false;

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { globMatches } from './glob-match';
-import { ruleMatches } from './policy-rule-match';
+import { ruleMatches, ruleMayReach } from './policy-rule-match';
 
 import type { OrganizationPolicyConstraints, PolicyRequest, PolicyV2Decision } from './policy-v2';
 
@@ -63,7 +63,9 @@ function organizationRuleDecision(
   const subject = request.subject;
   if (subject === undefined) return undefined;
   const matched = organization.rules.filter((rule) => ruleMatches(rule, subject));
-  if (matched.length === 0) return undefined;
+  if (matched.length === 0 && !organization.rules.some((rule) => ruleMayReach(rule, subject))) {
+    return undefined;
+  }
   return matched.some((rule) => rule.outcome === 'deny')
     ? decision(request, 'deny', 'ORGANIZATION_RULE_DENIED')
     : decision(request, 'ask', 'ORGANIZATION_RULE_APPROVAL_REQUIRED');

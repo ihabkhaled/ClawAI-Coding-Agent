@@ -22,6 +22,7 @@ import {
   type InboundMessage,
   type PromptMessage,
 } from './chat-inbound-message';
+import { handlePanelReport } from './chat-panel-report';
 import { panelState } from './chat-panel-state';
 import { placementColumn } from './chat-placement';
 import { promptTurnMessage } from './chat-prompt-turn';
@@ -32,7 +33,7 @@ import { PanelReady } from './panel-ready';
 import { runPromptAdmissionFlow } from './prompt-admission-flow';
 import { RequestReplay } from './request-replay';
 import { requestScope } from './request-scope';
-import { runSetupAction } from './setup-action';
+import { SidebarConversation } from './sidebar-conversation';
 
 import type { ChatMessage } from '../backend/contracts';
 import type { BrowserScreenshotAttachment } from '../core/browser-reference.types';
@@ -55,6 +56,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
   private readonly panels = new PanelReady();
   private readonly replay = new RequestReplay();
   private readonly sessions = new ChatSessionRegistry<vscode.WebviewPanel>();
+  private readonly sidebar = new SidebarConversation();
   /** Sessions the user closed, most recent first, so one can be brought back. */
   private closedSessions: ClosedSession[] = [];
   private view: vscode.WebviewView | null = null;
@@ -413,12 +415,11 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
   ): Promise<void> {
     if (await this.handleRuntimeControl(request)) return;
     if (await this.handleSessionControl(request)) return;
-    if (await this.handlePanelReport(request, sourceSessionId)) return;
+    if (await handlePanelReport(this.actions, request, sourceSessionId)) return;
     if (request.type === 'undo') {
       await this.actions.undo();
     } else if (request.type === 'newChat') {
-      this.replay.clear();
-      await this.reveal();
+      await this.startNewChat(sourceSessionId);
     } else if (request.type === 'refreshModels') {
       await this.actions.refreshModels();
     } else if (request.type === 'reviewChanges') {
@@ -434,34 +435,6 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
     } else {
       await handleSelectionControl(this.actions, request, () => this.postState());
     }
-  }
-
-  /**
-   * The messages the panel sends on its own, rather than because someone
-   * clicked. Grouped so the click dispatcher stays one readable chain.
-   */
-  private async handlePanelReport(
-    request: ControlMessage,
-    sourceSessionId: string,
-  ): Promise<boolean> {
-    if (request.type === 'conversationTokens') {
-      await this.actions.conversationTokens(request.threadId, request.tokens);
-    } else if (request.type === 'dropUris') {
-      await this.actions.dropUris(request.uriList, request.shiftKey);
-    } else if (request.type === 'dictationUnavailable') {
-      await this.actions.dictationUnavailable(request.code);
-    } else if (request.type === 'rewindToMessage') {
-      await vscode.commands.executeCommand('clawAI.rewindConversation', {
-        sessionId: sourceSessionId,
-        messageId: request.messageId,
-      });
-    } else if (request.type === 'attachBrowserState') {
-      await vscode.commands.executeCommand('clawAI.attachBrowserState');
-    } else if (request.type === 'openFolder') {
-      await this.actions.openFolder();
-    } else if (request.type === 'setupAction') await runSetupAction(request.action);
-    else return false;
-    return true;
   }
 
   private async handleSessionControl(request: ControlMessage): Promise<boolean> {
@@ -485,6 +458,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
     request: PromptMessage,
     sourceSessionId: string,
   ): Promise<void> {
+    const seat = this.sidebar.seatOf(sourceSessionId, SIDEBAR_SESSION_ID);
     const bound = await runPromptAdmissionFlow({
       bindRequest: (sessionId) => this.bindRequest(request.requestId, sessionId),
       captureAdmission: (threadId) => this.actions.captureAdmission(threadId),
@@ -499,13 +473,29 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
         }
       },
       resolveSession: () =>
-        sourceSessionId === SIDEBAR_SESSION_ID ? this.reveal() : Promise.resolve(sourceSessionId),
-      threadId: this.sessions.get(sourceSessionId)?.descriptor.threadId,
+        sourceSessionId === SIDEBAR_SESSION_ID
+          ? this.sidebar.resolve(
+              (id) => this.sessions.get(id) !== undefined,
+              () => this.reveal(),
+            )
+          : Promise.resolve(sourceSessionId),
+      threadId: seat === undefined ? undefined : this.sessions.get(seat)?.descriptor.threadId,
       titleSession: (sessionId) => this.titleSessionFromPrompt(sessionId, request.content),
     });
     if (!bound) {
       throw new RequestBindingError(vscode.l10n.t('The ClawAI view sent an invalid request.'));
     }
+  }
+
+  /** "+" in the sidebar stays in the sidebar; in a tab it opens another tab. */
+  private async startNewChat(sourceSessionId: string): Promise<void> {
+    this.replay.clear();
+    if (sourceSessionId !== SIDEBAR_SESSION_ID) {
+      await this.reveal();
+      return;
+    }
+    this.sidebar.hold(undefined);
+    await this.view?.webview.postMessage({ type: 'newChat' });
   }
 
   private async showTurn(sessionId: string, request: PromptMessage): Promise<void> {
@@ -525,9 +515,11 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
         ? vscode.l10n.t('Untitled conversation')
         : trimmedTitle;
     if (sourceSessionId === SIDEBAR_SESSION_ID) {
-      await this.revealThread(threadId, title);
+      await this.startNewChat(sourceSessionId);
+      this.sidebar.hold(await this.revealThread(threadId, title));
       return;
     }
+    this.sidebar.release(sourceSessionId);
     this.replay.clear();
     await this.updateSession(sourceSessionId, {
       subject: title,
@@ -571,7 +563,12 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
   private async postRunState(webview: vscode.Webview, sessionId: string): Promise<void> {
     const ownsRun =
       sessionId === SIDEBAR_SESSION_ID ? undefined : this.sessions.runsOwnedBy(sessionId);
-    await webview.postMessage({ type: 'state', state: panelState(this.state.snapshot, ownsRun) });
+    const state = panelState(
+      this.state.snapshot,
+      ownsRun,
+      (requestId) => this.sessions.requestOwner(requestId) !== undefined,
+    );
+    await webview.postMessage({ type: 'state', state });
   }
 
   private async postStateTo(webview: vscode.Webview, sessionId: string): Promise<void> {

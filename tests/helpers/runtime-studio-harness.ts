@@ -16,6 +16,8 @@ export interface Capture {
   readonly starts: RuntimeRunStart[];
   readonly journals: { budget: RunBudget; policySnapshotHash: string; goal: string }[];
   readonly traces: Record<string, unknown>[];
+  /** How often the run asked to be held to Plan. */
+  pins: number;
 }
 
 /**
@@ -28,7 +30,7 @@ export function studioHarness(
   agentMode: AgentMode = 'AUTO',
   knowledge?: () => string,
 ): { capture: Capture; run: () => Promise<void> } {
-  const capture: Capture = { starts: [], journals: [], traces: [] };
+  const capture: Capture = { starts: [], journals: [], traces: [], pins: 0 };
   const manifest = { capabilities: [] } as never;
   const dependencies = {
     input: {
@@ -78,6 +80,9 @@ export function studioHarness(
     hash: (value: unknown) => digest(JSON.stringify(value)),
     setActive: () => undefined,
     releaseApprovals: () => undefined,
+    pinPlan: () => {
+      capture.pins += 1;
+    },
   };
   return { capture, run: () => executeRuntimeStudio(dependencies as never) };
 }

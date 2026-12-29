@@ -168,8 +168,11 @@ export async function cancelCoordinator(input: {
   readonly connection: { cancelConnection(): Promise<boolean> };
   readonly approvals: { cancelCurrent(): void };
   readonly runtimeStudio: { cancel(): Promise<void> };
+  /** A run resumed at startup is in neither queue; it is stopped here. */
+  readonly recovery?: { cancel(requestId: string): boolean };
 }): Promise<void> {
   if (input.requestId !== undefined) {
+    if (input.recovery?.cancel(input.requestId) === true) return;
     return cancelTargetGeneration(
       () => input.generations.cancel(input.requestId ?? ''),
       () => input.threads.take(input.requestId ?? ''),

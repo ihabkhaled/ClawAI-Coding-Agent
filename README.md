@@ -17,7 +17,7 @@ helpers (a second model that approves routine actions, CI watch, pull request
 review) that are off until you turn them on. The details are in
 [CHANGELOG.md](CHANGELOG.md).
 
-Version 1.176.0 delivers fewer approval questions: plain reads run, one change asks once, and Bypass is confirmed in the panel.
+Version 1.177.0 delivers safer search, a Speed choice that works, and fixes for approval cards, Undo, the + button and reopened chats.
 
 Version 1.169.0 delivers one updating row per tool call in the chat timeline.
 

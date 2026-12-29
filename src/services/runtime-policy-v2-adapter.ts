@@ -58,7 +58,8 @@ interface RuntimePolicyContext extends RuntimeProtectedPathContext {
   readonly accountId: () => string;
   readonly backendOrigin: () => string;
   readonly workspaceId: () => string;
-  readonly mode: () => PermissionMode;
+  /** `runId` is the run that asks: a Plan run stays Plan whatever the window switches to. */
+  readonly mode: (runId?: string) => PermissionMode;
   readonly workspaceTrusted: () => boolean;
   readonly userPresent: () => boolean;
   /** Undefined when no organization constrains this user, or the backend is older. */
@@ -412,7 +413,7 @@ export class RuntimePolicyV2Adapter implements RuntimeToolPolicyPort {
     const request: PolicyRequest = {
       runId: invocation.runId,
       invocationHash: `sha256:${createHash('sha256').update(JSON.stringify(invocation)).digest('hex')}`,
-      mode: this.effectiveMode(),
+      mode: this.effectiveMode(invocation.runId),
       ...classification,
       scope: {
         accountId: this.context.accountId(),
@@ -600,8 +601,8 @@ export class RuntimePolicyV2Adapter implements RuntimeToolPolicyPort {
    * settings.json, or chosen before the organization tightened its policy,
    * never reaches the evaluator above the ceiling.
    */
-  private effectiveMode(): PolicyRequest['mode'] {
-    return mode(modeUnderPolicy(this.context.mode(), this.context.organizationPolicy()));
+  private effectiveMode(runId: string): PolicyRequest['mode'] {
+    return mode(modeUnderPolicy(this.context.mode(runId), this.context.organizationPolicy()));
   }
 
   consumeCapability(invocation: ToolInvocation): void {
@@ -612,7 +613,10 @@ export class RuntimePolicyV2Adapter implements RuntimeToolPolicyPort {
       }
       // Nothing was asked, so the target was not protected then. A link moved in
       // between, or a second run of one approval, must not make it so now.
-      if (this.effectiveMode() !== 'BYPASS_PERMISSIONS' && this.protectedPaths(invocation).length) {
+      if (
+        this.effectiveMode(invocation.runId) !== 'BYPASS_PERMISSIONS' &&
+        this.protectedPaths(invocation).length
+      ) {
         throw new Error('This would change a protected file that nobody approved. Ask again.');
       }
       return;
@@ -621,7 +625,7 @@ export class RuntimePolicyV2Adapter implements RuntimeToolPolicyPort {
     const request: PolicyRequest = {
       runId: invocation.runId,
       invocationHash: `sha256:${createHash('sha256').update(JSON.stringify(invocation)).digest('hex')}`,
-      mode: this.effectiveMode(),
+      mode: this.effectiveMode(invocation.runId),
       ...classification,
       scope: {
         accountId: this.context.accountId(),

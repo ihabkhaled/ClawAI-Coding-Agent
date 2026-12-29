@@ -101,7 +101,7 @@
   "config.routingMode": "バックエンドがモデルを選ぶ方法: 自動、名前付き戦略、または自分で選択。",
   "config.mcpServers": "ユーザーレベルの MCP サーバー（名前ごと）。各サーバーはローカル（`command`、`args`、`env`、`cwd`）またはリモート（`url`、任意で `headers` と `oauth`）のいずれかです。ワークスペースのサーバーは `.clawai/mcp.json` に記述します。名前が重複した場合はユーザーのサーバーが優先されます。ローカルサーバーは信頼されたワークスペースでのみ実行され、ツールの一覧取得と呼び出しのたびに事前に確認します。",
   "config.agentMode": "自動実行か読み取り専用の計画かを選択します。",
-  "config.speedMode": "コンテキストの構築中に同時に実行するワークスペースメタデータの検索数。バイト読み取りは直列のままで、承認、書き込み、コマンド、含まれるファイルセットは影響を受けません。",
+  "config.speedMode": "1X is Standard, 2X is Fast and THOROUGH is Thorough. With no model picked, Fast asks for a quicker, cheaper model and Thorough for a stronger, slower one; a picked model is never changed. 2X and 1.5X also read more file details at once. Approvals, writes, commands and the included files are never affected.",
   "config.effortMode": "1 回の実行が使える量：モデルのターン数、ツール呼び出し数、実時間、出力サイズ。Ultra が既定で最大です。1 回の実行で最大 100 ターン、250 回のツール呼び出しです。",
   "config.permissionMode": "ClawAI が操作前にどの程度確認するかを指定します。Auto Edit と Autonomous Scoped では、エージェントの実行は事前のレビューを求めずにワークスペースの編集を適用できます。ワークスペース設定はこれを厳しくすることしかできません。承認セレクターでの選択は、このコンピューターにワークスペースごとに保存され、ユーザー設定より優先されます。",
   "config.commandSandbox.mode": "エージェントのシェルコマンド用サンドボックス。auto(既定):このコンピューターで使える最も強力なもの(Linux は bubblewrap、macOS は sandbox-exec、なければイメージ設定時に docker)。Windows のように何も使えない場合、コマンドはあなた自身の権限で実行され、各結果にもその旨が表示されます。off:制限のみ。選べるのはあなただけです。名前で指定した方式は必須で、使えない場合コマンドは拒否されます。サンドボックス内のコマンドが変更できるのはワークスペース(.git と .vscode を含む)と temp 内のファイルだけで、許可しない限りネットワークは使えません。既知のフォルダーに保存されたログイン情報は読めませんが、あなたが読める他のファイルは読めます。Docker ではワークスペースだけが共有されます。あなた自身の設定のみが有効です。",

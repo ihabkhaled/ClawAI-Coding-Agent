@@ -785,6 +785,8 @@ workbench?.addEventListener('scroll', () => {
   }
   lastScrollTop = top;
 });
+// The extra panel scripts ask before they scroll, so a reader who scrolled up stays there.
+window.clawExtras.following = () => followingAnswer;
 
 function showFinishedAnswer(body) {
   if (followingAnswer) body.scrollIntoView({ block: 'nearest', behavior: 'auto' });
@@ -2730,7 +2732,9 @@ function renderState(state) {
   elements.workspaceSelect.disabled = state.busy;
   elements.agentMode.value = pendingAgentMode ?? state.agentMode;
   elements.effortMode.value = pendingEffortMode ?? state.effortMode ?? 'ULTRA';
-  elements.speedMode.value = pendingSpeedMode ?? state.speedMode ?? '1X';
+  const speed = pendingSpeedMode ?? state.speedMode ?? '1X';
+  // A stored 1.5X routes like 1X, and the list no longer offers it.
+  elements.speedMode.value = speed === '1.5X' ? '1X' : speed;
   elements.permissionMode.value = pendingPermissionMode ?? state.permissionMode;
   renderBypass();
   endModelRefreshFeedback();
@@ -4243,6 +4247,11 @@ window.addEventListener('message', (event) => {
     });
   } else if (message?.type === 'historyLoaded') {
     renderHistoryMessages(message.messages ?? []);
+  } else if (message?.type === 'newChat') {
+    // Only the sidebar is told this: it clears in place. The chosen model stays.
+    elements.conversationTitle.textContent = labels.newChat;
+    elements.historySelect.value = '';
+    renderHistoryMessages([]);
   } else if (message?.type === 'accountReset') {
     currentSession =
       currentSession === null

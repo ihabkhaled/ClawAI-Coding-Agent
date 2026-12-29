@@ -1,7 +1,5 @@
 import { documentFormatOf, transcribableMediaKind } from './document-read-format';
-import { privateList } from './private-files';
-import { createPrivateGuard } from './private-files-guard';
-import { SHIPPED_SECRET_STORE_RULES } from './private-files.constants';
+import { isSecretStorePath } from './searchable-path';
 import { isSafeToolDirectoryPath } from './workspace-path-policy';
 
 import type { PolicyRequest } from './policy-v2';
@@ -16,11 +14,6 @@ const PLAIN_READ_OPERATIONS: ReadonlySet<string> = new Set([
   'read',
   'stat',
 ]);
-
-const secretStores = createPrivateGuard(
-  { listsIn: () => [] },
-  privateList('secret stores', '', SHIPPED_SECRET_STORE_RULES, 'ignore-file'),
-);
 
 /**
  * A local, harmless read of ordinary workspace files. Ask mode does not stop for
@@ -47,9 +40,7 @@ function isSentOutToBeRead(path: string): boolean {
 }
 
 function ordinaryPaths(paths: readonly string[]): boolean {
-  return paths.every(
-    (path) => isSafeToolDirectoryPath(path) && secretStores.exclusionOf(path) === undefined,
-  );
+  return paths.every((path) => isSafeToolDirectoryPath(path) && !isSecretStorePath(path));
 }
 
 /**

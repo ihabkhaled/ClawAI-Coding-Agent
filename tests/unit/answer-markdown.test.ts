@@ -131,3 +131,23 @@ describe('markdownParts timing', () => {
     expect(performance.now() - started).toBeLessThan(1_000);
   });
 });
+
+describe('markdownParts nested lists', () => {
+  it('does not give a nested bullet a number of the ordered list around it', () => {
+    expect(markdownParts('1. one\n   - sub\n2. two', [])).toMatchObject([
+      {
+        kind: 'list',
+        ordered: true,
+        items: [
+          {
+            children: [
+              { text: 'one' },
+              { kind: 'list', ordered: false, items: [{ children: [{ text: 'sub' }] }] },
+            ],
+          },
+          { children: [{ text: 'two' }] },
+        ],
+      },
+    ]);
+  });
+});

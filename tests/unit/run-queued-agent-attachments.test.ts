@@ -258,6 +258,28 @@ describe('a queued agent run keeps the typed words', () => {
     expect(run.carriers?.clientIntent).toBe('Summarise the attached runbook.');
   });
 
+  it('sends the typed command, not the skill it expanded into, cut to 20,000 characters', async () => {
+    const harness = parts({});
+    Object.assign(harness.parts.state.snapshot.runtime.protocolSelection, {
+      descriptor: { startFields: { clientIntent: true } },
+    });
+    const queued = input([]);
+    Object.assign(queued.queuedInput, { content: 'The whole /verify skill text.' });
+
+    await runQueuedAgent(harness.parts, view, {
+      ...queued,
+      typed: `/verify ${'x'.repeat(30_000)}`,
+    });
+
+    const sent = harness.studioExecute.mock.calls[0]?.[0] as {
+      prompt: string;
+      carriers?: { clientIntent?: string };
+    };
+    expect(sent.carriers?.clientIntent?.startsWith('/verify ')).toBe(true);
+    expect(sent.carriers?.clientIntent).toHaveLength(20_000);
+    expect(sent.prompt).toBe('The whole /verify skill text.');
+  });
+
   it('sends nothing a server has not said it accepts', async () => {
     const run = await started({});
 

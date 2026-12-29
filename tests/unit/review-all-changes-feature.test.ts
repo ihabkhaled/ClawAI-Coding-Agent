@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { runAsOwner } from '../../src/core/run-owner';
 import {
   encoder,
   host,
@@ -221,5 +222,29 @@ describe('undo from the review', () => {
     await run('clawAI.undoReviewedChanges');
     expect(host.window.showQuickPick).not.toHaveBeenCalled();
     expect(read('a.ts')).toBe('two');
+  });
+});
+
+describe('two runs at once', () => {
+  it('lists and undoes only the files of the run whose box was used', async () => {
+    const { apply, ask, publish, read, reply } = setup({ 'shared.ts': 'start' });
+    publish(['agent', 'agent']);
+    await runAsOwner('a', () => apply({ kind: 'create', path: 'a.ts', content: 'a' }));
+    await runAsOwner('b', () => apply({ kind: 'create', path: 'b.ts', content: 'b' }));
+    await runAsOwner('a', () => apply({ kind: 'update', path: 'shared.ts', content: 'by a' }));
+    await runAsOwner('b', () => apply({ kind: 'update', path: 'shared.ts', content: 'by b' }));
+    publish([]);
+
+    await ask({ action: 'summary', requestId: 'a' });
+    const box = reply.mock.calls[0]?.[0] as { run: string; files: { path: string }[] };
+    expect(box.files.map(({ path }) => path).sort()).toEqual(['a.ts', 'shared.ts']);
+
+    host.window.showQuickPick.mockImplementation(async (items: unknown[]) => items[0]);
+    host.window.showWarningMessage.mockResolvedValue('Undo');
+    await ask({ action: 'undo', run: box.run });
+
+    expect(read('a.ts')).toBeUndefined();
+    expect(read('b.ts')).toBe('b');
+    expect(read('shared.ts')).toBe('by b');
   });
 });

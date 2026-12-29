@@ -8,6 +8,7 @@ import { bypassActive, bypassableApprovals } from '../core/bypass-permissions';
 import { flagshipHostIdentityHash } from '../core/flagship-delivery';
 import { MCP_TOOL_NAME } from '../core/mcp/mcp.constants';
 import { PROCESS_TOOL_NAME } from '../core/process-tool.constants';
+import { searchExclusion } from '../core/searchable-path';
 import { browserToolDefinition } from '../infrastructure/browser-tool-executor';
 
 import { userProtectedPaths } from './feature-settings';
@@ -25,6 +26,7 @@ import type { ApprovalBroker } from '../core/approval-broker';
 import type { BrowserScope } from '../core/browser-operation';
 import type { ExtensionState } from '../core/extension-state';
 import type { PermissionMode } from '../core/permission-policy.types';
+import type { ProjectPolicy } from '../core/policy-v2';
 import type { PolicyRequest } from '../core/policy-v2';
 import type { CapabilityManifest } from '../core/runtime/capability-manifest';
 import type { ToolInvocation } from '../core/runtime/runtime-tool-contracts';
@@ -165,8 +167,9 @@ export function studioDirectApprovals(
   approvals: ApprovalBroker,
   configuration: ConfigurationService,
   state: ExtensionState,
+  planRun: () => boolean = () => false,
 ): Pick<ApprovalBroker, 'request'> {
-  return bypassableApprovals(approvals, () => bypassInForce(configuration, state));
+  return bypassableApprovals(approvals, () => !planRun() && bypassInForce(configuration, state));
 }
 
 /** True while Bypass answers for the person; the Plan agent and an unknown policy rule it out. */
@@ -178,10 +181,16 @@ export function bypassInForce(configuration: ConfigurationService, state: Extens
   );
 }
 
-/** What the tool policy enforces right now: the approval mode, or Plan when the Plan agent is chosen. */
-export function enforcedModeOf(configuration: ConfigurationService): PermissionMode {
+/**
+ * What the tool policy enforces right now: the approval mode, or Plan when the Plan agent is chosen
+ * now or was chosen when this run started.
+ */
+export function enforcedModeOf(
+  configuration: ConfigurationService,
+  planRun = false,
+): PermissionMode {
   const { agentMode, permissionMode } = configuration.read();
-  return enforcedPermissionMode(permissionMode, agentMode);
+  return enforcedPermissionMode(permissionMode, planRun ? 'PLAN' : agentMode);
 }
 
 /** Where the protected-file check resolves a path, and what the user added to its list. */
@@ -423,4 +432,12 @@ export function studioApprovalPorts(
         callId,
       ),
   };
+}
+
+/** The written deny rules of this project and organization, applied file by file to a search. */
+export function searchPathExclusion(
+  project: { load(): Promise<ProjectPolicy> },
+  state: ExtensionState,
+): () => Promise<(path: string) => boolean> {
+  return async () => searchExclusion(await project.load(), state.snapshot.organizationPolicy);
 }

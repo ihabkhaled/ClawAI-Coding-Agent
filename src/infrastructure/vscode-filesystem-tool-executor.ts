@@ -32,6 +32,7 @@ import {
   resolveFileTypeExtensions,
 } from '../core/workspace-search-query';
 
+import { searchableFiles } from './search-link-target';
 import { readDocumentOrMedia } from './vscode-filesystem-binary-read';
 import {
   assertAllOperationsMatch,
@@ -283,6 +284,8 @@ export class VscodeFilesystemToolExecutor implements RuntimeToolExecutorPort {
     private readonly leases?: FileLeaseService,
     // Holds what the reviewer changed on the approval card.
     private readonly reviews?: ReviewedChangeSource,
+    // What written rules keep out of search results; read at each call.
+    private readonly hiddenPaths?: () => Promise<(path: string) => boolean>,
   ) {}
 
   /** The read-only operations; undefined for one that changes files. */
@@ -540,13 +543,14 @@ export class VscodeFilesystemToolExecutor implements RuntimeToolExecutorPort {
       limits.searchTimeoutMs,
     );
     const guard = editorPrivateGuard(root, 'tool');
-    const boundedMatches = matches
-      .slice(0, input.maxResults)
+    const searchable = await searchableFiles(
+      matches.slice(0, input.maxResults),
+      root,
+      this.hiddenPaths,
+    );
+    const boundedMatches = searchable
       .map((uri) => vscode.workspace.asRelativePath(uri, false))
-      .filter(
-        (relative) =>
-          isSafeToolWorkspacePath(relative) && guard.exclusionOf(relative) === undefined,
-      );
+      .filter((relative) => guard.exclusionOf(relative) === undefined);
     return {
       structured: {
         paths: boundedMatches,
@@ -580,11 +584,11 @@ export class VscodeFilesystemToolExecutor implements RuntimeToolExecutorPort {
     const candidateSetTruncated = files.length >= limits.searchMaxFiles;
     // The caller's own pattern is never rewritten, so its files are filtered here.
     // A private file is never opened, so no line of it can reach an answer.
-    const readable = files.filter(
+    const readable = (
+      await searchableFiles(files, this.adapter.rootUri(input.rootKey), this.hiddenPaths)
+    ).filter(
       (uri) =>
         matchesFileTypes(uri.path, extensions) &&
-        // What `read` refuses, a search never opens either.
-        isSafeToolWorkspacePath(vscode.workspace.asRelativePath(uri, false)) &&
         guard.exclusionOf(vscode.workspace.asRelativePath(uri, false)) === undefined,
     );
     const results: SearchHit[] = [];

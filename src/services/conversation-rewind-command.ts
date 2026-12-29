@@ -6,6 +6,7 @@ import {
   messagePreview,
   newestAnchor,
 } from '../core/conversation-rewind';
+import { transcriptVisible } from '../core/transcript-visibility';
 
 import type { Checkpoint } from '../core/checkpoint.types';
 import type {
@@ -28,7 +29,8 @@ async function pickMessage(
   dependencies: ConversationRewindDependencies,
   threadId: string,
 ): Promise<string | undefined> {
-  const messages = chronological(await dependencies.listMessages(threadId)).reverse();
+  const listed = await dependencies.listMessages(threadId);
+  const messages = chronological(transcriptVisible(listed)).reverse();
   if (messages.length === 0) {
     await vscode.window.showInformationMessage(
       vscode.l10n.t('This conversation has no messages to rewind to.'),

@@ -131,7 +131,7 @@
     offerStop();
     paint(run);
     if (timer === undefined) timer = window.setInterval(tick, 1000);
-    line.scrollIntoView({ block: 'end' });
+    if (window.clawExtras?.following?.() !== false) line.scrollIntoView({ block: 'end' });
   }
 
   window.addEventListener('message', function (event) {

@@ -101,7 +101,7 @@
   "config.routingMode": "后端如何选择模型：自动、指定策略，或由你自己选择。",
   "config.mcpServers": "用户级 MCP 服务器，按名称配置。每个服务器可以是本地服务器（`command`、`args`、`env`、`cwd`）或远程服务器（`url`，可选 `headers` 和 `oauth`）。工作区服务器写在 `.clawai/mcp.json` 中；名称冲突时以用户服务器为准。本地服务器仅在受信任的工作区中运行，每次列出工具和每次调用前都会先征求同意。",
   "config.agentMode": "选择自动执行或只读规划。",
-  "config.speedMode": "构建上下文时同时运行的工作区元数据查询数量。字节读取保持串行；审批、写入、命令和所含文件集不受影响。",
+  "config.speedMode": "1X is Standard, 2X is Fast and THOROUGH is Thorough. With no model picked, Fast asks for a quicker, cheaper model and Thorough for a stronger, slower one; a picked model is never changed. 2X and 1.5X also read more file details at once. Approvals, writes, commands and the included files are never affected.",
   "config.effortMode": "一次运行可以消耗多少：模型轮次、工具调用、实际耗时和输出大小。Ultra 是默认值，也是最大的：一次运行最多 100 个模型轮次和 250 次工具调用。",
   "config.permissionMode": "ClawAI 在执行操作前询问的程度。在 Auto Edit 和 Autonomous Scoped 模式下，代理运行可以直接应用工作区编辑，而无需先请您审阅。工作区设置只能使其更严格。在审批选择器中所做的选择会针对该工作区保存在此计算机上，并替代您的用户设置。",
   "config.commandSandbox.mode": "代理 shell 命令的沙盒。auto(默认):使用此电脑上最强的一种(Linux 上为 bubblewrap,macOS 上为 sandbox-exec,否则在设置了镜像时使用 docker)。如果都没有,例如在 Windows 上,命令将以你自己的权限运行,每条结果都会说明这一点。off:仅有限制;只有你本人可以选择。指定名称的机制是必需的:不可用时命令会被拒绝。沙盒中的命令只能修改工作区(包括 .git 和 .vscode)和 temp 中的文件,且除非你允许,否则没有网络。它无法读取已知文件夹中保存的登录信息,但可以读取你能读取的其他文件。使用 Docker 时只共享工作区。只有你自己的设置有效。",

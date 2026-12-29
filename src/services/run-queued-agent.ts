@@ -28,7 +28,7 @@ export async function runQueuedAgent(
   view: QueuedAgentView,
   input: QueuedAgentInput,
 ): Promise<void> {
-  const { queuedInput, requestId, signal } = input;
+  const { queuedInput, typed, requestId, signal } = input;
   const requiresLegacyPayload =
     queuedInput.researchMode !== undefined && queuedInput.researchMode !== 'NONE';
   const { protocolSelection } = parts.state.snapshot.runtime;
@@ -52,7 +52,11 @@ export async function runQueuedAgent(
     return;
   }
   const context = explicitContext(parts, queuedInput);
-  const carriers = startCarriers(parts, queuedInput, context.carriers);
+  const carriers = startCarriers(
+    parts,
+    { content: typed ?? queuedInput.content, selection: queuedInput.selection },
+    context.carriers,
+  );
   await runStudioRequest(
     {
       ...view,
@@ -92,7 +96,7 @@ function explicitContext(
 
 function startCarriers(
   parts: QueuedAgentParts,
-  { content, selection }: QueuedAgentInput['queuedInput'],
+  { content, selection }: Pick<QueuedAgentInput['queuedInput'], 'content' | 'selection'>,
   context: { workspaceContext: string } | undefined,
 ): {
   workspaceContext?: string;

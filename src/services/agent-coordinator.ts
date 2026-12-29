@@ -434,7 +434,7 @@ export class AgentCoordinator implements vscode.Disposable {
         runQueuedAgent(
           { workflows: this.agentWorkflows, studio: this.runtimeStudio, state: this.state },
           { view: () => this.view, logger: this.logger },
-          { queuedInput, requestId, signal },
+          { queuedInput, typed: input.content, requestId, signal },
         ),
       {
         concurrencyKey: agentConcurrencyKey(this.state, sessionId, queuedInput.admission.threadId),
@@ -527,7 +527,7 @@ export class AgentCoordinator implements vscode.Disposable {
 
   async cancel(requestId?: string): Promise<void> {
     await cancelCoordinator({
-      ...(requestId === undefined ? {} : { requestId }),
+      ...(requestId === undefined ? {} : { requestId, recovery: this.runtimeRecovery }),
       backend: this.backend,
       logger: this.logger,
       generations: this.generations,

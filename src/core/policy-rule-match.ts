@@ -34,3 +34,16 @@ export function ruleMatches(rule: PolicyRule, subject: PolicySubject): boolean {
   }
   return true;
 }
+
+/**
+ * Whether a path rule may match files a search or glob goes through. The call
+ * names a folder, so the rule cannot be matched against it: it asks instead.
+ */
+export function ruleMayReach(rule: PolicyRule, subject: PolicySubject): boolean {
+  return (
+    rule.pathGlob !== undefined &&
+    subject.tool === 'workspace.files' &&
+    (subject.operation === 'search' || subject.operation === 'glob') &&
+    ruleMatches({ ...rule, pathGlob: undefined }, subject)
+  );
+}

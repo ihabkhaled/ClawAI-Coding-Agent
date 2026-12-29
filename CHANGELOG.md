@@ -2,6 +2,24 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.177.0
+
+- Fixed: a run started in Plan stays read-only until it ends, even when you switch to Auto for another chat while it works.
+- Fixed: turning Bypass permissions (or any looser approval mode) off now applies to a run that is already working.
+- Fixed: a declined Bypass permissions warning for a settings value is not asked again until that setting changes, and new runs no longer wait while the warning is open.
+- Fixed: with several chat tabs, an approval card or question now shows only in the tab whose run asked (and in the sidebar).
+- Fixed: with two runs at once, the changed-files box under an answer lists and undoes only that run's files. A file both runs changed is left alone and named.
+- Fixed: Esc and Stop now stop a run that was resumed after the editor restarted.
+- Fixed: a formula inside a table cell or a ~~~ code block no longer shows as a stray number.
+- Fixed: bullets nested under a numbered list no longer take numbers of their own from that list.
+- Fixed: scrolling up while a run works now stays there; new tool rows and the changed-files box no longer pull you back down.
+- Fixed: + in the side panel starts the new chat in the side panel, and follow-ups typed there stay in one conversation.
+- Fixed: hidden tool rows no longer show in an exported transcript or in the Rewind list.
+- Docs: the README and Marketplace pictures show the current chat panel.
+- Speed now does what it says: with the model on automatic routing, Fast picks a quicker, cheaper model and Thorough a stronger, slower one. A model you picked is never changed.
+- Fixed: an agent run started with a slash command now tells the server what you typed, not the instructions the command expanded into.
+- Fixed: search and glob no longer return a file reached through a link that leaves the folder, a file on the built-in secret list whatever `clawAI.exclude` says, or a file a written deny rule names. A path rule that may reach into a searched folder now asks.
+
 ## 1.176.0
 
 - Changed: Ask mode no longer asks before it reads a named file or lists a folder inside the workspace. Search and glob still ask. Secret and credential files, documents and recordings (they are sent out to be read), another workspace folder, paths outside the workspace, the network, the terminal, anything a written policy names and Strict mode ask as before.

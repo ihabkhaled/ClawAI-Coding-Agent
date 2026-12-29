@@ -1,5 +1,6 @@
 export const bypassPermissionsTranslations = {
   ar: {
+    'Also changed by another run': 'تم تغييره أيضًا بواسطة تشغيل آخر',
     'Bypass permissions': 'تجاوز الأذونات',
     'Enable Bypass permissions': 'تفعيل تجاوز الأذونات',
     'Bypass permissions runs every command, edit and tool without asking, including protected files, deletes, pushes and changes that follow web text. A mistake or a hostile page can damage files, leak data or cost money. Workspace Trust, your organization policy and secret file protection still apply.':
@@ -17,6 +18,7 @@ export const bypassPermissionsTranslations = {
     'In a workspace folder that is not the selected one': 'في مجلد من مساحة العمل غير المحدد.',
   },
   de: {
+    'Also changed by another run': 'Auch von einem anderen Lauf geändert',
     'Bypass permissions': 'Berechtigungen umgehen',
     'Enable Bypass permissions': 'Berechtigungsumgehung aktivieren',
     'Bypass permissions runs every command, edit and tool without asking, including protected files, deletes, pushes and changes that follow web text. A mistake or a hostile page can damage files, leak data or cost money. Workspace Trust, your organization policy and secret file protection still apply.':
@@ -35,6 +37,7 @@ export const bypassPermissionsTranslations = {
       'In einem anderen als dem ausgewählten Arbeitsbereichsordner',
   },
   es: {
+    'Also changed by another run': 'También modificado por otra ejecución',
     'Bypass permissions': 'Omitir permisos',
     'Enable Bypass permissions': 'Activar la omisión de permisos',
     'Bypass permissions runs every command, edit and tool without asking, including protected files, deletes, pushes and changes that follow web text. A mistake or a hostile page can damage files, leak data or cost money. Workspace Trust, your organization policy and secret file protection still apply.':
@@ -53,6 +56,7 @@ export const bypassPermissionsTranslations = {
       'En una carpeta del espacio de trabajo que no es la seleccionada',
   },
   fa: {
+    'Also changed by another run': 'توسط اجرای دیگری نیز تغییر کرده است',
     'Bypass permissions': 'دور زدن مجوزها',
     'Enable Bypass permissions': 'فعال‌سازی دور زدن مجوزها',
     'Bypass permissions runs every command, edit and tool without asking, including protected files, deletes, pushes and changes that follow web text. A mistake or a hostile page can damage files, leak data or cost money. Workspace Trust, your organization policy and secret file protection still apply.':
@@ -71,6 +75,7 @@ export const bypassPermissionsTranslations = {
       'در پوشه‌ای از فضای کاری غیر از پوشه انتخاب‌شده',
   },
   fr: {
+    'Also changed by another run': 'Également modifié par une autre exécution',
     'Bypass permissions': 'Ignorer les autorisations',
     'Enable Bypass permissions': 'Activer le contournement des autorisations',
     'Bypass permissions runs every command, edit and tool without asking, including protected files, deletes, pushes and changes that follow web text. A mistake or a hostile page can damage files, leak data or cost money. Workspace Trust, your organization policy and secret file protection still apply.':
@@ -89,6 +94,7 @@ export const bypassPermissionsTranslations = {
       "Dans un dossier de l'espace de travail autre que celui sélectionné",
   },
   hi: {
+    'Also changed by another run': 'किसी दूसरे रन ने भी बदला है',
     'Bypass permissions': 'अनुमतियाँ बायपास करें',
     'Enable Bypass permissions': 'अनुमति बायपास चालू करें',
     'Bypass permissions runs every command, edit and tool without asking, including protected files, deletes, pushes and changes that follow web text. A mistake or a hostile page can damage files, leak data or cost money. Workspace Trust, your organization policy and secret file protection still apply.':
@@ -107,6 +113,7 @@ export const bypassPermissionsTranslations = {
       'चुने हुए फ़ोल्डर से अलग वर्कस्पेस फ़ोल्डर में',
   },
   it: {
+    'Also changed by another run': 'Modificato anche da un’altra esecuzione',
     'Bypass permissions': 'Ignora autorizzazioni',
     'Enable Bypass permissions': 'Attiva Ignora autorizzazioni',
     'Bypass permissions runs every command, edit and tool without asking, including protected files, deletes, pushes and changes that follow web text. A mistake or a hostile page can damage files, leak data or cost money. Workspace Trust, your organization policy and secret file protection still apply.':
@@ -125,6 +132,7 @@ export const bypassPermissionsTranslations = {
       "In una cartella dell'area di lavoro diversa da quella selezionata",
   },
   ja: {
+    'Also changed by another run': '別の実行でも変更されています',
     'Bypass permissions': '権限確認をスキップ',
     'Enable Bypass permissions': '権限確認のスキップを有効にする',
     'Bypass permissions runs every command, edit and tool without asking, including protected files, deletes, pushes and changes that follow web text. A mistake or a hostile page can damage files, leak data or cost money. Workspace Trust, your organization policy and secret file protection still apply.':
@@ -143,6 +151,7 @@ export const bypassPermissionsTranslations = {
       '選択中ではないワークスペースフォルダー内',
   },
   pt: {
+    'Also changed by another run': 'Também alterado por outra execução',
     'Bypass permissions': 'Ignorar permissões',
     'Enable Bypass permissions': 'Ativar ignorar permissões',
     'Bypass permissions runs every command, edit and tool without asking, including protected files, deletes, pushes and changes that follow web text. A mistake or a hostile page can damage files, leak data or cost money. Workspace Trust, your organization policy and secret file protection still apply.':
@@ -161,6 +170,7 @@ export const bypassPermissionsTranslations = {
       'Em uma pasta do workspace que não é a selecionada',
   },
   ru: {
+    'Also changed by another run': 'Также изменён другим запуском',
     'Bypass permissions': 'Обход разрешений',
     'Enable Bypass permissions': 'Включить обход разрешений',
     'Bypass permissions runs every command, edit and tool without asking, including protected files, deletes, pushes and changes that follow web text. A mistake or a hostile page can damage files, leak data or cost money. Workspace Trust, your organization policy and secret file protection still apply.':
@@ -179,6 +189,7 @@ export const bypassPermissionsTranslations = {
       'В папке рабочей области, отличной от выбранной',
   },
   th: {
+    'Also changed by another run': 'ถูกเปลี่ยนโดยการทำงานอื่นด้วย',
     'Bypass permissions': 'ข้ามการขออนุญาต',
     'Enable Bypass permissions': 'เปิดใช้การข้ามการขออนุญาต',
     'Bypass permissions runs every command, edit and tool without asking, including protected files, deletes, pushes and changes that follow web text. A mistake or a hostile page can damage files, leak data or cost money. Workspace Trust, your organization policy and secret file protection still apply.':
@@ -197,6 +208,7 @@ export const bypassPermissionsTranslations = {
       'ในโฟลเดอร์ของพื้นที่ทำงานที่ไม่ได้เลือกไว้',
   },
   zh: {
+    'Also changed by another run': '另一次运行也修改过',
     'Bypass permissions': '绕过权限',
     'Enable Bypass permissions': '启用绕过权限',
     'Bypass permissions runs every command, edit and tool without asking, including protected files, deletes, pushes and changes that follow web text. A mistake or a hostile page can damage files, leak data or cost money. Workspace Trust, your organization policy and secret file protection still apply.':

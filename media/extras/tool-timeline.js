@@ -206,7 +206,7 @@
 
     draw(row, fields);
     settle(row.closest('.tool-group'));
-    if (isNew) row.scrollIntoView({ block: 'end' });
+    if (isNew && following()) row.scrollIntoView({ block: 'end' });
   }
 
   /** What the model said before a call: one plain line per turn, text only. */
@@ -224,7 +224,11 @@
     notes.set(id, note);
     seal(activity);
     activity.appendChild(note);
-    note.scrollIntoView({ block: 'end' });
+    if (following()) note.scrollIntoView({ block: 'end' });
+  }
+
+  function following() {
+    return window.clawExtras?.following?.() !== false;
   }
 
   function onError(data) {

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { runInThisContext } from 'node:vm';
 
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const row = (callId: string, state: string) => ({
   type: 'streamEvent',
@@ -50,6 +50,18 @@ beforeEach(() => {
 });
 
 describe('tool timeline panel', () => {
+  it('does not pull a reader who scrolled up back down', () => {
+    const scrolled = vi.fn();
+    Object.assign(Element.prototype, { scrollIntoView: scrolled });
+    Object.assign(window, { clawExtras: { following: () => false } });
+    post(row('s1', 'running'));
+    expect(scrolled).not.toHaveBeenCalled();
+    Object.assign(window, { clawExtras: { following: () => true } });
+    post(row('s2', 'running'));
+    expect(scrolled).toHaveBeenCalledTimes(1);
+    Object.assign(window, { clawExtras: undefined });
+  });
+
   it('keeps one row per callId', () => {
     post(row('c1', 'running'));
     post(row('c1', 'done'));

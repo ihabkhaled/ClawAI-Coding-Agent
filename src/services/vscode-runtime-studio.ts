@@ -77,6 +77,7 @@ import {
   enforcedModeOf,
   studioDirectApprovals,
   protectedPathPorts,
+  searchPathExclusion,
   runtimeFingerprint,
   runtimeFlagshipHostIdentityHash,
   steerRuntime,
@@ -216,7 +217,7 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
         backendOrigin: () => this.configuration.read().backendUrl,
         workspaceId: () => this.workspaceScope.snapshot().selectedFolderKey ?? 'workspace:missing',
         workspaceRoot: () => this.workspaceScope.selectedFolder().uri.toString(),
-        mode: () => enforcedModeOf(this.configuration),
+        mode: (runId) => enforcedModeOf(this.configuration, this.runs.isPlanRun(runId)),
         workspaceTrusted: () => vscode.workspace.isTrusted,
         organizationPolicy: () => this.state.snapshot.organizationPolicy,
         repository: workspaceRepositoryReader(
@@ -237,7 +238,9 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
       },
       new ProjectPolicyService(this.workspaceScope),
     );
-    const ask = studioDirectApprovals(approvals, this.configuration, this.state);
+    const ask = studioDirectApprovals(approvals, this.configuration, this.state, () =>
+      this.runs.isPlanRun(),
+    );
     this.git = new GitAgentService(this.files, gitCommitApproval(ask), userRunsRepositoryHooks);
     this.pullRequests = assemblePullRequests({ files: this.files, git: this.git, approvals: ask });
     const containers = new ContainerEngineService(
@@ -343,6 +346,7 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
     const registrations = [
       ...workspaceToolRegistrations({
         files: this.files,
+        hiddenPaths: searchPathExclusion(new ProjectPolicyService(this.workspaceScope), this.state),
         transactions: this.transactions,
         artifacts: this.stores.artifacts,
         processes: this.processes,

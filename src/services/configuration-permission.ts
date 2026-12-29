@@ -4,6 +4,7 @@ import { narrowPermissionMode } from '../core/organization-permission-floor';
 
 import {
   BYPASS_ACCEPTED_KEY,
+  BYPASS_DECLINED_KEY,
   BYPASS_SEEN_KEY,
   PERMISSION_CHOICE_KEY,
 } from './configuration-service.constants';
@@ -66,10 +67,12 @@ export function settingsAskBypass(
     // Turned off in settings, here or while the editor was closed: turning it on again warns again.
     void store.update(BYPASS_ACCEPTED_KEY, undefined);
     void store.update(BYPASS_SEEN_KEY, undefined);
+    void store.update(BYPASS_DECLINED_KEY, undefined);
     return false;
   }
   const seen = store.get(BYPASS_SEEN_KEY) === true;
   void store.update(BYPASS_SEEN_KEY, true);
+  if (store.get(BYPASS_DECLINED_KEY) === true) return false;
   if (effectivePermissionMode(configuration, store) === 'BYPASS_PERMISSIONS') return false;
   // A repository file that asks on every change is an explicit Ask.
   const limited = [inspected.workspaceValue, inspected.workspaceFolderValue].some(
@@ -80,8 +83,20 @@ export function settingsAskBypass(
   return store.get(PERMISSION_CHOICE_KEY) === undefined || (changed && !seen);
 }
 
-/** The confirmed settings value replaces an older selector choice. */
-export async function adoptSettingsBypass(store: PermissionChoiceStore | undefined): Promise<void> {
+/**
+ * The answer to the warning for the settings value. Accepted, it replaces an older selector choice,
+ * unless the setting was removed meanwhile; declined, it is remembered.
+ */
+export async function adoptSettingsBypass(
+  store: PermissionChoiceStore | undefined,
+  accepted = true,
+): Promise<void> {
+  if (!accepted) {
+    await store?.update(BYPASS_DECLINED_KEY, true);
+    return;
+  }
+  const configuration = vscode.workspace.getConfiguration('clawAI');
+  if (configuration.inspect('permissionMode')?.globalValue !== 'BYPASS_PERMISSIONS') return;
   await store?.update(BYPASS_ACCEPTED_KEY, true);
   await store?.update(PERMISSION_CHOICE_KEY, undefined);
 }

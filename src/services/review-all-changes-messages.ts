@@ -37,6 +37,7 @@ export function reviewSummary(review: ChangeReview): string {
 }
 
 export function refusalLabel(refusal: UndoRefusal): string {
+  if (refusal === 'other-run') return vscode.l10n.t('Also changed by another run');
   return refusal === 'no-copy'
     ? vscode.l10n.t('No saved copy to restore')
     : vscode.l10n.t('Also edited outside ClawAI');

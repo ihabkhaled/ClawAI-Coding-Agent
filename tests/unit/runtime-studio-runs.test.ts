@@ -100,3 +100,20 @@ describe('a resumed run and another conversation', () => {
     });
   });
 });
+
+describe('a Plan run', () => {
+  it('stays Plan for itself and its helpers, and leaves the other run alone', async () => {
+    const runs = new RuntimeStudioRuns();
+    const [a, b] = [input('a'), input('b')];
+    runs.pinPlan(a);
+    runs.begin(b);
+    runs.attach(service(), 'run-b', b);
+    await runs.during(a, async () => {
+      runs.attach(service(), 'run-a', a);
+      expect(runs.isPlanRun('run-a')).toBe(true);
+      expect(runs.isPlanRun('helper-of-a')).toBe(true);
+      expect(runs.isPlanRun()).toBe(true);
+      expect(runs.isPlanRun('run-b')).toBe(false);
+    });
+  });
+});

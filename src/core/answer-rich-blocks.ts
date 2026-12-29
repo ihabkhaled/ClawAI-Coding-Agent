@@ -13,9 +13,10 @@ import type {
   ParsedAnswerRichContent,
 } from './answer-rich-blocks.types';
 
-const OPENER_PATTERN = /`+|\$\$|\\\[|\\\(/gu;
+const OPENER_PATTERN = /`+|~{3,}|\$\$|\\\[|\\\(/gu;
 /** A closing fence line, once trimmed: one that names a language is code, not a close. */
 const ONLY_BACKTICKS_PATTERN = /^`+$/u;
+const ONLY_TILDES_PATTERN = /^~+$/u;
 const BRACKET_PATTERN = /\\[[\]]/gu;
 const TEXT_COMMAND_PATTERN = /\\(?:text|textbf|textit|mathrm|mathbf|operatorname)\s*\{[^{}]*\}/gu;
 const COMMAND_PATTERN = /\\[a-zA-Z]+/gu;
@@ -56,6 +57,7 @@ export function parseAnswerRichBlocks(markdown: string): ParsedAnswerRichContent
 
 function matchBlock(markdown: string, index: number, opener: string): AnswerBlockMatch {
   const bodyStart = index + opener.length;
+  if (opener.startsWith('~')) return { end: tildeFenceEnd(markdown, index, opener) };
   if (opener.startsWith('`')) {
     return opener.length >= 3
       ? matchFence(markdown, bodyStart, opener.length)
@@ -142,6 +144,24 @@ function matchFence(markdown: string, bodyStart: number, length: number): Answer
     lineBreak = nextBreak;
   }
   return { end: markdown.length };
+}
+
+/** A `~~~` fence is code too. It opens a line; elsewhere the tildes are ordinary text. */
+function tildeFenceEnd(markdown: string, index: number, fence: string): number {
+  let before = index - 1;
+  while (markdown[before] === ' ' || markdown[before] === '\t') before -= 1;
+  const bodyStart = index + fence.length;
+  if (before >= 0 && markdown[before] !== '\n') return bodyStart;
+  let lineBreak = markdown.indexOf('\n', bodyStart);
+  while (lineBreak >= 0) {
+    const nextBreak = markdown.indexOf('\n', lineBreak + 1);
+    const line = markdown.slice(lineBreak + 1, nextBreak < 0 ? undefined : nextBreak).trim();
+    if (line.startsWith(fence) && ONLY_TILDES_PATTERN.test(line)) {
+      return nextBreak < 0 ? markdown.length : nextBreak;
+    }
+    lineBreak = nextBreak;
+  }
+  return markdown.length;
 }
 
 function mermaidBlock(info: string, body: string): AnswerRichBlock | undefined {

@@ -171,7 +171,7 @@ describe('answerRichParts with Markdown', () => {
       ],
     });
     expect(parts[2]).toMatchObject({
-      items: [{ nested: false }, { nested: true }],
+      items: [{ children: [{}, {}, {}, { kind: 'list', ordered: false }] }],
       ordered: false,
     });
     expect(parts[3]).toMatchObject({ ordered: true, start: 3 });
@@ -209,5 +209,25 @@ describe('answerRichParts with Markdown', () => {
     ]);
     expect(answerRichParts('Plain words.\n\nMore of them, 2 * 3.', options)).toEqual([]);
     expect(answerRichParts(`A \u00000\u0000 b`, options)).toEqual([]);
+  });
+});
+
+describe('a formula where the answer shows source', () => {
+  const sources = (answer: string): readonly string[] =>
+    answerRichParts(answer, {
+      now: () => 0,
+      wording: {
+        flowchartName: () => '',
+        sequenceName: () => '',
+        connection: () => '',
+        labelledConnection: () => '',
+      },
+    }).flatMap((part) => (part.kind === 'source' ? [part.source] : []));
+
+  it('stays as typed in a table cell and in a tilde fence', () => {
+    expect(sources('| a | b |\n|---|---|\n| \\(x^2\\) | $$y=1$$ |')).toEqual([
+      '| a | b |\n|---|---|\n| \\(x^2\\) | $$y=1$$ |',
+    ]);
+    expect(sources('## T\n~~~\ncost \\(x^2\\) $$y=1$$\n~~~')).toEqual(['cost \\(x^2\\) $$y=1$$']);
   });
 });

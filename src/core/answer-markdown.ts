@@ -3,6 +3,7 @@ import {
   FENCE_CLOSE_PATTERN,
   FENCE_PATTERN,
   HEADING_PATTERN,
+  HELD_PATTERN,
   INLINE_PATTERN,
   ITEM_FENCE_PATTERN,
   LIST_PATTERN,
@@ -17,7 +18,11 @@ import type { AnswerRichListItem, AnswerRichPart } from './answer-rich-view.type
  * code, `inline code` and bold) as parts for the panel. Never markup: every word stays a string.
  * Anything else, links included, stays as written.
  */
-export function markdownParts(text: string, placed: PlacedParts): readonly AnswerRichPart[] {
+export function markdownParts(
+  text: string,
+  placed: PlacedParts,
+  written: readonly string[] = [],
+): readonly AnswerRichPart[] {
   const lines = text.split(/\r?\n/u);
   const parts: AnswerRichPart[] = [];
   let paragraph: string[] = [];
@@ -42,7 +47,24 @@ export function markdownParts(text: string, placed: PlacedParts): readonly Answe
     index += 1;
   }
   flush();
-  return parts;
+  return parts.map((part) => asTyped(part, written));
+}
+
+/** Code and tables are shown as typed, so a formula held out of them goes back in. */
+function asTyped(part: AnswerRichPart, written: readonly string[]): AnswerRichPart {
+  if (part.kind === 'source') {
+    const source = part.source.replace(
+      HELD_PATTERN,
+      (whole, held: string) => written[Number(held)] ?? whole,
+    );
+    return { kind: 'source', source };
+  }
+  if (part.kind !== 'list') return part;
+  const items = part.items.map((item) => ({
+    ...item,
+    children: item.children.map((child) => asTyped(child, written)),
+  }));
+  return { ...part, items };
 }
 
 function readBlock(
@@ -179,14 +201,38 @@ function readList(
 ): ReadBlock {
   const end = listEnd(lines, index, first.ordered);
   const items: AnswerRichListItem[] = [];
+  let children: AnswerRichListItem[] = [];
+  let childMarker = first;
+  // Nested items become a list of their own under the item above, with its own numbering.
+  const nestChildren = (): void => {
+    const parent = items.pop();
+    if (parent === undefined) return;
+    const list: AnswerRichPart = {
+      items: children,
+      kind: 'list',
+      ordered: childMarker.ordered,
+      start: childMarker.start,
+    };
+    items.push(
+      children.length === 0 ? parent : { ...parent, children: [...parent.children, list] },
+    );
+    children = [];
+  };
   let at = index;
   let marker: ListMarker | undefined = first;
   while (marker !== undefined && at < end) {
     const read = readItem(lines, at, end, marker, placed);
-    items.push(read.item);
+    if (marker.nested && items.length > 0) {
+      if (children.length === 0) childMarker = marker;
+      children.push({ ...read.item, nested: false });
+    } else {
+      nestChildren();
+      items.push(read.item);
+    }
     at = read.next;
     marker = listMarker(lines[at] ?? '');
   }
+  nestChildren();
   return {
     next: end,
     part: { items, kind: 'list', ordered: first.ordered, start: first.start },

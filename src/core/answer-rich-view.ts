@@ -6,6 +6,9 @@ import { renderFlowchart } from './diagram-flowchart';
 import { renderSequenceDiagram } from './diagram-sequence';
 import { texToMath } from './tex-math';
 
+/** True while the last line of the text so far is a table row. */
+const TABLE_ROW_SO_FAR_PATTERN = /(?:^|\n) {0,3}\|[^\n]*$/u;
+
 import type { AnswerRichBlock, AnswerSegment } from './answer-rich-blocks.types';
 import type {
   AnswerRichPart,
@@ -47,14 +50,25 @@ function markdownLayout(
   segments: readonly AnswerSegment[],
   parts: readonly AnswerRichPart[],
 ): readonly AnswerRichPart[] {
-  const text = segments
-    .map((segment, index) => {
-      if (segment.kind === 'text') return segment.text;
-      const held = `${PLACEHOLDER_MARK}${String(index)}${PLACEHOLDER_MARK}`;
-      return segment.kind === 'math-inline' ? held : `\n${held}\n`;
-    })
-    .join('');
-  return markdownParts(text, parts);
+  let text = '';
+  for (const [index, segment] of segments.entries()) {
+    if (segment.kind === 'text') {
+      text += segment.text;
+      continue;
+    }
+    const held = `${PLACEHOLDER_MARK}${String(index)}${PLACEHOLDER_MARK}`;
+    // Lines of its own would cut a table row in two.
+    const inline = segment.kind === 'math-inline' || TABLE_ROW_SO_FAR_PATTERN.test(text);
+    text += inline ? held : `\n${held}\n`;
+  }
+  return markdownParts(text, parts, segments.map(written));
+}
+
+/** A held block as it was typed, for where it lands inside code or a table. */
+function written(segment: AnswerSegment): string {
+  if (segment.kind === 'text') return segment.text;
+  if (segment.kind === 'math-inline') return `\\(${segment.source}\\)`;
+  return segment.kind === 'math-block' ? `$$${segment.source}$$` : segment.source;
 }
 
 function drawBlock(block: AnswerRichBlock, wording: AnswerRichWording): AnswerRichPart | null {

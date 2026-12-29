@@ -13,6 +13,7 @@ import type { VscodeRuntimeStudio } from './vscode-runtime-studio';
 
 export class RuntimeRecoveryLauncher {
   private controller: AbortController | undefined;
+  private requestId: string | undefined;
 
   constructor(
     private readonly state: ExtensionState,
@@ -27,6 +28,7 @@ export class RuntimeRecoveryLauncher {
     const requestId = `runtime-recovery:${randomUUID()}`;
     const projector = new RuntimeUiProjector(this.view, this.logger, requestId);
     this.controller = controller;
+    this.requestId = requestId;
     let cardPosted = false;
     const input: RuntimeStudioInput = {
       prompt: 'runtime recovery',
@@ -84,6 +86,13 @@ export class RuntimeRecoveryLauncher {
     if (signal.aborted) await projector.settleStopped(signal);
     else await projector.settle();
     this.view()?.releaseRequest(requestId);
+  }
+
+  /** Stops the resumed run when the Stop asked for is its own. */
+  cancel(requestId: string): boolean {
+    if (this.controller === undefined || requestId !== this.requestId) return false;
+    this.controller.abort(new Error('ClawAI run stopped'));
+    return true;
   }
 
   dispose(): void {

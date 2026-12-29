@@ -20,3 +20,5 @@ export const LIST_PATTERN = /^([ \t]{0,12})(?:[-*+]|(\d{1,9})[.)])[ \t]+((?:[^ \
 export const TABLE_PATTERN = /^ {0,3}\|/u;
 /** A placeholder alone on a line. */
 export const BLOCK_PLACEHOLDER_PATTERN = /^\s*\0(\d{1,6})\0\s*$/u;
+/** Every placeholder in a piece of code or a table. */
+export const HELD_PATTERN = /\0(\d{1,6})\0/gu;

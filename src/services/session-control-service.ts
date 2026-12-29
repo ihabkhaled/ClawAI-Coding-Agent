@@ -1,7 +1,10 @@
 import * as vscode from 'vscode';
 
 import { modeUnderPolicy } from '../core/bypass-permissions';
-import { clampToOrganizationFloor } from '../core/organization-permission-floor';
+import {
+  clampToOrganizationFloor,
+  narrowPermissionMode,
+} from '../core/organization-permission-floor';
 import { outputStylePreamble } from '../core/output-style';
 import { decidePermission } from '../core/permission-policy';
 import { OPERATION_EFFECTS } from '../core/permission-policy.constants';
@@ -87,6 +90,9 @@ function sayOrganizationLimit(): void {
 
 export class SessionControlService {
   private mutationTail: Promise<void> = Promise.resolve();
+  private askingForBypass = false;
+  /** Counts selector choices, so a late answer to the settings warning cannot undo one. */
+  private selections = 0;
 
   constructor(
     private readonly state: SessionStatePort,
@@ -163,8 +169,9 @@ export class SessionControlService {
       agentMode: policy.agentMode,
       operation,
       // Held under the ceiling here too: a mode chosen before the organization tightened.
+      // The stricter of the captured and the current mode: tightening it stops a running run.
       permissionMode: modeUnderPolicy(
-        policy.permissionMode,
+        narrowPermissionMode(policy.permissionMode, [this.configuration.read().permissionMode]),
         this.state.snapshot.organizationPolicy,
       ),
       sensitive: false,
@@ -236,6 +243,7 @@ export class SessionControlService {
 
   selectPermissionMode(requested: PermissionMode, confirmed = false): Promise<boolean> {
     return this.enqueueMutation(async () => {
+      this.selections += 1;
       // Clamped before anything else, including the Autonomous Scoped
       // confirmation: a request the organization has already ruled out should
       // never reach a dialog asking the user to confirm it.
@@ -272,17 +280,29 @@ export class SessionControlService {
    * Bypass named in the user's own settings.json or Settings page. It takes
    * effect only after the same warning the selector shows.
    */
-  settingsPermissionChanged(changed: boolean): Promise<void> {
-    return this.enqueueMutation(async () => {
-      if (this.configuration.settingsAskBypass?.(changed) !== true) return;
-      const allowed = clampToOrganizationFloor(
-        'BYPASS_PERMISSIONS',
-        this.state.snapshot.organizationPolicy?.minimumPermissionMode,
-      );
-      if (allowed !== 'BYPASS_PERMISSIONS' || !(await this.confirmBypass())) return;
-      await this.configuration.adoptSettingsBypass?.();
-      this.state.update({ permissionMode: this.configuration.read().permissionMode });
-    });
+  async settingsPermissionChanged(changed: boolean): Promise<void> {
+    await this.mutationTail;
+    if (this.configuration.settingsAskBypass?.(changed) !== true || this.askingForBypass) return;
+    const allowed = clampToOrganizationFloor(
+      'BYPASS_PERMISSIONS',
+      this.state.snapshot.organizationPolicy?.minimumPermissionMode,
+    );
+    if (allowed !== 'BYPASS_PERMISSIONS') return;
+    this.askingForBypass = true;
+    try {
+      const selections = this.selections;
+      // Asked outside the mutation queue: a new run must not wait for this answer.
+      const accepted = await this.confirmBypass();
+      await this.enqueueMutation(() => this.answerSettingsBypass(accepted, selections));
+    } finally {
+      this.askingForBypass = false;
+    }
+  }
+
+  private async answerSettingsBypass(accepted: boolean, selections: number): Promise<void> {
+    if (selections !== this.selections) return;
+    await this.configuration.adoptSettingsBypass?.(accepted);
+    this.state.update({ permissionMode: this.configuration.read().permissionMode });
   }
 
   /** True when nothing needs confirming, or the person confirmed it in one answer. */

@@ -26,6 +26,7 @@ import type { RuntimeEventStreamService } from './runtime-event-stream-service';
 import type { RuntimePolicyV2Adapter } from './runtime-policy-v2-adapter';
 import type { RuntimeRunService } from './runtime-run-service';
 import type { RuntimeStudioExecutionDependencies } from './runtime-studio-execution';
+import type { RuntimeStudioRuns } from './runtime-studio-runs';
 import type { RuntimeStudioInput } from './runtime-studio.types';
 import type { RuntimeToolRouter } from './runtime-tool-router';
 import type { TargetAwareToolRouter } from './target-aware-tool-router';
@@ -56,6 +57,8 @@ export interface VscodeRuntimeExecutionHost {
     runId?: string,
     input?: RuntimeStudioInput,
   ): void;
+  /** Absent in a stand-in host; the window's studio always has it. */
+  readonly runs?: Pick<RuntimeStudioRuns, 'pinPlan'>;
   /** With a `runId`, only that run's cards are withdrawn. */
   cancelApprovals(kind: typeof RUNTIME_EFFECT_APPROVAL_KIND, runId?: string): void;
   hash(value: unknown): string;
@@ -123,6 +126,10 @@ export function vscodeRuntimeExecutionDependencies(
     setActive: (runtime, runId) => {
       if (runId !== undefined) ownRunId = runId;
       host.setActiveRuntime(runtime, runId ?? ownRunId, input);
+    },
+    // The window's policy knows the run by `input`, not by the copy.
+    pinPlan: () => {
+      host.runs?.pinPlan(input);
     },
     releaseApprovals: () => {
       // Before the run has an id it has asked for nothing, and another run's cards stay.

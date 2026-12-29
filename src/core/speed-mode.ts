@@ -1,11 +1,15 @@
 import { z } from 'zod';
 
+import type { RoutingMode } from './configuration';
+
 /**
  * How much independent, non-mutating work may happen at once.
  *
  * Speed is not permission to skip correctness, so this deliberately does not
- * touch approvals, tests, writes, or which files end up in context. What it
- * changes is how many workspace *metadata* lookups — the containment check and
+ * touch approvals, tests, writes, or which files end up in context. It does two
+ * things. When no model was picked, `2X` (Fast) and `THOROUGH` choose the
+ * router mode (see `speedRoutingMode`). It also sets how many workspace
+ * *metadata* lookups — the containment check and
  * the stat — are in flight while the extension builds a context envelope.
  * Those are independent of each other, cost nothing but a syscall, and used to
  * run strictly one at a time behind every candidate file.
@@ -18,7 +22,7 @@ import { z } from 'zod';
  * `1X` is the default and means one lookup at a time, which is exactly what
  * the extension did before speed modes existed.
  */
-export const SPEED_MODES = ['1X', '1.5X', '2X'] as const;
+export const SPEED_MODES = ['1X', '1.5X', '2X', 'THOROUGH'] as const;
 
 export type SpeedMode = (typeof SPEED_MODES)[number];
 
@@ -35,14 +39,27 @@ export const SPEED_MODE_CONTRACTS: Readonly<Record<SpeedMode, string>> = {
   '1X': 'Correctness baseline. One workspace metadata lookup in flight at a time, exactly as the extension behaved before speed modes existed.',
   '1.5X':
     'Safe acceleration. Containment checks and stats are issued four at a time; the file set, the byte budget and the inclusion order are unchanged.',
-  '2X': 'Aggressive safe acceleration. Containment checks and stats are issued eight at a time. Byte reads stay serial and conditional, and approvals, writes and commands are untouched.',
+  '2X': 'Aggressive safe acceleration. Containment checks and stats are issued eight at a time. Byte reads stay serial and conditional, and approvals, writes and commands are untouched. With no model picked it also asks the router for a quicker, cheaper model.',
+  THOROUGH:
+    'With no model picked, asks the router for a stronger, slower model. Workspace lookups run as in 1X; approvals, writes and commands are untouched.',
 };
 
 const readConcurrencies: Readonly<Record<SpeedMode, number>> = {
   '1X': 1,
   '1.5X': 4,
   '2X': 8,
+  THOROUGH: 1,
 };
+
+/**
+ * The router mode a speed asks for. Only automatic routing is replaced: a picked
+ * model, or a router mode the person chose, is never touched.
+ */
+export function speedRoutingMode(configured: RoutingMode, speed: SpeedMode): RoutingMode {
+  if (configured !== 'AUTO') return configured;
+  if (speed === '2X') return 'LOW_LATENCY';
+  return speed === 'THOROUGH' ? 'HIGH_REASONING' : configured;
+}
 
 /**
  * An unknown or absent value resolves to the baseline rather than throwing. A

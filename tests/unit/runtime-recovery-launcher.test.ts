@@ -96,3 +96,17 @@ describe('RuntimeRecoveryLauncher', () => {
     expect(error).toHaveBeenCalledOnce();
   });
 });
+
+describe('Stop on a resumed run', () => {
+  it('aborts the recovery only for its own request', () => {
+    const recover = vi.fn().mockReturnValue(new Promise<boolean>(() => undefined));
+    const { instance } = launcher(true, recover);
+    expect(instance.cancel('anything')).toBe(false);
+    instance.start();
+    const input = recover.mock.calls[0]?.[0] as { requestId: string; signal: AbortSignal };
+    expect(instance.cancel('another-request')).toBe(false);
+    expect(input.signal.aborted).toBe(false);
+    expect(instance.cancel(input.requestId)).toBe(true);
+    expect(input.signal.aborted).toBe(true);
+  });
+});

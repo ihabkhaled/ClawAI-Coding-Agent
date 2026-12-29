@@ -225,6 +225,19 @@ describe('SessionControlService', () => {
     expect(approvals.request).not.toHaveBeenCalled();
   });
 
+  it('asks again as soon as a looser mode is turned off under a running request', async () => {
+    configuration.permissionMode = 'AUTO_EDIT';
+    const approvals = { request: vi.fn(async () => false) };
+    const service = new SessionControlService(state, configuration, approvals);
+    const session = await service.capture();
+    await expect(session.authorize('finalDiff')).resolves.toBe(true);
+
+    configuration.permissionMode = 'ASK';
+
+    await expect(session.authorize('finalDiff')).resolves.toBe(false);
+    expect(approvals.request).toHaveBeenCalledTimes(1);
+  });
+
   it('does not let a policy mutation started after submission change the captured request', async () => {
     configuration.selectAgentMode.mockImplementation(async (mode: AgentMode) => {
       configuration.agentMode = mode;

@@ -28,7 +28,7 @@ export interface SessionConfigurationPort {
   selectPermissionMode(mode: PermissionMode): Promise<boolean>;
   /** Bypass is named in the user's settings and has not been confirmed. */
   settingsAskBypass?(changed: boolean): boolean;
-  adoptSettingsBypass?(): Promise<void>;
+  adoptSettingsBypass?(accepted: boolean): Promise<void>;
   workspacePermissionLimit?(mode: PermissionMode): PermissionMode | undefined;
   removeWorkspacePermissionLimit?(): Promise<void>;
 }

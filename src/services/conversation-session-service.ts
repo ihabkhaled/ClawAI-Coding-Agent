@@ -5,6 +5,7 @@ import {
   transcriptExportFilename,
   type TranscriptExportFormat,
 } from '../core/transcript-export';
+import { transcriptVisible } from '../core/transcript-visibility';
 
 import type { BackendClient } from '../backend/backend-client';
 import type { ExtensionState } from '../core/extension-state';
@@ -66,7 +67,7 @@ export class ConversationSessionService {
     title: string,
     now = Date.now(),
   ): Promise<{ readonly filename: string; readonly content: string }> {
-    const messages = await this.backend().listMessages(threadId, 1_000);
+    const messages = transcriptVisible(await this.backend().listMessages(threadId, 1_000));
     if (messages.length === 0) {
       throw new Error(vscode.l10n.t('This conversation has no messages to export.'));
     }

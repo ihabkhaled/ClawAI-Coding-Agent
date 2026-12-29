@@ -1,10 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('vscode', () => ({ l10n: { t: (message: string) => message }, env: { language: 'en' } }));
 
 import {
   createRuntimeSnapshot,
   reduceRuntimeEvent,
 } from '../../src/core/runtime/runtime-event-reducer';
 import { parseRuntimeEvent } from '../../src/core/runtime/runtime-protocol.schemas';
+import { panelState } from '../../src/webview/chat-panel-state';
 import {
   publicModelEntry,
   toPublicChatState,
@@ -417,5 +420,33 @@ describe('publicModelEntry', () => {
       ].sort(),
     );
     expect(JSON.stringify(published).length).toBeLessThan(JSON.stringify(entry).length - 90);
+  });
+});
+
+describe('a card in a chat tab', () => {
+  const asked: ExtensionSnapshot = {
+    ...snapshot,
+    approvalRequest: {
+      id: 'card-1',
+      kind: 'runtimeEffect',
+      title: 't',
+      message: 'm',
+      ownerRequestId: 'request-1',
+    },
+  };
+
+  it('shows in the owning tab and the sidebar, never in another tab', () => {
+    expect(panelState(asked, (id) => id === 'request-1').approvalRequest?.id).toBe('card-1');
+    expect(panelState(asked).approvalRequest?.id).toBe('card-1');
+    expect(panelState(asked, () => false).approvalRequest).toBeUndefined();
+  });
+
+  it('shows everywhere when no open tab owns the run', () => {
+    const state = panelState(
+      asked,
+      () => false,
+      () => false,
+    );
+    expect(state.approvalRequest?.id).toBe('card-1');
   });
 });

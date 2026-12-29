@@ -578,8 +578,8 @@ export class ConfigurationService {
     return settingsAskBypass(permissionChoices, changed);
   }
 
-  async adoptSettingsBypass(): Promise<void> {
-    await adoptSettingsBypass(permissionChoices);
+  async adoptSettingsBypass(accepted?: boolean): Promise<void> {
+    await adoptSettingsBypass(permissionChoices, accepted);
   }
 
   async selectAuto(): Promise<void> {

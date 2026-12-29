@@ -97,7 +97,7 @@
     );
     box.append(header, list, actions);
     card.insertBefore(box, card.querySelector('.message-actions'));
-    box.scrollIntoView({ block: 'end' });
+    if (window.clawExtras.following?.() !== false) box.scrollIntoView({ block: 'end' });
   }
 
   window.clawExtras.on(ID, (reply) => {

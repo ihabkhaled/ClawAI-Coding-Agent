@@ -72,10 +72,10 @@ export function renderComposerMarkup(translated: ChatMarkupTranslator): string {
                 </select>
               </label>
               <label class="compact-control" for="speedMode"><span>${translated('Speed')}</span>
-                <select id="speedMode" aria-label="${translated('Speed')}" title="${translated('1X')}">
-                  <option value="1X">${translated('1X')}</option>
-                  <option value="1.5X">${translated('1.5X')}</option>
-                  <option value="2X">${translated('2X')}</option>
+                <select id="speedMode" aria-label="${translated('Speed')}" title="${translated('Standard')}">
+                  <option value="1X">${translated('Standard')}</option>
+                  <option value="2X">${translated('Fast')}</option>
+                  <option value="THOROUGH">${translated('Thorough')}</option>
                 </select>
               </label>
               <label class="compact-control" for="permissionMode"><span>${translated('Approval')}</span>

@@ -6,7 +6,7 @@ import { mcpServerPolicySchema } from './mcp/mcp-server-policy';
 import { organizationTrustDecision, organizationTrustSchema } from './organization-trust';
 import { isPlainWorkspaceRead } from './plain-read';
 import { trustedPublishersSchema } from './plugin-signature-policy';
-import { ruleMatches } from './policy-rule-match';
+import { ruleMatches, ruleMayReach } from './policy-rule-match';
 
 export const POLICY_MODES = [
   'PLAN',
@@ -241,7 +241,9 @@ function ruleDecision(
   const subject = request.subject;
   if (subject === undefined || project.rules.length === 0) return undefined;
   const matched = project.rules.filter((rule) => ruleMatches(rule, subject));
-  if (matched.length === 0) return undefined;
+  if (matched.length === 0 && !project.rules.some((rule) => ruleMayReach(rule, subject))) {
+    return undefined;
+  }
   const denied = matched.some((rule) => rule.outcome === 'deny');
   return {
     outcome: denied ? 'deny' : 'ask',

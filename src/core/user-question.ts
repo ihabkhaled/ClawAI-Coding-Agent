@@ -43,6 +43,8 @@ export type UserQuestionInput = z.infer<typeof userQuestionInputSchema>;
 
 export interface UserQuestion extends UserQuestionInput {
   readonly id: string;
+  /** The panel request whose run asks; see `ApprovalRequest.ownerRequestId`. */
+  readonly ownerRequestId?: string;
 }
 
 export type UserQuestionAnswer =

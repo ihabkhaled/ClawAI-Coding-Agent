@@ -63,7 +63,7 @@ export interface ReviewRow extends OrderableChange {
   readonly live: boolean;
 }
 
-export type UndoRefusal = 'edited-elsewhere' | 'no-copy';
+export type UndoRefusal = 'edited-elsewhere' | 'no-copy' | 'other-run';
 
 /** What one undo choice takes back: a file, or both ends of a rename. */
 export interface UndoUnit {

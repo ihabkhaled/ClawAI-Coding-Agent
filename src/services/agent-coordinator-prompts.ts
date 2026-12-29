@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 
 import { resolveModelSelection } from '../core/model-catalog';
+import { speedRoutingMode } from '../core/speed-mode';
 
 import type { ParallelResponse } from '../backend/contracts';
 import type { ModelCatalogEntry } from '../core/model-catalog';
@@ -25,12 +26,13 @@ export function currentModelSelection(
       : configuration.routingMode;
   const configuredSelectedModel =
     configuredRoutingMode === 'AUTO' ? '' : configuration.selectedModel;
-  const routingMode =
+  const chosenRoutingMode =
     requestModelKey === undefined
       ? configuredRoutingMode
       : requestModelKey === 'AUTO'
         ? 'AUTO'
         : 'MANUAL_MODEL';
+  const routingMode = speedRoutingMode(chosenRoutingMode, configuration.speedMode);
   const selectedModel =
     requestModelKey === undefined
       ? configuredSelectedModel

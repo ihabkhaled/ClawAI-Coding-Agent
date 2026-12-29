@@ -4,6 +4,7 @@ import * as vscode from 'vscode';
 
 import { appliedEditId } from '../core/applied-edit-id';
 import { ChangeLedger, MISSING_STATE, changeState } from '../core/change-order-ledger';
+import { currentRunOwner } from '../core/run-owner';
 import { workspaceFolderKey } from '../core/workspace-scope';
 
 import type { ChangeState, CurrentFile, LedgerFile } from '../core/change-order.types';
@@ -38,6 +39,9 @@ export class RunChangeRecorder implements vscode.Disposable {
   private readonly ledger = new ChangeLedger();
   /** Applied edit id to the ids of the files it touched, for one row's diff and undo. */
   private readonly edits = new Map<string, readonly string[]>();
+  private readonly editOwners = new Map<string, string>();
+  /** File id to the requests that changed it; a file nobody can be named for is absent. */
+  private readonly owners = new Map<string, Set<string>>();
   private readonly ignored = new WeakSet<FileTransactionPreview>();
   private readonly subscriptions: { dispose(): void }[];
   private knownRuns: ReadonlySet<string> = new Set();
@@ -73,6 +77,21 @@ export class RunChangeRecorder implements vscode.Disposable {
   /** The files one applied edit of the recorded run touched; none for any other id. */
   filesOf(editId: string): readonly string[] {
     return this.edits.get(editId) ?? [];
+  }
+
+  /** The request that applied one edit, when it is known. */
+  ownerOfEdit(editId: string): string | undefined {
+    return this.editOwners.get(editId);
+  }
+
+  /** The files one request changed, and those nobody can be named for. */
+  filesOfRun(requestId: string): readonly LedgerFile[] {
+    return this.ledger.files.filter(({ id }) => this.owners.get(id)?.has(requestId) !== false);
+  }
+
+  /** Whether a request other than this one changed the file too. */
+  isSharedFile(fileId: string, requestId: string): boolean {
+    return [...(this.owners.get(fileId) ?? [])].some((owner) => owner !== requestId);
   }
 
   /** Changes with every recorded change, so an older box cannot act on newer work. */
@@ -112,9 +131,15 @@ export class RunChangeRecorder implements vscode.Disposable {
 
   private forget(): void {
     this.ledger.clear();
-    this.edits.clear();
+    this.clearOwners();
     this.hasNewChanges = false;
     this.current = randomUUID();
+  }
+
+  private clearOwners(): void {
+    this.edits.clear();
+    this.editOwners.clear();
+    this.owners.clear();
   }
 
   private observe(snapshot: ExtensionSnapshot): void {
@@ -145,7 +170,7 @@ export class RunChangeRecorder implements vscode.Disposable {
   private beginChange(): void {
     if (this.startsFresh) {
       this.ledger.clear();
-      this.edits.clear();
+      this.clearOwners();
     }
     this.startsFresh = false;
     this.current = randomUUID();
@@ -162,7 +187,10 @@ export class RunChangeRecorder implements vscode.Disposable {
       }
     }
     // After the records: the first of them may have started a new run's list.
-    this.edits.set(appliedEditId(preview), this.touched(preview));
+    const editId = appliedEditId(preview);
+    this.edits.set(editId, this.touched(preview));
+    const owner = currentRunOwner();
+    if (owner !== undefined) this.editOwners.set(editId, owner);
   }
 
   private touched({ prepared }: FileTransactionPreview): string[] {
@@ -230,6 +258,7 @@ export class RunChangeRecorder implements vscode.Disposable {
     }
     const after = (await this.read(rootKey, path))?.state ?? expected;
     this.beginChange();
+    this.own(uri.toString());
     this.ledger.record({
       id: uri.toString(),
       rootKey,
@@ -238,6 +267,12 @@ export class RunChangeRecorder implements vscode.Disposable {
       after,
       ...(renamedFrom === undefined ? {} : { renamedFrom: fileUri(root, renamedFrom).toString() }),
     });
+  }
+
+  private own(fileId: string): void {
+    const owner = currentRunOwner();
+    if (owner === undefined) return;
+    this.owners.set(fileId, (this.owners.get(fileId) ?? new Set()).add(owner));
   }
 
   private async read(rootKey: string, path: string): Promise<CurrentFile | undefined> {

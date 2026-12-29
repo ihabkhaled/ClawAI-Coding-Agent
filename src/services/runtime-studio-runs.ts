@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
 import { FileLeaseService } from '../core/file-lease';
+import { runAsOwner } from '../core/run-owner';
 
 import type { FileTransactionService } from './file-transaction-service';
 import type { RuntimeRunService } from './runtime-run-service';
@@ -22,6 +23,8 @@ export class RuntimeStudioRuns {
   private readonly slots = new Map<RuntimeStudioInput, RunSlot>();
   /** The conversation the current work was started from, helpers included. */
   private readonly conversation = new AsyncLocalStorage<RuntimeStudioInput>();
+  /** Runs that started (or resumed) as Plan; the promise holds for the whole run. */
+  private readonly planned = new WeakSet<RuntimeStudioInput>();
   /** Who is writing which file; a lease of a run that ended is not honoured. */
   readonly leases = new FileLeaseService(
     (runId) => this.isActive(runId),
@@ -31,6 +34,16 @@ export class RuntimeStudioRuns {
   /** Where applied file changes are announced, so a run's panel can show the diff. */
   edits?: FileTransactionService['onDidApply'];
 
+  pinPlan(input: RuntimeStudioInput): void {
+    this.planned.add(input);
+  }
+
+  /** True when the run behind `runId` (a helper's counts as its conversation's) is a Plan run. */
+  isPlanRun(runId?: string): boolean {
+    const input = this.inputOf(runId);
+    return input !== undefined && this.planned.has(input);
+  }
+
   get count(): number {
     return this.slots.size;
   }
@@ -39,7 +52,7 @@ export class RuntimeStudioRuns {
   async during(input: RuntimeStudioInput, work: () => Promise<void>): Promise<void> {
     this.begin(input);
     try {
-      await this.watching(input, () => this.conversation.run(input, work));
+      await this.watching(input, () => this.asRequest(input, work));
     } finally {
       this.end(input);
     }
@@ -50,7 +63,11 @@ export class RuntimeStudioRuns {
    * once it has a run, and its helpers must still find it and not a newer one.
    */
   within<T>(input: RuntimeStudioInput, work: () => Promise<T>): Promise<T> {
-    return this.watching(input, () => this.conversation.run(input, work));
+    return this.watching(input, () => this.asRequest(input, work));
+  }
+
+  private asRequest<T>(input: RuntimeStudioInput, work: () => Promise<T>): Promise<T> {
+    return runAsOwner(input.requestId, () => this.conversation.run(input, work));
   }
 
   /** While a run works its panel hears each applied change, and keeps only its own. */

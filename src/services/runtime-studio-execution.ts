@@ -23,6 +23,7 @@ import { resumedRoute, startedRoutingMode } from './sub-agent-handover';
 import { noteEarlierOutsideText } from './web-text-session';
 
 import type { RuntimeCommandBinding } from '../backend/backend-client.types';
+import type { AgentMode } from '../core/agent-mode.types';
 import type { DurableRunJournal } from '../core/durable-run-journal';
 import type { ExtensionState } from '../core/extension-state';
 import type { ReadOutsideHistory } from '../core/outside-answer.types';
@@ -71,6 +72,8 @@ export interface RuntimeStudioExecutionDependencies {
   readonly setActive: (runtime: RuntimeRunService | undefined, runId?: string) => void;
   /** Writes what a resume knows onto the request the window registers, and onto this run's copy. */
   readonly restore: (restored: RestoredRequest) => void;
+  /** Holds this run to Plan until it ends, whatever the window's agent mode becomes. */
+  readonly pinPlan?: () => void;
   /** Withdraw the run's approval prompts once it can no longer answer them. */
   readonly releaseApprovals: () => void;
   /** Whether the conversation's answers were built from outside text. */
@@ -119,6 +122,14 @@ export function forwardLocalTerminals(
       }
     },
   };
+}
+
+function pinned(
+  dependencies: Pick<RuntimeStudioExecutionDependencies, 'pinPlan'>,
+  agentMode: AgentMode,
+): AgentMode {
+  if (agentMode === 'PLAN') dependencies.pinPlan?.();
+  return agentMode;
 }
 
 export async function executeRuntimeStudio(
@@ -180,7 +191,7 @@ async function executeRuntimeStudioOnModel(
   // agree on what this run was allowed to spend, and the setting can change
   // under a long run.
   const effortMode = dependencies.configuration().effortMode;
-  const agentMode = dependencies.configuration().agentMode;
+  const agentMode = pinned(dependencies, dependencies.configuration().agentMode);
   const stylePreamble = outputStylePreamble(dependencies.configuration().outputStyle);
   const runtimeBudget = effortBudget(effortMode);
   const traceId = input.requestId;
@@ -431,6 +442,10 @@ export async function recoverRuntimeStudio(
   if (webText.holds(journal.threadId)) webText.mark(journal.runId);
   releaseHistory();
   dependencies.input.onResumedThread?.(journal.threadId);
+  const agentMode = pinned(
+    dependencies,
+    resumeAgentMode(journal.agentMode, dependencies.configuration().agentMode),
+  );
   // Before the run is registered below: its helpers read its route and conversation from here.
   dependencies.restore({ ...resumedRoute(capsule.start), threadId: journal.threadId });
   const tracker = new RuntimeJournalTracker(dependencies.journals);
@@ -446,7 +461,7 @@ export async function recoverRuntimeStudio(
       clientRequestId: capsule.start.clientRequestId,
       idempotencyKey: capsule.start.idempotencyKey,
       prompt: composePrompt({
-        agentMode: resumeAgentMode(journal.agentMode, dependencies.configuration().agentMode),
+        agentMode,
         stylePreamble: outputStylePreamble(dependencies.configuration().outputStyle),
         content: withKnowledge(dependencies.knowledge, journal.goal),
       }),

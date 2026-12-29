@@ -149,3 +149,46 @@ describe('the run state each panel is given', () => {
     expect(lastState(tabs[1]?.posted ?? []).runtime).toBeUndefined();
   });
 });
+
+describe('the sidebar conversation', () => {
+  const send = (requestId: string) => ({
+    type: 'send',
+    content: 'hello',
+    contextMode: 'none',
+    modelKey: 'AUTO',
+    requestId,
+  });
+
+  it('keeps follow-ups in one tab, and + starts the next one in the sidebar', async () => {
+    tabs.length = 0;
+    const sent: string[] = [];
+    const provider = new ChatViewProvider({ path: '/ext' } as never, state(), {
+      captureAdmission: () => ({}),
+      send: async ({ sessionId }: { sessionId: string }) => {
+        sent.push(sessionId);
+      },
+    } as never);
+    const sidebar = sidebarOf(provider);
+    const ask = async (requestId: string, count: number) => {
+      sidebar.receive?.(send(requestId));
+      await vi.waitFor(() => {
+        expect(sent).toHaveLength(count);
+      });
+    };
+
+    await ask('2f1b0c9e-1a2b-4c3d-8e4f-5a6b7c8d9e01', 1);
+    await ask('2f1b0c9e-1a2b-4c3d-8e4f-5a6b7c8d9e02', 2);
+    expect(tabs).toHaveLength(1);
+    expect(sent[1]).toBe(sent[0]);
+
+    sidebar.receive?.({ type: 'newChat' });
+    await vi.waitFor(() => {
+      expect(ofType(sidebar.posted, 'newChat')).toHaveLength(1);
+    });
+    expect(tabs).toHaveLength(1);
+
+    await ask('2f1b0c9e-1a2b-4c3d-8e4f-5a6b7c8d9e03', 3);
+    expect(tabs).toHaveLength(2);
+    expect(sent[2]).not.toBe(sent[0]);
+  });
+});

@@ -54,6 +54,7 @@ import { emptyStateTranslations } from './empty-state-translations.mjs';
 import { planChecklistTranslations } from './plan-checklist-translations.mjs';
 import { turnSummaryTranslations } from './turn-summary-translations.mjs';
 import { approvalKindTranslations } from './approval-kind-translations.mjs';
+import { speedRoutingTranslations } from './speed-routing-translations.mjs';
 
 const root = cwd();
 const localeNames = {
@@ -4938,6 +4939,7 @@ function translate(locale, message) {
     turnSummaryTranslations[locale][message] ??
     planChecklistTranslations[locale][message] ??
     approvalKindTranslations[locale][message] ??
+    speedRoutingTranslations[locale][message] ??
     message
   );
 }

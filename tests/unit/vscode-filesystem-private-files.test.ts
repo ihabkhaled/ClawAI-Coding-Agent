@@ -1,3 +1,5 @@
+import { realpath } from 'node:fs/promises';
+
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as vscode from 'vscode';
 
@@ -158,6 +160,28 @@ describe('private files in the editor file tools', () => {
       scannedFiles: 1,
     });
     expect(vscode.workspace.fs.readFile).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops a link that leaves the folder or ends at a secret', async () => {
+    const targets: Record<string, string> = {
+      'C:\\workspace\\notes.txt': 'C:\\workspace\\.env',
+      'C:\\workspace\\out.txt': 'C:\\elsewhere\\passwords.txt',
+    };
+    vi.mocked(realpath).mockImplementation(
+      async (value) => targets[String(value)] ?? String(value),
+    );
+    vi.mocked(vscode.workspace.findFiles).mockResolvedValue([
+      vscode.Uri.file('C:\\workspace\\notes.txt'),
+      vscode.Uri.file('C:\\workspace\\out.txt'),
+      vscode.Uri.file('C:\\workspace\\src\\index.ts'),
+    ]);
+
+    const globbed = await executor.execute(
+      invocation('glob', { rootKey: 'workspace-1', pattern: '**/*' }),
+    );
+
+    expect(globbed.structured).toMatchObject({ paths: ['src/index.ts'] });
+    vi.mocked(realpath).mockImplementation(async (value) => String(value));
   });
 
   it('refuses to create, change or move a private file', async () => {

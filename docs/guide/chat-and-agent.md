@@ -90,9 +90,11 @@ A second model can also look over what the agent changed. That is off by default
   **Low** is for quick edits (about 6 model turns, 10 tool calls, 5 minutes).
   **Ultra** is the default and gives the biggest budget (up to 100 model turns,
   250 tool calls and 2 hours). Pick a lower level to keep small jobs cheap and short.
-- **Speed** (1X, 1.5X, 2X) controls how many file lookups run at the same time
-  while ClawAI gathers context (one, four or eight). It changes how fast context
-  is collected, not what is included and not what needs approval.
+- **Speed** (**Standard**, **Fast**, **Thorough**). With the model on automatic
+  routing, Fast asks for a quicker, cheaper model and Thorough for a stronger,
+  slower one. A model or router mode you picked is never changed. Fast also reads
+  eight file details at once while gathering context. It never changes what is
+  included or what needs approval.
 
 ## Modes and approval
 

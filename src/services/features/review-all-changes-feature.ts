@@ -29,6 +29,12 @@ const toolDetailRequest = z
   .object({ action: z.enum(['diff', 'revert']), change: z.string().min(1).max(200) })
   .strict();
 
+/** A box names its record and its run; a command names the record only. */
+function boxOf(box: string): { readonly run: string; readonly requestId: string | undefined } {
+  const [run = '', ...rest] = box.split('|');
+  return { run, requestId: rest.length === 0 ? undefined : rest.join('|') };
+}
+
 class ReviewAllChanges {
   constructor(
     private readonly host: FeatureHost,
@@ -52,11 +58,13 @@ class ReviewAllChanges {
 
   /**
    * Asks which changes to take back, then checks every file again before
-   * writing. `run` is the record the person was looking at.
+   * writing. `box` is the record the person was looking at, and names the run
+   * when it came from the box under one answer.
    */
-  async undo(run = this.recorder.stamp): Promise<void> {
+  async undo(box = this.recorder.stamp): Promise<void> {
+    const { run, requestId } = boxOf(box);
     if (this.isOutdated(run)) return;
-    const review = await this.review();
+    const review = await this.review(requestId);
     if (review === undefined || this.refuseWhileBusy()) return;
     const everything = { label: vscode.l10n.t('All files'), id: undefined };
     const picked = await vscode.window.showQuickPick(
@@ -75,7 +83,7 @@ class ReviewAllChanges {
     if (picked.id === undefined && !(await this.confirmAll(review.units))) return;
     // The question may have been open for minutes: look at the files again.
     if (!this.mayStillUndo(run)) return;
-    const latest = await this.review();
+    const latest = await this.review(requestId);
     if (latest === undefined) return;
     await this.apply(
       picked.id === undefined ? latest.units : latest.units.filter(({ id }) => id === picked.id),
@@ -123,7 +131,7 @@ class ReviewAllChanges {
   }
 
   private async unitsOf(change: string): Promise<readonly UndoUnit[] | undefined> {
-    const review = await this.review();
+    const review = await this.review(this.recorder.ownerOfEdit(change));
     if (review === undefined || this.refuseWhileBusy()) return undefined;
     const ids = new Set(this.recorder.filesOf(change));
     const units = review.units.filter(({ id }) => ids.has(id));
@@ -151,11 +159,12 @@ class ReviewAllChanges {
   }
 
   /** What the run that just ended changed, for the box under its answer. */
-  async summary(): Promise<(TurnSummary & { readonly run: string }) | undefined> {
+  async summary(requestId: string): Promise<(TurnSummary & { readonly run: string }) | undefined> {
     if (!vscode.workspace.isTrusted || !this.recorder.changedThisRun) return undefined;
-    const run = this.recorder.stamp;
+    const run = `${this.recorder.stamp}|${requestId}`;
     const current = await this.recorder.currentFiles();
-    return { ...turnSummary(buildChangeReview(this.recorder.files, current)), run };
+    const files = this.recorder.filesOfRun(requestId);
+    return { ...turnSummary(buildChangeReview(files, current)), run };
   }
 
   /** Tells the user that a run has ended with changes, unless they switched that off. */
@@ -190,7 +199,8 @@ class ReviewAllChanges {
     return buildChangeReview(this.recorder.files, await this.recorder.currentFiles()).units.length;
   }
 
-  private async review(): Promise<ChangeReview | undefined> {
+  /** With a `requestId`, only that run's files; one another run also changed is left alone. */
+  private async review(requestId?: string): Promise<ChangeReview | undefined> {
     if (!vscode.workspace.isTrusted) {
       void vscode.window.showWarningMessage(
         vscode.l10n.t(
@@ -199,10 +209,25 @@ class ReviewAllChanges {
       );
       return undefined;
     }
-    const review = buildChangeReview(this.recorder.files, await this.recorder.currentFiles());
+    const current = await this.recorder.currentFiles();
+    const review =
+      requestId === undefined
+        ? buildChangeReview(this.recorder.files, current)
+        : this.ownUnits(buildChangeReview(this.recorder.filesOfRun(requestId), current), requestId);
     if (review.units.length > 0) return review;
     this.nothingToShow();
     return undefined;
+  }
+
+  private ownUnits(review: ChangeReview, requestId: string): ChangeReview {
+    return {
+      ...review,
+      units: review.units.map((unit) =>
+        this.recorder.isSharedFile(unit.id, requestId)
+          ? { ...unit, refusal: 'other-run', operations: [] }
+          : unit,
+      ),
+    };
   }
 
   private refuseWhileBusy(): boolean {
@@ -277,7 +302,7 @@ export const registerReviewAllChanges: RegisterFeature = (host) => {
       if (data.action === 'review') await changes.guarded(() => changes.open());
       else if (data.action === 'undo') await changes.guarded(() => changes.undo(data.run));
       else {
-        const summary = await changes.summary();
+        const summary = await changes.summary(data.requestId);
         if (summary !== undefined) await panel.reply({ requestId: data.requestId, ...summary });
       }
     }),
