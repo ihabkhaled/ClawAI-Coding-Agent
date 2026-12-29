@@ -35,6 +35,15 @@ From [UX_GUIDELINES](../../UX_GUIDELINES.md):
 - Show what an approval will really do (the full command, request, statement or typed text), and never run a call that cannot be shown honestly.
 - Keep the copyright notice visible on every surface ([RULES](../../RULES.md) rule 28).
 
+## Run timeline (1.169.0)
+
+- One row per tool call, updated in place: a plain verb, a short subject (the full path on hover), then small facts (line range, matches, exit code, seconds). No byte counts or call ids.
+- State is carried by words as well as by the marker colour, so it survives high-contrast themes; the spinner stops under `prefers-reduced-motion`.
+- There is no separate run card. The step allowance is one line in the timeline when few steps are left.
+- A run resumed at startup appears as its own turn, "Continuing an interrupted run", also in a panel opened after it began.
+
+Why and what was weighed: [change record](../../changes/2026-12-29-tool-rows.md).
+
 ## Panel layout
 
 One Activity Bar container, **ClawAI**, holds twelve views ([webview page](../features/webview-views-commands.md)); a second container, `clawAISecondary`, can hold the chat in the Secondary Side Bar:
@@ -65,7 +74,7 @@ The chat panel itself:
 - **Tabs.** Several chats in editor tabs, with markers for running, awaiting approval, failed and unread. Two can run at once.
 - **Status bar.** Backend, connection state, what the agent is doing, queue depth and the model the next prompt will use. A pending question
   outranks running work.
-- **Focus view** (`clawAI.viewDensity`, Ctrl+Alt+F). Hides the runtime timeline, compare tray and run deck. The toggle stays in the composer rail.
+- **Focus view** (`clawAI.viewDensity`, Ctrl+Alt+F). Hides the compare tray and run deck. The toggle stays in the composer rail.
 - **Other homes.** `@clawai` in VS Code's own Chat view; commands to move the panel to the secondary side bar and back; `vscode://` deep links
   that open the view or one conversation, never sign in ([ADR 0001](../../adr/0001-uri-handler-navigation-only.md)).
 

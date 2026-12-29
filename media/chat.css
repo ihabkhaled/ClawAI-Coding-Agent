@@ -1842,171 +1842,8 @@ pre {
   white-space: pre-wrap;
 }
 
-/* --------------------------------------------------------------------------
-   Runtime timeline
-   -------------------------------------------------------------------------- */
-
-.runtime-timeline {
-  display: grid;
-  margin: var(--sp-3) clamp(var(--sp-3), 3cqi, var(--sp-5)) 0;
-  gap: var(--sp-2);
-}
-
-.runtime-run-card,
-.runtime-tool-card,
-.runtime-turn-card {
-  min-width: 0;
-  border: 1px solid var(--claw-line-soft);
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--claw-card) 88%, transparent);
-}
-
-.runtime-run-card {
-  position: relative;
-  overflow: clip;
-  border-inline-start: 3px solid var(--vscode-focusBorder);
-}
-
-.runtime-run-card > summary,
-.runtime-tool-card > summary {
-  display: flex;
-  min-height: var(--control-h-lg);
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-2);
-  padding: var(--sp-2) var(--sp-3);
-  list-style: none;
-}
-
-.runtime-run-card > summary::-webkit-details-marker,
-.runtime-tool-card > summary::-webkit-details-marker,
 .more-settings > summary::-webkit-details-marker {
   display: none;
-}
-
-.runtime-signal {
-  width: 10px;
-  height: 10px;
-  flex: 0 0 auto;
-  border: 2px solid var(--vscode-focusBorder);
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--vscode-focusBorder) 25%, var(--claw-card));
-}
-
-.runtime-run-card[data-status='completed'] .runtime-signal,
-.runtime-tool-card[data-status='succeeded'] .runtime-tool-glyph {
-  border-color: var(--claw-success);
-  color: var(--claw-success);
-}
-
-.runtime-run-card[data-status='failed'] .runtime-signal,
-.runtime-tool-card[data-status='failed'] .runtime-tool-glyph,
-.runtime-tool-card[data-status='timed-out'] .runtime-tool-glyph {
-  border-color: var(--claw-danger);
-  color: var(--claw-danger);
-}
-
-.runtime-run-identity,
-.runtime-tool-title,
-.runtime-budget-copy,
-.runtime-turn-card {
-  display: grid;
-  min-width: 0;
-  gap: 2px;
-}
-
-.runtime-run-identity,
-.runtime-tool-title {
-  flex: 1 1 150px;
-}
-
-.runtime-run-id,
-.runtime-metadata,
-.runtime-tool-title small,
-.runtime-budget-copy small {
-  min-width: 0;
-  color: var(--claw-muted);
-  font-family: var(--vscode-editor-font-family);
-  font-size: var(--fs-xs);
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-
-.runtime-status {
-  flex: 0 0 auto;
-  padding: 1px var(--sp-2);
-  border: 1px solid var(--claw-line);
-  border-radius: var(--radius-pill);
-  color: var(--claw-muted);
-  font-size: var(--fs-xs);
-  font-weight: 650;
-}
-
-.runtime-run-body {
-  display: grid;
-  gap: var(--sp-2);
-  padding: 0 var(--sp-3) var(--sp-3);
-}
-
-.runtime-budget {
-  display: grid;
-  align-items: center;
-  gap: var(--sp-2);
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-  padding: var(--sp-2);
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--vscode-focusBorder) 8%, transparent);
-}
-
-.runtime-budget-copy strong {
-  color: var(--vscode-focusBorder);
-  font-family: var(--vscode-editor-font-family);
-  font-size: var(--fs-sm);
-}
-
-.runtime-budget-meter {
-  height: 6px;
-  overflow: hidden;
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--claw-border) 60%, transparent);
-}
-
-.runtime-budget-meter > span {
-  display: block;
-  block-size: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, var(--vscode-focusBorder), var(--claw-accent));
-  transition: inline-size var(--dur-2) var(--ease);
-}
-
-.runtime-tool-card {
-  background: color-mix(in srgb, var(--vscode-textCodeBlock-background) 60%, transparent);
-}
-
-.runtime-tool-card > summary {
-  min-height: var(--control-h);
-}
-
-.runtime-tool-glyph {
-  flex: 0 0 auto;
-  color: var(--vscode-focusBorder);
-  font-size: var(--fs-2xs);
-}
-
-.runtime-tool-detail {
-  display: grid;
-  gap: var(--sp-1);
-  padding: 0 var(--sp-3) var(--sp-2);
-}
-
-.runtime-tool-detail code {
-  min-width: 0;
-  font-size: var(--fs-xs);
-  overflow-wrap: anywhere;
-}
-
-.runtime-turn-card {
-  padding: var(--sp-2) var(--sp-3);
 }
 
 /* --------------------------------------------------------------------------
@@ -2480,7 +2317,6 @@ option.model-dimmed {
  * Focus view hides what reports on or steers work, not the work itself, and
  * gives the conversation the room the hidden surfaces were using.
  */
-body[data-view-density='focus'] #runtimeTimeline,
 body[data-view-density='focus'] #modelTray,
 body[data-view-density='focus'] #runDeck {
   display: none !important;
@@ -3246,8 +3082,7 @@ body[data-view-density='focus'] .conversation {
     border: 1px solid ButtonText;
   }
 
-  .run-state-marker,
-  .runtime-budget-meter > span {
+  .run-state-marker {
     background: Highlight;
   }
 }

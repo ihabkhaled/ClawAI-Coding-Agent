@@ -105,7 +105,7 @@ const elements = {
   runDeck: byId('runDeck'),
   runDeckCount: byId('runDeckCount'),
   runMode: byId('runMode'),
-  runtimeTimeline: byId('runtimeTimeline'),
+
   selectedModelCount: byId('selectedModelCount'),
   selectedModelStrip: byId('selectedModelStrip'),
   sendButton: byId('sendButton'),
@@ -2652,7 +2652,6 @@ function renderState(state) {
   renderSetupNotice(state);
   renderWorkspace(state.workspaceReadiness, state.workspaceScope);
   renderRunDeck(state.generationQueue, state.agentRuns, state.approvalRequest);
-  renderRuntimeTimeline(state.runtime);
   // A question waits in the same queue; its own card is the only one that answers it.
   renderApproval(state.questionRequest === undefined ? state.approvalRequest : undefined);
   renderQuestion(state.questionRequest);
@@ -2676,127 +2675,6 @@ function renderState(state) {
   if (state.lastError) {
     elements.announcer.textContent = state.lastError;
   }
-}
-
-function runtimeStatusLabel(status) {
-  if (status === 'completed' || status === 'succeeded') return labels.completed;
-  if (status === 'running' || status === 'requested') return labels.running;
-  if (status === 'cancelled') return labels.cancelled;
-  if (status === 'timed-out') return labels.timedOut;
-  if (status === 'denied' || status === 'blocked') return labels.agentRejected;
-  return labels.failed;
-}
-
-function renderRuntimeTimeline(runtime) {
-  const runs = Object.entries(runtime?.runs ?? {}).sort(
-    ([, left], [, right]) => (left.lastSequence ?? 0) - (right.lastSequence ?? 0),
-  );
-  elements.runtimeTimeline.replaceChildren();
-  elements.runtimeTimeline.hidden = runs.length === 0;
-  for (const [runId, run] of runs) {
-    const card = document.createElement('details');
-    card.className = 'runtime-run-card';
-    card.dataset.status = run.status;
-    card.open = runId === runtime.activeRunId;
-    const summary = document.createElement('summary');
-    const identity = textElement('span', 'runtime-run-identity', '');
-    const runPhase = run.phase || labels.activity;
-    identity.append(
-      describeText(textElement('strong', '', runPhase), runPhase),
-      describeText(textElement('small', 'runtime-run-id', runId), runId),
-    );
-    summary.append(
-      textElement('span', 'runtime-signal', ''),
-      identity,
-      textElement('span', 'runtime-status', runtimeStatusLabel(run.status)),
-    );
-    const body = document.createElement('div');
-    body.className = 'runtime-run-body';
-    if (run.budget) body.append(runtimeBudget(run.budget));
-    for (const [invocationId, invocation] of Object.entries(run.invocations ?? {})) {
-      body.append(runtimeInvocation(invocationId, invocation));
-    }
-    for (const [turnId, turn] of Object.entries(run.turns ?? {})) {
-      const turnCard = document.createElement('article');
-      turnCard.className = 'runtime-turn-card';
-      turnCard.dataset.status = turn.status;
-      const turnSummary = turn.summary || labels.reasoning;
-      const turnMeta = `${turnId} · ${formatBytes(turn.textBytes ?? 0)}`;
-      turnCard.append(
-        describeText(textElement('strong', '', turnSummary), turnSummary),
-        describeText(textElement('small', 'runtime-metadata', turnMeta), turnMeta),
-      );
-      body.append(turnCard);
-    }
-    card.append(summary, body);
-    elements.runtimeTimeline.append(card);
-  }
-}
-
-function runtimeBudget(budget) {
-  const limits = budget.limits ?? {};
-  const usage = budget.usage ?? {};
-  const used = usage.toolCalls ?? 0;
-  const maximum = Math.max(1, limits.maxToolCalls ?? 1);
-  const percent = Math.min(100, Math.round((used / maximum) * 100));
-  const region = document.createElement('section');
-  region.className = 'runtime-budget';
-  // This meter counts tool calls against the run budget. It was announced as
-  // "tokens", which is the one thing on screen it does not measure.
-  region.setAttribute('aria-label', labels.runtimeToolBudget);
-  const copy = textElement('span', 'runtime-budget-copy', '');
-  copy.append(
-    textElement('strong', '', `${String(used)} / ${String(maximum)}`),
-    textElement(
-      'small',
-      '',
-      labels.runtimeTurns
-        .replace('{0}', String(usage.modelTurns ?? 0))
-        .replace('{1}', String(usage.repairAttempts ?? 0)),
-    ),
-  );
-  const meter = document.createElement('span');
-  meter.className = 'runtime-budget-meter';
-  meter.setAttribute('role', 'progressbar');
-  meter.setAttribute('aria-valuemin', '0');
-  meter.setAttribute('aria-valuemax', String(maximum));
-  meter.setAttribute('aria-valuenow', String(used));
-  const fill = document.createElement('span');
-  fill.style.inlineSize = `${String(percent)}%`;
-  meter.append(fill);
-  region.append(copy, meter);
-  return region;
-}
-
-function runtimeInvocation(invocationId, invocation) {
-  const card = document.createElement('details');
-  card.className = 'runtime-tool-card';
-  card.dataset.status = invocation.status;
-  const summary = document.createElement('summary');
-  const title = textElement('span', 'runtime-tool-title', '');
-  title.append(
-    describeText(textElement('strong', '', invocation.toolName), invocation.toolName),
-    describeText(textElement('small', '', invocation.operation), invocation.operation),
-  );
-  summary.append(
-    textElement('span', 'runtime-tool-glyph', '◆'),
-    title,
-    textElement('span', 'runtime-status', runtimeStatusLabel(invocation.status)),
-  );
-  const receipt = invocation.receipt;
-  const body = document.createElement('div');
-  body.className = 'runtime-tool-detail';
-  body.append(describeText(textElement('code', '', invocationId), invocationId));
-  if (receipt) {
-    const timing = `${String(receipt.durationMs)} ms · ${formatBytes(receipt.outputBytes)}`;
-    const provenance = `${receipt.receiptId}${receipt.truncated ? ` · ${labels.truncated}` : ''}${receipt.redactionApplied ? ` · ${labels.redacted}` : ''}`;
-    body.append(
-      describeText(textElement('span', 'runtime-metadata', timing), timing),
-      describeText(textElement('span', 'runtime-metadata', provenance), provenance),
-    );
-  }
-  card.append(summary, body);
-  return card;
 }
 
 function selectedModels() {
@@ -3316,13 +3194,11 @@ function beginTurn({ requestId, content, attachments, modelLabel, queued, waitin
     source: 'estimated',
     total: promptTokens,
   });
-  appendActivity(
-    requestId,
-    'request-accepted',
-    queued ? labels.queued : labels.requestAccepted,
-    queued ? labels.waitingTurn : labels.preparingRun,
-    promptTokens,
-  );
+  // The card is drawn once, for a queued request; an immediate run draws itself
+  // from its own stream events, so announcing it here would duplicate the card.
+  if (queued) {
+    appendActivity(requestId, 'request-accepted', labels.queued, labels.waitingTurn, promptTokens);
+  }
   return responseBody;
 }
 

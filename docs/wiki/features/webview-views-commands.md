@@ -33,7 +33,7 @@
 ## Decisions
 
 - The panel renders text only and talks through validated messages (SECURITY).
-- Focus view hides the runtime timeline, compare tray and run deck; the toggle stays in the composer rail "because a mode you cannot leave is not a mode"; stored as a workspace setting (audit F068).
+- Focus view hides the compare tray and run deck (the runtime timeline card was removed in 1.169.0); the toggle stays in the composer rail "because a mode you cannot leave is not a mode"; stored as a workspace setting (audit F068).
 - The Needs You badge counts only approvals, questions and failures, not busy time (audit F102).
 - Panel placement (audit F067, SHIPPED in 1.122.0). Owner decision 2026-11-28: raise `engines.vscode` from `^1.98.0` to `^1.106.0` so the chat can live in the Secondary Side Bar. Users on VS Code 1.98 to 1.105 stop receiving updates; that cost was accepted.
   - Business why: the editor's own Chat view sits in the Secondary Side Bar, so a coding assistant that can sit there too is where a developer expects it. How many installs run VS Code below 1.106: _Unknown - ask the owner and record the answer._

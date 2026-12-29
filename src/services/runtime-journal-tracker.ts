@@ -164,15 +164,30 @@ export class RuntimeJournalTracker implements ApprovalReceiptSink {
   /** Saves land in the order made, so a slow earlier one cannot overwrite a later one. */
   private persist(journal: DurableRunJournal): Promise<void> {
     // Bounded: one hung save would otherwise block every later one.
-    const write = this.writes.then(() =>
-      withTimeout(
-        this.storage.save(journal),
-        JOURNAL_SAVE_TIMEOUT_MS,
-        JOURNAL_SAVE_TIMEOUT_MESSAGE,
-      ),
-    );
+    const write = this.writes.then(async () => {
+      const save = this.storage.save(journal);
+      try {
+        await withTimeout(save, JOURNAL_SAVE_TIMEOUT_MS, JOURNAL_SAVE_TIMEOUT_MESSAGE);
+      } catch (error: unknown) {
+        this.repairAfter(save, journal);
+        throw error;
+      }
+    });
     this.writes = write.catch(() => undefined);
     return write;
+  }
+
+  /** An abandoned save that lands late may have covered a newer journal: write the newest again. */
+  private repairAfter(save: Promise<void>, stale: DurableRunJournal): void {
+    void save.then(
+      async () => {
+        const latest = this.journal;
+        if (latest !== undefined && latest !== stale) {
+          await this.persist(latest).catch(() => undefined);
+        }
+      },
+      () => undefined,
+    );
   }
 
   private updateInvocation(journal: DurableRunJournal, event: RuntimeEvent): DurableRunJournal {

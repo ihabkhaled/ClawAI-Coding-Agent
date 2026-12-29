@@ -1,0 +1,102 @@
+.tool-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5em;
+  min-width: 0;
+  margin-block: 0.15em;
+  color: var(--vscode-descriptionForeground, inherit);
+}
+
+.tool-row .activity-copy {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.4em;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.tool-row .activity-copy > strong {
+  flex: 0 0 auto;
+  font-weight: 600;
+  color: var(--vscode-foreground, inherit);
+}
+
+.tool-row .activity-copy > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tool-row .activity-copy > small {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: 0.85em;
+  opacity: 0.85;
+  overflow-wrap: anywhere;
+}
+
+.tool-row .activity-marker {
+  flex: 0 0 auto;
+  inline-size: 0.6em;
+  block-size: 0.6em;
+  margin-block-start: 0.45em;
+  border-radius: 50%;
+  background: var(--vscode-descriptionForeground, currentColor);
+}
+
+.tool-row[data-state='running'] .activity-marker {
+  background: transparent;
+  border: 1px solid var(--vscode-progressBar-background, currentColor);
+  border-block-start-color: transparent;
+  animation: tool-row-spin 0.9s linear infinite;
+}
+
+.tool-row[data-state='running'] .activity-marker {
+  inline-size: 0.7em;
+  block-size: 0.7em;
+}
+
+.tool-row[data-state='done'] {
+  color: var(--vscode-descriptionForeground, inherit);
+}
+
+.tool-row[data-state='done'] .activity-marker {
+  background: var(--vscode-descriptionForeground, currentColor);
+  opacity: 0.7;
+}
+
+.tool-row[data-state='failed'] {
+  color: var(--vscode-errorForeground, inherit);
+}
+
+.tool-row[data-state='failed'] .activity-marker {
+  background: var(--vscode-errorForeground, currentColor);
+}
+
+.tool-row[data-state='stopped'] {
+  color: var(--vscode-descriptionForeground, inherit);
+  opacity: 0.7;
+}
+
+.tool-row[data-state='waiting'] {
+  color: var(--vscode-editorWarning-foreground, inherit);
+}
+
+.tool-row[data-state='waiting'] .activity-marker {
+  background: var(--vscode-editorWarning-foreground, currentColor);
+}
+
+@keyframes tool-row-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tool-row[data-state='running'] .activity-marker {
+    animation: none;
+    background: var(--vscode-progressBar-background, currentColor);
+  }
+}

@@ -2,6 +2,12 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.169.0
+
+- Each tool call is now one row in the chat timeline that updates in place: Reading becomes Read, a failed row shows why, and Stop ends the spinning rows.
+- The separate run card is gone. A run resumed after a restart has its own turn in the chat, also when the panel is opened later, and always ends with a result, an error or stopped.
+- Stop also settles the run card before attachment rollback, and repairs a late journal save instead of leaving it behind.
+
 ## 1.168.0
 
 - Stop now always ends a run, even one stuck saving its journal, preparing or starting: it is released within 5 seconds. A hung journal save gives up after 30 seconds.

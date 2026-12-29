@@ -27,12 +27,21 @@ export class RuntimeRecoveryLauncher {
     const requestId = `runtime-recovery:${randomUUID()}`;
     const projector = new RuntimeUiProjector(this.view, this.logger, requestId);
     this.controller = controller;
+    let cardPosted = false;
     const input: RuntimeStudioInput = {
       prompt: 'runtime recovery',
       threadId: 'runtime recovery',
       requestId,
       signal: controller.signal,
       onEvent: (event) => {
+        // A resumed run carries a new requestId and has no chat card of its own.
+        const view = this.view();
+        if (!cardPosted && view !== null) {
+          cardPosted = true;
+          // No panel may be open yet: the card and what follows are kept for one.
+          view.keepRequest(requestId);
+          void view.postCommandTurn(requestId, vscode.l10n.t('Continuing an interrupted run'), '');
+        }
         projector.project(event);
       },
       onApproval: (phase, effect) => {
@@ -49,14 +58,21 @@ export class RuntimeRecoveryLauncher {
     };
     void withStudioAppApprovals(this.studio, input, (next) => this.studio.recover(next))
       .then(async (recovered) => {
-        if (recovered) await projector.settle();
+        if (recovered || cardPosted) await this.settle(projector, controller.signal);
       })
-      .catch((error: unknown) => {
+      .catch(async (error: unknown) => {
         if (!controller.signal.aborted) this.logger.error('Runtime startup recovery failed', error);
+        // A card on screen must end, or it spins for ever.
+        if (cardPosted) await this.settle(projector, controller.signal);
       })
       .finally(() => {
         if (this.controller === controller) this.controller = undefined;
       });
+  }
+
+  private async settle(projector: RuntimeUiProjector, signal: AbortSignal): Promise<void> {
+    if (signal.aborted) await projector.settleStopped(signal);
+    else await projector.settle();
   }
 
   dispose(): void {

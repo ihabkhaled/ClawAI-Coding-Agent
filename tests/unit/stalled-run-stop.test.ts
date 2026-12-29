@@ -110,6 +110,68 @@ describe('a stalled run can be stopped', () => {
     expect(save).toHaveBeenCalledTimes(2);
   });
 
+  function journalStart() {
+    return {
+      runId: 'runtime:journal-test',
+      threadId: 'thread:journal-test',
+      goal: 'g',
+      policySnapshotHash: `sha256:${'1'.repeat(64)}`,
+      capabilitySnapshotHash: `sha256:${'2'.repeat(64)}`,
+      fingerprints: {
+        account: 'account:test',
+        workspace: 'workspace:test',
+        target: 'target:workspace',
+        policy: 'policy:test',
+        files: `sha256:${'3'.repeat(64)}`,
+        gitHead: 'a'.repeat(40),
+      },
+      budget: {},
+      createdAt: '2026-08-02T12:00:00.000Z',
+    };
+  }
+
+  const completed = {
+    runId: 'runtime:journal-test',
+    sequence: 0,
+    type: 'run.completed',
+    payload: {},
+  } as never;
+
+  it('writes the newest journal again when an abandoned save lands', async () => {
+    vi.useFakeTimers();
+    let land: () => void = () => undefined;
+    const save = vi
+      .fn<(journal: unknown) => Promise<void>>(async () => undefined)
+      .mockImplementationOnce(() => new Promise<void>((resolve) => (land = resolve)));
+    const tracker = new RuntimeJournalTracker({ save });
+    const started = expect(tracker.start(journalStart())).rejects.toThrow('timed out');
+    await vi.advanceTimersByTimeAsync(JOURNAL_SAVE_TIMEOUT_MS);
+    await started;
+    await tracker.record(completed);
+    land();
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.waitFor(() => {
+      expect(save).toHaveBeenCalledTimes(3);
+    });
+    expect(save.mock.calls.at(-1)?.[0]).toMatchObject({ lifecycle: 'completed' });
+  });
+
+  it('writes nothing more when the abandoned save rejects', async () => {
+    vi.useFakeTimers();
+    let land: (error: Error) => void = () => undefined;
+    const save = vi
+      .fn<(journal: unknown) => Promise<void>>(async () => undefined)
+      .mockImplementationOnce(() => new Promise<void>((_resolve, reject) => (land = reject)));
+    const tracker = new RuntimeJournalTracker({ save });
+    const started = expect(tracker.start(journalStart())).rejects.toThrow('timed out');
+    await vi.advanceTimersByTimeAsync(JOURNAL_SAVE_TIMEOUT_MS);
+    await started;
+    await tracker.record(completed);
+    land(new Error('write failed'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(save).toHaveBeenCalledTimes(2);
+  });
+
   it('cancels a run that is admitted after the user stopped waiting for it', async () => {
     const controller = new AbortController();
     let admit: (value: string) => void = () => undefined;

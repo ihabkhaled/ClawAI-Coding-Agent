@@ -209,7 +209,6 @@ export function renderChatMarkup(input: ChatMarkupInput): string {
           </button>
         </div>
       </section>
-      <section id="runtimeTimeline" class="runtime-timeline" aria-label="${translated('Coding agent activity')}" aria-live="polite" hidden></section>
       <section id="conversation" class="conversation execution-spine" aria-label="${translated('Conversation')}"></section>
     </section>
 
@@ -422,8 +421,6 @@ export function renderChatMarkup(input: ChatMarkupInput): string {
     data-run-cancelled="${translated('The ClawAI run was cancelled.')}"
     data-reasoning-steps="${translated('{0} steps · {1} tokens')}"
     data-reasoning-private="${translated('ClawAI reports how much the model thought, never what it thought.')}"
-    data-request-accepted="${translated('Request accepted')}"
-    data-preparing-run="${translated('ClawAI is preparing the run.')}"
     data-waiting-turn="${translated('Waiting for the active run to finish.')}"
     data-reported="${translated('reported')}"
     data-review-changes="${translated('Review changes')}"
@@ -450,10 +447,6 @@ export function renderChatMarkup(input: ChatMarkupInput): string {
     data-rewind-to-here="${translated('Rewind to here')}"
     data-running="${translated('Running')}"
     data-running-count="${translated('{0} running')}"
-    data-runtime-tool-budget="${translated('Tool calls used')}"
-    data-runtime-turns="${translated('{0} turns · {1} retries')}"
-    data-truncated="${translated('truncated')}"
-    data-redacted="${translated('redacted')}"
     data-send="${translated('Send')}"
     data-skip-connection="${translated('Skip to connection')}"
     data-skip-composer="${translated('Skip to composer')}"

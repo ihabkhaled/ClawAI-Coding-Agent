@@ -35,6 +35,7 @@ import { compactionOfferTranslations } from './compaction-offer-translations.mjs
 import { loadKnowledgeTranslations } from './load-knowledge-translations.mjs';
 import { idleRunTranslations } from './idle-run-translations.mjs';
 import { runVisibilityTranslations } from './run-visibility-translations.mjs';
+import { toolRowTranslations } from './tool-row-translations.mjs';
 import { mcpApprovalTranslations } from './mcp-approval-translations.mjs';
 import { modelCostTranslations } from './model-cost-translations.mjs';
 import { walkthroughMarkdownTranslations } from './walkthrough-markdown-translations.mjs';
@@ -4848,6 +4849,7 @@ function translate(locale, message) {
     compareLiveTranslations[locale][message] ??
     compactionOfferTranslations[locale][message] ??
     loadKnowledgeTranslations[locale][message] ??
+    toolRowTranslations[locale]?.[message] ??
     runVisibilityTranslations[locale][message] ??
     idleRunTranslations[locale][message] ??
     sideBarPlacementTranslations[locale][message] ??

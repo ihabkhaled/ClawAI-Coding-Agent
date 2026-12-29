@@ -205,14 +205,22 @@ describe('runtime UI projection', () => {
       }),
     );
 
+    // One row per call, updated in place: `tool.started` adds nothing, and the
+    // receipt's byte count is gone on purpose — it cannot tell a pass from a fail.
     expect(view.postEvent.mock.calls.map(([envelope]) => envelope)).toEqual([
-      { type: 'RUNTIME_PHASE', label: 'workspace.files · list', description: 'Requested' },
-      { type: 'RUNTIME_PHASE', label: 'workspace.files · list', description: 'Running' },
-      {
-        type: 'RUNTIME_PHASE',
-        label: 'workspace.files · list',
-        description: 'succeeded · 1024 bytes in 42 ms',
-      },
+      expect.objectContaining({
+        type: 'TOOL_ROW',
+        callId: 'invocation_1',
+        state: 'running',
+        subject: '',
+        reason: '',
+      }),
+      expect.objectContaining({
+        type: 'TOOL_ROW',
+        callId: 'invocation_1',
+        state: 'done',
+        reason: '',
+      }),
     ]);
   });
 

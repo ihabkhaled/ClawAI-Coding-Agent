@@ -352,7 +352,7 @@ test('keeps ordered streaming activity and reconciles visible token telemetry', 
   }, requestId);
 
   const assistant = page.locator(`.message-assistant[data-request-id="${requestId}"]`);
-  await expect(assistant.locator('.activity-item')).toHaveCount(3);
+  await expect(assistant.locator('.activity-item')).toHaveCount(2);
   await expect(assistant).toContainText('Reading workspace');
   await expect(assistant).toContainText('Workspace read complete');
   await expect(assistant).toContainText('150 tokens');

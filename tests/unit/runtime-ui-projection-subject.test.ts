@@ -69,6 +69,9 @@ function requested(invocation: Record<string, unknown>): RuntimeEvent {
  * Before this, every line read "workspace.files · read" whatever the agent was
  * reading. That is indistinguishable from twenty identical calls, and gives a
  * person watching no way to tell progress from a loop.
+ *
+ * The trail is now one TOOL_ROW per call, updated in place: the subject rides
+ * on that row rather than on a RUNTIME_PHASE description.
  */
 describe('the tool trail names what each call is about', () => {
   beforeEach(() => {
@@ -87,7 +90,7 @@ describe('the tool trail names what each call is about', () => {
     );
 
     expect(view.postEvent).toHaveBeenCalledWith(
-      { type: 'RUNTIME_PHASE', label: 'workspace.files · read', description: 'src/app.ts' },
+      expect.objectContaining({ type: 'TOOL_ROW', verb: 'Reading', subject: 'app.ts' }),
       REQUEST_ID,
     );
   });
@@ -104,7 +107,7 @@ describe('the tool trail names what each call is about', () => {
     );
 
     expect(view.postEvent).toHaveBeenCalledWith(
-      expect.objectContaining({ description: 'npm test' }),
+      expect.objectContaining({ type: 'TOOL_ROW', subject: 'npm test' }),
       REQUEST_ID,
     );
   });
@@ -123,12 +126,12 @@ describe('the tool trail names what each call is about', () => {
     );
 
     expect(view.postEvent).toHaveBeenCalledWith(
-      expect.objectContaining({ description: 'src/a.ts and 2 more' }),
+      expect.objectContaining({ type: 'TOOL_ROW', subject: 'a.ts', meta: '2 more' }),
       REQUEST_ID,
     );
   });
 
-  it('falls back to Requested when the arguments name nothing', () => {
+  it('names the tool when the arguments name nothing', () => {
     // Honest rather than invented. A fabricated subject would read as a fact.
     const { projector, view } = harness();
 
@@ -137,7 +140,7 @@ describe('the tool trail names what each call is about', () => {
     );
 
     expect(view.postEvent).toHaveBeenCalledWith(
-      expect.objectContaining({ description: 'Requested' }),
+      expect.objectContaining({ type: 'TOOL_ROW', subject: 'runtime.journal · list' }),
       REQUEST_ID,
     );
   });
@@ -156,7 +159,7 @@ describe('the tool trail names what each call is about', () => {
     );
 
     expect(view.postEvent).toHaveBeenCalledWith(
-      { type: 'RUNTIME_PHASE', label: 'workspace.files · read', description: 'Requested' },
+      expect.objectContaining({ type: 'TOOL_ROW', callId: 'invocation-0001', subject: '' }),
       REQUEST_ID,
     );
   });
@@ -193,12 +196,12 @@ describe('the tool trail says what a finished call did', () => {
     projector.project(
       completed({
         status: 'failed',
-        outcome: { kind: 'code', label: '', value: 1, reason: '' },
+        outcome: { kind: 'code', label: '', value: 2, reason: '' },
       }),
     );
 
     expect(view.postEvent).toHaveBeenCalledWith(
-      expect.objectContaining({ description: 'failed · exit 1' }),
+      expect.objectContaining({ type: 'TOOL_ROW', state: 'failed', meta: 'exit 2' }),
       REQUEST_ID,
     );
   });
@@ -215,7 +218,7 @@ describe('the tool trail says what a finished call did', () => {
     );
 
     expect(view.postEvent).toHaveBeenCalledWith(
-      expect.objectContaining({ description: 'succeeded · 3 services' }),
+      expect.objectContaining({ type: 'TOOL_ROW', state: 'done', meta: '3 services' }),
       REQUEST_ID,
     );
   });
@@ -227,19 +230,24 @@ describe('the tool trail says what a finished call did', () => {
 
     projector.project(
       completed({
+        status: 'failed',
         outcome: { kind: 'reason', label: '', value: 0, reason: 'the run already ended' },
       }),
     );
 
     expect(view.postEvent).toHaveBeenCalledWith(
-      expect.objectContaining({ description: 'succeeded · the run already ended' }),
+      expect.objectContaining({
+        type: 'TOOL_ROW',
+        state: 'failed',
+        reason: 'the run already ended',
+      }),
       REQUEST_ID,
     );
   });
 
-  it('falls back to the receipt when the outcome says nothing', () => {
-    // The old behaviour, kept for calls whose result really has nothing to
-    // report — rather than showing an empty detail.
+  it('says nothing extra when the outcome and receipt say nothing', () => {
+    // The old byte count is gone on purpose: it cannot tell a failure from a
+    // success, so a quiet call now has an empty meta rather than a false fact.
     const { projector, view } = harness();
     projector.project(requested({ toolName: 'runtime.journal', operation: 'list', arguments: {} }));
     vi.clearAllMocks();
@@ -247,12 +255,12 @@ describe('the tool trail says what a finished call did', () => {
     projector.project(completed({ outcome: { kind: 'none', label: '', value: 0, reason: '' } }));
 
     expect(view.postEvent).toHaveBeenCalledWith(
-      expect.objectContaining({ description: 'succeeded · 412 bytes in 38 ms' }),
+      expect.objectContaining({ type: 'TOOL_ROW', state: 'done', meta: '' }),
       REQUEST_ID,
     );
   });
 
-  it('falls back to the receipt for an event carrying no outcome at all', () => {
+  it('treats an event carrying no outcome at all as done', () => {
     const { projector, view } = harness();
     projector.project(requested({ toolName: 'runtime.journal', operation: 'list', arguments: {} }));
     vi.clearAllMocks();
@@ -260,7 +268,7 @@ describe('the tool trail says what a finished call did', () => {
     projector.project(completed({}));
 
     expect(view.postEvent).toHaveBeenCalledWith(
-      expect.objectContaining({ description: 'succeeded · 412 bytes in 38 ms' }),
+      expect.objectContaining({ type: 'TOOL_ROW', state: 'done', meta: '' }),
       REQUEST_ID,
     );
   });
@@ -275,12 +283,21 @@ describe('a stopped run', () => {
       REQUEST_ID,
     );
 
+    projector.project(
+      requested({ toolName: 'workspace.files', operation: 'read', arguments: { path: 'a.ts' } }),
+    );
+
     const controller = new AbortController();
     controller.abort();
     await projector.settleStopped(controller.signal);
 
-    expect(view.postError).not.toHaveBeenCalled();
+    const lastRow = view.postEvent.mock.calls
+      .map(([event]) => event)
+      .filter((event) => event?.type === 'TOOL_ROW')
+      .pop();
+    expect(lastRow).toEqual(expect.objectContaining({ state: 'stopped' }));
     expect(view.postResult).not.toHaveBeenCalled();
+    expect(view.postError).not.toHaveBeenCalled();
     expect(view.postEvent).toHaveBeenCalledWith({ type: 'STOPPED' }, REQUEST_ID);
   });
 });

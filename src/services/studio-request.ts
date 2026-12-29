@@ -67,8 +67,13 @@ export async function runStudioRequest(
     await withStudioAppApprovals(parts.studio, input, (next) => parts.studio.execute(next));
   } catch (error: unknown) {
     watch.finished(true);
-    if (lease !== undefined) await raceAbort(lease.rollback(), signal, RUN_STOP_GRACE_MS);
+    // First: a hung rollback must not keep the card looking alive.
     await projector.settleStopped(signal);
+    if (lease !== undefined) {
+      await raceAbort(lease.rollback(), signal, RUN_STOP_GRACE_MS).catch((failure: unknown) => {
+        parts.logger.error('Attachment rollback failed', failure);
+      });
+    }
     throw error;
   }
   watch.finished(false);

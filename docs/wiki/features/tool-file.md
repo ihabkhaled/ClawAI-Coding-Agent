@@ -13,7 +13,7 @@
 
 - Problem: models "see" nothing about a project until they can read it; edits must be exact and safe.
 - Users: every agent user. In the panel the tool is named `workspace.files` in the changelog and audits; the generated catalog and SDK use `workspace.file` ([TOOLS](../../TOOLS.md)).
-- How it shows up: tool lines in the run timeline that name the file ("Each line in the tool trail now names its subject", 1.68.0); a **Delivered Files** view lists files the agent made (F024).
+- How it shows up: one row per call in the chat timeline that names the file and updates in place, Reading then Read, with the reason on a failed row (1.169.0; [change record](../../changes/2026-12-29-tool-rows.md)); a **Delivered Files** view lists files the agent made (F024).
 - Acceptance criteria found: after 1.95.0 creating a folder works, a missing folder answers "it does not exist yet", and a model that words a file request loosely is accepted without weakening safety checks. A search "can no longer freeze the agent; patterns that could run forever are refused" (1.92.0).
 
 ## How it works

@@ -8,9 +8,7 @@ import {
   deriveConversationSubject,
 } from '../core/chat-session';
 import { rememberClosedSession, takeClosedSession } from '../core/closed-session-stack';
-import { resolvePlacementColumn } from '../core/panel-placement';
 import { redactReasoningEvent } from '../core/reasoning-visibility';
-import { editorAccountUsageRows } from '../services/account-usage-wording';
 
 import { CompactionOfferHost } from './chat-compaction-offer-host';
 import { toCompareLiveMessage } from './chat-compare-message';
@@ -24,12 +22,14 @@ import {
   type PromptMessage,
 } from './chat-inbound-message';
 import { renderChatMarkup } from './chat-markup';
-import { toPublicChatState } from './chat-public-state';
+import { panelState } from './chat-panel-state';
+import { placementColumn } from './chat-placement';
 import { handleSelectionControl } from './chat-selection-control';
 import { ChatSessionRegistry } from './chat-session-registry';
 import { markSessionRead, syncSessions } from './chat-session-sync';
 import { PanelReady } from './panel-ready';
 import { runPromptAdmissionFlow } from './prompt-admission-flow';
+import { RequestReplay } from './request-replay';
 import { requestScope } from './request-scope';
 import { runSetupAction } from './setup-action';
 
@@ -37,7 +37,7 @@ import type { ChatMessage } from '../backend/contracts';
 import type { BrowserScreenshotAttachment } from '../core/browser-reference.types';
 import type { ClosedSession } from '../core/closed-session-stack.types';
 import type { CompareLiveChange } from '../core/compare-lane-accumulator.types';
-import type { ExtensionSnapshot, ExtensionState } from '../core/extension-state';
+import type { ExtensionState } from '../core/extension-state';
 import type { CompactionOfferMessage } from './chat-compaction-offer.types';
 import type { PlacementMemory } from './chat-placement.types';
 import type { ChatViewActions } from './chat-view-actions';
@@ -46,17 +46,13 @@ const SIDEBAR_SESSION_ID = 'sidebar';
 
 class RequestBindingError extends Error {}
 
-/** The public state plus the account usage rows, translated here where the editor's language is known. */
-function panelState(snapshot: ExtensionSnapshot) {
-  return { ...toPublicChatState(snapshot), accountUsage: editorAccountUsageRows(snapshot) };
-}
-
 function isPromptMessage(request: InboundMessage): request is PromptMessage {
   return request.type === 'agent' || request.type === 'compare' || request.type === 'send';
 }
 
 export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disposable {
   private readonly panels = new PanelReady();
+  private readonly replay = new RequestReplay();
   private readonly sessions = new ChatSessionRegistry<vscode.WebviewPanel>();
   /** Sessions the user closed, most recent first, so one can be brought back. */
   private closedSessions: ClosedSession[] = [];
@@ -89,9 +85,11 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
 
   resolveWebviewView(view: vscode.WebviewView): void {
     this.view = view;
+    this.replay.detach();
     this.configureWebview(view.webview, SIDEBAR_SESSION_ID);
     view.onDidDispose(() => {
       this.view = null;
+      this.replay.detach();
     });
     void this.postStateTo(view.webview);
   }
@@ -126,6 +124,11 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
     return this.sessions.bindRequest(requestId, sessionId);
   }
 
+  /** A run with no panel of its own: kept for the sidebar, even one opened later. */
+  keepRequest(requestId: string): void {
+    this.replay.keep(requestId);
+  }
+
   releaseRequest(requestId: string): void {
     this.sessions.releaseRequest(requestId);
   }
@@ -143,6 +146,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
       session.target.title = DEFAULT_CHAT_SUBJECT;
       void session.target.webview.postMessage({ type: 'session', session: session.descriptor });
     }
+    this.replay.clear();
     void this.broadcast({ type: 'accountReset' });
   }
 
@@ -262,19 +266,6 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
     return this.createEditorSession(taken.entry.subject, taken.entry.threadId);
   }
 
-  /** The remembered column while it still exists, otherwise the active one. */
-  private placementColumn(): vscode.ViewColumn {
-    const columns = vscode.window.tabGroups.all.map((group) => group.viewColumn);
-    const remembered = resolvePlacementColumn(this.placement?.get(), columns);
-    const { One, Two, Three, Four, Five, Six, Seven, Eight, Nine, Active } = vscode.ViewColumn;
-    // Only a concrete column can be remembered, so map the number to its enum member.
-    return (
-      [One, Two, Three, Four, Five, Six, Seven, Eight, Nine].find(
-        (column) => column === remembered,
-      ) ?? Active
-    );
-  }
-
   private async createEditorSession(
     title = DEFAULT_CHAT_SUBJECT,
     threadId?: string,
@@ -288,7 +279,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
     const panel = vscode.window.createWebviewPanel(
       'clawAI.chatEditor',
       title,
-      this.placementColumn(),
+      placementColumn(this.placement?.get()),
       {
         enableScripts: true,
         localResourceRoots: this.localResourceRoots(),
@@ -377,6 +368,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
         await this.offers.redeliver(session);
       }
       await this.panels.ready(sourceWebview);
+      if (sourceSessionId === SIDEBAR_SESSION_ID) await this.replay.attach(sourceWebview);
       return;
     }
     if (request.type === 'mentionQuery') {
@@ -541,6 +533,10 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
   private async postForRequest(message: unknown, requestId?: string): Promise<void> {
     if (requestId === undefined) {
       await this.broadcast(message);
+      return;
+    }
+    if (this.replay.owns(requestId)) {
+      await this.replay.post(message);
       return;
     }
     const owner = this.sessions.requestOwner(requestId);

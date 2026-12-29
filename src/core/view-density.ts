@@ -15,7 +15,7 @@ export const VIEW_DENSITIES: readonly ViewDensity[] = ['full', 'focus'];
  * of focus has to be somewhere the user can still reach, and a mode you cannot
  * leave is not a mode.
  */
-export const FOCUS_HIDDEN_SECTIONS: readonly string[] = ['runtimeTimeline', 'modelTray', 'runDeck'];
+export const FOCUS_HIDDEN_SECTIONS: readonly string[] = ['modelTray', 'runDeck'];
 
 /** Reads a stored or user-supplied density, defaulting to the full view. */
 export function normalizeViewDensity(value: unknown): ViewDensity {

@@ -1,11 +1,11 @@
 import * as vscode from 'vscode';
 
 import { type RuntimeEvent } from '../core/runtime/runtime-protocol.schemas';
-import { toolActivity } from '../core/tool-activity';
 
 import { offerLimitAction } from './limit-refusal-notice';
 import { localizedFailure } from './runtime-failure-wording';
 import { type ModelFallbackReason, type RuntimeApprovalPhase } from './runtime-studio.types';
+import { ToolRows } from './runtime-tool-rows';
 import { LOW_STEPS_SHARE, RUNTIME_PHASE_EVENTS } from './runtime-ui-projection.constants';
 
 import type { OutputLogger } from '../infrastructure/output-logger';
@@ -106,64 +106,6 @@ function readCount(record: unknown, key: string): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
 }
 
-function receiptDetail(payload: Record<string, unknown>): string {
-  const receipt = payload.receipt;
-  if (receipt === null || typeof receipt !== 'object') {
-    return '';
-  }
-  const record = receipt as Record<string, unknown>;
-  const duration = typeof record.durationMs === 'number' ? record.durationMs : 0;
-  const bytes = typeof record.outputBytes === 'number' ? record.outputBytes : 0;
-  return vscode.l10n.t('{0} bytes in {1} ms', bytes, duration);
-}
-
-/**
- * What a requested call is about, ready to sit beside the tool's name.
- *
- * Falls back to "Requested" when the arguments name nothing recognisable —
- * which is honest, and better than inventing a subject that looks like a fact.
- */
-function requestedDetail(payload: Record<string, unknown>): string {
-  const activity = toolActivity(payload.invocation);
-  if (activity.subject.length === 0) {
-    return vscode.l10n.t('Requested');
-  }
-  if (activity.additional > 0) {
-    return vscode.l10n.t('{0} and {1} more', activity.subject, activity.additional);
-  }
-  return activity.subject;
-}
-
-/**
- * What a finished call did, falling back to the receipt when nothing is known.
- *
- * The receipt answers "did anything come back". The outcome answers what — and
- * for a command that is the exit status, which no byte count can imply.
- */
-function completedDetail(payload: Record<string, unknown>): string {
-  const outcome = payload.outcome;
-  if (typeof outcome === 'object' && outcome !== null) {
-    const record = outcome as {
-      kind?: unknown;
-      label?: unknown;
-      value?: unknown;
-      reason?: unknown;
-    };
-    const value = typeof record.value === 'number' ? record.value : 0;
-    if (record.kind === 'code') return vscode.l10n.t('exit {0}', value);
-    if (record.kind === 'count') {
-      // Not routed through l10n: there is no word here to translate. The label
-      // is the result key the tool itself used — `services`, `discoveries` —
-      // and a translation table would have to grow an entry per tool per
-      // language to say nothing a reader could not already read.
-      const label = typeof record.label === 'string' ? record.label : '';
-      return `${String(value)} ${label}`.trim();
-    }
-    if (record.kind === 'reason' && typeof record.reason === 'string') return record.reason;
-  }
-  return receiptDetail(payload);
-}
-
 export class RuntimeUiProjector {
   private answer = '';
   private terminal: TerminalKind | undefined;
@@ -171,7 +113,10 @@ export class RuntimeUiProjector {
   private settled = false;
   private readonly usage = { input: 0, output: 0 };
   private warnedLowSteps = false;
-  private readonly invocations = new Map<string, { label: string; subject: string }>();
+  /** One row per call, rewritten in place as the call starts, waits and finishes. */
+  private readonly rows = new ToolRows(
+    (row) => void this.view()?.postEvent({ ...row }, this.requestId),
+  );
 
   constructor(
     private readonly view: () => ChatViewProvider | null,
@@ -183,6 +128,15 @@ export class RuntimeUiProjector {
 
   /** The run is blocked on a human, or has just been answered by one. */
   approval(phase: RuntimeApprovalPhase, effect: string): void {
+    // The open tool row already says the call is waiting on a person, and it
+    // says which call. A phase line beside it says it twice. A rejection has
+    // no row to carry it, so it still posts.
+    if (phase === 'waiting' && this.rows.waiting()) {
+      return;
+    }
+    if (phase === 'approved' && this.rows.answered(true)) {
+      return;
+    }
     const label =
       phase === 'waiting'
         ? vscode.l10n.t('Waiting for your approval')
@@ -284,35 +238,18 @@ export class RuntimeUiProjector {
       return false;
     }
     if (event.type === 'tool.requested') {
-      const toolName = readText(event.payload, 'toolName');
-      const operation = readText(event.payload, 'operation');
-      const label = operation.length === 0 ? toolName : `${toolName} · ${operation}`;
-      // The subject is what makes the trail readable. A run of twenty calls
-      // that all say "workspace.files · read" tells a user only that something
-      // is happening; naming the file tells them what.
-      const subject = requestedDetail(event.payload);
-      const known = toolActivity(event.payload.invocation).subject.length > 0;
-      this.invocations.set(invocationId, { label, subject: known ? subject : '' });
-      this.activity(label, subject);
+      // One row per call, keyed by invocationId: the row is created here and
+      // rewritten in place on completion, so a call never appears three times.
+      this.rows.requested(event.payload);
       return true;
     }
-    const call = this.invocations.get(invocationId);
-    if (call === undefined) {
-      return false;
-    }
-    const { label, subject } = call;
     if (event.type === 'tool.started') {
-      this.activity(label, [vscode.l10n.t('Running'), subject].filter(Boolean).join(' · '));
-      return true;
+      // The request row already says the call is running; a second line for the
+      // start is noise. Still claimed, so it is not read as narration.
+      return this.rows.has(invocationId);
     }
     if (event.type === 'tool.completed') {
-      const status = readText(event.payload, 'status');
-      // What the call did comes first, and the receipt only when there is
-      // nothing better. Bytes and milliseconds are what the panel fell back on
-      // for every call, and they cannot tell a failing build from a passing one.
-      const detail = completedDetail(event.payload);
-      this.activity(label, [status, detail, subject].filter(Boolean).join(' · '));
-      return true;
+      return this.rows.completed(event.payload);
     }
     return false;
   }
@@ -325,6 +262,8 @@ export class RuntimeUiProjector {
   async settleStopped(signal: AbortSignal): Promise<void> {
     if (!signal.aborted || this.settled) return;
     this.settled = true;
+    // A stop leaves no call to finish, so any row still running would spin forever.
+    this.rows.stopOpen();
     // Not a result: a stopped request has no answer. The card only drops its "working" state.
     await this.view()?.postEvent({ type: 'STOPPED' }, this.requestId);
   }
@@ -349,6 +288,8 @@ export class RuntimeUiProjector {
       return;
     }
     this.settled = true;
+    // Nothing will complete these rows now, so close them rather than leave them running.
+    this.rows.stopOpen();
     this.logger.info('runtime run terminalized', {
       requestId: this.requestId,
       terminal: this.terminal ?? 'absent',

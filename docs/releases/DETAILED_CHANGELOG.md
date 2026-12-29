@@ -1,6 +1,10 @@
 # Detailed changelog
 
-This file holds the engineering log for 1.98.0 and 1.99.0 only: internal notes, decisions and verification detail. It was not continued after 1.99.0 (checked 2026-12-24). For later releases the detail is in [`docs/changes/`](../changes/), the commit messages and the longer entries of the changelog. Why it stopped: _Unknown - ask the owner and record the answer._ The short, user-facing release notes are in [CHANGELOG.md](../../CHANGELOG.md).
+This file holds the engineering log for 1.98.0, 1.99.0 and 1.169.0: internal notes, decisions and verification detail. It was not kept for the releases between them (checked 2026-12-24). For those releases the detail is in [`docs/changes/`](../changes/), the commit messages and the longer entries of the changelog. Why it stopped: _Unknown - ask the owner and record the answer._ The short, user-facing release notes are in [CHANGELOG.md](../../CHANGELOG.md).
+
+## 1.169.0
+
+One row per tool call (slice 1 of the timeline redesign). `src/core/tool-row.ts` turns a tool name, operation and arguments into a kind, a short redacted subject, a full title, a line range and a count. `src/services/runtime-tool-rows.ts` posts `TOOL_ROW` on `tool.requested` and `tool.completed` under one `callId` (running, waiting, done, failed, stopped); `tool.started` posts nothing. `media/extras/tool-timeline.js` and `.css` draw and update the row, with `textContent` only. The separate runtime run card is removed (markup, `chat.js` renderers, every `.runtime-*` style, the focus-view selector), and "Request accepted" is drawn only for a queued request. A run resumed at startup now gets its own card, "Continuing an interrupted run": `src/webview/request-replay.ts` keeps its messages so a sidebar opened later shows it, and the card is always ended (result, error or stopped) when recovery finishes, fails or is aborted. The newest row keeps a clock after its call ends, so a long or silent model turn still shows elapsed time and "no update". Stop settles the card before the attachment rollback, and a journal save that was given up on and lands late is followed by a rewrite of the newest journal (a write that lands after the process exits cannot be repaired). Why, before and after, and tests: [the change record](../changes/2026-12-29-tool-rows.md).
 
 ## 1.98.0
 

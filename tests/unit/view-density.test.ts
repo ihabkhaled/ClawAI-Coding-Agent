@@ -40,7 +40,7 @@ describe('FOCUS_HIDDEN_SECTIONS', () => {
   });
 
   it('hides the surfaces that start or steer work rather than carry it', () => {
-    expect(FOCUS_HIDDEN_SECTIONS).toEqual(['runtimeTimeline', 'modelTray', 'runDeck']);
+    expect(FOCUS_HIDDEN_SECTIONS).toEqual(['modelTray', 'runDeck']);
   });
 
   it('never hides the empty state, which would leave a new chat blank', () => {

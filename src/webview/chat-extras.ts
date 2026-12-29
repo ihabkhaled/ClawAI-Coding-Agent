@@ -12,6 +12,7 @@ import { modelTeamExtra } from './extras/model-team-extra';
 import { nextPromptExtra } from './extras/next-prompt-extra';
 import { promptImproverExtra } from './extras/prompt-improver-extra';
 import { slashCommandsExtra } from './extras/slash-commands-extra';
+import { toolTimelineExtra } from './extras/tool-timeline-extra';
 
 import type { ExtensionSnapshot } from '../core/extension-state';
 import type { ChatExtra, ChatExtraHandler, ChatExtraReply } from './chat-extras.types';
@@ -31,6 +32,7 @@ export const CHAT_EXTRAS: readonly ChatExtra[] = [
   conversationBranchExtra,
   editorReadersExtra,
   slashCommandsExtra,
+  toolTimelineExtra,
 ];
 
 const extraMessageSchema = z

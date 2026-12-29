@@ -56,7 +56,7 @@ function singleSubject(args: Record<string, unknown>): string | undefined {
 }
 
 /** A command is read from its start: the program says what runs, so it is cut at the end. */
-function commandLine(args: Record<string, unknown>): string | undefined {
+export function commandLine(args: Record<string, unknown>): string | undefined {
   const executable = args.executable;
   if (typeof executable !== 'string' || executable.trim().length === 0) return undefined;
   const rest = Array.isArray(args.arguments)
@@ -116,7 +116,7 @@ function subjectOfEntry(entry: unknown): string | undefined {
  * Paths are shortened from the left: the last segments identify the file and
  * the first are usually the same for everything in a run.
  */
-function shorten(value: string): string {
+export function shorten(value: string): string {
   const collapsed = value.replace(/\s+/gu, ' ').trim();
   if (collapsed.length <= TOOL_SUBJECT_MAX_LENGTH) return collapsed;
   return `…${collapsed.slice(collapsed.length - TOOL_SUBJECT_MAX_LENGTH + 1)}`;
