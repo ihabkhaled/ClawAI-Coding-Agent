@@ -35,7 +35,7 @@ From [UX_GUIDELINES](../../UX_GUIDELINES.md):
 - Show what an approval will really do (the full command, request, statement or typed text), and never run a call that cannot be shown honestly.
 - Keep the copyright notice visible on every surface ([RULES](../../RULES.md) rule 28).
 
-## Run timeline (1.170.0)
+## Run timeline (1.171.0)
 
 - One row per tool call, updated in place: a plain verb, a short subject (the full path on hover), then small facts (line range, matches, exit code, seconds). No byte counts or call ids.
 - State is carried by words as well as by the marker colour, so it survives high-contrast themes; the spinner stops under `prefers-reduced-motion`.
@@ -44,11 +44,11 @@ From [UX_GUIDELINES](../../UX_GUIDELINES.md):
 - When a run finishes, the answer is scrolled into view unless the reader scrolled up.
 - There is no separate run card. The step allowance is one line in the timeline when few steps are left.
 - A run resumed at startup appears as its own turn, "Continuing an interrupted run", also in a panel opened after it began.
-- A running turn has no footer, and the waiting line clears once tool rows or notes arrive. The footer names the model by its display name (1.170.0).
-- Messages and paragraphs use `dir="auto"`, so right-to-left text reads correctly; code stays left to right (1.170.0).
-- A narrow composer shrinks the model name, not the run mode or effort. The add menu is as wide as the composer and scrolls, so it fits 320px (1.170.0).
-- High-contrast themes draw button borders; the approval overlay does not blur the chat; approval kind badges are translated (1.170.0).
-- Picking the already open conversation does nothing (1.170.0).
+- A running turn has no footer, and the waiting line clears once tool rows or notes arrive. The footer names the model by its display name (1.171.0).
+- Messages and paragraphs use `dir="auto"`, so right-to-left text reads correctly; code stays left to right (1.171.0).
+- A narrow composer shrinks the model name, not the run mode or effort. The add menu is as wide as the composer and scrolls, so it fits 320px (1.171.0).
+- High-contrast themes draw button borders; the approval overlay does not blur the chat; approval kind badges are translated (1.171.0).
+- Picking the already open conversation does nothing (1.171.0).
 
 Why and what was weighed: [rows](../../changes/2026-12-29-tool-rows.md), [narration and fixes](../../changes/2026-12-29-narration-lines.md).
 
@@ -73,10 +73,10 @@ One Activity Bar container, **ClawAI**, holds twelve views ([webview page](../fe
 
 The chat panel itself:
 
-- **Header** (1.170.0). One row: title, connection, new chat, history, More. The model card, token count and routing are in the composer add menu; the Bypass permissions badge stays in the header while that mode is on. History is grouped by day, pinned first.
-- **Composer** (1.170.0). One box: the text, then add (+), Run, Model, Effort and Send. The add menu holds attach, browser page, dictate, focus view, goal mode, find, pin, quote, bookmarks, context meter, Agent, Speed, Approval, Context, Web research and Theme.
+- **Header** (1.171.0). One row: title, connection, new chat, history, More. The model card, token count and routing are in the composer add menu; the Bypass permissions badge stays in the header while that mode is on. History is grouped by day, pinned first.
+- **Composer** (1.171.0). One box: the text, then add (+), Run, Model, Effort and Send. The add menu holds attach, browser page, dictate, focus view, goal mode, find, pin, quote, bookmarks, context meter, Agent, Speed, Approval, Context, Web research and Theme.
   Since 1.88.0 the box remembers Run, Context and Web research across reloads. Up and Down arrows recall earlier prompts. The copyright line is under it.
-- **Conversation** (1.170.0). No message cards: the prompt is a soft bubble and the answer is plain, with Markdown drawn as text only. An empty chat shows a logo, a heading and one line. A finished turn says "Worked for" and lists changed files ([change record](../../changes/2026-12-29-chat-redesign.md)).
+- **Conversation** (1.171.0). No message cards: the prompt is a soft bubble and the answer is plain, with Markdown drawn as text only. An empty chat shows a logo, a heading and one line. A finished turn says "Worked for" and lists changed files ([change record](../../changes/2026-12-29-chat-redesign.md)).
 - **Compare tray.** Shown only in Compare or Compare + Judge. It enforces two to five models. Each model gets a card the moment it starts
   (Connecting, Thinking, Writing, Finishing), then a judge verdict with winner, ranks, scores and reasons (1.90.0).
 - **Tabs.** Several chats in editor tabs, with markers for running, awaiting approval, failed and unread. Two can run at once.
@@ -122,7 +122,7 @@ Full list: [README](../../../README.md#commands-and-shortcuts). Settings are in 
 ## Approvals
 
 - **Five levels** in the composer add menu: Plan, Ask for Approval (default), Auto Edit, Autonomous Scoped, Strict. See [permission modes](../features/permission-modes-approvals.md).
-- **Approval card.** "Approval required" appears in the chat, a notice says ClawAI is waiting, and the Needs You view lists it. A compact card with the call in a code block; buttons: Approve, Review changes when there is a diff, and Reject (1.170.0).
+- **Approval card.** "Approval required" appears in the chat, a notice says ClawAI is waiting, and the Needs You view lists it. A compact card with the call in a code block; buttons: Approve, Review changes when there is a diff, and Reject (1.171.0).
   The first routine request is titled "Enable routine workspace access" and the button reads **Always allow in this workspace**.
 - **Review before apply.** "Review changes" opens normal VS Code diffs. The right pane is an editable draft. A review that goes stale needs a new one. When ClawAI shows an edit plan you can accept or reject each change on its own; file edits made step by step in an agent run are still approved one call at a time.
 - **The card tells the truth.** Since 1.147.0 an approval shows the real effect of the tool: the full command, request, database statement, commit or typed text, hidden characters made visible and secrets hidden. Text too long for the card opens in full beside it, and a call that cannot be shown honestly is not run.

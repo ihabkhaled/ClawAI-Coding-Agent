@@ -17,7 +17,7 @@ engineering log is [DETAILED_CHANGELOG.md](../../releases/DETAILED_CHANGELOG.md)
 - **Coverage.** The changelog has 148 distinct version headings, from 1.0.0 to 1.148.0, and each has an entry below; versions with no changelog heading are named where they fall (1.113.0, 1.128.0, 1.146.0). Versions below 1.0.0 are not in the changelog; they come from commit subjects and the changelog's "Earlier versions" paragraph. The 1.117.0 to 1.148.0 entries were added on 2026-12-24 from the changelog, the commit messages (read-only `git log`) and the change records.
 - Versioning changed twice. On 2026-09-30 a commit "relax versioning to release-only bumps" made a bump a release decision. On 2026-10-01 (1.91.0) every change to main became a release again, bumped by the pre-commit hook.
 
-## 1.170.0 (2026-12-29)
+## 1.171.0 (2026-12-29)
 
 At the owner's request a Bypass permissions mode was added, which runs without asking unless a written policy or a separate consent requires it; Auto Edit now applies reviewed edits and Plan refuses them ([change record](../../changes/2026-12-29-bypass-permissions.md)).
 

@@ -1,6 +1,6 @@
 # Narration between tool rows, and row and tab fixes
 
-Release 1.170.0, 2026-12-29. Requested by the owner (timeline redesign: "the new design is barely visible"; make it read like a clean chat), plus faults found in a review of 1.169.0.
+Release 1.171.0, 2026-12-29. Requested by the owner (timeline redesign: "the new design is barely visible"; make it read like a clean chat), plus faults found in a review of 1.169.0.
 
 ## Why
 

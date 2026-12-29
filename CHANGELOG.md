@@ -2,10 +2,10 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
-## 1.170.0
+## 1.171.0
 
 - The task list the agent keeps while it works shows in the answer as a live checklist ("Plan · 2 of 4") with done, current, pending and blocked steps, only in the answer of the run that set it.
-- New approval mode, Bypass permissions: commands, edits (protected files included) and tools run without asking. It warns when you switch it on and shows a badge in the header while it is on. It is not available under an organization limit, and a workspace or folder setting cannot switch it on. Secret paths, Workspace Trust and policy denies still apply. Questions your organization or project policy requires, connected-app consent, remote-control and scheduled-job approvals, and starting desktop control or sending screenshots still ask; single desktop actions do not.
+- New approval mode, Bypass permissions: commands, edits (protected files included) and tools run without asking. It warns when you switch it on and shows a badge in the header while it is on. It is not available under an organization limit, and a workspace or folder setting cannot switch it on. Secret paths, Workspace Trust and policy denies still apply. Questions your organization or project policy requires, connected-app consent, remote-control and scheduled-job approvals still ask, and so does every desktop action: starting desktop control, sending screenshots and each action after them.
 - Fixed: Auto Edit applies a reviewed edit without asking. Protected files, external output folders and changes after web text still ask.
 - Fixed: the Plan approval mode refuses final diffs instead of asking to apply them.
 - Bypass stays off until your organization's policy is loaded, and the Plan agent overrides it.

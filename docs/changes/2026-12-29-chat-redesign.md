@@ -1,6 +1,6 @@
 # Chat panel redesign
 
-Release 1.170.0, 2026-12-29. Requested by the owner.
+Release 1.171.0, 2026-12-29. Requested by the owner.
 
 ## Why
 

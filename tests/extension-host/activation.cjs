@@ -36,6 +36,7 @@ async function run() {
     'AUTO_EDIT',
     'AUTONOMOUS_SCOPED',
     'ENTERPRISE_LOCKED',
+    'BYPASS_PERMISSIONS',
   ]);
   // Still true after the navigation-only URI handler landed: activation is
   // already `onStartupFinished`, so the handler needs no `onUri` event, and

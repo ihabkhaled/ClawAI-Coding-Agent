@@ -180,9 +180,9 @@ describe('2: trust under Bypass', () => {
     useGitProgramBaselines(undefined);
   });
 
-  it('is read from the enforced mode by the git and desktop checks', () => {
+  it('is read from the enforced mode by the git check and not by the desktop feature', () => {
     expect(readFileSync('src/extension.ts', 'utf8')).toContain('bypassInForce(');
-    expect(readFileSync('src/services/features/desktop-screen-feature.ts', 'utf8')).toContain(
+    expect(readFileSync('src/services/features/desktop-screen-feature.ts', 'utf8')).not.toContain(
       'bypassInForce(',
     );
     expect(readFileSync('src/services/runtime-studio-helpers.ts', 'utf8')).toMatch(

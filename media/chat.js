@@ -875,13 +875,15 @@ function appendMessageAttachments(card, attachments) {
   for (const attachment of attachments) {
     const item = document.createElement('li');
     item.className = 'message-attachment';
-    const visual = attachment.mimeType.startsWith('image/')
-      ? document.createElement('img')
-      : createFileIcon();
-    if (visual.tagName.toLowerCase() === 'img') {
-      visual.className = 'attachment-thumbnail';
-      visual.src = `data:${attachment.mimeType};base64,${attachment.content}`;
-      visual.alt = '';
+    let visual;
+    if (attachment.mimeType.startsWith('image/')) {
+      const image = document.createElement('img');
+      image.className = 'attachment-thumbnail';
+      image.src = `data:${attachment.mimeType};base64,${attachment.content}`;
+      image.alt = '';
+      visual = image;
+    } else {
+      visual = createFileIcon();
     }
     item.append(
       visual,

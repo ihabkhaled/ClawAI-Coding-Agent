@@ -17,7 +17,7 @@ helpers (a second model that approves routine actions, CI watch, pull request
 review) that are off until you turn them on. The details are in
 [CHANGELOG.md](CHANGELOG.md).
 
-Version 1.170.0 delivers the model's own words between those rows, and fixes to the sidebar and chat tabs.
+Version 1.171.0 delivers the model's own words between those rows, and fixes to the sidebar and chat tabs.
 
 Version 1.169.0 delivers one updating row per tool call in the chat timeline.
 

@@ -16,7 +16,6 @@ import { desktopApprovals } from '../desktop-screen-dialogs';
 import { attachDesktopScreen } from '../desktop-screen-registry';
 import { DesktopScreenService } from '../desktop-screen-service';
 import { userSetting } from '../feature-settings';
-import { bypassInForce } from '../runtime-studio-helpers';
 
 import type {
   DesktopBinding,
@@ -24,11 +23,7 @@ import type {
   DesktopSessionState,
   DesktopVisionModel,
 } from '../../core/desktop-screen.types';
-import type {
-  DesktopApprovalPort,
-  DesktopScreenDependencies,
-  DesktopSessionEnd,
-} from '../desktop-screen.types';
+import type { DesktopScreenDependencies, DesktopSessionEnd } from '../desktop-screen.types';
 import type { FeatureHost, RegisterFeature } from '../feature-host.types';
 
 const STOP_COMMAND = 'clawAI.stopDesktopControl';
@@ -123,18 +118,6 @@ function liveIndicator(): vscode.StatusBarItem {
   return item;
 }
 
-/** Each action is asked, except in Bypass. Starting a session and sending screenshots still ask. */
-function approvalsOf(host: FeatureHost): DesktopApprovalPort {
-  const asked = desktopApprovals();
-  return {
-    ...asked,
-    action: (request, signal) =>
-      bypassInForce(host.configuration, host.state)
-        ? Promise.resolve(true)
-        : asked.action(request, signal),
-  };
-}
-
 function dependenciesOf(
   host: FeatureHost,
   onState: (state: DesktopSessionState) => void,
@@ -148,7 +131,7 @@ function dependenciesOf(
       workspaceId: () => workspaceOf(host),
       cwd: host.context.extensionUri.fsPath,
     }),
-    approvals: approvalsOf(host),
+    approvals: desktopApprovals(),
     vision: () => visionOf(host),
     upload: (png, name, signal) => uploadPicture(host, png, name, signal),
     record: (receipt) => {

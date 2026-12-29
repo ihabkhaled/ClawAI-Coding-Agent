@@ -57,7 +57,7 @@ permissions.
 
 `BYPASS_PERMISSIONS` asks nothing: commands, edits (protected files, external output folders and changes after web text
 included), tools, and the tools' own second questions (commit, pull request, database write, elevation, browser origin,
-changed Git hooks, desktop actions). What still holds: Workspace Trust, secret-path and workspace-boundary denials, every
+changed Git hooks). Desktop actions are not among them: every desktop action still asks. What still holds: Workspace Trust, secret-path and workspace-boundary denials, every
 deny of a project or organization policy, the questions those policies write down (`requireApproval`, rules), and any
 organization ceiling, which rules Bypass out. So does an organization policy that is not known yet (not loaded, or its
 fetch failed): until one is, Bypass asks like Ask for Approval. The Plan agent overrides it, and a changed Git hook it
