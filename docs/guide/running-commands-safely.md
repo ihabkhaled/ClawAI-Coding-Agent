@@ -10,7 +10,7 @@ server. This page explains how you stay in charge.
   The card shows the real effect: the full command, the folder, the environment
   variables with their values and every argument, with hidden characters spelled
   out and secrets hidden. If a call cannot be shown honestly, it is not run.
-- **Autonomous Scoped** lets routine work through, including ordinary build and
+- **Auto** lets routine work through, including ordinary build and
   test commands, but anything that publishes, deletes, touches production or needs
   admin rights still asks or is refused. Use it only in projects you trust.
 - **Strict** asks every time, never reuses an earlier yes, and refuses deleting,

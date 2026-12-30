@@ -2,6 +2,12 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.179.0
+
+- Changed: sign-in has one server choice that sets both the server and the web app. A custom server can name a different web app address, and App connections still sets the two apart.
+- Changed: the model list has a search box, a second line saying why a model is marked, the effort levels and a Compare models link.
+- Changed: the Compare, Model team, Browser check and approval cards follow the new design. Approval cards show the same lines in the same order.
+
 ## 1.178.0
 
 - Fixed: a file delete or write with its fields at the top level, a call without `rootKey` in a one-folder workspace, and a patch that repeats its lines now run instead of failing. A write still has to name the hash it read.

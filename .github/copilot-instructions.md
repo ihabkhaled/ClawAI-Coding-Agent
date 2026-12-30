@@ -1,5 +1,10 @@
 # Copilot instructions (ClawAI Coding Agent)
 
+> **AKINATOR ON EVERY COMMIT. NO COMMAND, NO EXCEPTION.** The full pass runs on every change:
+> docs, ADR, rules, skills, context and memory land in the **same commit** as the code, and the
+> final report lists that knowledge delta by path. A code commit without it is not done.
+> Rule 17 in [docs/RULES.md](../docs/RULES.md); runbook [skills/akinator/SKILL.md](../skills/akinator/SKILL.md).
+
 Read `AGENTS.md` (router) and `CLAUDE.md` (engineering policy, never-list) first.
 
 Akinator runs on every change with no command (`docs/RULES.md` rules 17 and 18): follow
@@ -44,6 +49,7 @@ Homes of what the project knows:
 Skills (every runbook in `skills/`):
 
 - `skills/add-a-backend-client-with-fallback/SKILL.md`
+- `skills/add-a-chat-panel-extra-or-page/SKILL.md`
 - `skills/add-a-command-or-view/SKILL.md`
 - `skills/add-a-runtime-tool/SKILL.md`
 - `skills/add-a-translated-string/SKILL.md`

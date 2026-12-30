@@ -81,6 +81,15 @@
 - Not verified: tests were written but not run by the author; no real editor window. The SSH card shows the name from the user's inventory, not its address. A page may move after it was last seen.
 - Tests: `tests/unit/approval-card.test.ts`, `tests/unit/runtime-approval-document.test.ts`, `tests/unit/git-agent-service.fresh-repository.test.ts`, `tests/unit/browser-coordinate-operations.test.ts`.
 
+## Change 2026-12-29 and 2026-12-30: Bypass, Auto, and fewer cards
+
+- Business why: paid media is never made without a yes.
+- Product why: one selector (Manual, Strict, Accept edits, Plan, Auto, Bypass permissions); fewer cards.
+- Before: five modes, one of them named Autonomous Scoped; every read asked in Ask mode.
+- After: see [ADR 0025](../../adr/0025-bypass-permissions-is-a-user-only-mode-under-the-organization-ceiling.md) and
+  [ADR 0027](../../adr/0027-approvals-ask-less-and-paid-media-always-asks.md). The sections above describe 1.148.0
+  where they differ.
+
 ## Tests and evidence
 
 - `tests/unit/permission-matrix.test.ts`: asserts invariants and that [PERMISSION_MATRIX](../../PERMISSION_MATRIX.md) is current. `permission-mode-ceiling`, `organization-permission-floor`, `organization-trust`, `session-control-service`.

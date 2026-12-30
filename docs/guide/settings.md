@@ -53,21 +53,21 @@ strings in a custom address.
 
 ## Approval and safety
 
-| Setting                              | Default | What it does                                                                                                                                       |
-| ------------------------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `clawAI.permissionMode`              | `ASK`   | `PLAN`, `ASK`, `AUTO_EDIT`, `AUTONOMOUS_SCOPED` or `ENTERPRISE_LOCKED` (shown as **Strict**). A project's settings file can only make it stricter. |
-| `clawAI.autosave`                    | `off`   | `before-edit` saves unsaved changes in files an edit touches before review.                                                                        |
-| `clawAI.commandSandbox.mode`         | `auto`  | `auto`, `off`, `bubblewrap`, `seatbelt` or `docker`.                                                                                               |
-| `clawAI.commandSandbox.dockerImage`  | empty   | The container image for `docker`.                                                                                                                  |
-| `clawAI.commandSandbox.allowNetwork` | `false` | Lets sandboxed commands use the network.                                                                                                           |
-| `clawAI.commandSandbox.allowedHosts` | none    | With the network on, the only sites a sandboxed command may reach, such as `registry.npmjs.org` or `*.example.com`.                                |
-| `clawAI.commandSandbox.deniedHosts`  | none    | Sites a sandboxed command may never reach, even if also allowed.                                                                                   |
-| `clawAI.protectedPaths`              | none    | More files and folders the agent must always ask about before writing, in every mode. Adds to the built-in list and never shortens it.             |
-| `clawAI.browserOrigins`              | empty   | Extra sites the agent's browser may open without asking, such as `http://localhost:3000`.                                                          |
-| `clawAI.tools.httpAllowHosts`        | empty   | Servers the agent may send web requests to, such as `localhost:3000`. Empty turns the tool off.                                                    |
-| `clawAI.tools.shellEnabled`          | `false` | Lets the agent run shell scripts, each shown to you for approval first.                                                                            |
-| `clawAI.tools.shellDeny`             | none    | Extra patterns that make the shell tool refuse a script.                                                                                           |
-| `clawAI.zeroDataRetention`           | `false` | Keep nothing: no saved run history, no uploads, no publishing, no sharing, no model comparison, no file or media creation.                         |
+| Setting                              | Default | What it does                                                                                                                                                                                 |
+| ------------------------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `clawAI.permissionMode`              | `ASK`   | `PLAN`, `ASK`, `AUTO_EDIT`, `AUTONOMOUS_SCOPED` (shown as **Auto**), `ENTERPRISE_LOCKED` (shown as **Strict**) or `BYPASS_PERMISSIONS`. A project's settings file can only make it stricter. |
+| `clawAI.autosave`                    | `off`   | `before-edit` saves unsaved changes in files an edit touches before review.                                                                                                                  |
+| `clawAI.commandSandbox.mode`         | `auto`  | `auto`, `off`, `bubblewrap`, `seatbelt` or `docker`.                                                                                                                                         |
+| `clawAI.commandSandbox.dockerImage`  | empty   | The container image for `docker`.                                                                                                                                                            |
+| `clawAI.commandSandbox.allowNetwork` | `false` | Lets sandboxed commands use the network.                                                                                                                                                     |
+| `clawAI.commandSandbox.allowedHosts` | none    | With the network on, the only sites a sandboxed command may reach, such as `registry.npmjs.org` or `*.example.com`.                                                                          |
+| `clawAI.commandSandbox.deniedHosts`  | none    | Sites a sandboxed command may never reach, even if also allowed.                                                                                                                             |
+| `clawAI.protectedPaths`              | none    | More files and folders the agent must always ask about before writing, in every mode. Adds to the built-in list and never shortens it.                                                       |
+| `clawAI.browserOrigins`              | empty   | Extra sites the agent's browser may open without asking, such as `http://localhost:3000`.                                                                                                    |
+| `clawAI.tools.httpAllowHosts`        | empty   | Servers the agent may send web requests to, such as `localhost:3000`. Empty turns the tool off.                                                                                              |
+| `clawAI.tools.shellEnabled`          | `false` | Lets the agent run shell scripts, each shown to you for approval first.                                                                                                                      |
+| `clawAI.tools.shellDeny`             | none    | Extra patterns that make the shell tool refuse a script.                                                                                                                                     |
+| `clawAI.zeroDataRetention`           | `false` | Keep nothing: no saved run history, no uploads, no publishing, no sharing, no model comparison, no file or media creation.                                                                   |
 
 See [Chat and the agent](chat-and-agent.md), [Running commands safely](running-commands-safely.md)
 and [Privacy and security](privacy-and-security.md) for what these mean.

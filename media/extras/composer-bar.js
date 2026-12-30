@@ -145,12 +145,15 @@
       ring.setAttribute('aria-expanded', 'true');
       details.querySelector('summary').focus();
     });
-    contextPanel.addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape') return;
-      event.preventDefault();
-      event.stopPropagation();
-      closeContext(true);
-    });
+    // On the ring too: with no breakdown to focus, focus stays there.
+    for (const holder of [contextPanel, ring]) {
+      holder.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || contextPanel.hidden) return;
+        event.preventDefault();
+        event.stopPropagation();
+        closeContext(true);
+      });
+    }
     document.addEventListener('pointerdown', (event) => {
       if (!contextPanel.contains(event.target) && !ring.contains(event.target)) closeContext(false);
     });

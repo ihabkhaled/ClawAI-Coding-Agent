@@ -110,3 +110,48 @@
   cursor: default;
   opacity: 0.6;
 }
+
+/* The design's card: rounded, a dot per step, the actions as small bordered buttons. */
+.browser-evidence {
+  border-radius: var(--radius-lg);
+  padding: var(--sp-3);
+}
+
+.browser-evidence #browserEvidenceSteps {
+  padding-inline-start: 0;
+  list-style: none;
+}
+
+.browser-evidence-step {
+  position: relative;
+  padding-inline-start: var(--sp-4, 1rem);
+}
+
+.browser-evidence-step::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 0.55em;
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: var(--claw-success);
+}
+
+.browser-evidence-step:has(> .browser-evidence-problem)::before {
+  background: var(--claw-danger);
+}
+
+.browser-evidence .browser-evidence-step .text-button,
+.browser-evidence .browser-evidence-shot .text-button {
+  border: 1px solid var(--claw-border);
+  border-radius: var(--radius-md);
+  color: var(--claw-text);
+  margin-block-start: var(--sp-1);
+  padding-block: var(--sp-1);
+  padding-inline: var(--sp-2);
+}
+
+.browser-evidence-shot img {
+  border-radius: var(--radius-md);
+}

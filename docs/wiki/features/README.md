@@ -104,6 +104,7 @@ Part of the [project wiki](../index.md).
 | [Rules for some files only](scoped-rules.md)                                                  | Rule files that say which files they are for, loaded only when a matching file is in play.                                                                                                                                      |
 | [Specs: requirements, design, tasks](specs.md)                                                | Start from a few words or a GitHub issue; ClawAI writes requirements, design and tasks, one file at a time, and you approve each.                                                                                               |
 | [Worktrees ready to run](worktrees-ready-to-run.md)                                           | A new agent worktree can get the ignored files a project needs, run your set-up command, and be cleaned up safely later.                                                                                                        |
+| [Pages inside the chat panel](panel-pages.md)                                                 | Open history, settings, usage, rewind, agents and the other lists inside the chat.                                                                                                                                              |
 
 ## Review when
 

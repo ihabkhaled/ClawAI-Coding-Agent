@@ -224,6 +224,22 @@ describe('the history and model lists', () => {
     expect(view.model.changes).toEqual(['OLLAMA:kimi']);
   });
 
+  it('gives the model list a search box that narrows the rows and keeps the history plain', () => {
+    const view = panel();
+    view.press(view.model);
+    const find = (className: string): FakeElement | undefined =>
+      view.body.all().find((node) => node.classList.contains(className));
+    const search = find('picker-search');
+    expect(search).toBeDefined();
+    Object.assign(search as object, { value: 'kim' });
+    search?.listeners.input?.({});
+    const hidden = view.rows().map((row) => (row as FakeElement & { hidden?: boolean }).hidden);
+    expect(hidden).toEqual([true, false]);
+
+    view.press(view.history);
+    expect(find('picker-search')).toBeUndefined();
+  });
+
   it('closes on Escape without choosing, and on an account reset', () => {
     const view = panel();
     view.press(view.model);

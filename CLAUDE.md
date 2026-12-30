@@ -1,5 +1,10 @@
 # ClawAI Coding Agent - canonical engineering policy
 
+> **AKINATOR ON EVERY COMMIT. NO COMMAND, NO EXCEPTION.** The full pass runs on every change:
+> docs, ADR, rules, skills, context and memory land in the **same commit** as the code, and the
+> final report lists that knowledge delta by path. A code commit without it is not done.
+> Rule 17 in [docs/RULES.md](docs/RULES.md); runbook [skills/akinator/SKILL.md](skills/akinator/SKILL.md).
+
 Thin, security-sensitive VS Code client of the ClawAI platform. The backend owns
 auth, sessions, entitlements, quota, routing, provider keys, inference, audit.
 The extension owns editor UX, bounded context, rendering and safe edit
@@ -117,6 +122,7 @@ Homes of what the project knows:
 Skills (every runbook in `skills/`):
 
 - `skills/add-a-backend-client-with-fallback/SKILL.md`
+- `skills/add-a-chat-panel-extra-or-page/SKILL.md`
 - `skills/add-a-command-or-view/SKILL.md`
 - `skills/add-a-runtime-tool/SKILL.md`
 - `skills/add-a-translated-string/SKILL.md`

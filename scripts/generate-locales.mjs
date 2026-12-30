@@ -58,6 +58,7 @@ import { speedRoutingTranslations } from './speed-routing-translations.mjs';
 import { composerBarTranslations } from './composer-bar-translations.mjs';
 import { chatDeleteTranslations } from './chat-delete-translations.mjs';
 import { panelPagesTranslations } from './panel-pages-translations.mjs';
+import { designCardsTranslations } from './design-cards-translations.mjs';
 
 const root = cwd();
 const localeNames = {
@@ -4946,6 +4947,7 @@ function translate(locale, message) {
     composerBarTranslations[locale][message] ??
     chatDeleteTranslations[locale][message] ??
     panelPagesTranslations[locale][message] ??
+    designCardsTranslations[locale][message] ??
     message
   );
 }

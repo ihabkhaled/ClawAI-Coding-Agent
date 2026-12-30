@@ -107,18 +107,20 @@ There are two controls under **More settings**.
 - **Auto**: the agent can make changes, within your approval level.
 - **Plan mode**: read-only. You get a plan and nothing is changed.
 
-**Approval** decides how often you are asked:
+The **permission mode**, beside Send, decides how often you are asked. **Shift+Tab** moves between Manual, Accept
+edits and Plan:
 
-| Approval              | What it means                                                                                                       |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| **Plan**              | Read-only. Anything that changes something is refused.                                                              |
-| **Ask for Approval**  | The default. You approve each change and command.                                                                   |
-| **Auto Edit**         | Routine file edits go through without asking. Commands and riskier actions still ask.                               |
-| **Autonomous Scoped** | Low-risk work inside the workspace goes through. Publishing, deleting and similar still ask.                        |
-| **Strict**            | Asks every time and never reuses an earlier yes. Deleting, production and admin-level actions are refused outright. |
+| Mode                   | What it means                                                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **Manual**             | The default. You approve each change and command. Reading your ordinary files does not ask.                         |
+| **Strict**             | Asks every time and never reuses an earlier yes. Deleting, production and admin-level actions are refused outright. |
+| **Accept edits**       | Routine file edits go through without asking. Commands and riskier actions still ask.                               |
+| **Plan**               | Read-only. Anything that changes something is refused.                                                              |
+| **Auto**               | Low-risk work inside the workspace goes through. Publishing, deleting and similar still ask.                        |
+| **Bypass permissions** | Runs without asking. Dangerous. Paid pictures, sound and video, and every desktop action, still ask.                |
 
 When a conversation has read something from the web, ClawAI asks before it changes a file or runs a command, in
-every mode. A page can hold instructions that are not yours.
+every mode except Bypass permissions. A page can hold instructions that are not yours.
 
 Some rules never change, whichever level you pick: untrusted workspaces are
 read-only, secret-looking and private files are off limits, and your organization's
@@ -132,7 +134,7 @@ setting. See [Privacy and security](privacy-and-security.md) and
 
 Some files can run code later or change what the agent may do: editor tasks, git
 hooks, CI files, package scripts, and ClawAI's own settings. The agent asks before it
-writes one of them in every mode, even Autonomous Scoped, and another model cannot
+writes one of them in every mode except Bypass permissions, even Auto, and another model cannot
 answer for you. Add your own with `clawAI.protectedPaths`. See
 [Protected files](../wiki/features/protected-paths.md).
 

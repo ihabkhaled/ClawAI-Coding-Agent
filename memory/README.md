@@ -3,6 +3,30 @@
 Dated lessons: what happened, why a rule exists, what to do next time. Rules say what must be done
 (`docs/RULES.md`); skills say how (`skills/`); memory says why and what bit us. Newest first.
 
+### Releases landed without their records (2026-12-30)
+
+**What happened.** Fifteen commits (1.164.0 to 1.178.0) shipped with changelog lines but few or no change records,
+decisions, wiki, rule or memory updates, although rule 17 requires them. The commit check asks for a document and a
+`Docs:` line, and a changelog line satisfies it. One commit (`3857f1ae`) named the permission matrix in its `Docs:`
+line and did not change that file.
+**Lesson.** A check that accepts any document proves that something was written, not the right thing. A decision made
+in a chat or a notes folder outside this repository is not recorded.
+**Next time.** Declare the knowledge delta by path at plan time; an owner decision gets its ADR or requirements row in
+the same commit. An agent that drives the editor agent records this before it reports done.
+
+### A patch series left out its new files (2026-12-29)
+
+**What happened.** A stashed set of fixes did not compile: two of the patches that made it lacked the new files they
+imported.
+**Lesson.** A diff of tracked files says nothing about untracked ones.
+**Next time.** Stage new files before making a patch, and type-check a clean copy with the patch applied.
+
+### A line with three backticks swallowed the answer (2026-12-29)
+
+**What happened.** An answer line that opened and closed triple backticks started a code block.
+**Lesson.** Model text is untidy; a parser needs tests for the inline and nested forms
+(`tests/unit/answer-markdown.test.ts`).
+
 ### A search that depended on disk speed froze follow-ups (2026-12-23)
 
 **What happened.** A workspace search read files one by one with no time limit. On a slow disk or a large project a

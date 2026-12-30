@@ -161,6 +161,47 @@ Each is a requirement, not a proposal. "State" says what the code holds today.
 | Self-healing also prepares fixes. A prepared fix is never pushed before a person has reviewed it                     | Not built in this repository                                                                                                             |
 | Cloud sessions, mobile, JetBrains and desktop apps come later                                                        | Not started or partial (F097, F098, F101)                                                                                                |
 
+## Owner decisions of 2026-12-29 and 2026-12-30
+
+| Decision                                                                                  | State at 1.178.0                                                                                                                                                    |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Merge Autonomous Scoped into Auto, same limits                                            | Done as a name in the panel; the setting value and the generated matrix keep the old name                                                                           |
+| Web search is Automatic by default                                                        | Done                                                                                                                                                                |
+| The request helper (a small model works out the request first) is on by default           | Not provable here: the extension has no such setting. It sends the typed words as `clientIntent` when the server accepts them; the helper itself is on the platform |
+| File and media creation on by default                                                     | Done                                                                                                                                                                |
+| Speed: Fast picks quicker, cheaper models, Thorough stronger ones; never overrides a pick | Done for automatic routing. Not on headless: `--speed THOROUGH` is accepted and does not route                                                                      |
+| Bypass still asks before paid media                                                       | Done                                                                                                                                                                |
+| Web search does not ask in Auto; Ask and Strict still ask                                 | Done (search only)                                                                                                                                                  |
+| Later writes ask only after the web was actually read                                     | Done                                                                                                                                                                |
+
+## Decided or designed, not built (2026-12-30)
+
+None of these is in 1.178.0. They are remainders of the new design and of the regression notes, not promises with a date.
+
+| Item                                                                                                               | What is missing                                                                                             |
+| ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| Sign-in: one server choice                                                                                         | Released in 1.179.0                                                                                         |
+| Model picker: search, reason line, effort, Compare models link                                                     | Released in 1.179.0. Still not designed in: a "picks a model per step" line, a cross on plan-blocked models |
+| Restyled Compare, Model team, Browser check and approval cards                                                     | Released in 1.179.0. No "Accept all", no "Open in browser" action exists                                    |
+| Sign-in waiting screen, question, plan and goal cards                                                              | Not restyled or compared with the design                                                                    |
+| Context breakdown by Files, Rules and skills, System and tools                                                     | The meter knows messages, answers, reserved and free only                                                   |
+| Status bar context percent                                                                                         | Not shown                                                                                                   |
+| Permissions page: allowed commands and "always ask for" lists                                                      | The extension keeps no such lists                                                                           |
+| Usage page: bars and renewal date                                                                                  | The account data read has no renewal date                                                                   |
+| Needs you: settled approvals                                                                                       | Answered approvals are not kept                                                                             |
+| Agents and runs: finished runs with results and times, scheduled list                                              | Finished runs are not stored                                                                                |
+| Plugins and MCP: connected state, tool counts, on/off switches                                                     | Not collected for display                                                                                   |
+| History: Yesterday group, archived count                                                                           | Not built                                                                                                   |
+| Review findings: per-row Fix, Copy all. Delivered files: size, type, Save as. Specs: Approve and Revise on the row | Not built                                                                                                   |
+| Compare, Model team, Browser check as panel pages                                                                  | Not built; they stay chat cards                                                                             |
+
+Open regression findings, as reported by the lead's notes on the build before 1.178.0 and not re-checked here: Compare
+
+- Judge does not judge (cause not proven); model search and names; a raw edit card; Copy at sign-in; Chat mode using
+  tools; citations without sources; delete denied when unfocused; writes to `.vscode/settings.json`; usage page; history
+  titles; receipts in answers; notifications; theme; language picker; settings grouping; the Runs box over the card; the
+  model picker showing Automatic after + (not reproduced).
+
 ## Where the code and tests are
 
 `package.json`, `src/services/register-features.ts`, `src/services/features/`, `schemas/`, `tests/unit/` (feature tests named like the feature), `docs/parity/SURFACE_INVENTORY.md`.

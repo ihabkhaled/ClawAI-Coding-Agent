@@ -1,6 +1,7 @@
 # 0017. Whatever spends, sends or watches is off until the user turns it on
 
-Status: accepted, 2026-12-23 (1.147.0).
+Status: accepted, 2026-12-23 (1.147.0). File and media creation are on by default since 1.178.0
+([ADR 0026](0026-web-research-and-creation-tools-are-on-by-default.md), the owner's choice of 2026-12-29); the rest stands.
 
 Requested by the owner, who asked on 2026-12-23 for the backlog to be finished in one batch
 ([change record](../changes/2026-12-23-bulk-feature-release.md)).

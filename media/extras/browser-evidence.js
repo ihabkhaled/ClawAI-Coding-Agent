@@ -186,6 +186,8 @@
       images.clear();
       pending = null;
       status.textContent = '';
+      // A new report is shown open; folding it is remembered until the next one.
+      root.open = true;
     }
     report = next;
     render();

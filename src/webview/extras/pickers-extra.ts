@@ -7,5 +7,5 @@ import type { ChatExtra } from '../chat-extras.types';
 export const pickersExtra: ChatExtra = {
   id: 'pickers',
   markup: (translated) =>
-    `<div id="pickersLabels" hidden data-history="${translated('Conversation history')}" data-model="${translated('Model')}" data-pinned="${translated('Pinned')}"></div>`,
+    `<div id="pickersLabels" hidden data-history="${translated('Conversation history')}" data-model="${translated('Model')}" data-pinned="${translated('Pinned')}" data-search="${translated('Search models')}" data-no-match="${translated('No matching models')}" data-effort="${translated('Effort')}" data-compare="${translated('Compare models')}"></div>`,
 };

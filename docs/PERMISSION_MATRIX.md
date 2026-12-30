@@ -6,17 +6,21 @@ Every tool operation the runtime registers (313), the risk class and effect the 
 
 **Decision:** `A` allow without asking, `Q` ask the user first, `D` deny.
 
-**Columns:** the mode, then `/ Plan` or `/ Ask` when an organization ceiling of that name applies (no suffix means no ceiling). **Modes:** Plan, Strict (`ENTERPRISE_LOCKED`), Ask, Auto (`AUTO_EDIT`), Full (`AUTONOMOUS_SCOPED`). **Ceiling:** the organization's `minimumPermissionMode`; a mode above it is clamped down to it. Trusted workspace, user present, no project rules.
+**Columns:** the mode, then `/ Plan` or `/ Ask` when an organization ceiling of that name applies (no suffix means no ceiling). **Modes:** Plan, Strict (`ENTERPRISE_LOCKED`), Manual (`ASK`), Accept edits (`AUTO_EDIT`), Auto (`AUTONOMOUS_SCOPED`). **Ceiling:** the organization's `minimumPermissionMode`; a mode above it is clamped down to it. Trusted workspace, user present, no project rules.
 
 ## Untrusted workspace
 
 Every operation below is `D` (`WORKSPACE_UNTRUSTED`) in every mode and under every ceiling. Untrusted workspaces also start no lifecycle hook, no stdio MCP server, no scheduled task and no plugin-supplied local server; `tests/unit/permission-matrix.test.ts` asserts each.
 
-## What Full (Autonomous Scoped) does and does not promise
+## What Auto does and does not promise
 
-Full runs routine work without asking: workspace edits and `workspace.command.run` (the `A` in the Full column). It still asks for R3 and R4 work: commit, push, delete, MCP calls. It does **not** widen where a tool may write. A path outside the workspace is refused in every mode, before the policy is consulted, so it is never offered for approval. The message depends on the path: with a write scope active (headless `--write-scope`/`--write-deny` or the default deny list) the write scope refuses it first (`denied by the write scope. You may change anything except: .git/**`, or `outside the write scope. You may only change: ...` when allow-globs are set); with no write scope, workspace containment refuses it (`src/core/workspace-containment.ts`, "Path escapes the workspace"). The older edit-proposal flow (`src/core/permission-policy.ts`) is separate and still asks before commands. Bypass permissions (`BYPASS_PERMISSIONS`) has no column: it allows every row without asking, except where a project or organization policy denies or asks, and it does not exist under any ceiling (see [SECURITY](SECURITY.md#bypass-permissions)).
+Auto runs routine work without asking: workspace edits and `workspace.command.run` (the `A` in the Auto column). It still asks for R3 and R4 work: commit, push, delete, MCP calls. It does **not** widen where a tool may write. A path outside the workspace is refused in every mode, before the policy is consulted, so it is never offered for approval. The message depends on the path: with a write scope active (headless `--write-scope`/`--write-deny` or the default deny list) the write scope refuses it first (`denied by the write scope. You may change anything except: .git/**`, or `outside the write scope. You may only change: ...` when allow-globs are set); with no write scope, workspace containment refuses it (`src/core/workspace-containment.ts`, "Path escapes the workspace"). The older edit-proposal flow (`src/core/permission-policy.ts`) is separate and still asks before commands. Bypass permissions (`BYPASS_PERMISSIONS`) has no column: it allows every row without asking, except where a project or organization policy denies or asks, and it does not exist under any ceiling (see [SECURITY](SECURITY.md#bypass-permissions)).
 
 The table is each operation on its own. After web text enters a conversation (a web, connected-app or pull request tool, a browser or HTTP call off this machine, or a server answer that searched or ran a tool), every operation that is not a read is `Q` in every mode, and the question goes to the person, never to the safety reviewer. See [SECURITY](SECURITY.md#text-from-the-web).
+
+## What runs without a card in the editor
+
+The editor does not ask before reading, listing or inspecting an ordinary file inside the workspace, even where the table says `Q`. Secret and protected files, documents and media, another workspace root and anything outside the workspace still ask or are refused. **Allow for this run** repeats only that same plain read. Enforced by `src/core/plain-read.ts`.
 
 ## Per-operation decisions
 
@@ -338,7 +342,7 @@ The table is each operation on its own. After web text enters a conversation (a 
 
 ## Headless agent tools and `--permission-mode`
 
-The headless CLI and the SDK take `--permission-mode plan|ask|accept-edits|autonomous-scoped|strict`: the editor's Plan, Ask for Approval, Auto Edit, Autonomous Scoped and Strict. The decisions below are the single table in `src/sdk/tool-permission-table.constants.ts`, which the SDK enforces. `tests/unit/tool-permission-editor-agreement.test.ts` runs the same classification through the editor policy above and fails unless every difference is named in the last column; `tests/unit/tool-permission-drift.test.ts` fails when a tool operation has no row. In `plan` the SDK does not offer a withheld category at all, so `D` there means the tool is absent or refused on arrival.
+The headless CLI and the SDK take `--permission-mode plan|ask|accept-edits|autonomous-scoped|strict`: the editor's Plan, Manual, Accept edits, Auto and Strict. The decisions below are the single table in `src/sdk/tool-permission-table.constants.ts`, which the SDK enforces. `tests/unit/tool-permission-editor-agreement.test.ts` runs the same classification through the editor policy above and fails unless every difference is named in the last column; `tests/unit/tool-permission-drift.test.ts` fails when a tool operation has no row. In `plan` the SDK does not offer a withheld category at all, so `D` there means the tool is absent or refused on arrival.
 
 Rules: `autonomous-scoped` never runs a network write, a form submission or a shell script unasked; `workspace.shell` is asked in every mode; a child agent holds its parent's mode and approver and can never hold a category its parent does not. `A` allow, `Q` ask, `D` deny, refuse on arrival or absent.
 

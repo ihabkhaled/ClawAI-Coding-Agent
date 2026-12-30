@@ -33,9 +33,8 @@ test('shows a focused backend connection gateway before revealing the workbench'
   await expect(page.locator('#workspaceIdentity')).toBeHidden();
   await expect(page.locator('#workspaceActions')).toBeHidden();
   await expect(page.locator('#backendEnvironmentLocal')).toBeChecked();
-  await expect(page.locator('#frontendEnvironmentLocal')).toBeChecked();
   await expect(page.locator('#backendEnvironmentCloud')).toBeEnabled();
-  await expect(page.locator('#frontendEnvironmentCloud')).toBeEnabled();
+  await expect(page.locator('input[name="frontendEnvironment"]')).toHaveCount(0);
   await expect(page.locator('#backendUrlInput')).toBeHidden();
   await expect(page.locator('#connectButton')).toBeFocused();
   await expectWindowsScreenshot(page, 'connect-gateway-dark.png');
@@ -56,7 +55,6 @@ test('shows a focused backend connection gateway before revealing the workbench'
   });
 
   await page.locator('#backendEnvironmentCloud').check();
-  await page.locator('#frontendEnvironmentCloud').check();
   await expect(page.locator('#backendUrlInput')).toBeHidden();
   await page.locator('#connectButton').click();
   await expect
@@ -70,7 +68,6 @@ test('shows a focused backend connection gateway before revealing the workbench'
     });
 
   await page.locator('#backendEnvironmentCustom').check();
-  await page.locator('#frontendEnvironmentLocal').check();
   await page.locator('#backendUrlInput').fill('https://localhost/');
   await page.locator('#connectButton').click();
   await expect
@@ -79,8 +76,8 @@ test('shows a focused backend connection gateway before revealing the workbench'
       type: 'connect',
       backendCustomUrl: 'https://localhost/',
       backendEnvironment: 'CUSTOM',
-      frontendCustomUrl: '',
-      frontendEnvironment: 'LOCAL',
+      frontendCustomUrl: 'https://localhost/',
+      frontendEnvironment: 'CUSTOM',
     });
 
   await sendState(page, {
@@ -206,7 +203,7 @@ test('shows the saved custom server after a start-up check, never the Cloud defa
 
   await expect(page.locator('#connectButton')).toBeEnabled();
   await expect(page.locator('#backendEnvironmentCustom')).toBeChecked();
-  await expect(page.locator('#frontendEnvironmentCustom')).toBeChecked();
+  await expect(page.locator('#frontendUrlInput')).toHaveValue('');
   await expect(page.locator('#backendUrlInput')).toHaveValue('http://127.0.0.1:4000');
 
   await page.locator('#connectButton').click();
@@ -238,4 +235,26 @@ test('server choices stay folded until asked for or a saved server needs them', 
     frontendEnvironment: 'LOCAL',
   });
   await expect(page.locator('#backendEnvironmentLocal')).toBeVisible();
+});
+
+test('keeps two different saved addresses when Connect is pressed', async ({ page }) => {
+  await page.goto('/');
+  await sendState(page, {
+    connected: false,
+    backendEnvironment: 'LOCAL',
+    backendUrl: 'https://claw.local',
+    frontendEnvironment: 'CLOUD',
+    frontendUrl: 'https://claw-ai.co',
+  });
+  await expect(page.locator('#backendEnvironmentCustom')).toBeChecked();
+  await page.locator('#connectButton').click();
+  await expect
+    .poll(() => page.evaluate(() => window.__clawMock.messages.at(-1)))
+    .toEqual({
+      type: 'connect',
+      backendCustomUrl: 'https://claw.local',
+      backendEnvironment: 'CUSTOM',
+      frontendCustomUrl: 'https://claw-ai.co',
+      frontendEnvironment: 'CUSTOM',
+    });
 });

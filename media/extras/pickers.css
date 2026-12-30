@@ -70,6 +70,82 @@
   margin-inline-start: var(--sp-1);
 }
 
+/* The hidden attribute must win over the layouts here. */
+.picker-panel [hidden] {
+  display: none;
+}
+
+.picker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.picker-search {
+  flex-shrink: 0;
+  inline-size: 100%;
+  padding: var(--sp-2);
+  color: var(--vscode-input-foreground);
+  background: var(--vscode-input-background);
+  border: 1px solid var(--vscode-input-border, var(--vscode-widget-border, transparent));
+  border-radius: var(--radius-md);
+  font: inherit;
+}
+
+.picker-search:focus-visible,
+.picker-level:focus-visible,
+.picker-link:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
+}
+
+.picker-text {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.picker-hint,
+.picker-empty {
+  color: var(--vscode-descriptionForeground);
+  font-size: var(--fs-sm);
+}
+
+.picker-effort {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  border: 1px solid var(--vscode-widget-border, var(--vscode-panel-border, transparent));
+  border-radius: var(--radius-md);
+}
+
+.picker-level {
+  flex: 1 1 auto;
+  padding: var(--sp-1) var(--sp-2);
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-md);
+  font: inherit;
+  cursor: pointer;
+}
+
+.picker-level[aria-pressed='true'] {
+  background: var(--vscode-list-inactiveSelectionBackground);
+}
+
+.picker-link {
+  flex-shrink: 0;
+  padding: var(--sp-2);
+  color: var(--vscode-descriptionForeground);
+  background: transparent;
+  border: 0;
+  border-block-start: 1px solid var(--vscode-widget-border, var(--vscode-panel-border, transparent));
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
 .picker-mark {
   flex-shrink: 0;
   color: var(--vscode-descriptionForeground);

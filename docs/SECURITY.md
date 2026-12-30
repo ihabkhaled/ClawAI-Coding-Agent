@@ -53,6 +53,17 @@ Pages, search results, connected apps and pull request threads can carry instruc
 text is in a conversation, the writes and commands that follow are put to a person, in every approval mode but Bypass
 permissions.
 
+### What runs without a question since 1.176.0
+
+- **Plain reads in Ask mode:** a named read, list, stat or binary-metadata of ordinary workspace files. Not search or
+  glob, secret files, documents or recordings (they are sent out to be read), another workspace folder, or anything a
+  written policy names (`src/core/plain-read.ts`).
+- **Web search** in Auto Edit and Auto. Fetch, crawl and extract ask as before.
+- **Never silently:** an image, a recording or a video, in any mode, Bypass included.
+- **Search and glob answers** leave out links that lead outside the folder, built-in secret files and files a written
+  deny rule names (`src/core/searchable-path.ts`, `src/infrastructure/search-link-target.ts`).
+- Tests: `plain-read-approval`, `owner-web-and-media-answers`, `search-path-rules` in `tests/unit/`.
+
 ### Bypass permissions
 
 `BYPASS_PERMISSIONS` asks nothing: commands, edits (protected files, external output folders and changes after web text

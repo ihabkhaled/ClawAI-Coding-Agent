@@ -314,6 +314,13 @@ All on 2026-12-23. Change record: [the bulk feature release](../../changes/2026-
 - **1.149.0** - 2026-12-24. Every command, setting and agent tool is documented and checked against the code.
 - **1.150.0** - 2026-12-24. The command sandbox is on by default, private files stay private in every way of running, and several conversations run in one window. Change record: [safer defaults and parallel conversations](../../changes/2026-12-24-safer-defaults-and-parallel-conversations.md).
 
+## Run visibility to the new design, 1.164.0 to 1.178.0
+
+2026-12-28 to 2026-12-30. Change records: [run limits and stop](../../changes/2026-12-29-run-limits-and-stop.md),
+[approvals, search and Speed](../../changes/2026-12-29-approvals-search-and-speed.md) and
+[new design, pages and defaults](../../changes/2026-12-30-new-design-pages-and-defaults.md). 1.170.0 has no changelog
+entry; the redesign was released as 1.171.0.
+
 ## Decisions on the way
 
 - 2026-09-09 [ADR 0001](../../adr/0001-uri-handler-navigation-only.md): the `vscode://` handler is for navigation only.

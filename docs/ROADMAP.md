@@ -44,6 +44,11 @@ F067 (panel placement, 1.122.0) and F081 (plugin marketplaces, 2026-11-29) are d
 - **Self-healing** also prepares fixes. A prepared fix is never pushed before a person has reviewed it.
 - **Later:** cloud sessions, mobile, JetBrains and desktop apps.
 
+## Decided, not built (2026-12-30)
+
+The remainders of the new design and the open regression findings are listed in the
+[requirements register](wiki/requirements/README.md#decided-or-designed-not-built-2026-12-30).
+
 ## Proposals, never approved
 
 - The [2026-12-05 feature backlog](plans/2026-12-05-feature-backlog.md): 19 items: 15 are done, items 9, 17 and 18 are partial and 19 is built but off (see the register).

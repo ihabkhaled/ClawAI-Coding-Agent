@@ -1947,17 +1947,17 @@ function createCompareCard(provider, model) {
   identity.className = 'compare-identity';
   identity.append(textElement('strong', '', provider), textElement('code', '', model));
   const status = textElement('span', 'compare-status', labels.connecting);
-  header.append(identity, status);
+  const latency = textElement('span', 'compare-latency', '');
+  latency.hidden = true;
+  header.append(identity, latency, status);
   const content = textElement('pre', 'compare-content', '');
   content.dir = 'auto';
   const text = document.createTextNode('');
   content.append(text);
   const footer = document.createElement('footer');
-  const latency = textElement('span', 'compare-latency', '');
-  latency.hidden = true;
   const copy = textElement('button', 'compare-copy quiet-button', labels.copyModel);
   copy.type = 'button';
-  footer.append(latency, copy);
+  footer.append(copy);
   card.append(header, content, footer);
   const refs = {
     card,
@@ -1981,6 +1981,16 @@ function createCompareCard(provider, model) {
   return refs;
 }
 
+/** "3 models" above the cards, once there is more than one to count. */
+function showCompareCount(run) {
+  if (run.cards.size < 2) return;
+  if (!run.count) {
+    run.count = textElement('p', 'compare-count', '');
+    run.section.prepend(run.count);
+  }
+  run.count.textContent = translatedTemplate(labels.compareModelCount, run.cards.size);
+}
+
 function compareCardFor(run, provider, model) {
   const key = compareLaneKey(provider, model);
   const existing = run.cards.get(key);
@@ -1989,6 +1999,7 @@ function compareCardFor(run, provider, model) {
   }
   const refs = createCompareCard(provider, model);
   run.cards.set(key, refs);
+  showCompareCount(run);
   // Cards sit between the judge banner and the verdict panel.
   run.section.insertBefore(refs.card, run.verdict);
   return { isNew: true, refs };
@@ -2003,7 +2014,7 @@ function setCompareReceipt(refs, response) {
   const receipt = tokenChip(compareReceipt(response), 'compare-token-chip');
   refs.receipt?.remove();
   refs.receipt = receipt;
-  refs.footer.insertBefore(receipt, refs.latency);
+  refs.footer.insertBefore(receipt, refs.copy);
 }
 
 function applyCompareLane(requestId, lane) {
@@ -2501,25 +2512,53 @@ function toggleCustomEndpoint(name, input) {
   return custom;
 }
 
-function connectionProfile(root = document, prefix = '') {
-  const backendEnvironment = checkedValue(
-    prefix === 'settings' ? 'settingsBackendEnvironment' : 'backendEnvironment',
-    root,
-  );
-  const frontendEnvironment = checkedValue(
-    prefix === 'settings' ? 'settingsFrontendEnvironment' : 'frontendEnvironment',
-    root,
-  );
-  const backendInput =
-    prefix === 'settings' ? elements.settingsBackendUrl : elements.backendUrlInput;
-  const frontendInput =
-    prefix === 'settings' ? elements.settingsFrontendUrl : elements.frontendUrlInput;
+/** Sign-in has one server choice; it sets the backend and the web app together. */
+function signInProfile() {
+  const environment = checkedValue('backendEnvironment');
+  const custom = environment === 'CUSTOM';
+  const server = custom ? elements.backendUrlInput.value.trim() : '';
   return {
-    backendCustomUrl: backendEnvironment === 'CUSTOM' ? backendInput.value.trim() : '',
+    backendCustomUrl: server,
+    backendEnvironment: environment,
+    frontendCustomUrl: custom ? elements.frontendUrlInput.value.trim() || server : '',
+    frontendEnvironment: environment,
+  };
+}
+
+/** The App connections dialog keeps the two addresses apart. */
+function settingsProfile() {
+  const root = elements.connectionSettingsForm;
+  const backendEnvironment = checkedValue('settingsBackendEnvironment', root);
+  const frontendEnvironment = checkedValue('settingsFrontendEnvironment', root);
+  return {
+    backendCustomUrl:
+      backendEnvironment === 'CUSTOM' ? elements.settingsBackendUrl.value.trim() : '',
     backendEnvironment,
-    frontendCustomUrl: frontendEnvironment === 'CUSTOM' ? frontendInput.value.trim() : '',
+    frontendCustomUrl:
+      frontendEnvironment === 'CUSTOM' ? elements.settingsFrontendUrl.value.trim() : '',
     frontendEnvironment,
   };
+}
+
+function toggleSignInAddresses() {
+  const custom = toggleCustomEndpoint('backendEnvironment', elements.backendUrlInput);
+  elements.frontendUrlInput.closest('label').hidden = !custom;
+}
+
+/**
+ * Settings that name two different places (say a local server with the cloud web app) show as
+ * Custom with both addresses, so pressing Connect keeps them instead of merging them.
+ */
+function syncSignInChoice(state) {
+  const backend = state.backendEnvironment ?? 'LOCAL';
+  const frontend = state.frontendEnvironment ?? 'LOCAL';
+  const custom = state.backendCustomUrl ?? '';
+  const web = state.frontendCustomUrl ?? '';
+  const split = backend !== frontend;
+  syncRadio('backendEnvironment', split ? 'CUSTOM' : backend);
+  elements.backendUrlInput.value = split ? (state.backendUrl ?? '') : custom;
+  if (split) elements.frontendUrlInput.value = state.frontendUrl ?? '';
+  else elements.frontendUrlInput.value = web === custom ? '' : web;
 }
 
 function syncRadio(name, value, root = document) {
@@ -2536,13 +2575,9 @@ function syncConnectionControls(state, authorizing) {
     control.disabled = authorizing;
   }
   if (!elements.connectionForm.contains(document.activeElement) && !authorizing) {
-    syncRadio('backendEnvironment', state.backendEnvironment ?? 'LOCAL');
-    syncRadio('frontendEnvironment', state.frontendEnvironment ?? 'LOCAL');
-    elements.backendUrlInput.value = state.backendCustomUrl ?? '';
-    elements.frontendUrlInput.value = state.frontendCustomUrl ?? '';
+    syncSignInChoice(state);
   }
-  toggleCustomEndpoint('backendEnvironment', elements.backendUrlInput);
-  toggleCustomEndpoint('frontendEnvironment', elements.frontendUrlInput);
+  toggleSignInAddresses();
   // A saved local or custom server is never left folded away behind the summary.
   const chosen = [state.backendEnvironment, state.frontendEnvironment];
   if (chosen.some((value) => value !== undefined && value !== 'CLOUD')) {
@@ -3619,14 +3654,11 @@ elements.connectionForm.addEventListener('submit', (event) => {
     return;
   }
   elements.connectionError.hidden = true;
-  vscode.postMessage({ type: 'connect', ...connectionProfile() });
+  vscode.postMessage({ type: 'connect', ...signInProfile() });
 });
 
 for (const radio of elements.connectionForm.querySelectorAll('input[type="radio"]')) {
-  radio.addEventListener('change', () => {
-    toggleCustomEndpoint('backendEnvironment', elements.backendUrlInput);
-    toggleCustomEndpoint('frontendEnvironment', elements.frontendUrlInput);
-  });
+  radio.addEventListener('change', toggleSignInAddresses);
 }
 
 elements.connectionCancelButton.addEventListener('click', () => {
@@ -3679,7 +3711,7 @@ elements.connectionSettingsForm.addEventListener('submit', (event) => {
   }
   vscode.postMessage({
     type: 'configureConnections',
-    ...connectionProfile(elements.connectionSettingsForm, 'settings'),
+    ...settingsProfile(),
   });
   closeConnectionSettings();
 });

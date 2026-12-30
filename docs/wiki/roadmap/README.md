@@ -17,6 +17,7 @@ What this answers: what is open, what is planned and what is not approved, as of
 3. Features built in the bulk release were unit tested but not all run live: [risks](../risks/README.md).
 4. The old chat engine stays until Runtime V2 covers every case; no case is fully closed.
 5. Inline Tab completion and CodeLens exist but default to off; the command sandbox is on by default since 1.150.0.
+6. Remainders of the 2026-12-30 design and open regression findings: [requirements](../requirements/README.md#decided-or-designed-not-built-2026-12-30).
 
 _Unknown - ask the owner and record the answer._ (Dates for any of the above; none are promised.)
 

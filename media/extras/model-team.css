@@ -5,7 +5,7 @@
   margin-block: var(--sp-2);
   padding: var(--sp-3);
   border: 1px solid var(--claw-line);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   background: var(--claw-card);
 }
 
@@ -84,4 +84,16 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--sp-2);
+}
+
+/* The hidden attribute must win over the flex layout above. */
+.model-team-actions[hidden] {
+  display: none;
+}
+
+.model-team-heading button,
+.model-team-actions button {
+  width: auto;
+  border: 1px solid var(--claw-line);
+  border-radius: var(--radius-md);
 }

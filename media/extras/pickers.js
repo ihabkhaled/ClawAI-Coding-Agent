@@ -8,6 +8,8 @@
   const history = byId('historySelect');
   const model = byId('modelSelect');
   if (labels === undefined || history === null || model === null) return;
+  const effort = byId('effortMode');
+  const runMode = byId('runMode');
 
   const COST_SYMBOLS = { FREE: '0', CHEAP: '$', STANDARD: '$$', PREMIUM: '$$$', ULTRA: '$$$$' };
   const OPEN_KEYS = ['Enter', ' ', 'ArrowDown', 'ArrowUp'];
@@ -155,9 +157,72 @@
       check.setAttribute('aria-hidden', 'true');
       name.append(check);
     }
-    button.append(name, element('span', 'picker-mark', row.mark));
+    const text = element('span', 'picker-text');
+    text.append(name);
+    // The second line: the cost band in words, and why a model is dimmed.
+    if (select === model && row.hint) text.append(element('span', 'picker-hint', row.hint));
+    button.append(text, element('span', 'picker-mark', row.mark));
     button.addEventListener('click', () => choose(select, row.value));
     return button;
+  }
+
+  /** Narrows the model rows to those whose name or hint holds the typed words. */
+  function filterRows(groups, query, empty) {
+    const wanted = query.trim().toLocaleLowerCase(language);
+    let found = 0;
+    for (const { heading, rows } of groups) {
+      let visible = 0;
+      for (const { button, words } of rows) {
+        button.hidden = !words.includes(wanted);
+        if (!button.hidden) visible += 1;
+      }
+      if (heading !== undefined) heading.hidden = visible === 0;
+      found += visible;
+    }
+    empty.hidden = found > 0;
+  }
+
+  function searchBox(groups, empty) {
+    const search = element('input', 'picker-search');
+    search.type = 'search';
+    search.placeholder = labels.search;
+    search.setAttribute('aria-label', labels.search);
+    search.addEventListener('input', () => filterRows(groups, search.value, empty));
+    return search;
+  }
+
+  /** The effort select drawn as one row of buttons; the select keeps the value. */
+  function effortControl() {
+    if (effort === null) return [];
+    const group = element('div', 'picker-effort');
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', labels.effort);
+    const buttons = [...effort.options].map((option) => {
+      const button = element('button', 'picker-level', option.textContent);
+      button.type = 'button';
+      button.disabled = effort.disabled;
+      button.setAttribute('aria-pressed', String(option.value === effort.value));
+      button.addEventListener('click', () => {
+        effort.value = option.value;
+        effort.dispatchEvent(new Event('change', { bubbles: true }));
+        for (const each of buttons) each.setAttribute('aria-pressed', String(each === button));
+      });
+      return button;
+    });
+    group.append(...buttons);
+    return [element('strong', 'picker-heading', labels.effort), group];
+  }
+
+  function compareLink() {
+    if (runMode === null || runMode.disabled) return [];
+    const link = element('button', 'picker-link', `${labels.compare}…`);
+    link.type = 'button';
+    link.addEventListener('click', () => {
+      close(true);
+      runMode.value = 'compare';
+      runMode.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    return [link];
   }
 
   /** Under the header for history; above the composer for the model. */
@@ -179,19 +244,39 @@
     const picker = PICKERS.get(select);
     const panel = element('div', 'picker-panel');
     panel.id = 'pickerPanel';
-    panel.setAttribute('role', 'listbox');
+    // A dialog around the list: a listbox may hold options only, not a search box or buttons.
+    const list = element('div', 'picker-list');
+    list.setAttribute('role', 'listbox');
+    list.setAttribute('aria-label', picker.label);
+    panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-label', picker.label);
     const title = picker.title();
     if (title !== '') panel.append(element('strong', 'picker-title', title));
-    for (const [heading, rows] of picker.groups()) {
-      if (heading !== '') panel.append(element('strong', 'picker-heading', heading));
-      panel.append(...rows.map((row) => rowButton(select, row)));
+    const groups = picker.groups().map(([heading, rows]) => {
+      const head = heading === '' ? undefined : element('strong', 'picker-heading', heading);
+      if (head !== undefined) list.append(head);
+      const built = rows.map((row) => ({
+        button: rowButton(select, row),
+        words: `${row.name} ${row.hint ?? ''}`.toLocaleLowerCase(language),
+      }));
+      list.append(...built.map((each) => each.button));
+      return { heading: head, rows: built };
+    });
+    let search;
+    if (select === model) {
+      const empty = element('p', 'picker-empty', labels.noMatch);
+      empty.setAttribute('role', 'status');
+      empty.hidden = true;
+      search = searchBox(groups, empty);
+      panel.append(search, list, empty, ...effortControl(), ...compareLink());
+    } else {
+      panel.append(list);
     }
     const rows = [...panel.querySelectorAll('.picker-row:not(:disabled)')];
     // Nothing to list yet: the native control still says so.
     if (rows.length === 0) return;
     document.body.append(panel);
-    open = { panel, select };
+    open = { panel, select, search };
     select.setAttribute('aria-expanded', 'true');
     place(panel, select, picker.below);
     const current = rows.find((row) => row.getAttribute('aria-selected') === 'true') ?? rows[0];
@@ -201,7 +286,9 @@
 
   /** Arrows, Home, End and first-letter jumps, as the native list had. */
   function moveTo(event) {
-    const rows = [...open.panel.querySelectorAll('.picker-row:not(:disabled)')];
+    const rows = [...open.panel.querySelectorAll('.picker-row:not(:disabled)')].filter(
+      (row) => row.hidden !== true,
+    );
     const at = rows.indexOf(document.activeElement);
     const steps = {
       ArrowDown: (at + 1) % rows.length,
@@ -210,7 +297,13 @@
       End: rows.length - 1,
     };
     let next = steps[event.key];
-    if (next === undefined && event.key.length === 1 && event.key !== ' ') {
+    const typed = event.key.length === 1 && event.key !== ' ';
+    // With a search box, typing on a row goes on into the box.
+    if (typed && open.search !== undefined) {
+      if (!event.ctrlKey && !event.metaKey && !event.altKey) open.search.focus();
+      return;
+    }
+    if (next === undefined && typed) {
       const letter = event.key.toLocaleLowerCase(language);
       const ordered = [...rows.slice(at + 1), ...rows.slice(0, at + 1)];
       next = rows.indexOf(
@@ -220,6 +313,27 @@
     if (next === undefined || next < 0) return;
     event.preventDefault();
     rows[next].focus();
+  }
+
+  /** Arrows and Enter from the search box act on the first match. */
+  function fromSearch(event) {
+    if (event.key !== 'ArrowDown' && event.key !== 'Enter') return;
+    const first = [...open.panel.querySelectorAll('.picker-row:not(:disabled)')].find(
+      (row) => row.hidden !== true,
+    );
+    event.preventDefault();
+    if (event.key === 'ArrowDown') first?.focus();
+    else first?.click();
+  }
+
+  /** Tab walks the model dialog and leaves it only past its first or last control. */
+  function leavesPanel(event) {
+    if (open.search === undefined) return true;
+    if (event.shiftKey) return event.target === open.search;
+    const controls = [...open.panel.querySelectorAll('button:not(:disabled)')].filter(
+      (node) => node.hidden !== true,
+    );
+    return event.target === controls[controls.length - 1];
   }
 
   for (const select of PICKERS.keys()) {
@@ -246,8 +360,10 @@
         event.stopPropagation();
         close(true);
       } else if (event.key === 'Tab') {
-        close(true);
-      } else {
+        if (leavesPanel(event)) close(true);
+      } else if (event.target === open.search) {
+        fromSearch(event);
+      } else if (event.target.classList.contains('picker-row')) {
         moveTo(event);
       }
     },

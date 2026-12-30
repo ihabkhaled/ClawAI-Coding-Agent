@@ -62,9 +62,10 @@ describe('renderChatMarkup', () => {
     expect(html).toContain('id="connectionGate"');
     expect(html).toContain('id="backendUrlInput"');
     expect(html).toContain('name="backendEnvironment"');
-    expect(html).toContain('name="frontendEnvironment"');
+    // One server choice at sign-in; the web app address is only an optional custom field.
+    expect(html).not.toContain('name="frontendEnvironment"');
+    expect(html).toContain('id="frontendUrlInput"');
     expect(html).toContain('id="backendEnvironmentCloud"');
-    expect(html).toContain('id="frontendEnvironmentCloud"');
     expect(html).toContain('id="connectionSettingsButton"');
     expect(html).toContain('id="connectButton"');
     expect(html).toContain('id="authenticatedUi"');
@@ -72,12 +73,7 @@ describe('renderChatMarkup', () => {
   });
 
   it('offers every cloud radio as a selectable lane labelled with its real origin', () => {
-    for (const id of [
-      'backendEnvironmentCloud',
-      'frontendEnvironmentCloud',
-      'settingsBackendCloud',
-      'settingsFrontendCloud',
-    ]) {
+    for (const id of ['backendEnvironmentCloud', 'settingsBackendCloud', 'settingsFrontendCloud']) {
       const radio = new RegExp(`<input id="${id}"[^>]*>`, 'iu').exec(html)?.[0];
       expect(radio, `${id} is missing from the markup`).toBeDefined();
       expect(radio).toContain('value="CLOUD"');

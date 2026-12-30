@@ -116,27 +116,18 @@ export function renderChatMarkup(input: ChatMarkupInput): string {
         <form id="connectionForm" class="connection-form">
           <details id="endpointOptions" class="endpoint-options">
             <summary>${translated('Use a different server')}</summary>
-          <fieldset class="endpoint-fieldset">
-            <legend>${translated('Backend')}</legend>
-            <small>${translated('API, authentication, models, and agent runs')}</small>
+          <fieldset class="endpoint-fieldset sign-in-server">
+            <legend>${translated('Server')}</legend>
+            <small>${translated('One choice sets both the server and the web app.')}</small>
             <div class="environment-options">
-              <label><input id="backendEnvironmentLocal" type="radio" name="backendEnvironment" value="LOCAL"><span><strong>${translated('Local')}</strong><small>${BACKEND_LOCAL_URL}</small></span></label>
               <label><input id="backendEnvironmentCloud" type="radio" name="backendEnvironment" value="CLOUD" checked><span><strong>${translated('Cloud')}</strong><small>${BACKEND_CLOUD_URL}</small></span></label>
+              <label><input id="backendEnvironmentLocal" type="radio" name="backendEnvironment" value="LOCAL"><span><strong>${translated('Local')}</strong><small>${BACKEND_LOCAL_URL}</small></span></label>
               <label><input id="backendEnvironmentCustom" type="radio" name="backendEnvironment" value="CUSTOM"><span><strong>${translated('Custom')}</strong><small>${translated('Use another server')}</small></span></label>
             </div>
             <label class="custom-endpoint" for="backendUrlInput" hidden>${translated('Custom backend URL')}
               <input id="backendUrlInput" name="backendCustomUrl" type="url" placeholder="${BACKEND_LOCAL_URL}" maxlength="2000" autocomplete="url" spellcheck="false">
             </label>
-          </fieldset>
-          <fieldset class="endpoint-fieldset">
-            <legend>${translated('Frontend')}</legend>
-            <small>${translated('Browser authorization and app links')}</small>
-            <div class="environment-options">
-              <label><input id="frontendEnvironmentLocal" type="radio" name="frontendEnvironment" value="LOCAL"><span><strong>${translated('Local')}</strong><small>${FRONTEND_LOCAL_URL}</small></span></label>
-              <label><input id="frontendEnvironmentCloud" type="radio" name="frontendEnvironment" value="CLOUD" checked><span><strong>${translated('Cloud')}</strong><small>${FRONTEND_CLOUD_URL}</small></span></label>
-              <label><input id="frontendEnvironmentCustom" type="radio" name="frontendEnvironment" value="CUSTOM"><span><strong>${translated('Custom')}</strong><small>${translated('Use another web app')}</small></span></label>
-            </div>
-            <label class="custom-endpoint" for="frontendUrlInput" hidden>${translated('Custom frontend URL')}
+            <label class="custom-endpoint" for="frontendUrlInput" hidden>${translated('Web app address, if different')}
               <input id="frontendUrlInput" name="frontendCustomUrl" type="url" placeholder="${FRONTEND_LOCAL_URL}" maxlength="2000" autocomplete="url" spellcheck="false">
             </label>
           </fieldset>
@@ -347,6 +338,7 @@ export function renderChatMarkup(input: ChatMarkupInput): string {
     data-connected="${translated('Connected')}"
     data-connecting="${translated('Connecting')}"
     data-compare-results="${translated('Compare results')}"
+    data-compare-model-count="${translated('{0} models')}"
     data-compare-thinking="${translated('Thinking')}"
     data-compare-writing="${translated('Writing')}"
     data-compare-finishing="${translated('Finishing')}"

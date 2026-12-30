@@ -35,6 +35,9 @@
   never swapped for AUTO. Nothing picked sends AUTO. A pick counts while the settings are still being written. The
   router catalog is read page by page (200 per page, at most 25 pages).
 
+Since 1.177.0 the panel's Speed reads Standard, Fast, Thorough, and `clawAI.speedMode` also takes `THOROUGH`. With the
+model on automatic routing, Fast asks for `LOW_LATENCY` and Thorough for `HIGH_REASONING` (`src/core/speed-mode.ts`).
+
 ## Decisions
 
 - Capability truth comes from the execution target, not from model-specific UI branches ([RUNTIME_ONBOARDING](../../RUNTIME_ONBOARDING.md)).

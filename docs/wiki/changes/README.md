@@ -35,6 +35,15 @@ What this answers: what changed in the product, release by release, and where th
 | 2026-12-25 | [sub-agent answers and model choice](../../changes/2026-12-25-sub-agent-answers-and-model-choice.md)               | 1.154.0: sub-agents use your model and report back; a gone pick is never swapped |
 | 2026-12-25 | [new chat engine on by default](../../changes/2026-12-25-new-engine-on-by-default.md)                              | 1.153.0: the engine flip, goal spend, outside-text marking                       |
 | 2026-12-25 | [failure reports say where a run failed](../../changes/2026-12-25-useful-failure-reports.md)                       | 1.159.0: class, step and own frames; consent version 2                           |
+| 2026-12-26 | [desktop control released](../../changes/2026-12-26-screen-control-released.md)                                    | Screen control released and on by default                                        |
+| 2026-12-28 | [run visibility](../../changes/2026-12-28-run-visibility.md)                                                       | The timeline says what a run does; Stop stops it                                 |
+| 2026-12-29 | [tool rows](../../changes/2026-12-29-tool-rows.md)                                                                 | One updating row per tool call                                                   |
+| 2026-12-29 | [chat redesign](../../changes/2026-12-29-chat-redesign.md)                                                         | One message box, grouped rows, inline approval card                              |
+| 2026-12-29 | [narration lines](../../changes/2026-12-29-narration-lines.md)                                                     | The model's sentence shows between the rows                                      |
+| 2026-12-29 | [bypass permissions](../../changes/2026-12-29-bypass-permissions.md)                                               | A mode that asks nothing, and two mode fixes                                     |
+| 2026-12-29 | [run limits and stop](../../changes/2026-12-29-run-limits-and-stop.md)                                             | 1.164.0 to 1.168.0                                                               |
+| 2026-12-29 | [approvals, search and Speed](../../changes/2026-12-29-approvals-search-and-speed.md)                              | 1.172.0 to 1.177.0                                                               |
+| 2026-12-30 | [new design, pages and defaults](../../changes/2026-12-30-new-design-pages-and-defaults.md)                        | 1.178.0                                                                          |
 
 ## Latest releases
 

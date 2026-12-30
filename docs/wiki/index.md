@@ -45,18 +45,18 @@ parallel one.
 | UX | design system, UX decisions, accessibility | [docs/wiki/ux/](ux/) | 1 | 5 |
 | Project | milestones, status, delivery | [docs/wiki/project/](project/) | 1 | 0 |
 | Risks | open risks, owner, mitigation | [docs/wiki/risks/](risks/) | 1 | 0 |
-| Decisions | the decision log - business and technical decisions, the ADR index | [docs/adr/](../adr/) (adopted); also [docs/wiki/decisions/](decisions/) | 26 | 0 |
-| Changes | one change record per meaningful change - before, change, now, why | [docs/changes/](../changes/) (adopted); also [CHANGELOG.md](../../CHANGELOG.md), [docs/wiki/changes/](changes/) | 14 | 0 |
+| Decisions | the decision log - business and technical decisions, the ADR index | [docs/adr/](../adr/) (adopted); also [docs/wiki/decisions/](decisions/) | 30 | 0 |
+| Changes | one change record per meaningful change - before, change, now, why | [docs/changes/](../changes/) (adopted); also [CHANGELOG.md](../../CHANGELOG.md), [docs/wiki/changes/](changes/) | 29 | 1 |
 | History | every version and revision, what shipped when | [docs/releases/](../releases/) (adopted); also [docs/wiki/history/](history/) | 5 | 8 |
 | Glossary | terms - the domain words a newcomer meets, and what each means here | [docs/wiki/glossary.md](glossary.md) | 1 | 1 |
 | Onboarding | how a newcomer, or a fresh agent, gets productive | [README.md (section: Quick start)](../../README.md#quick-start) (adopted) | 1 | 0 |
 
-**Open gaps: 64.** A category with no home, or with a home
+**Open gaps: 66.** A category with no home, or with a home
 that holds no page, counts as one gap; so does every line that is
 exactly the gap marker. List them as questions for the owner with
 `python skills/akinator/scripts/akinator_wiki.py gaps`.
 
-## Other wiki pages (100)
+## Other wiki pages (101)
 
 - [docs/wiki/features/README.md](features/README.md)
 - [docs/wiki/features/accounts-and-sign-in.md](features/accounts-and-sign-in.md)
@@ -108,6 +108,7 @@ exactly the gap marker. List them as questions for the owner with
 - [docs/wiki/features/models-routing-compare.md](features/models-routing-compare.md)
 - [docs/wiki/features/next-prompt-and-side-question.md](features/next-prompt-and-side-question.md)
 - [docs/wiki/features/notebooks.md](features/notebooks.md)
+- [docs/wiki/features/panel-pages.md](features/panel-pages.md)
 - [docs/wiki/features/password-change-and-plugin-schemas.md](features/password-change-and-plugin-schemas.md)
 - [docs/wiki/features/permission-modes-approvals.md](features/permission-modes-approvals.md)
 - [docs/wiki/features/plan-comments.md](features/plan-comments.md)

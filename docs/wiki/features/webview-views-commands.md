@@ -74,6 +74,11 @@
 - `vscode.moveViews` is a workbench command, not part of the extension API. The picker fallback covers its removal. It also ignores an unknown destination without an error, so only a real editor proves a move; CI does not run the real-editor lane.
 - The disconnected gateway depends on the backend being reachable.
 
+## Since 1.178.0
+
+One permission mode selector beside Send, Shift+Tab, a context ring, a running-agents count and
+[pages inside the panel](panel-pages.md). Chat tabs return after a window reload.
+
 ## Open questions
 
 - Answered 2026-11-28 (owner): the engine floor rises to `^1.106`, accepting the loss of VS Code 1.98 to 1.105 users.

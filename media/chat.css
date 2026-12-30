@@ -3453,3 +3453,94 @@ body.bypass-on #permissionMode {
   flex: 1;
   border-block-start: 1px solid var(--claw-line);
 }
+
+/* Compare, as drawn in the design: a count, then one plain card per model. */
+.compare-count {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: var(--sp-3);
+  margin: 0;
+  color: var(--claw-muted);
+  font-size: var(--fs-sm);
+}
+
+.compare-count::before,
+.compare-count::after {
+  content: '';
+  flex: 1 1 auto;
+  border-block-start: 1px solid var(--claw-line-soft);
+}
+
+.compare-card,
+.compare-verdict {
+  border: 1px solid var(--claw-line);
+  border-radius: var(--radius-lg);
+  background: var(--claw-card);
+}
+
+.compare-card > header {
+  border-block-end: 0;
+  padding: var(--sp-3) var(--sp-3) 0;
+}
+
+.compare-card > footer {
+  border-block-start: 0;
+  padding: 0 var(--sp-3) var(--sp-2);
+}
+
+.compare-identity code {
+  color: var(--claw-text);
+  font-family: var(--vscode-font-family);
+  font-size: var(--fs-md);
+  font-weight: 650;
+}
+
+.compare-identity strong {
+  order: 1;
+  color: var(--claw-muted);
+  font-weight: 400;
+}
+
+.compare-content {
+  padding: var(--sp-2) var(--sp-3);
+  font-family: var(--vscode-font-family);
+  font-size: var(--fs-md);
+}
+
+.compare-card[data-winner='true'] {
+  border-color: var(--claw-success);
+}
+
+.compare-verdict-title,
+.compare-verdict-summary {
+  font-size: var(--fs-md);
+}
+
+/* Sign-in: one server list, one row per choice. */
+.sign-in-server .environment-options {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Approval card as drawn in the design. Only looks change: every line stays, in the same order. */
+#approvalPanel .approval-card {
+  border-radius: var(--radius-lg);
+}
+
+#approvalTitle {
+  font-size: var(--fs-md);
+  font-weight: 650;
+}
+
+#approvalDetails .approval-preview {
+  border: 1px solid var(--claw-line);
+}
+
+#approvalPanel .approval-actions > button {
+  border-radius: var(--radius-md);
+}
+
+#approvalPanel .approval-actions > #approvalReject {
+  border-color: color-mix(in srgb, var(--claw-danger) 55%, transparent);
+  color: var(--claw-danger);
+}

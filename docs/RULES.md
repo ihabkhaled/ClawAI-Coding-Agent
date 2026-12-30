@@ -1,5 +1,10 @@
 # Coding agent delivery rules
 
+> **AKINATOR ON EVERY COMMIT. NO COMMAND, NO EXCEPTION.** The full pass runs on every change:
+> docs, ADR, rules, skills, context and memory land in the **same commit** as the code, and the
+> final report lists that knowledge delta by path. A code commit without it is not done.
+> Rule 17 in [docs/RULES.md](RULES.md); runbook [skills/akinator/SKILL.md](../skills/akinator/SKILL.md).
+
 These rules supplement `AGENTS.md` and `CLAUDE.md`. Each says where it is enforced, and that mechanism exists in the tree
 (`python -I skills/akinator/scripts/akinator_coverage.py . --strict` fails a numbered rule that names none). Rule numbers are unique since
 2026-12-24; older documents may cite the two renumbered rules as "rule 6", "rule 21" or "rule 22" (see rules 29 and 30).
@@ -33,7 +38,7 @@ These rules supplement `AGENTS.md` and `CLAUDE.md`. Each says where it is enforc
 
 ## Knowledge
 
-17. Akinator runs on every change, by every agent and every tool, with no command typed: ask, resolve, audit, plan, implement, document, skillify, rule, contextify, memoize, index and sync, verify (`skills/akinator/SKILL.md`, where each station lands: `context/akinator-station-map.md`). Docs, the wiki (`docs/wiki/`), skills, rules, context and memory change in the same commit as the code; a typo or formatting-only change records `knowledge delta: none, because <reason>`. This repository is the knowledge base: there is no other wiki or tracker, so every request, decision, lesson and small fact is written here (requests in `docs/wiki/requirements/`, decisions in `docs/wiki/decisions/`, lessons in `memory/`), except a private fact, which is left out and named as left out. Before finishing, go through the whole request once more and check each decision in it has a line. A procedure done twice becomes a skill. Enforced by: the routers (`AGENTS.md`, `CLAUDE.md`, `CODEX.md`, `GEMINI.md`, `.cursor/rules/akinator.mdc`, `.github/copilot-instructions.md`), the `.claude/` project skill and prompt reminder, `scripts/docs-with-code.mjs` (the commit-msg hook and CI refuse a commit that changes code without a document and a `Docs:` line; `tests/unit/docs-with-code.test.ts`), `python -I skills/akinator/scripts/akinator_wiki.py check` and `akinator_coverage.py . --strict`, review. Decision: `docs/adr/0009-akinator-runs-on-every-change.md`.
+17. Akinator runs on every change and every commit, by every agent and every tool, with no command typed, and the final report lists the knowledge delta by path: ask, resolve, audit, plan, implement, document, skillify, rule, contextify, memoize, index and sync, verify (`skills/akinator/SKILL.md`, where each station lands: `context/akinator-station-map.md`). Docs, the wiki (`docs/wiki/`), skills, rules, context and memory change in the same commit as the code; a typo or formatting-only change records `knowledge delta: none, because <reason>`. This repository is the knowledge base: there is no other wiki or tracker, so every request, decision, lesson and small fact is written here (requests in `docs/wiki/requirements/`, decisions in `docs/wiki/decisions/`, lessons in `memory/`), except a private fact, which is left out and named as left out. Before finishing, go through the whole request once more and check each decision in it has a line. A procedure done twice becomes a skill. Enforced by: the routers (`AGENTS.md`, `CLAUDE.md`, `CODEX.md`, `GEMINI.md`, `.cursor/rules/akinator.mdc`, `.github/copilot-instructions.md`), the `.claude/` project skill and prompt reminder, `scripts/docs-with-code.mjs` (the commit-msg hook and CI refuse a commit that changes code without a document and a `Docs:` line; `tests/unit/docs-with-code.test.ts`), `python -I skills/akinator/scripts/akinator_wiki.py check` and `akinator_coverage.py . --strict`, review. Decision: `docs/adr/0009-akinator-runs-on-every-change.md`.
 18. Every meaningful change records why for the business, why for the product and why technically, before and after, the date, who asked, the alternatives, and the tests actually run with their results: in the change record (`CHANGELOG.md`, the wiki's changes home), the feature page it touches (`docs/wiki/features/`) and `CHANGELOG.md`. An unknown fact is written as `_Unknown - ask the owner and record the answer._`, never guessed. Enforced by: `akinator_wiki.py check` and `gaps`, review.
 
 ## The owner's desktop
@@ -88,6 +93,12 @@ These rules supplement `AGENTS.md` and `CLAUDE.md`. Each says where it is enforc
 ## Waiting for a release
 
 38. Nobody waits idle for a release. One agent waits for it and checks it (CI, Release, the installed VSIX); the others keep coding, testing, committing and pushing. Work that passed its local tests is committed and pushed at once, one landing at a time. When a newer version appears while the waiting agent is still watching, it checks that one, which contains the older ones. A red run is still fixed before other work (`skills/ship-to-main-safely`). Added 2026-12-25 (owner order). Enforced by: review; `npm run ship` reports a superseded run and names the newer commit to watch.
+
+## Money, search and the panel (added 2026-12-30)
+
+39. Paid media is asked about in every mode that allows it, Bypass included, and a change that loosens web access names the exact operation it loosens. Enforced by: `tests/unit/owner-web-and-media-answers.test.ts`.
+40. A search or glob answer never names a file `read` would refuse: links are judged where they end, and the shipped secret list and written deny rules apply to every result. Enforced by: `tests/unit/search-path-rules.test.ts`, `tests/unit/vscode-filesystem-private-files.test.ts`.
+41. The webview never names a command to run. A page sends a number and the host looks it up in its own last page. Enforced by: `tests/unit/panel-pages.test.ts`.
 
 ## Enforcement
 

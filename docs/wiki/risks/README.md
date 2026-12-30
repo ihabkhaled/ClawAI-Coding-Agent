@@ -120,3 +120,15 @@ Counts after this addition: open 12 (adds R24, R27), mitigated 5 (adds R25, R28)
 Review when: a risk is closed, a feature is proven live, or the owner confirms a likelihood.
 
 Last verified 2026-12-24.
+
+## Added 2026-12-30
+
+- **R30 1.164.0 to 1.178.0 were not run in a real editor before this record (open).** Panel pages, the mode selector,
+  reload of tabs, delete against the server and the new cards have unit and headless browser tests at most. Likelihood:
+  Medium. Impact: Medium. Owner: _Unknown - ask the owner and record the answer._
+- **R31 Bypass permissions removes the person from the loop (accepted).** After web text too. Mitigation: switched on
+  by the person only, never under an organization limit, paid media and desktop actions still ask
+  ([ADR 0025](../../adr/0025-bypass-permissions-is-a-user-only-mode-under-the-organization-ceiling.md)).
+- **R32 Search and paid-media tools are on by default (accepted).** A query leaves the machine without a question in
+  Auto; an older server that does not know `AUTO` research may refuse a chat turn. Mitigation: paid media asks; Off
+  removes the web tool. The older-server case was not tried.

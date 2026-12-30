@@ -136,6 +136,8 @@ test.describe('dictate and the add menu', () => {
 test.describe('context ring', () => {
   test('shows the share used and opens the breakdown', async ({ page }) => {
     await expect(page.locator('#contextRing')).toBeHidden();
+    // The meter measures once after the first state and hides itself; let that pass first.
+    await page.waitForTimeout(1_000);
     // The reading the host sends is covered by the context meter tests; this checks the mirror.
     await page.evaluate(() => {
       const meter = document.querySelector<HTMLElement>('#contextMeter');

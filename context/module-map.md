@@ -154,3 +154,17 @@ not built by esbuild. The webview host validates every message from it with zod 
 
 A module family is added, renamed or removed, a layer rule in `eslint.config.mjs` changes, or a row's file count is
 off by more than a handful. Counts were taken from the tree at version 1.148.0. Last verified: 2026-12-24.
+
+## Added between 1.163.0 and 1.178.0
+
+The counts above are from 1.148.0 and were not recomputed.
+
+| Responsibility                                              | Files                                                                                                                                                                            |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tool rows, details, live line, turn summary, plan checklist | `src/core/tool-row*`, `tool-detail*`, `turn-summary*`, `src/services/runtime-tool-rows*`, `media/extras/tool-*`, `turn-summary.*`, `plan-checklist.*`                            |
+| Answer Markdown                                             | `src/core/answer-markdown*`                                                                                                                                                      |
+| Mode selector, pickers, composer bar                        | `src/webview/chat-mode-markup*`, `extras/composer-bar-extra.ts`, `extras/pickers-extra.ts`, `media/extras/composer-bar.*`, `pickers.*`                                           |
+| Panel pages                                                 | `src/services/panel-pages/`, `src/services/features/panel-pages-*`, `src/core/panel-page.types.ts`, `extras/panel-pages-extra.ts`                                                |
+| Bypass, plain reads, permission reading                     | `src/core/bypass-permissions.ts`, `plain-read.ts`, `src/services/configuration-permission.ts`                                                                                    |
+| Safe search results, run ownership                          | `src/core/searchable-path.ts`, `run-owner.ts`, `src/infrastructure/search-link-target.ts`                                                                                        |
+| Stop, continue, timeouts                                    | `src/core/abort-race.ts`, `stop-grace.constants.ts`, `command-timeout*`, `src/services/runtime-budget-continuation*`, `runtime-cancel-on-abort.ts`, `runtime-abandoned-start.ts` |
