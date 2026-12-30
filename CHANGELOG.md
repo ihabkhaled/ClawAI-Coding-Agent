@@ -2,6 +2,10 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.180.0
+
+- Fixed: a development-only package (`minimatch`, used to build and lint) was updated for a new security advisory. Nothing in the installed extension changes.
+
 ## 1.179.0
 
 - Changed: sign-in has one server choice that sets both the server and the web app. A custom server can name a different web app address, and App connections still sets the two apart.

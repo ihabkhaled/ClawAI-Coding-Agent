@@ -254,3 +254,5 @@ GitHub keeps `refs/pull/*` of closed pull requests: only GitHub Support can purg
 - The largest gap an audit found (2026-12-24): owner orders were kept in private notes and never written here. Rule 17 now says where.
 - Guarding the commit is not enough: `status`, `restore`, `worktree add` and `gh` also run a repository's programs. Put a git
   check in front of the spawn (`prepareGitSpawn`), never beside one caller (2026-12-24).
+- The `npm run ship` preflight does not run the dependency scan: a new advisory shows only as a red Security scan after
+  the push. Fix the package and ship a new release (2026-12-30, `minimatch`).

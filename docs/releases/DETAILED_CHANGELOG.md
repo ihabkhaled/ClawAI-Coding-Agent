@@ -2,6 +2,10 @@
 
 This file holds the engineering log for 1.98.0, 1.99.0 and 1.169.0: internal notes, decisions and verification detail. It was not kept for the releases between them (checked 2026-12-24). For those releases the detail is in [`docs/changes/`](../changes/), the commit messages and the longer entries of the changelog. Why it stopped: _Unknown - ask the owner and record the answer._ The short, user-facing release notes are in [CHANGELOG.md](../../CHANGELOG.md).
 
+## 1.180.0
+
+- `minimatch` override raised to ^11.0.25 (GHSA-p9q2-3w37-w9wr, medium, dev dependency). The 1.179.0 Security scan failed on it after the push.
+
 ## 1.179.0
 
 - Sign-in (F-02): one server choice (Cloud, Local, Custom) sets the server and the web app; a custom choice can name a different web app address. Two differing saved addresses show as Custom so Connect keeps them.

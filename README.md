@@ -17,6 +17,8 @@ helpers (a second model that approves routine actions, CI watch, pull request
 review) that are off until you turn them on. The details are in
 [CHANGELOG.md](CHANGELOG.md).
 
+Version 1.180.0 delivers a security update to a development package.
+
 Version 1.179.0 delivers one server choice at sign-in, a searchable model list and restyled result and approval cards.
 
 Version 1.178.0 delivers automatic web research and file and media creation, with a question before any paid media.
