@@ -2290,6 +2290,7 @@
   "Your message is too long to rewrite.": "你的消息太长，无法改写。",
   "Your message was taken into account": "已采纳你的消息",
   "Your messages (estimated)": "你的消息（估算）",
+  "Your model {0} was retired by its provider. You are now on {1}.": "提供商已停用您的模型 {0}。您现在使用的是 {1}。",
   "Your operating system will show native administrator consent.": "操作系统将显示原生管理员授权提示。",
   "Your organization does not allow {0}: {1}": "您的组织不允许 {0}：{1}",
   "Your organization's policy requires a stricter approval mode than the one chosen.": "你的组织策略要求使用比所选模式更严格的审批模式。",

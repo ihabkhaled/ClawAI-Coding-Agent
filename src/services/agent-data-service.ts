@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 
 import { fetchCreditWallet } from '../backend/credit-wallet-client';
+import { successorModelKey } from '../core/retired-models';
 
 import type { BackendClient } from '../backend/backend-client';
 import type { AccountEpoch } from '../core/account-epoch';
@@ -65,6 +66,17 @@ export async function refreshAccountUsage(
   state.update({ usage, wallet });
 }
 
+/** The offered replacement of a picked model that is missing because its provider retired it. */
+function retiredPickSuccessor(
+  routingMode: string,
+  selectedModel: string,
+  listed: (key: string) => boolean,
+): string | undefined {
+  if (routingMode !== 'MANUAL_MODEL' || listed(selectedModel)) return undefined;
+  const successor = successorModelKey(selectedModel);
+  return successor !== undefined && listed(successor) ? successor : undefined;
+}
+
 export async function refreshAgentData(
   backend: BackendClient,
   configuration: ConfigurationService,
@@ -93,17 +105,26 @@ export async function refreshAgentData(
   ) {
     return;
   }
-  if (!accountEpoch.isCurrent(epoch) || !isRefreshCurrent(refreshEpoch, refresh)) {
-    return;
-  }
   const current = configuration.read();
-  const { routingMode, selectedModel } = current;
-  // The pick is kept, never swapped for automatic: that could spend money on a
+  const { routingMode } = current;
+  const listed = (key: string): boolean => models.catalog.some((model) => model.key === key);
+  const successor = retiredPickSuccessor(routingMode, current.selectedModel, listed);
+  const moved: string[] = [];
+  if (successor !== undefined) {
+    await configuration.selectManual(successor);
+    if (!accountEpoch.isCurrent(epoch) || !isRefreshCurrent(refreshEpoch, refresh)) return;
+    moved.push(
+      vscode.l10n.t(
+        'Your model {0} was retired by its provider. You are now on {1}.',
+        current.selectedModel,
+        successor,
+      ),
+    );
+  }
+  const selectedModel = successor ?? current.selectedModel;
+  // Any other missing pick is kept, never swapped for automatic: that could spend money on a
   // model the user did not choose. Sending with it is refused until they pick.
-  const gone =
-    routingMode === 'MANUAL_MODEL' &&
-    selectedModel !== '' &&
-    !models.catalog.some((model) => model.key === selectedModel);
+  const gone = routingMode === 'MANUAL_MODEL' && selectedModel !== '' && !listed(selectedModel);
   const goneWarning = vscode.l10n.t(
     'Your picked model {0} is not available now. Pick another model: nothing is sent to a different one.',
     selectedModel,
@@ -113,7 +134,7 @@ export async function refreshAgentData(
     connected: true,
     entitlements: models.entitlements,
     history,
-    modelWarnings: gone ? [...models.warnings, goneWarning] : models.warnings,
+    modelWarnings: [...models.warnings, ...moved, ...(gone ? [goneWarning] : [])],
     models: models.catalog,
     organizationPolicy,
     routingMode,

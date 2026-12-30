@@ -2290,6 +2290,7 @@
   "Your message is too long to rewrite.": "رسالتك أطول من أن تُعاد صياغتها.",
   "Your message was taken into account": "تم أخذ رسالتك في الاعتبار",
   "Your messages (estimated)": "رسائلك (تقديري)",
+  "Your model {0} was retired by its provider. You are now on {1}.": "أوقف المزوّد نموذجك {0}. أنت الآن على {1}.",
   "Your operating system will show native administrator consent.": "سيعرض نظام التشغيل نافذة الموافقة الأصلية للمسؤول.",
   "Your organization does not allow {0}: {1}": "مؤسستك لا تسمح بـ {0}: {1}",
   "Your organization's policy requires a stricter approval mode than the one chosen.": "تتطلب سياسة مؤسستك وضع موافقة أكثر صرامة من الوضع المختار.",

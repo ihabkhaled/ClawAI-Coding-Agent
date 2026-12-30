@@ -2290,6 +2290,7 @@
   "Your message is too long to rewrite.": "Your message is too long to rewrite.",
   "Your message was taken into account": "Your message was taken into account",
   "Your messages (estimated)": "Your messages (estimated)",
+  "Your model {0} was retired by its provider. You are now on {1}.": "Your model {0} was retired by its provider. You are now on {1}.",
   "Your operating system will show native administrator consent.": "Your operating system will show native administrator consent.",
   "Your organization does not allow {0}: {1}": "Your organization does not allow {0}: {1}",
   "Your organization's policy requires a stricter approval mode than the one chosen.": "Your organization's policy requires a stricter approval mode than the one chosen.",

@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('vscode', () => ({
   l10n: {
-    t: (message: string, value: string) => message.replace('{0}', value),
+    t: (message: string, value: string, next = '') =>
+      message.replace('{0}', value).replace('{1}', next),
   },
 }));
 
@@ -18,6 +19,46 @@ function deferred<T>() {
   });
   return { promise, resolve: (value: T) => resolve?.(value) };
 }
+
+describe('refreshAgentData with a retired pick', () => {
+  async function refreshWith(catalog: { key: string }[]) {
+    const selectManual = vi.fn(async (_key: string) => undefined);
+    const update = vi.fn();
+    await refreshAgentData(
+      {
+        getUsage: vi.fn(async () => undefined),
+        getOrganizationPolicy: vi.fn(async () => undefined),
+        listThreads: vi.fn(async () => []),
+      } as never,
+      {
+        read: () => ({
+          historyLimit: 50,
+          routingMode: 'MANUAL_MODEL',
+          selectedModel: 'OLLAMA:qwen3.5:397b',
+        }),
+        selectManual,
+      } as never,
+      { refresh: async () => ({ catalog, entitlements: undefined, warnings: [] }) } as never,
+      { snapshot: { connected: true }, update } as never,
+      new AccountEpoch(),
+    );
+    const patch = update.mock.calls[0]?.[0] as { selectedModel: string; modelWarnings: string[] };
+    return { selectManual, patch };
+  }
+
+  it('moves to the successor and says so', async () => {
+    const { selectManual, patch } = await refreshWith([{ key: 'OLLAMA:glm-5.3' }]);
+    expect(selectManual).toHaveBeenCalledWith('OLLAMA:glm-5.3');
+    expect(patch.selectedModel).toBe('OLLAMA:glm-5.3');
+    expect(patch.modelWarnings.join(' ')).toContain('retired by its provider');
+  });
+
+  it('keeps the pick when the successor is not offered', async () => {
+    const { selectManual, patch } = await refreshWith([]);
+    expect(selectManual).not.toHaveBeenCalled();
+    expect(patch.selectedModel).toBe('OLLAMA:qwen3.5:397b');
+  });
+});
 
 describe('refreshAgentData', () => {
   it('keeps a picked model that is gone, says so, and switches to nothing', async () => {

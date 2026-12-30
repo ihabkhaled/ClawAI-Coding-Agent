@@ -26,7 +26,7 @@ A unit or fixture check is enough, or no real backend is available (report the l
 
 ```bash
 CLAW_LIVE_EMAIL=... CLAW_LIVE_PASSWORD=... node scripts/live-rounds.mjs \
-  --models=kimi-k3,glm-5.2 --scenarios=git-commit --repeat=3 --json=rounds.json
+  --models=kimi-k3,glm-5.4 --scenarios=git-commit --repeat=3 --json=rounds.json
 ```
 
 Flags (always `--name=value`): `--models`, `--scenarios` (default: the 8 scenarios marked

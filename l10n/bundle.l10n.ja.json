@@ -2290,6 +2290,7 @@
   "Your message is too long to rewrite.": "メッセージが長すぎるため書き直せません。",
   "Your message was taken into account": "メッセージが反映されました",
   "Your messages (estimated)": "あなたのメッセージ（推定）",
+  "Your model {0} was retired by its provider. You are now on {1}.": "モデル {0} はプロバイダーによって提供終了になりました。現在は {1} を使用しています。",
   "Your operating system will show native administrator consent.": "オペレーティングシステムが標準の管理者同意画面を表示します。",
   "Your organization does not allow {0}: {1}": "組織の設定により {0} は許可されていません: {1}",
   "Your organization's policy requires a stricter approval mode than the one chosen.": "組織のポリシーにより、選択したモードより厳しい承認モードが必要です。",

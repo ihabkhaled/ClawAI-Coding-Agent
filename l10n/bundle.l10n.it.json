@@ -2290,6 +2290,7 @@
   "Your message is too long to rewrite.": "Il messaggio è troppo lungo per essere riscritto.",
   "Your message was taken into account": "Il tuo messaggio è stato preso in considerazione",
   "Your messages (estimated)": "I tuoi messaggi (stima)",
+  "Your model {0} was retired by its provider. You are now on {1}.": "Il tuo modello {0} è stato ritirato dal fornitore. Ora usi {1}.",
   "Your operating system will show native administrator consent.": "Il sistema operativo mostrerà la richiesta nativa di consenso dell’amministratore.",
   "Your organization does not allow {0}: {1}": "La tua organizzazione non consente {0}: {1}",
   "Your organization's policy requires a stricter approval mode than the one chosen.": "Il criterio della tua organizzazione richiede una modalità di approvazione più rigida di quella scelta.",

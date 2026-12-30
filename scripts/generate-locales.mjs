@@ -49,6 +49,7 @@ import { sideBarPlacementTranslations } from './side-bar-placement-translations.
 import { sharedMeterTranslations } from './shared-meter-translations.mjs';
 import { engineReviewTranslations } from './engine-review-translations.mjs';
 import { modelChoiceTranslations } from './model-choice-translations.mjs';
+import { retiredModelTranslations } from './retired-model-translations.mjs';
 import { diagnosticReportTranslations } from './diagnostic-report-translations.mjs';
 import { desktopControlTranslations } from './desktop-control-translations.mjs';
 import { emptyStateTranslations } from './empty-state-translations.mjs';
@@ -4938,6 +4939,7 @@ function translate(locale, message) {
     modelCostTranslations[locale][message] ??
     walkthroughMarkdownTranslations[locale][message] ??
     modelChoiceTranslations[locale][message] ??
+    retiredModelTranslations[locale][message] ??
     engineReviewTranslations[locale][message] ??
     diagnosticReportTranslations[locale][message] ??
     desktopControlTranslations[locale][message] ??

@@ -2,6 +2,10 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.183.0
+
+- Changed: if the model you picked is retired by its provider, the agent moves you to its replacement and tells you which one.
+
 ## 1.182.0
 
 - Added: in Compare + Judge you can pick the judge, from the same searchable model list (also in the Judge Responses command). Without a pick the first selected model judges, as before.

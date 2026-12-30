@@ -2290,6 +2290,7 @@
   "Your message is too long to rewrite.": "ข้อความของคุณยาวเกินกว่าจะเขียนใหม่ได้",
   "Your message was taken into account": "ข้อความของคุณถูกนำไปพิจารณาแล้ว",
   "Your messages (estimated)": "ข้อความของคุณ (โดยประมาณ)",
+  "Your model {0} was retired by its provider. You are now on {1}.": "ผู้ให้บริการยุติโมเดล {0} แล้ว ตอนนี้คุณใช้ {1}",
   "Your operating system will show native administrator consent.": "ระบบปฏิบัติการจะแสดงคำขอความยินยอมของผู้ดูแลระบบแบบเนทีฟ",
   "Your organization does not allow {0}: {1}": "องค์กรของคุณไม่อนุญาต {0}: {1}",
   "Your organization's policy requires a stricter approval mode than the one chosen.": "นโยบายองค์กรของคุณกำหนดให้ใช้โหมดการอนุมัติที่เข้มงวดกว่าโหมดที่เลือก",

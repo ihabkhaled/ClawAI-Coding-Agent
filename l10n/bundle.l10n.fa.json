@@ -2290,6 +2290,7 @@
   "Your message is too long to rewrite.": "پیام شما برای بازنویسی بیش از حد طولانی است.",
   "Your message was taken into account": "پیام شما در نظر گرفته شد",
   "Your messages (estimated)": "پیام‌های شما (تخمینی)",
+  "Your model {0} was retired by its provider. You are now on {1}.": "ارائه‌دهنده مدل {0} شما را بازنشسته کرد. اکنون از {1} استفاده می‌کنید.",
   "Your operating system will show native administrator consent.": "سیستم‌عامل شما درخواست بومی رضایت مدیر را نمایش می‌دهد.",
   "Your organization does not allow {0}: {1}": "سازمان شما {0} را مجاز نمی‌داند: {1}",
   "Your organization's policy requires a stricter approval mode than the one chosen.": "سیاست سازمان شما حالت تأییدی سخت‌گیرانه‌تر از حالت انتخاب‌شده می‌خواهد.",

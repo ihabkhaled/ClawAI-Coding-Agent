@@ -25,7 +25,7 @@ import { LIVE_ROUND_SCENARIOS } from './live-rounds.scenarios.mjs';
  *
  * Usage:
  *   CLAW_LIVE_EMAIL=… CLAW_LIVE_PASSWORD=… node scripts/live-rounds.mjs
- *   --models=kimi-k3,glm-5.2   pick models (default: CLAW_ROUND_MODELS or kimi-k3)
+ *   --models=kimi-k3,glm-5.4   pick models (default: CLAW_ROUND_MODELS or kimi-k3)
  *   --scenarios=git-commit,…   pick scenarios (default: all)
  *   --repeat=3                 run each pair this many times
  *   --json=path                write the full result matrix for evidence

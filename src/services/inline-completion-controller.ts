@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { localDay, usageOn } from '../core/inline-completion-budget';
 import { INLINE_DAILY_DEFAULT, INLINE_DAILY_MAXIMUM } from '../core/inline-completion.constants';
+import { successorModelKey } from '../core/retired-models';
 import { zeroRetentionPosture } from '../core/zero-retention-posture';
 
 import { userSetting } from './feature-settings';
@@ -127,7 +128,8 @@ export class InlineCompletionController implements vscode.Disposable {
 
   private storedModelKey(): string | undefined {
     const stored = this.host.context.globalState.get<unknown>(INLINE_MODEL_STATE_KEY);
-    return typeof stored === 'string' && stored.length > 0 ? stored : undefined;
+    if (typeof stored !== 'string' || stored.length === 0) return undefined;
+    return successorModelKey(stored) ?? stored;
   }
 
   /** Never falls back to another model: that one may cost more or keep data elsewhere. */

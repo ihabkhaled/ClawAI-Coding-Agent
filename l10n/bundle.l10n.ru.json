@@ -2290,6 +2290,7 @@
   "Your message is too long to rewrite.": "Сообщение слишком длинное, чтобы его переписать.",
   "Your message was taken into account": "Ваше сообщение учтено",
   "Your messages (estimated)": "Ваши сообщения (оценка)",
+  "Your model {0} was retired by its provider. You are now on {1}.": "Провайдер прекратил поддержку модели {0}. Теперь используется {1}.",
   "Your operating system will show native administrator consent.": "Операционная система покажет стандартный запрос согласия администратора.",
   "Your organization does not allow {0}: {1}": "Ваша организация не разрешает {0}: {1}",
   "Your organization's policy requires a stricter approval mode than the one chosen.": "Политика вашей организации требует более строгого режима подтверждения, чем выбранный.",
