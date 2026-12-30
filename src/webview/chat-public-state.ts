@@ -212,6 +212,7 @@ export function toPublicChatState(snapshot: ExtensionSnapshot) {
     modelRunsTools: selectedModelRunsTools(snapshot),
     models: snapshot.models.map(publicModelEntry),
     effortMode: snapshot.effortMode,
+    modelEffort: snapshot.modelEffort,
     speedMode: snapshot.speedMode,
     permissionMode: clampToOrganizationFloor(
       snapshot.permissionMode,

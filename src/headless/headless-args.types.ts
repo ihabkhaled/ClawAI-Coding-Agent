@@ -1,5 +1,6 @@
 import type { EffortMode } from '../core/effort-mode';
 import type { FallbackModel } from '../core/fallback-model-list';
+import type { ModelEffort } from '../core/model-effort';
 import type { ResearchMode } from '../core/research-mode';
 import type { SpeedMode } from '../core/speed-mode';
 import type { ToolLimitValues } from '../core/tool-limits.types';
@@ -75,6 +76,7 @@ export interface HeadlessInvocation {
   readonly doneCheckGates?: readonly GateName[] | undefined;
   /** `--effort`: the run budget from the editor's Effort table. Replaces `--budget`. */
   readonly effort?: EffortMode | undefined;
+  readonly modelEffort?: ModelEffort | undefined;
   /** `--speed`: parallel workspace lookups while context is collected. */
   readonly speed?: SpeedMode | undefined;
   /** `--context-mode` with `--context-file` and `--context-selection`. */

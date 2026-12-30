@@ -41,6 +41,7 @@ export function renderChatNavigationMarkup(translated: ChatMarkupTranslator): st
       <div id="chatNavBookmarkList" class="chat-nav-bookmarks" tabindex="-1" hidden>
         <p id="chatNavNoBookmarks" class="chat-nav-empty">${translated('No bookmarked answers yet')}</p>
         <ul id="chatNavBookmarkItems" class="chat-nav-items"></ul>
+        <button id="chatNavBookmarksClose" class="quiet-button" type="button">${translated('Close')}</button>
       </div>
       <p id="chatNavAnnouncer" class="sr-only" role="status"></p>
     </section>`;

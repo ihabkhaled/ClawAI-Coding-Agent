@@ -41,12 +41,12 @@ parallel one.
 | Infra | environments, deploy, install, runbooks | [docs/wiki/infra/](infra/) | 5 | 2 |
 | Observability | logs, metrics, traces, alerts | [docs/wiki/observability/](observability/) | 1 | 4 |
 | Security | secret handling, auth, threat model | [docs/SECURITY.md](../SECURITY.md) (adopted); also [SECURITY.md](../../SECURITY.md), [docs/wiki/security/](security/) | 4 | 0 |
-| Testing | test strategy, coverage, user acceptance (UAT) | [docs/TESTING.md](../TESTING.md) (adopted); also [docs/qa/](../qa/), [docs/wiki/testing/](testing/) | 4 | 7 |
+| Testing | test strategy, coverage, user acceptance (UAT) | [docs/TESTING.md](../TESTING.md) (adopted); also [docs/qa/](../qa/), [docs/wiki/testing/](testing/) | 6 | 7 |
 | UX | design system, UX decisions, accessibility | [docs/wiki/ux/](ux/) | 1 | 5 |
 | Project | milestones, status, delivery | [docs/wiki/project/](project/) | 1 | 0 |
 | Risks | open risks, owner, mitigation | [docs/wiki/risks/](risks/) | 1 | 0 |
-| Decisions | the decision log - business and technical decisions, the ADR index | [docs/adr/](../adr/) (adopted); also [docs/wiki/decisions/](decisions/) | 31 | 0 |
-| Changes | one change record per meaningful change - before, change, now, why | [docs/changes/](../changes/) (adopted); also [CHANGELOG.md](../../CHANGELOG.md), [docs/wiki/changes/](changes/) | 34 | 1 |
+| Decisions | the decision log - business and technical decisions, the ADR index | [docs/adr/](../adr/) (adopted); also [docs/wiki/decisions/](decisions/) | 33 | 0 |
+| Changes | one change record per meaningful change - before, change, now, why | [docs/changes/](../changes/) (adopted); also [CHANGELOG.md](../../CHANGELOG.md), [docs/wiki/changes/](changes/) | 40 | 1 |
 | History | every version and revision, what shipped when | [docs/releases/](../releases/) (adopted); also [docs/wiki/history/](history/) | 5 | 8 |
 | Glossary | terms - the domain words a newcomer meets, and what each means here | [docs/wiki/glossary.md](glossary.md) | 1 | 1 |
 | Onboarding | how a newcomer, or a fresh agent, gets productive | [README.md (section: Quick start)](../../README.md#quick-start) (adopted) | 1 | 0 |

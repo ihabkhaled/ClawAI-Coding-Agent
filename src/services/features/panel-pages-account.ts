@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 
+import { DEFAULT_MODEL_EFFORT } from '../../core/model-effort';
 import { stringList } from '../../core/opt-in-tool-settings';
 import { editorAccountUsageRows } from '../account-usage-wording';
 
@@ -44,7 +45,12 @@ export function settingsPage(snapshot: ExtensionSnapshot): PanelPage {
         heading: vscode.l10n.t('Models'),
         rows: [
           editRow(vscode.l10n.t('Default model'), snapshot.selectedModel, 'clawAI.selectModel'),
-          open(vscode.l10n.t('Effort'), snapshot.effortMode, 'clawAI.effortMode'),
+          open(vscode.l10n.t('Run size'), snapshot.effortMode, 'clawAI.effortMode'),
+          open(
+            vscode.l10n.t('Model effort'),
+            snapshot.modelEffort ?? DEFAULT_MODEL_EFFORT,
+            'clawAI.modelEffort',
+          ),
           open(vscode.l10n.t('Permission mode'), snapshot.permissionMode, 'clawAI.permissionMode'),
           open(vscode.l10n.t('Output style'), text(setting('outputStyle')), 'clawAI.outputStyle'),
         ],

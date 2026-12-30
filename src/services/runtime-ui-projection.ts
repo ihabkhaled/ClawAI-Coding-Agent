@@ -7,6 +7,7 @@ import { commandOutput, editDiff } from '../core/tool-detail';
 import { hiddenFromDiffs } from '../infrastructure/vscode-private-files';
 
 import { offerLimitAction } from './limit-refusal-notice';
+import { RuntimeAnswerPreview } from './runtime-answer-preview';
 import { localizedFailure } from './runtime-failure-wording';
 import { type ModelFallbackReason, type RuntimeApprovalPhase } from './runtime-studio.types';
 import { ToolRows } from './runtime-tool-rows';
@@ -125,6 +126,10 @@ export class RuntimeUiProjector {
   private warnedLowSteps = false;
   /** Turns whose text is the answer: their summary only repeats its first line. */
   private readonly answerTurns = new Set<string>();
+  /** The answer while it is being written; replaced by the real one. */
+  private readonly preview = new RuntimeAnswerPreview(
+    (text) => void this.view()?.postEvent({ type: 'ANSWER_PREVIEW', text }, this.requestId),
+  );
   /** One row per call, rewritten in place as the call starts, waits and finishes. */
   private readonly rows = new ToolRows(
     (row) => void this.view()?.postEvent({ ...row }, this.requestId),
@@ -194,6 +199,7 @@ export class RuntimeUiProjector {
   project(event: RuntimeEvent): void {
     const terminal = TERMINAL_KINDS[event.type];
     if (terminal !== undefined) {
+      this.preview.clear();
       this.terminal = terminal;
       this.reason = readReason(event.payload);
       return;
@@ -202,6 +208,8 @@ export class RuntimeUiProjector {
       this.projectUsage(event.payload);
       return;
     }
+    if (this.preview.take(event)) return;
+    if (event.type === 'tool.requested') this.preview.clear();
     if (this.projectTool(event)) {
       return;
     }
@@ -210,6 +218,7 @@ export class RuntimeUiProjector {
       if (text.length === 0) {
         return;
       }
+      this.preview.clear();
       this.answer += text;
       this.answerTurns.add(readText(event.payload, 'turnId'));
       this.logger.info('runtime delta posted', {
@@ -316,6 +325,7 @@ export class RuntimeUiProjector {
   async settleStopped(signal: AbortSignal): Promise<void> {
     if (!signal.aborted || this.settled) return;
     this.settled = true;
+    this.preview.clear();
     // A stop leaves no call to finish, so any row still running would spin forever.
     this.rows.stopOpen();
     // Not a result: a stopped request has no answer. The card only drops its "working" state.
@@ -342,6 +352,7 @@ export class RuntimeUiProjector {
       return;
     }
     this.settled = true;
+    this.preview.clear();
     // Nothing will complete these rows now, so close them rather than leave them running.
     this.rows.stopOpen();
     this.logger.info('runtime run terminalized', {

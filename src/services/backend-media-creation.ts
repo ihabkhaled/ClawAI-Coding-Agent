@@ -16,7 +16,7 @@ import type {
 const MESSAGES_READ = 10;
 
 /** The signed-in calls, on one client: signing in again half way must not split a creation. */
-function transportFor(client: BackendClient): MediaCreationTransport {
+export function mediaTransportFor(client: BackendClient): MediaCreationTransport {
   return {
     catalog: async () => mediaModelsFrom(await client.getConnectorModels()),
     openThread: async (title, signal) => {
@@ -69,7 +69,7 @@ export function backendMediaCreation(
   backend: () => BackendClient,
   timing: MediaCreationTiming = {},
 ): MediaCreationPort {
-  const port = (): MediaCreationPort => mediaCreationClient(transportFor(backend()), timing);
+  const port = (): MediaCreationPort => mediaCreationClient(mediaTransportFor(backend()), timing);
   return {
     models: (signal) => port().models(signal),
     create: (request, options) => port().create(request, options),

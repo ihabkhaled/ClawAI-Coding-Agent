@@ -5,8 +5,8 @@ import { z } from 'zod';
 import { isSensitiveWorkspacePath } from './workspace-path-policy';
 
 export const MAX_ATTACHMENTS = 10;
-export const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
-export const MAX_ATTACHMENT_TOTAL_BYTES = 50 * 1024 * 1024;
+export const MAX_ATTACHMENT_BYTES = 50 * 1024 * 1024;
+export const MAX_ATTACHMENT_TOTAL_BYTES = 100 * 1024 * 1024;
 
 const ALLOWED_ATTACHMENT_MIME_TYPES = new Set([
   // B6a — kept in step with AUDIO_MIME_TYPES in claw-file-service; the

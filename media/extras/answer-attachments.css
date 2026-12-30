@@ -1,0 +1,60 @@
+/* Sources and file cards under an answer. Logical properties only, so right-to-left mirrors. */
+.answer-attachments {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-block-start: var(--sp-2);
+  font-size: var(--fs-sm);
+}
+
+.answer-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2);
+  border: 1px solid var(--claw-border);
+  border-radius: var(--radius-sm);
+}
+
+.answer-file-name {
+  flex: 1;
+  min-inline-size: 10ch;
+}
+
+.answer-sources > summary {
+  inline-size: fit-content;
+  color: var(--claw-muted);
+  cursor: pointer;
+}
+
+.answer-sources-list {
+  margin: var(--sp-1) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.answer-source {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  max-inline-size: 100%;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--vscode-textLink-foreground, var(--claw-accent));
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.answer-source-host {
+  color: var(--claw-muted);
+}
+
+.answer-source:focus-visible,
+.answer-sources > summary:focus-visible {
+  outline: 2px solid var(--vscode-focusBorder, var(--claw-accent));
+  outline-offset: 1px;
+}

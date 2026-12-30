@@ -1,6 +1,7 @@
 import type { AgentMode } from '../core/agent-mode.types';
 import type { ApprovalRequestInput } from '../core/approval-broker';
 import type { EffortMode } from '../core/effort-mode';
+import type { ModelEffort } from '../core/model-effort';
 import type { RankedPermissionMode } from '../core/organization-permission-floor';
 import type { OutputStyle } from '../core/output-style.types';
 import type { PermissionMode, PermissionOperation } from '../core/permission-policy.types';
@@ -24,6 +25,7 @@ export interface SessionConfigurationPort {
   selectAgentMode(mode: AgentMode): Promise<void>;
   selectViewDensity(density: ViewDensity): Promise<void>;
   selectEffortMode(mode: EffortMode): Promise<void>;
+  selectModelEffort(level: ModelEffort): Promise<void>;
   selectSpeedMode(mode: SpeedMode): Promise<void>;
   selectPermissionMode(mode: PermissionMode): Promise<boolean>;
   /** Bypass is named in the user's settings and has not been confirmed. */
@@ -38,6 +40,7 @@ export interface SessionStatePort {
     agentMode?: AgentMode;
     viewDensity?: ViewDensity;
     effortMode?: EffortMode;
+    modelEffort?: ModelEffort;
     speedMode?: SpeedMode;
     permissionMode?: PermissionMode;
   }): void;

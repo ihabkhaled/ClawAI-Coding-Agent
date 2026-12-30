@@ -30,6 +30,8 @@ export async function handleSelectionControl(
     await actions.selectAgentMode(request.mode);
   } else if (request.type === 'selectEffortMode') {
     await actions.selectEffortMode(request.mode);
+  } else if (request.type === 'selectModelEffort') {
+    await actions.selectModelEffort(request.level);
   } else if (request.type === 'selectSpeedMode') {
     await actions.selectSpeedMode(request.mode);
   } else if (request.type === 'selectPermissionMode') {

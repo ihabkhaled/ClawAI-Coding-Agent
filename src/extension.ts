@@ -122,6 +122,7 @@ export function activate(context: vscode.ExtensionContext): ClawTestApi | undefi
     modelWarnings: [],
     models: [],
     effortMode: configuration.effortMode,
+    modelEffort: configuration.modelEffort,
     speedMode: configuration.speedMode,
     permissionMode: configuration.permissionMode,
     routingMode: configuration.routingMode,
@@ -238,6 +239,7 @@ export function activate(context: vscode.ExtensionContext): ClawTestApi | undefi
       selectAgentMode: (mode) => coordinator.sessionControls.selectAgentMode(mode),
       selectViewDensity: (density) => coordinator.sessionControls.selectViewDensity(density),
       selectEffortMode: (mode) => coordinator.sessionControls.selectEffortMode(mode),
+      selectModelEffort: (level) => coordinator.sessionControls.selectModelEffort(level),
       selectSpeedMode: (mode) => coordinator.sessionControls.selectSpeedMode(mode),
       selectModel: (modelKey) => coordinator.commands.selectModel(modelKey),
       selectPermissionMode: (mode, confirmed) =>

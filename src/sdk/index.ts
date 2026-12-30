@@ -99,6 +99,7 @@ export type {
   AgentContextResult,
 } from './agent-context.types';
 export type { EffortMode } from '../core/effort-mode';
+export type { ModelEffort } from '../core/model-effort';
 export type { SpeedMode } from '../core/speed-mode';
 export type { ToolLimitKey, ToolLimitValues } from '../core/tool-limits.types';
 export { resolveToolLimits, toolLimitProblem } from '../core/tool-limits';

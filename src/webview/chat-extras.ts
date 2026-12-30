@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { answerAttachmentsExtra } from './extras/answer-attachments-extra';
 import { answerRichExtra } from './extras/answer-rich-extra';
 import { browserEvidenceExtra } from './extras/browser-evidence-extra';
 import { chatNavigationExtra } from './extras/chat-navigation-extra';
@@ -28,6 +29,7 @@ import type { ChatMarkupTranslator } from './chat-markup.types';
 /** Every extra the panel loads, in the order it is drawn. */
 export const CHAT_EXTRAS: readonly ChatExtra[] = [
   answerRichExtra,
+  answerAttachmentsExtra,
   contextMeterExtra,
   goalModeExtra,
   browserEvidenceExtra,

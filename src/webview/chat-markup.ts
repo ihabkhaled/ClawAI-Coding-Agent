@@ -209,6 +209,7 @@ export function renderChatMarkup(input: ChatMarkupInput): string {
         </select>
       </label>
       <p id="modelSelectionError" class="model-selection-error" role="alert" tabindex="-1" hidden></p>
+      <input id="modelSearch" class="model-search" type="search" dir="auto" autocomplete="off" aria-label="${translated('Search models')}" placeholder="${translated('Search models')}">
       <div id="modelChecks" class="model-checks" role="group" aria-describedby="modelSelectionHelp modelSelectionError"></div>
       <p id="modelSelectionHelp" class="model-selection-help">${translated('Choose between 2 and 5 models.')}</p>
     </section>
@@ -317,11 +318,11 @@ export function renderChatMarkup(input: ChatMarkupInput): string {
     data-attachment="${translated('attachment')}"
     data-attaching-files="${translated('Attaching files…')}"
     data-attachment-empty="${translated('Empty files cannot be attached.')}"
-    data-attachment-limit-summary="${translated('{0}/10 attachments · {1}/50 MiB')}"
+    data-attachment-limit-summary="${translated('{0}/10 attachments · {1}/100 MiB')}"
     data-attachment-read-failed="${translated('This file could not be attached.')}"
     data-attachment-secret-blocked="${translated('This file looks like it holds a secret and cannot be attached.')}"
-    data-attachment-too-large="${translated('Each attachment must be 25 MiB or smaller.')}"
-    data-attachment-total-too-large="${translated('Attachments must total 50 MiB or less.')}"
+    data-attachment-too-large="${translated('Each attachment must be 50 MiB or smaller.')}"
+    data-attachment-total-too-large="${translated('Attachments must total 100 MiB or less.')}"
     data-attachment-too-many="${translated('You can attach up to 10 files.')}"
     data-attachment-type-unsupported="${translated('This file type is not supported.')}"
     data-attachments="${translated('Attachments')}"

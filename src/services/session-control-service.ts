@@ -12,6 +12,7 @@ import { composePrompt } from '../core/prompt-composition';
 
 import type { AgentMode } from '../core/agent-mode.types';
 import type { EffortMode } from '../core/effort-mode';
+import type { ModelEffort } from '../core/model-effort';
 import type {
   PermissionDecision,
   PermissionMode,
@@ -84,6 +85,16 @@ function sayOrganizationLimit(): void {
   void vscode.window.showWarningMessage(
     vscode.l10n.t(
       "Your organization's policy requires a stricter approval mode than the one chosen.",
+    ),
+  );
+}
+
+/** Bypass is stored but waits as Ask while the policy is unknown, so say it. */
+function sayBypassWaits(mode: PermissionMode, organizationPolicy: unknown): void {
+  if (mode !== 'BYPASS_PERMISSIONS' || modeUnderPolicy(mode, organizationPolicy) !== 'ASK') return;
+  void vscode.window.showInformationMessage(
+    vscode.l10n.t(
+      "Bypass permissions is waiting for your organization's policy to load. ClawAI asks before each action until it does.",
     ),
   );
 }
@@ -234,6 +245,13 @@ export class SessionControlService {
     });
   }
 
+  selectModelEffort(level: ModelEffort): Promise<void> {
+    return this.enqueueMutation(async () => {
+      await this.configuration.selectModelEffort(level);
+      this.state.update({ modelEffort: level });
+    });
+  }
+
   selectSpeedMode(mode: SpeedMode): Promise<void> {
     return this.enqueueMutation(async () => {
       await this.configuration.selectSpeedMode(mode);
@@ -268,6 +286,7 @@ export class SessionControlService {
           ),
         );
       }
+      if (selected) sayBypassWaits(mode, this.state.snapshot.organizationPolicy);
       // When the choice did not take effect, show the mode that did.
       this.state.update({
         permissionMode: selected ? mode : this.configuration.read().permissionMode,

@@ -1,5 +1,5 @@
 /**
- * Choices of model and effort that a folder's own settings file can name.
+ * Choices of model, run size and model effort that a folder's own settings file can name.
  *
  * They decide what a run costs, so a cloned repository must not be able to
  * pick them silently. A value named at workspace or folder scope applies only
@@ -8,6 +8,7 @@
  */
 export const FOLDER_CHOICE_KEYS = [
   'effortMode',
+  'modelEffort',
   'routingMode',
   'selectedModel',
   'fallbackModels',

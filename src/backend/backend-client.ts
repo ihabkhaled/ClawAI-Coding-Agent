@@ -42,6 +42,7 @@ import {
 } from './contracts';
 import { submitFeedback, type FeedbackSubmission } from './feedback-client';
 import { deleteFile, uploadFile } from './file-client';
+import { type FileRequester } from './file-client.types';
 import { type IntegrationRequester } from './integration-contracts';
 import { fetchModelAccess } from './model-access-client';
 import { type ModelAccessEntry, type ModelAccessQuery } from './model-access-client.types';
@@ -258,11 +259,8 @@ export class BackendClient {
   /** GET seam for the usage breakdown reads. See `usage-breakdown-client`. */
   readonly usageRequest: Requester = (path, schema) => this.request(path, schema);
 
-  readonly fileRequest = <T>(
-    path: string,
-    schema: z.ZodType<T>,
-    options: { method: 'POST' | 'DELETE'; body?: unknown; signal?: AbortSignal },
-  ): Promise<T> => this.request(path, schema, options);
+  readonly fileRequest: FileRequester = (path, schema, options) =>
+    this.request(path, schema, options);
 
   /** POST seam for the research endpoints. See `research-client`. */
   readonly researchPost: ResearchRequester = (path, schema, options) =>

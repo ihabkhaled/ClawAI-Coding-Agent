@@ -3,7 +3,7 @@ import * as vscode from 'vscode';
 
 vi.mock('vscode', () => ({
   l10n: { t: (message: string) => message },
-  window: { showWarningMessage: vi.fn() },
+  window: { showInformationMessage: vi.fn(), showWarningMessage: vi.fn() },
 }));
 
 import { SessionControlService } from '../../src/services/session-control-service';

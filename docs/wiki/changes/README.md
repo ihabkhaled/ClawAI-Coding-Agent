@@ -40,15 +40,21 @@ What this answers: what changed in the product, release by release, and where th
 | 2026-12-29 | [tool rows](../../changes/2026-12-29-tool-rows.md)                                                                 | One updating row per tool call                                                         |
 | 2026-12-29 | [chat redesign](../../changes/2026-12-29-chat-redesign.md)                                                         | One message box, grouped rows, inline approval card                                    |
 | 2026-12-29 | [narration lines](../../changes/2026-12-29-narration-lines.md)                                                     | The model's sentence shows between the rows                                            |
+| 2026-12-30 | [composer options that act](../../changes/2026-12-30-composer-options-that-act.md)                                 | Commands in Chat and Compare, honest context list, compare search                      |
 | 2026-12-30 | [auto-continue, reads and Enter](../../changes/2026-12-30-auto-continue-reads-and-enter.md)                        | Released in 1.184.0                                                                    |
 | 2026-12-30 | [bypass still asks](../../changes/2026-12-30-bypass-still-asks.md)                                                 | Bypass permissions still asks before destructive, administrator and production actions |
 | 2026-12-29 | [bypass permissions](../../changes/2026-12-29-bypass-permissions.md)                                               | A mode that asks nothing, and two mode fixes                                           |
 | 2026-12-29 | [run limits and stop](../../changes/2026-12-29-run-limits-and-stop.md)                                             | 1.164.0 to 1.168.0                                                                     |
 | 2026-12-29 | [approvals, search and Speed](../../changes/2026-12-29-approvals-search-and-speed.md)                              | 1.172.0 to 1.177.0                                                                     |
+| 2026-12-30 | [big attachments](../../changes/2026-12-30-big-attachments.md)                                                     | 50 MiB per file, 100 MiB per message, uploaded in pieces                               |
+| 2026-12-30 | [tables, links and right-to-left answers](../../changes/2026-12-30-tables-links-rtl-answers.md)                    | Tables, clickable web links, direction per block                                       |
+| 2026-12-30 | [charts, sources and file cards](../../changes/2026-12-30-charts-sources-file-cards.md)                            | Charts drawn; sources and made files under an answer                                   |
+| 2026-12-30 | [live answer preview](../../changes/2026-12-30-live-answer-preview.md)                                             | Dimmed text while the model writes; off on the server by default                       |
 | 2026-12-30 | [retired model successor](../../changes/2026-12-30-retired-model-successor.md)                                     | Released in 1.183.0                                                                    |
 | 2026-12-30 | [every chat opens with the board](../../changes/2026-12-30-board-opens-every-chat.md)                              | Released in 1.182.0                                                                    |
 | 2026-12-30 | [new design, pages and defaults](../../changes/2026-12-30-new-design-pages-and-defaults.md)                        | 1.178.0                                                                                |
 | 2026-12-30 | [Compare judge picker](../../changes/2026-12-30-compare-judge-picker.md)                                           | Pick the judge; a local first model no longer breaks the verdict                       |
+| 2026-12-30 | [effort reaches the model](../../changes/2026-12-30-effort-reaches-the-model.md)                                   | "Run size" and a new "Model effort" control                                            |
 
 ## Latest releases
 

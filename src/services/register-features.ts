@@ -1,5 +1,6 @@
 import { registerAfterEditChecks } from './features/after-edit-checks-feature';
 import { registerAgentsOverview } from './features/agents-overview-feature';
+import { registerAnswerAttachments } from './features/answer-attachments-feature';
 import { registerAnswerRich } from './features/answer-rich-feature';
 import { registerBrowserEvidence } from './features/browser-evidence-feature';
 import { registerChatNavigation } from './features/chat-navigation-feature';
@@ -54,6 +55,7 @@ import type { FeatureDisposable, FeatureHost, RegisterFeature } from './feature-
 const FEATURES: readonly RegisterFeature[] = [
   registerAfterEditChecks,
   registerAgentsOverview,
+  registerAnswerAttachments,
   registerAnswerRich,
   registerBrowserEvidence,
   registerChatNavigation,

@@ -19,7 +19,9 @@ A VS Code view, command or setting only (`skills/add-a-command-or-view`).
 
 1. `src/webview/extras/<name>-extra.ts` exports a `ChatExtra` (`id`, optional `markup`).
 2. Add it to `CHAT_EXTRAS` in `src/webview/chat-extras.ts`, in drawing order.
-3. `media/extras/<name>.js` and `.css`: plain files, text only, no `innerHTML`.
+3. `media/extras/<name>.js` and `.css`: plain files, text only, no `innerHTML`. Both file names are the extra's `id`.
+4. Data from saved messages: ask the host with `clawExtras.threadId()` (see `answer-attachments`) instead of editing
+   `media/chat.js`.
 
 **A page** (a list opened from More actions):
 

@@ -1,3 +1,4 @@
+import { CHART_FENCE_LANGUAGE } from './answer-chart.constants';
 import {
   ANSWER_INLINE_MATH_MAX_LENGTH,
   ANSWER_RICH_BLOCK_MAX_SOURCE_LENGTH,
@@ -26,7 +27,7 @@ const BARE_SYMBOL_PATTERN = /^[a-zA-Z](?:\([a-zA-Z, ]{1,40}\))?$/u;
 const MATH_SIGN_PATTERN = /[\\^_=+\-*/<>\d]/u;
 
 /**
- * Splits an answer into plain-text runs and rich blocks (fenced ```mermaid diagrams, `$$...$$` and
+ * Splits an answer into plain-text runs and rich blocks (fenced ```chart and ```mermaid blocks, `$$...$$` and
  * `\[...\]` formulas, `\(...\)` formulas in a sentence), in document order. Pure and offline.
  *
  * Other code (a fence of any language, or `inline code`) is skipped whole, so a shell script's `$$` is
@@ -135,7 +136,7 @@ function matchFence(markdown: string, bodyStart: number, length: number): Answer
     const close = line.trim();
     if (close.startsWith(fence) && ONLY_BACKTICKS_PATTERN.test(close)) {
       const end = lineBreak + 1 + line.trimEnd().length;
-      const block = mermaidBlock(
+      const block = fencedBlock(
         info,
         markdown.slice(infoEnd + 1, Math.max(lineBreak, infoEnd + 1)),
       );
@@ -164,12 +165,19 @@ function tildeFenceEnd(markdown: string, index: number, fence: string): number {
   return markdown.length;
 }
 
-function mermaidBlock(info: string, body: string): AnswerRichBlock | undefined {
+function fencedBlock(info: string, body: string): AnswerRichBlock | undefined {
   const source = body.replace(/\r$/u, '');
-  return info.trim() === MERMAID_FENCE_LANGUAGE &&
+  const language = info.trim();
+  const kind =
+    language === MERMAID_FENCE_LANGUAGE
+      ? 'mermaid'
+      : language === CHART_FENCE_LANGUAGE
+        ? 'chart'
+        : undefined;
+  return kind !== undefined &&
     source.trim() !== '' &&
     source.length <= ANSWER_RICH_BLOCK_MAX_SOURCE_LENGTH
-    ? { kind: 'mermaid', source }
+    ? { kind, source }
     : undefined;
 }
 

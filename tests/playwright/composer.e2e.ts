@@ -1,3 +1,5 @@
+import { truncate, writeFile } from 'node:fs/promises';
+
 import { expect, test } from '@playwright/test';
 
 import { fakeStripeKey } from '../helpers/fake-secrets';
@@ -297,15 +299,15 @@ test('rejects empty and unsupported files before adding composer chips', async (
   await expect(page.locator('#prompt')).toBeFocused();
 });
 
-test('rejects oversized attachments before reading their bytes', async ({ page }) => {
-  await page.locator('#attachmentInput').setInputFiles({
-    name: 'too-large.mp4',
-    mimeType: 'video/mp4',
-    buffer: Buffer.alloc(25 * 1024 * 1024 + 1),
-  });
+test('rejects oversized attachments before reading their bytes', async ({ page }, testInfo) => {
+  // A real file: Playwright refuses an in-memory one over 50 MB.
+  const path = testInfo.outputPath('too-large.mp4');
+  await writeFile(path, '');
+  await truncate(path, 50 * 1024 * 1024 + 1);
+  await page.locator('#attachmentInput').setInputFiles(path);
 
   await expect(page.locator('#attachmentStatus')).toHaveText(
-    'Each attachment must be 25 MiB or smaller.',
+    'Each attachment must be 50 MiB or smaller.',
   );
   await expect(page.locator('#attachmentList')).toBeEmpty();
 });

@@ -4,10 +4,12 @@ export const PLACEHOLDER_MARK = '\u0000';
 // Bounded runs and no backreference, so a wall of backticks or stars stays linear. Bold hugs its
 // words and does not touch a letter, digit or slash, so "2**8" and "src/**" stay as written. The
 // boundary is ASCII only: Chinese, Japanese and Thai put no spaces around bold words.
+// Links come last: `[label](address)` (an image too: nothing is ever loaded), `<address>`, and an
+// address standing in a sentence. Every run is bounded.
 export const INLINE_PATTERN =
-  /(?<!`)``(?!`)((?:[^`\n]|`(?!`)){1,1000})``(?!`)|`([^`\n]{1,1000})`|(?<![A-Za-z0-9_*/\\])\*\*(?=[^\s*])([^*\n]{0,999}[^\s*])\*\*(?![A-Za-z0-9_*/\\])|\0(\d{1,6})\0/gu;
+  /(?<!`)``(?!`)((?:[^`\n]|`(?!`)){1,1000})``(?!`)|`([^`\n]{1,1000})`|(?<![A-Za-z0-9_*/\\])\*\*(?=[^\s*])([^*\n]{0,999}[^\s*])\*\*(?![A-Za-z0-9_*/\\])|\0(\d{1,6})\0|!?\[([^[\]\n]{1,500})\]\((https?:\/\/(?:[^\s()<>\0]|\([^\s()<>\0]{0,200}\)){1,2000})(?:[ \t]{1,20}"[^"\n]{0,300}")?\)|<(https?:\/\/[^\s<>\0]{1,2000})>|(?<![A-Za-z0-9])(https?:\/\/[!#-;=?-[\]-_a-~]{1,2000})/gu;
 export const MARKDOWN_PATTERN =
-  /`[^`\n]+`|\*\*[^*\n]+\*\*|^ {0,3}(?:`{3,}[^`\n]*$|~{3,}|#{1,6} |\|)|^[ \t]{0,12}(?:[-*+]|\d{1,9}[.)]) /mu;
+  /`[^`\n]+`|\*\*[^*\n]+\*\*|https?:\/\/|-:?[ \t]*\||^ {0,3}(?:`{3,}[^`\n]*$|~{3,}|#{1,6} |\|)|^[ \t]{0,12}(?:[-*+]|\d{1,9}[.)]) /mu;
 /** An opener: the fence characters, then a line that holds no backtick of its own. */
 export const FENCE_PATTERN = /^ {0,3}(`{3,}|~{3,})[^`\n]*$/u;
 /** A fence inside a list item, at any indent, with the same rule for its opener. */
@@ -22,3 +24,9 @@ export const TABLE_PATTERN = /^ {0,3}\|/u;
 export const BLOCK_PLACEHOLDER_PATTERN = /^\s*\0(\d{1,6})\0\s*$/u;
 /** Every placeholder in a piece of code or a table. */
 export const HELD_PATTERN = /\0(\d{1,6})\0/gu;
+
+/** One cell of the line under a table's header: dashes, with a colon where the column is aligned. */
+export const TABLE_DELIMITER_CELL_PATTERN = /^:?-+:?$/u;
+// invariant(wire): past these a table is shown as typed, so the panel never builds a huge grid.
+export const ANSWER_TABLE_MAX_COLUMNS = 30;
+export const ANSWER_TABLE_MAX_ROWS = 500;

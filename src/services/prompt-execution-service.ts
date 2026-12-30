@@ -52,6 +52,8 @@ interface PromptExecutionDependencies {
   conversations: ConversationSessionService;
   generations: GenerationScheduler;
   projectRules(request?: string): Promise<string>;
+  /** The instructions a slash command stands for; any other message comes back unchanged. */
+  expandSkill?(content: string): Promise<string>;
   /** Absent, every turn takes the older path. */
   runtimeChat?: RuntimeChatPort;
   state: ExtensionState;
@@ -72,6 +74,9 @@ export class PromptExecutionService {
     const modelCatalog = [...this.dependencies.state.snapshot.models];
     const selection = currentModelSelection(configuration, modelCatalog, input.modelKey);
     const requestId = input.requestId ?? randomUUID();
+    // What is sent; the queue entry, the title and `clientIntent` keep what was typed. Read before the
+    // conversation is held, so a command that cannot be read leaves nothing to release.
+    const sent = await this.expanded(input.content);
     const sessionId = await this.prepareConversation(
       admission,
       input.sessionId,
@@ -110,7 +115,7 @@ export class PromptExecutionService {
         requestId,
         selection,
         session,
-        prompt: () => Promise.resolve(input.content),
+        prompt: () => Promise.resolve(sent),
       },
     );
     if (routed) return;
@@ -134,7 +139,8 @@ export class PromptExecutionService {
           signal.throwIfAborted();
           const result = await this.dependencies.chat.send(
             {
-              content: session.preparePrompt(input.content),
+              content: session.preparePrompt(sent),
+              ...(sent === input.content ? {} : { clientIntent: input.content }),
               context: collected.files,
               contextReceipt: collected.receipt,
               ...selection,
@@ -240,7 +246,7 @@ export class PromptExecutionService {
             this.dependencies.activateThread(threadId, requestId);
           }
           const prompt = contextualPrompt(
-            session.preparePrompt(input.content),
+            session.preparePrompt(await this.expanded(input.content)),
             collected.files,
             collected.receipt,
           );
@@ -458,6 +464,10 @@ export class PromptExecutionService {
       captured === undefined
         ? this.dependencies.collect(contextMode, configuration, session, request, signal)
         : Promise.resolve(captured);
+  }
+
+  private async expanded(content: string): Promise<string> {
+    return (await this.dependencies.expandSkill?.(content)) ?? content;
   }
 
   /** Sends the turn as a V2 run when V2 carries all of it. False means: use the older path. */

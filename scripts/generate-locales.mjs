@@ -5,12 +5,14 @@ import { cwd, stdout } from 'node:process';
 import { agentBulkTranslations } from './agent-bulk-translations.mjs';
 import { agentFleetTranslations } from './agent-fleet-translations.mjs';
 import { authorizationPageTranslations } from './authorization-page-translations.mjs';
+import { effortTranslations } from './effort-translations.mjs';
 import { featureBacklogTranslations } from './feature-backlog-translations.mjs';
 import { copyrightTranslations } from './copyright-translations.mjs';
 import { conversationRewindTranslations } from './conversation-rewind-translations.mjs';
 import { integrationTranslations } from './integration-translations.mjs';
 import { pairingRetentionTranslations } from './pairing-retention-translations.mjs';
 import { parityComposerTranslations } from './parity-composer-translations.mjs';
+import { attachmentLimitTranslations } from './attachment-limit-translations.mjs';
 import { autoContinueTranslations } from './auto-continue-translations.mjs';
 import { bypassPermissionsTranslations } from './bypass-permissions-translations.mjs';
 import { permissionModeTranslations } from './permission-mode-translations.mjs';
@@ -55,6 +57,7 @@ import { diagnosticReportTranslations } from './diagnostic-report-translations.m
 import { desktopControlTranslations } from './desktop-control-translations.mjs';
 import { emptyStateTranslations } from './empty-state-translations.mjs';
 import { planChecklistTranslations } from './plan-checklist-translations.mjs';
+import { composerOptionsTranslations } from './composer-options-translations.mjs';
 import { turnSummaryTranslations } from './turn-summary-translations.mjs';
 import { approvalKindTranslations } from './approval-kind-translations.mjs';
 import { speedRoutingTranslations } from './speed-routing-translations.mjs';
@@ -62,6 +65,8 @@ import { composerBarTranslations } from './composer-bar-translations.mjs';
 import { chatDeleteTranslations } from './chat-delete-translations.mjs';
 import { panelPagesTranslations } from './panel-pages-translations.mjs';
 import { designCardsTranslations } from './design-cards-translations.mjs';
+import { answerCardTranslations } from './answer-card-translations.mjs';
+import { answerTableTranslations } from './answer-table-translations.mjs';
 
 const root = cwd();
 const localeNames = {
@@ -4855,6 +4860,7 @@ function translate(locale, message) {
   return (
     agentFleetTranslations[locale][message] ??
     agentBulkTranslations[locale][message] ??
+    effortTranslations[locale][message] ??
     copyrightTranslations[locale][message] ??
     featureBacklogTranslations[locale][message] ??
     mcpApprovalTranslations[locale][message] ??
@@ -4880,6 +4886,7 @@ function translate(locale, message) {
     fallbackCreditTranslations[locale][message] ??
     limitRefusalStatusBarTranslations[locale][message] ??
     permissionModeTranslations[locale][message] ??
+    attachmentLimitTranslations[locale][message] ??
     autoContinueTranslations[locale][message] ??
     bypassPermissionsTranslations[locale][message] ??
     pullRequestTranslations[locale][message] ??
@@ -4954,6 +4961,9 @@ function translate(locale, message) {
     chatDeleteTranslations[locale][message] ??
     panelPagesTranslations[locale][message] ??
     designCardsTranslations[locale][message] ??
+    answerTableTranslations[locale][message] ??
+    answerCardTranslations[locale][message] ??
+    composerOptionsTranslations[locale][message] ??
     message
   );
 }

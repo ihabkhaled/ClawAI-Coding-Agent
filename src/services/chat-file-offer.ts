@@ -37,10 +37,16 @@ function askWhere(format: string, name: string): Thenable<vscode.Uri | undefined
 }
 
 /** A copy only this user can read: the shared temp folder of a Linux machine is not private. */
-async function privateCopy(name: string, bytes: Uint8Array): Promise<vscode.Uri> {
+export async function privateCopy(name: string, bytes: Uint8Array): Promise<vscode.Uri> {
   const path = join(await mkdtemp(join(tmpdir(), 'clawai-file-')), name);
   await writeFile(path, bytes, { mode: 0o600, flag: 'wx' });
   return vscode.Uri.file(path);
+}
+
+/** Writes the file where the person chooses; nothing is written when they cancel. */
+export async function saveAs(name: string, format: string, bytes: Uint8Array): Promise<void> {
+  const target = await askWhere(format, name);
+  if (target !== undefined) await vscode.workspace.fs.writeFile(target, bytes);
 }
 
 async function openOrSave(format: string, id: string, bytes: Uint8Array): Promise<void> {
@@ -57,8 +63,7 @@ async function openOrSave(format: string, id: string, bytes: Uint8Array): Promis
     await vscode.env.openExternal(await privateCopy(name, bytes));
     return;
   }
-  const target = await askWhere(format, name);
-  if (target !== undefined) await vscode.workspace.fs.writeFile(target, bytes);
+  await saveAs(name, format, bytes);
 }
 
 /**

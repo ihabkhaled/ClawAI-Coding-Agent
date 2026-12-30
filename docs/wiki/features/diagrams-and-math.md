@@ -47,8 +47,9 @@
 ## Security
 
 - The answer is untrusted. The host sends numbers and text, never markup. The panel creates elements only from fixed
-  lists of tags and attributes, and puts text in with `textContent`. There are no links, scripts, images, inline
-  styles or remote loads, and the content security policy is unchanged.
+  lists of tags and attributes, and puts text in with `textContent`. There are no scripts, images, inline styles or
+  remote loads, a diagram or formula holds no link, and the content security policy is unchanged. Links in the answer's
+  own text are described in [SECURITY.md](../../SECURITY.md), "Links and tables in answers".
 - The request is checked with zod and capped at 200,000 characters.
 
 ## How to use

@@ -35,6 +35,7 @@ import {
   markSessionRead,
   syncSessions,
 } from './chat-session-sync';
+import { withEffortNotice } from './effort-notice';
 import { PanelReady } from './panel-ready';
 import { runPromptAdmissionFlow } from './prompt-admission-flow';
 import { RequestReplay } from './request-replay';
@@ -184,7 +185,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
   async postHistory(sessionId: string, messages: ChatMessage[]): Promise<void> {
     await this.postToSession(sessionId, {
       type: 'historyLoaded',
-      messages: publicHistoryMessages(messages),
+      messages: publicHistoryMessages(messages.map(withEffortNotice)),
     });
   }
 

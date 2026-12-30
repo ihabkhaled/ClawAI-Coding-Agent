@@ -90,6 +90,7 @@ const elements = {
   languageButton: byId('languageButton'),
   modelSelectionError: byId('modelSelectionError'),
   modelChecks: byId('modelChecks'),
+  modelSearch: byId('modelSearch'),
   modelSelect: byId('modelSelect'),
   judgeRow: byId('judgeModelRow'),
   judgeSelect: byId('judgeModel'),
@@ -99,6 +100,7 @@ const elements = {
   newChatButton: byId('newChatButton'),
   openFolderButton: byId('openFolderButton'),
   effortMode: byId('effortMode'),
+  modelEffort: byId('modelEffort'),
   speedMode: byId('speedMode'),
   permissionMode: byId('permissionMode'),
   contextWarning: byId('contextWarning'),
@@ -159,6 +161,7 @@ let currentSession = null;
 let pendingAgentMode = null;
 let pendingModel = null;
 let pendingEffortMode = null;
+let pendingModelEffort = null;
 let pendingSpeedMode = null;
 let pendingPermissionMode = null;
 // Asked in the panel where Bypass was picked, never in another tab.
@@ -173,15 +176,16 @@ const requestTokens = new Map();
 const requestInputs = new Map();
 // What a finished answer said before its diagrams and formulas were drawn; "Copy" copies this.
 const answerSources = new WeakMap();
+// Markdown, a formula, a web address, a table, or a right-to-left letter (laid out block by block).
 const DRAWABLE_ANSWER_PATTERN =
-  /`|\*\*|\$\$|\\\[|\\\(|^[ \t]{0,12}(?:[-*+]|\d{1,9}[.)]|#{1,6}) |^ {0,3}(?:~~~|\|)/mu;
+  /`|\*\*|\$\$|\\\[|\\\(|https?:\/\/|-:?[ \t]*\||[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]|^[ \t]{0,12}(?:[-*+]|\d{1,9}[.)]|#{1,6}) |^ {0,3}(?:~~~|\|)/mu;
 // The answer as it was written, for scripts that would otherwise read the drawn text.
 window.clawExtras.answerSource = (body) => answerSources.get(body) ?? body.textContent ?? '';
 const MAX_RETRY_INPUTS = 25;
 const MAX_RETRY_ATTACHMENT_CHARS = 32 * 1024 * 1024;
 const MAX_ATTACHMENTS = 10;
-const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
-const MAX_TOTAL_ATTACHMENT_BYTES = 50 * 1024 * 1024;
+const MAX_ATTACHMENT_BYTES = 50 * 1024 * 1024;
+const MAX_TOTAL_ATTACHMENT_BYTES = 100 * 1024 * 1024;
 // Mirrors the secret screening in src/core/chat-attachment.ts, which mirrors
 // src/core/workspace-path-policy.ts. The host is the boundary and blocks these
 // regardless; refusing here is what turns a bare "invalid request" into a
@@ -724,9 +728,25 @@ function appendReasoningActivity(requestId, streamState) {
 }
 
 /**
- * The newest step of every running request counts up, and says so when nothing
- * has arrived for a while: a long read and a hung run must not look the same.
+ * The answer while the model writes it, in its own dimmed block under the answer, so copy, bookmarks and token
+ * counts never read it. Plain text only. An empty text removes it.
  */
+function showAnswerPreview(responseBody, text) {
+  if (!responseBody) return;
+  const next = responseBody.nextElementSibling;
+  let preview = next?.classList.contains('answer-preview') ? next : null;
+  if (typeof text !== 'string' || text === '') {
+    preview?.remove();
+    return;
+  }
+  if (!preview) {
+    preview = document.createElement('div');
+    preview.className = 'answer-preview';
+    responseBody.after(preview);
+  }
+  preview.textContent = text;
+}
+
 function showStopped(requestId) {
   const responseBody = responseBodies.get(requestId);
   // Text already streamed stays; only the placeholder is replaced.
@@ -739,6 +759,10 @@ function showStopped(requestId) {
   activityLists.delete(requestId);
 }
 
+/**
+ * The newest step of every running request counts up, and says so when nothing
+ * has arrived for a while: a long read and a hung run must not look the same.
+ */
 function tickActivityClocks() {
   const now = Date.now();
   for (const [requestId, list] of activityLists) {
@@ -1510,6 +1534,7 @@ function renderModels(models) {
     modelGroup.append(options);
     elements.modelChecks.append(modelGroup);
   }
+  filterCompareModels();
   const active = activeModelValue();
   // A picked model that is gone stays shown as the pick, so nothing looks switched.
   if (!isRoutingStrategy(active) && !models.some((model) => model.key === active)) {
@@ -1570,6 +1595,42 @@ function renderSelectedModels() {
   elements.modelSelectionError.hidden = valid || selected.length === 0;
   if (!elements.modelSelectionError.hidden) {
     elements.modelSelectionError.textContent = labels.chooseModels;
+  }
+}
+
+// Chat's Workspace or None, held while the agent is selected. Never persisted over.
+let chatContext = null;
+
+// The agent reads the workspace with its own tools, so there only an attached file or
+// selection changes what is sent. Selection needs something selected in every mode.
+function syncContextOptions() {
+  const agent = elements.runMode.value === 'agent';
+  const select = elements.contextMode;
+  for (const option of select.options) {
+    const unused = agent && (option.value === 'workspace' || option.value === 'none');
+    option.hidden = unused;
+    option.disabled =
+      unused ||
+      (option.value === 'selection' && currentState.workspaceReadiness?.hasSelection === false);
+  }
+  if (agent && (select.value === 'workspace' || select.value === 'none')) {
+    chatContext = select.value;
+    select.value = 'smart';
+  } else if (!agent && chatContext !== null) {
+    if (select.value === 'smart') select.value = chatContext;
+    chatContext = null;
+  }
+}
+
+function filterCompareModels() {
+  const query = elements.modelSearch.value.trim().toLowerCase();
+  for (const group of elements.modelChecks.children) {
+    let shown = 0;
+    for (const row of group.querySelectorAll('.model-option')) {
+      row.hidden = query !== '' && !row.textContent.toLowerCase().includes(query);
+      if (!row.hidden) shown += 1;
+    }
+    group.hidden = shown === 0;
   }
 }
 
@@ -2522,6 +2583,9 @@ function reconcilePending(state) {
   if (pendingEffortMode === state.effortMode) {
     pendingEffortMode = null;
   }
+  if (pendingModelEffort === state.modelEffort) {
+    pendingModelEffort = null;
+  }
   if (pendingSpeedMode === state.speedMode) {
     pendingSpeedMode = null;
   }
@@ -2797,10 +2861,12 @@ function renderState(state) {
   elements.prompt.disabled = false;
   elements.modelSelect.disabled = false;
   elements.effortMode.disabled = false;
+  elements.modelEffort.disabled = false;
   elements.speedMode.disabled = false;
   elements.permissionMode.disabled = false;
   elements.workspaceSelect.disabled = state.busy;
   elements.effortMode.value = pendingEffortMode ?? state.effortMode ?? 'ULTRA';
+  elements.modelEffort.value = pendingModelEffort ?? state.modelEffort ?? 'MINIMAL';
   const speed = pendingSpeedMode ?? state.speedMode ?? '1X';
   // A stored 1.5X routes like 1X, and the list no longer offers it.
   elements.speedMode.value = speed === '1.5X' ? '1X' : speed;
@@ -2824,6 +2890,7 @@ function renderState(state) {
   // A question waits in the same queue; its own card is the only one that answers it.
   renderApproval(state.questionRequest === undefined ? state.approvalRequest : undefined);
   renderQuestion(state.questionRequest);
+  syncContextOptions();
   renderContextHint();
   syncControlTitles();
   autoGrowPrompt();
@@ -3926,7 +3993,14 @@ elements.runMode.addEventListener('change', () => {
     elements.runMode.value === 'compare' || elements.runMode.value === 'judge',
   );
   elements.judgeRow.hidden = elements.runMode.value !== 'judge';
+  // Compare sends the ticked models, never this one.
+  elements.modelSelect.closest('.model-control').hidden =
+    elements.runMode.value === 'compare' || elements.runMode.value === 'judge';
+  syncContextOptions();
+  renderContextHint();
 });
+
+elements.modelSearch.addEventListener('input', filterCompareModels);
 
 elements.modelChecks.addEventListener('change', renderSelectedModels);
 
@@ -3961,6 +4035,11 @@ function noteModelChange(key) {
 elements.effortMode.addEventListener('change', () => {
   pendingEffortMode = elements.effortMode.value;
   vscode.postMessage({ type: 'selectEffortMode', mode: pendingEffortMode });
+});
+
+elements.modelEffort.addEventListener('change', () => {
+  pendingModelEffort = elements.modelEffort.value;
+  vscode.postMessage({ type: 'selectModelEffort', level: pendingModelEffort });
 });
 
 elements.speedMode.addEventListener('change', () => {
@@ -4436,6 +4515,10 @@ window.addEventListener('message', (event) => {
     ) {
       responseBody.textContent = '';
     }
+    if (stream.type === 'ANSWER_PREVIEW') {
+      showAnswerPreview(responseBody, stream.text);
+      return;
+    }
     appendStreamActivity(message.requestId, stream);
     if (stream.type !== 'CONTENT_DELTA' && typeof stream.label === 'string') {
       elements.streamStatus.textContent = stream.label;
@@ -4472,6 +4555,7 @@ window.addEventListener('message', (event) => {
     applyCompareJudge(message.requestId, message);
   } else if (message?.type === 'result') {
     const responseBody = responseBodies.get(message.requestId);
+    showAnswerPreview(responseBody, '');
     const streamState = streamStates.get(message.requestId);
     if (streamState) {
       streamState.provider =
@@ -4506,6 +4590,7 @@ window.addEventListener('message', (event) => {
     activityLists.delete(message.requestId);
   } else if (message?.type === 'error') {
     const responseBody = responseBodies.get(message.requestId);
+    showAnswerPreview(responseBody, '');
     if (responseBody) {
       responseBody.textContent = message.message;
       const timeline = responseBody.closest('.timeline-item');

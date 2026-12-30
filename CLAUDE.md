@@ -63,6 +63,8 @@ Nobody waits idle for a release; one agent watches it (`docs/RULES.md` 38).
 ## Known traps
 
 - The Node version is written only in `.nvmrc`; to bump Node here, `skills/bump-node`.
+- A new kind of answer syntax must pass two gates, `DRAWABLE_ANSWER_PATTERN` (`media/chat.js`) and `MARKDOWN_PATTERN` (`src/core/answer-markdown.constants.ts`), or it is never drawn.
+- `src/core/text-direction*` is a copy of the web app's direction rules; change both sides and keep the same test sentences.
 - `coverage:scope` reads git-TRACKED files: `git add` a new file before running it.
 - A new file under `src/core/runtime/` must also be listed in `vitest.config.ts` coverage `include`, or `coverage:scope` fails the Linux gate (1.121.0, 2026-11-28).
 - `l10n:verify` diffs against git: regenerate (`l10n:build`) and stage, else it fails.

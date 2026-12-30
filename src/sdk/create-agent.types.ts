@@ -1,5 +1,6 @@
 import type { EffortMode } from '../core/effort-mode';
 import type { HeadlessExitCode, HeadlessOutcome } from '../core/headless-outcome.types';
+import type { ModelEffort } from '../core/model-effort';
 import type { StuckInfo } from '../core/repetition-guard.types';
 import type { ResearchMode } from '../core/research-mode';
 import type { SpeedMode } from '../core/speed-mode';
@@ -114,6 +115,8 @@ export interface AgentConfig {
    * long profile; maxTurns on a call still narrows it.
    */
   readonly effort?: EffortMode | undefined;
+  /** How hard the model itself thinks. Sent only when given; it never changes the run budget. */
+  readonly modelEffort?: ModelEffort | undefined;
   /**
    * The editor's Speed control. It sets how many workspace lookups run at once while
    * context is collected, and does nothing else: it never changes which files are read.

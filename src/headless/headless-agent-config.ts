@@ -96,6 +96,7 @@ export function agentConfigFor(input: {
     allowedTools: invocation.allowedTools,
     disallowedTools: invocation.disallowedTools,
     effort: invocation.effort,
+    modelEffort: invocation.modelEffort,
     speed: invocation.speed,
     context: invocation.context,
     research: invocation.research,

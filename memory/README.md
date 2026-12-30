@@ -3,6 +3,13 @@
 Dated lessons: what happened, why a rule exists, what to do next time. Rules say what must be done
 (`docs/RULES.md`); skills say how (`skills/`); memory says why and what bit us. Newest first.
 
+### A file type's extension carries its dot (2026-12-30)
+
+**What happened.** A saved picture would have been named `name..png`: `sniffMediaType().extensions` holds `.png`,
+file formats hold `png`.
+**Lesson.** Two lists of "extension" in one code base can differ by a dot.
+**Next time.** Assert the whole file name in the test, not only that something was saved.
+
 ### The task list never worked, and the unit tests were green (2026-12-30)
 
 **What happened.** `set-tasks` was refused (`$.tasks is not allowed`): the planning input schema never got the field.
@@ -11,6 +18,14 @@ called the executor directly, past both checks. Auto-continue, built on the task
 **Lesson.** A test that calls the executor proves neither what the registry admits nor what the runtime returns.
 **Next time.** Test a new operation through `admitRuntimeInvocation` with its real definition, assert the result is
 plain JSON, and try it in the real editor with the fake backend asking for the tool.
+
+### A right-to-left panel did not make Arabic answers right to left (2026-12-30)
+
+**What happened.** The panel mirrored for Arabic, but an answer block followed its first letter (`dir="auto"`), so a
+sentence opening with a brand name read left to right, and tables were left-to-right code.
+**Lesson.** Page direction and text direction are separate; `dir="auto"` is not a direction rule.
+**Next time.** Give every block of model text the direction from `src/core/text-direction.ts`, and test with a
+sentence that starts in English.
 
 ### A new chat started without the board (2026-12-30)
 
@@ -280,3 +295,5 @@ GitHub keeps `refs/pull/*` of closed pull requests: only GitHub Support can purg
   `await` without a disposed check, and a lock wait nothing could cancel (2026-12-30).
 - A catalog key is not the model that runs: a local Ollama model is keyed `OLLAMA:<name>` and runs as `local-ollama`.
   Send the server `provider:model` of the catalog entry, never the key (2026-12-30, the Compare judge).
+- Raising a limit is not done until the whole path takes the new size: the attachment limit went to 100 MiB while the
+  request queue still refused 30 MiB, and every unit test was green. Search for the next cap downstream (2026-12-30).

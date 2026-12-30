@@ -2,6 +2,14 @@
 
 This file holds the engineering log for 1.98.0, 1.99.0 and 1.169.0: internal notes, decisions and verification detail. It was not kept for the releases between them (checked 2026-12-24). For those releases the detail is in [`docs/changes/`](../changes/), the commit messages and the longer entries of the changelog. Why it stopped: _Unknown - ask the owner and record the answer._ The short, user-facing release notes are in [CHANGELOG.md](../../CHANGELOG.md).
 
+## 1.185.0
+
+- Four pieces built apart and landed as one release: rich answers (ADR 0030, 0031), composer options, Model effort with the live preview, and bigger attachments. Records: [`docs/changes/`](../changes/), dated 2026-12-30.
+- Found while merging: the request queue refused more than 30 MiB of attachments even when idle, so the new limits could not have been used. `MAX_PENDING_GENERATION_BYTES` now equals `MAX_ATTACHMENT_TOTAL_BYTES`.
+- A slash command is expanded before the conversation is held, so a command that cannot be read does not leave the conversation blocked.
+- `clawAI.modelEffort` / `--model-effort` / SDK `modelEffort` (monorepo ADR-340): sent as `X-Claw-Effort` on chat requests only when set. `clawAI.effortMode` stays the run budget.
+- `model.preview` `{turnId, text, hidden?}` (monorepo ADR-337): `RuntimeAnswerPreview` keeps it apart from the answer; the panel draws it with `textContent` in `.answer-preview`. Headless and SDK still read `model.delta` only.
+
 ## 1.184.0
 
 - Auto-continue (`src/services/runtime-budget-continuation.ts`): a `run.completed` is held back and a new run starts on the same thread when the task list written during this request still has pending or in-progress tasks, a tool succeeded in the run, nothing was refused, the request has no explicit scope and the limit is not reached. Off in Plan mode. Limit: `clawAI.agent.autoContinueMax` (application scope, default 10, 0 to 100).

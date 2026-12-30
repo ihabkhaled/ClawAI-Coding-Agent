@@ -36,6 +36,8 @@ The wiki's view of the same list, with the decisions that have no ADR, is
 | [0027](0027-approvals-ask-less-and-paid-media-always-asks.md)                             | Plain reads and web search run; paid media always asks                                               | accepted, 2026-12-30 (1.178.0)                        |
 | [0028](0028-the-panel-sends-page-numbers-never-commands.md)                               | Panel pages send numbers, never command names                                                        | accepted, 2026-12-30 (1.178.0)                        |
 | [0029](0029-every-new-chat-opens-with-the-progress-board.md)                              | Every new chat or window opens with the progress board                                               | accepted, 2026-12-30                                  |
+| [0030](0030-links-in-answers-are-opened-by-the-host.md)                                   | A link in an answer holds no address the panel can follow; the host opens it                         | accepted, 2026-12-30 (1.184.0)                        |
+| [0031](0031-stored-attachments-are-read-on-the-host.md)                                   | Sources and files of an answer are read on the host, and a chart is data                             | accepted, 2026-12-30 (1.185.0)                        |
 
 Write a new ADR when a change fixes a boundary, a protocol, a security
 posture or a deliberate trade-off that a later reader would otherwise undo.

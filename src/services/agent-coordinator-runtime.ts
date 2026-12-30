@@ -3,9 +3,11 @@ import { z } from 'zod';
 
 import { BackendClient } from '../backend/backend-client';
 import { isRoutingModeName } from '../core/configuration';
+import { effortFetch } from '../core/effort-header';
 import { MAX_ACTIVE_GENERATIONS } from '../core/generation-queue';
 import { DEFAULT_CONCURRENT_RUNS, effectiveRunLimit } from '../core/runtime/run-limit';
 
+import { pickedModelEffort } from './configuration-service';
 import { userSetting } from './feature-settings';
 import { generationConcurrencyKey, runtimeConcurrencyKey } from './generation-scheduler';
 
@@ -23,6 +25,7 @@ export function createBackendClient(
     backendUrl: configuration.backendUrl,
     timeoutMs: configuration.requestTimeoutMs,
     sessionVault,
+    fetcher: effortFetch(() => pickedModelEffort(vscode.workspace.getConfiguration('clawAI'))),
   });
 }
 

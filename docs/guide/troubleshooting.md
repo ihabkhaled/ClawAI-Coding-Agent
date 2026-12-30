@@ -131,7 +131,7 @@ that allowance is spent.
   (`clawAI.followAgent.enabled`). The [settings page](settings.md) lists them all.
 - **"Nearly out of room" or "Context nearly full".** The conversation is close to its
   limit. Choose **Summarize and continue**, or run **ClawAI: Compact Conversation**.
-- **Attachments are refused.** Limits are 10 files, 25 MiB each and 50 MiB in total,
+- **Attachments are refused.** Limits are 10 files, 50 MiB each and 100 MiB in total,
   and zero data retention refuses uploads.
 - **A feature is "refused" with zero data retention on.** Uploads, publishing, sharing,
   branching, comparing models and creating files or media need the server to keep

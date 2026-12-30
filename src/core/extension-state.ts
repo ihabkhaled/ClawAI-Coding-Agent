@@ -18,6 +18,7 @@ import type { EffortMode } from './effort-mode';
 import type { Finding } from './findings';
 import type { GenerationQueueSnapshot } from './generation-queue';
 import type { ModelCatalogEntry } from './model-catalog';
+import type { ModelEffort } from './model-effort';
 import type { PermissionMode } from './permission-policy.types';
 import type { CapabilityManifest } from './runtime/capability-manifest';
 import type { RuntimeProtocolSelection } from './runtime/runtime-negotiation';
@@ -36,6 +37,8 @@ export interface ExtensionSnapshot {
   agentMode: AgentMode;
   viewDensity: ViewDensity;
   effortMode: EffortMode;
+  /** Absent until the user picks one. */
+  modelEffort?: ModelEffort | undefined;
   speedMode: SpeedMode;
   approvalRequest: ApprovalRequest | undefined;
   questionRequest: UserQuestion | undefined;

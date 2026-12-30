@@ -1,22 +1,23 @@
+import { inlineParts } from './answer-inline';
 import {
   BLOCK_PLACEHOLDER_PATTERN,
   FENCE_CLOSE_PATTERN,
   FENCE_PATTERN,
   HEADING_PATTERN,
   HELD_PATTERN,
-  INLINE_PATTERN,
   ITEM_FENCE_PATTERN,
   LIST_PATTERN,
   TABLE_PATTERN,
 } from './answer-markdown.constants';
+import { readTable } from './answer-table';
 
 import type { ListMarker, PlacedParts, ReadBlock, ReadItem } from './answer-markdown.types';
 import type { AnswerRichListItem, AnswerRichPart } from './answer-rich-view.types';
 
 /**
- * The Markdown a chat answer normally uses (paragraphs, headings, lists, fenced code, tables kept as
- * code, `inline code` and bold) as parts for the panel. Never markup: every word stays a string.
- * Anything else, links included, stays as written.
+ * The Markdown a chat answer normally uses (paragraphs, headings, lists, tables, fenced code,
+ * `inline code`, bold and web links) as parts for the panel. Never markup: every word stays a
+ * string. Anything else stays as written.
  */
 export function markdownParts(
   text: string,
@@ -86,9 +87,21 @@ function readBlock(
       part: { children, kind: 'heading', level: (heading[1] ?? '').length },
     };
   }
-  if (TABLE_PATTERN.test(line)) return readTable(lines, index);
   const marker = listMarker(line);
-  return marker === undefined ? undefined : readList(lines, index, marker, placed);
+  return marker === undefined
+    ? readRows(lines, index, placed)
+    : readList(lines, index, marker, placed);
+}
+
+/** A table, or lines that open with a pipe without being one. */
+function readRows(
+  lines: readonly string[],
+  index: number,
+  placed: PlacedParts,
+): ReadBlock | undefined {
+  const table = readTable(lines, index, placed);
+  if (table !== undefined) return table;
+  return TABLE_PATTERN.test(lines[index] ?? '') ? readPipeLines(lines, index) : undefined;
 }
 
 function isInline(part: AnswerRichPart): boolean {
@@ -115,7 +128,8 @@ function closesFence(line: string, fence: string): boolean {
   return close?.startsWith(fence) === true;
 }
 
-function readTable(lines: readonly string[], index: number): ReadBlock {
+/** Lines that open with a pipe but are no table (no line of dashes under the first): as typed. */
+function readPipeLines(lines: readonly string[], index: number): ReadBlock {
   let end = index + 1;
   while (end < lines.length && TABLE_PATTERN.test(lines[end] ?? '')) end += 1;
   return { next: end, part: { kind: 'source', source: lines.slice(index, end).join('\n') } };
@@ -176,6 +190,13 @@ function readItem(
     const line = lines[at] ?? '';
     const marker = listMarker(line);
     if (at > index && marker !== undefined) break;
+    const table = at === index ? undefined : readTable(lines, at, placed, end);
+    if (table !== undefined) {
+      flush();
+      children.push(table.part);
+      at = table.next;
+      continue;
+    }
     const content = at === index ? first.text : line.trim();
     const fence = ITEM_FENCE_PATTERN.exec(content)?.[1];
     if (fence === undefined) {
@@ -237,22 +258,4 @@ function readList(
     next: end,
     part: { items, kind: 'list', ordered: first.ordered, start: first.start },
   };
-}
-
-function inlineParts(text: string, placed: PlacedParts): readonly AnswerRichPart[] {
-  const parts: AnswerRichPart[] = [];
-  let from = 0;
-  for (const match of text.matchAll(INLINE_PATTERN)) {
-    const [whole, fenced, single, strong, held] = match;
-    // A doubled span pads one space each side so that its own backticks can be written.
-    const code = fenced?.replace(/^ ([\s\S]*) $/u, '$1') ?? single;
-    if (match.index > from) parts.push({ kind: 'text', text: text.slice(from, match.index) });
-    if (code !== undefined) parts.push({ kind: 'code', text: code });
-    else if (strong !== undefined) {
-      parts.push({ children: inlineParts(strong, placed), kind: 'strong' });
-    } else parts.push(placed[Number(held)] ?? { kind: 'text', text: whole });
-    from = match.index + whole.length;
-  }
-  if (from < text.length) parts.push({ kind: 'text', text: text.slice(from) });
-  return parts;
 }

@@ -102,6 +102,7 @@ export function renderComposerMarkup(translated: ChatMarkupTranslator): string {
                   </label>
                   <div class="secondary-actions">
                     <button id="externalOutputButton" class="quiet-button external-output-button" type="button">${translated('Output folders')}</button>
+                    <p class="menu-note">${translated('Folders outside your project that you let the agent create or change files in. You approve each write.')}</p>
                     <button id="connectionSettingsButton" class="quiet-button external-output-button" type="button">${translated('App connections')}</button>
                   </div>
                 </div>
@@ -124,14 +125,24 @@ export function renderComposerMarkup(translated: ChatMarkupTranslator): string {
               <option value="AUTO">${translated('Automatic routing')}</option>
             </select>
           </label>
-          <label class="compact-control effort-control" for="effortMode"><span>${translated('Effort')}</span>
-            <select id="effortMode" aria-label="${translated('Effort')}" title="${translated('Ultra')}">
+          <label class="compact-control effort-control" for="effortMode"><span>${translated('Run size')}</span>
+            <select id="effortMode" aria-label="${translated('Run size')}" title="${translated('Ultra')}">
               <option value="LOW">${translated('Low')}</option>
               <option value="MEDIUM">${translated('Medium')}</option>
               <option value="HIGH">${translated('High')}</option>
               <option value="MAX">${translated('Max')}</option>
               <option value="XHIGH">${translated('xHigh')}</option>
               <option value="ULTRA">${translated('Ultra')}</option>
+            </select>
+          </label>
+          <label class="compact-control effort-control" for="modelEffort"><span>${translated('Model effort')}</span>
+            <select id="modelEffort" aria-label="${translated('Model effort')}" title="${translated('How hard the model thinks. Higher costs more.')}">
+              <option value="MINIMAL">${translated('Instant')}</option>
+              <option value="LOW">${translated('Low')}</option>
+              <option value="MEDIUM">${translated('Medium')}</option>
+              <option value="HIGH">${translated('High')}</option>
+              <option value="XHIGH">${translated('Extra high')}</option>
+              <option value="MAX">${translated('Max')}</option>
             </select>
           </label>
           <div class="actions">

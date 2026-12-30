@@ -238,13 +238,17 @@ async function runOnce(
   // signal does, so a cancel or --max-duration ends a wait as well as a run.
   const transport =
     config.transport ??
-    new HeadlessTransport(config.backendUrl ?? AGENT_SDK_DEFAULTS.backendUrl, {
-      ...config.retry,
-      signal: guard.signal,
-      onRetry: (notice) => {
-        emit({ type: 'run.retrying', ...notice });
+    new HeadlessTransport(
+      config.backendUrl ?? AGENT_SDK_DEFAULTS.backendUrl,
+      {
+        ...config.retry,
+        signal: guard.signal,
+        onRetry: (notice) => {
+          emit({ type: 'run.retrying', ...notice });
+        },
       },
-    });
+      config.modelEffort,
+    );
   const credential = { token: 'token' in config.auth ? config.auth.token : undefined };
   adoptRefreshableSession(transport, config.auth);
   const liveToken = liveTokenOf(transport, credential);

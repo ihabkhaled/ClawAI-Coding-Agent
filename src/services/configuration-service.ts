@@ -26,10 +26,7 @@ import {
 import { normalizeEffortMode } from '../core/effort-mode';
 import {
   answerFolderChoices,
-  folderChoiceApplies,
   namedFolderChoices,
-  namedValue,
-  ownValue,
   pendingFolderChoices,
   readFolderChoiceRecord,
   type FolderChoiceKey,
@@ -55,6 +52,7 @@ import {
   PERMISSION_CHOICE_KEY,
   ROUTING_MODE_CHOICE_KEY,
 } from './configuration-service.constants';
+import { folderGatedValue, writtenModelEffort } from './folder-choice-values';
 import { sandboxModeChoice } from './sandbox-mode-choice';
 
 import type { AgentMode } from '../core/agent-mode.types';
@@ -62,6 +60,7 @@ import type { CommandSandboxSettings } from '../core/command-sandbox.types';
 import type { AutoCompactionMode } from '../core/compaction-trigger.types';
 import type { EffortMode } from '../core/effort-mode';
 import type { LifecycleHook } from '../core/lifecycle-hook.types';
+import type { ModelEffort } from '../core/model-effort';
 import type { OutputStyle } from '../core/output-style.types';
 import type { PermissionMode } from '../core/permission-policy.types';
 import type { PluginSignaturePolicy, TrustedPublishers } from '../core/plugin-signature.types';
@@ -77,21 +76,16 @@ export function usePermissionChoiceStore(store: PermissionChoiceStore | undefine
   permissionChoices = store;
 }
 
-/**
- * A model or effort choice, with a folder's own settings used only after the
- * person said yes to exactly that value in this workspace. Without the private
- * store (a test, or an editor that gave none) nothing is held back.
- */
+/** A folder's own model or effort applies only after the person's yes. */
 function appliedValue(configuration: vscode.WorkspaceConfiguration, key: FolderChoiceKey): unknown {
-  if (permissionChoices === undefined) return configuration.get<unknown>(key);
-  const inspected = configuration.inspect<unknown>(key);
-  const named = namedValue(inspected);
-  const record = readFolderChoiceRecord(permissionChoices.get(FOLDER_CHOICES_KEY));
-  const harmless =
-    named === undefined ||
-    JSON.stringify(named) === JSON.stringify(ownValue(inspected)) ||
-    folderChoiceApplies(record, key, named);
-  return harmless ? configuration.get<unknown>(key) : ownValue(inspected);
+  return folderGatedValue(configuration, key, permissionChoices);
+}
+
+/** The model effort the user set themselves; only this is ever sent to the model. */
+export function pickedModelEffort(
+  configuration: vscode.WorkspaceConfiguration,
+): ModelEffort | undefined {
+  return writtenModelEffort(configuration, permissionChoices);
 }
 
 /** The user's selector choice for this workspace, else their own setting. */
@@ -207,6 +201,8 @@ export interface RuntimeConfiguration extends GlobalConfiguration {
   backendEnvironment?: ConnectionEnvironment;
   backendUrl: string;
   effortMode: EffortMode;
+  /** How hard the model thinks, only if the user set it. Never derived from the run size. */
+  modelEffort?: ModelEffort | undefined;
   speedMode: SpeedMode;
   frontendCustomUrl?: string;
   frontendEnvironment?: ConnectionEnvironment;
@@ -488,6 +484,7 @@ export class ConfigurationService {
       outputStyle: normalizeOutputStyle(configuration.get<unknown>('outputStyle')),
       hooks: userHooks(configuration),
       effortMode: normalizeEffortMode(appliedValue(configuration, 'effortMode')),
+      modelEffort: pickedModelEffort(configuration),
       speedMode: normalizeSpeedMode(configuration.get<unknown>('speedMode')),
       backendCustomUrl,
       backendEnvironment,
@@ -545,6 +542,13 @@ export class ConfigurationService {
       .getConfiguration('clawAI')
       .update('effortMode', mode, vscode.ConfigurationTarget.Workspace);
     await this.acceptOwnChoice(['effortMode']);
+  }
+
+  async selectModelEffort(level: ModelEffort): Promise<void> {
+    await vscode.workspace
+      .getConfiguration('clawAI')
+      .update('modelEffort', level, vscode.ConfigurationTarget.Workspace);
+    await this.acceptOwnChoice(['modelEffort']);
   }
 
   async selectSpeedMode(mode: SpeedMode): Promise<void> {

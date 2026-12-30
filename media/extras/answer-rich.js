@@ -1,9 +1,10 @@
 /* global document, window */
 
-// Draws the diagrams and formulas of finished answers. The host parses the answer and sends shapes
-// and MathML nodes back; this file only creates elements from fixed lists, and puts every piece of
-// answer text in with textContent. Until the reply arrives, and when none does, the answer stays as
-// plain text.
+// Draws finished answers: Markdown, tables, links, diagrams and formulas. The host parses the answer
+// and sends parts, shapes and MathML nodes back; this file only creates elements from fixed lists,
+// and puts every piece of answer text in with textContent. A link holds no address the webview could
+// follow: clicking it asks the host, which checks the address and opens it. Until the reply arrives,
+// and when none does, the answer stays as plain text.
 (() => {
   const ID = 'answer-rich';
   const SVG = 'http://www.w3.org/2000/svg';
@@ -26,6 +27,12 @@
     'lifeline',
     'node',
     'note',
+    'series-1',
+    'series-2',
+    'series-3',
+    'series-4',
+    'series-5',
+    'series-6',
   ]);
   const MATH_TAGS = new Set([
     'mfrac',
@@ -47,6 +54,8 @@
     'munder',
     'munderover',
   ]);
+  const DIRECTIONS = new Set(['ltr', 'rtl']);
+  const ALIGNMENTS = new Set(['center', 'end', 'start']);
   const MATH_ATTRIBUTES = new Set([
     'accent',
     'class',
@@ -55,6 +64,7 @@
     'stretchy',
     'width',
   ]);
+  const LAID_OUT = new Set(['heading', 'list', 'paragraph', 'table']);
   const labels = document.querySelector('#answerRich')?.dataset ?? {};
   const waiting = new Map();
   let nextId = 0;
@@ -135,7 +145,11 @@
     const block = element('div', 'rich-block');
     const words = element('details', 'rich-source');
     const list = element('ul', 'rich-words');
-    for (const line of part.description) list.append(element('li', '', line));
+    for (const line of part.description) {
+      const item = element('li', '', line);
+      item.dir = 'auto';
+      list.append(item);
+    }
     words.append(element('summary', '', labels.inWords), list);
     block.append(
       scroller(part.name, drawPicture(part.picture, part.name)),
@@ -180,21 +194,92 @@
     return node;
   }
 
+  // Without a direction of its own, a block inherits the one around it.
+  function directed(node, direction) {
+    if (DIRECTIONS.has(direction)) node.dir = direction;
+    return node;
+  }
+
+  // An item that reads the other way than its list keeps the list's side, so every marker stays in
+  // the same gutter; its words are isolated in their own direction instead.
+  function isolatedRuns(row, parts, direction) {
+    let run = null;
+    for (const part of parts) {
+      if (part.kind === 'list' || part.kind === 'table' || part.kind === 'source') {
+        run = null;
+        row.append(drawPart(part));
+        continue;
+      }
+      if (run === null) {
+        run = directed(element('bdi', ''), direction);
+        row.append(run);
+      }
+      run.append(drawPart(part));
+    }
+    return row;
+  }
+
+  function drawItem(item, listDirection) {
+    const row = element('li', item.nested ? 'rich-nested' : '');
+    const odd =
+      DIRECTIONS.has(item.direction) &&
+      DIRECTIONS.has(listDirection) &&
+      item.direction !== listDirection;
+    if (odd) return isolatedRuns(directed(row, listDirection), item.children, item.direction);
+    return withChildren(directed(row, item.direction), item.children);
+  }
+
   function drawList(part) {
     const list = element(part.ordered ? 'ol' : 'ul', 'rich-list');
     if (part.ordered) list.setAttribute('start', String(part.start));
-    for (const item of part.items) {
-      const row = element('li', item.nested ? 'rich-nested' : '');
-      row.dir = 'auto';
-      list.append(withChildren(row, item.children));
+    for (const item of part.items) list.append(drawItem(item, part.direction));
+    return directed(list, part.direction);
+  }
+
+  function drawRow(tag, cells, align) {
+    const row = element('tr', '');
+    for (const [column, cell] of cells.entries()) {
+      const side = ALIGNMENTS.has(align[column]) ? align[column] : 'start';
+      const drawn = element(tag, `rich-align-${side}`);
+      row.append(withChildren(directed(drawn, cell.direction), cell.children));
     }
-    return list;
+    return row;
+  }
+
+  function drawTable(part) {
+    const table = element('table', 'rich-table');
+    const head = element('thead', '');
+    head.append(drawRow('th', part.head, part.align));
+    const body = element('tbody', '');
+    for (const cells of part.rows) body.append(drawRow('td', cells, part.align));
+    table.append(head, body);
+    // The box takes the table's direction too, so a wide one starts at its first column.
+    const box = scroller(labels.table, directed(table, part.direction));
+    box.className = 'rich-canvas rich-block';
+    return directed(box, part.direction);
+  }
+
+  // No href: the webview has nothing to navigate to. The title shows where the link really goes.
+  function drawLink(part) {
+    const link = element('a', 'rich-link');
+    link.tabIndex = 0;
+    link.title = part.href;
+    link.setAttribute('role', 'link');
+    const open = (event) => {
+      event.preventDefault();
+      window.clawExtras.post(ID, { open: part.href });
+    };
+    link.addEventListener('click', open);
+    link.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') open(event);
+    });
+    return withChildren(directed(link, part.direction), part.children);
   }
 
   function drawProse(part) {
     const heading = part.kind === 'heading';
     const block = element('p', heading ? 'rich-heading' : 'rich-paragraph');
-    block.dir = 'auto';
+    directed(block, part.direction);
     if (heading) {
       block.setAttribute('role', 'heading');
       block.setAttribute('aria-level', String(part.level));
@@ -211,6 +296,8 @@
   function drawPart(part) {
     if (part.kind === 'paragraph' || part.kind === 'heading') return drawProse(part);
     if (part.kind === 'list') return drawList(part);
+    if (part.kind === 'table') return drawTable(part);
+    if (part.kind === 'link') return drawLink(part);
     if (part.kind === 'code') return inlineCode(part.text);
     if (part.kind === 'strong') return withChildren(element('strong', ''), part.children);
     if (part.kind === 'diagram') return drawDiagram(part);
@@ -219,13 +306,19 @@
     return document.createTextNode(part.text);
   }
 
-  function holdsInlineMath(part) {
-    if (part.kind === 'math') return !part.display;
-    const inner = part.children ?? part.items?.flatMap((item) => item.children) ?? [];
-    return inner.some(holdsInlineMath);
+  function innerParts(part) {
+    if (part.kind === 'table') {
+      return [part.head, ...part.rows].flat().flatMap((cell) => cell.children);
+    }
+    return part.children ?? part.items?.flatMap((item) => item.children) ?? [];
   }
 
-  function showParts({ container, content, node }, parts) {
+  function holdsInlineMath(part) {
+    if (part.kind === 'math') return !part.display;
+    return innerParts(part).some(holdsInlineMath);
+  }
+
+  function showParts({ container, content, node }, parts, direction) {
     // The answer was replaced or removed while the host was working: leave the new one alone.
     if (!node.isConnected || node.data !== content || parts.length === 0) return;
     const drawn = parts.map(drawPart);
@@ -233,10 +326,11 @@
       drawn.push(sourceToggle(labels.showAnswerSource, content));
     }
     // Laid-out blocks carry their own spacing, so the body stops keeping every line break.
-    if (parts.some((part) => part.kind === 'paragraph' || part.kind === 'list')) {
+    if (parts.some((part) => LAID_OUT.has(part.kind))) {
       container.dataset.answerMarkdown = 'true';
     }
     node.replaceWith(...drawn);
+    directed(container, direction);
   }
 
   function render(container) {
@@ -255,7 +349,7 @@
     if (request === undefined || !Array.isArray(reply.parts)) return;
     waiting.delete(reply.id);
     try {
-      showParts(request, reply.parts);
+      showParts(request, reply.parts, reply.direction);
     } catch {
       // A reply this version cannot draw: nothing was replaced, so the plain answer is still there.
     }

@@ -1,8 +1,11 @@
+import { MAX_ATTACHMENT_TOTAL_BYTES } from './chat-attachment';
+
 export type GenerationKind = 'agent' | 'chat' | 'compare' | 'judge';
 
 export const MAX_ACTIVE_GENERATIONS = 2;
 export const MAX_PENDING_GENERATIONS = 24;
-export const MAX_PENDING_GENERATION_BYTES = 30 * 1024 * 1024;
+/** Waiting requests may hold as many attachment bytes as one message may carry, so a full message always fits. */
+export const MAX_PENDING_GENERATION_BYTES = MAX_ATTACHMENT_TOTAL_BYTES;
 
 export interface GenerationRequestSummary {
   concurrencyKey: string;

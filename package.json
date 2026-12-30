@@ -2,7 +2,7 @@
   "name": "clawai-coding-agent",
   "displayName": "%extension.displayName%",
   "description": "%extension.description%",
-  "version": "1.184.0",
+  "version": "1.185.0",
   "publisher": "clawai",
   "license": "SEE LICENSE IN LICENSE",
   "icon": "resources/icon.png",
@@ -1218,6 +1218,20 @@
           "default": "ULTRA",
           "scope": "resource",
           "description": "%config.effortMode%"
+        },
+        "clawAI.modelEffort": {
+          "type": "string",
+          "enum": [
+            "MINIMAL",
+            "LOW",
+            "MEDIUM",
+            "HIGH",
+            "XHIGH",
+            "MAX"
+          ],
+          "default": "MINIMAL",
+          "scope": "resource",
+          "description": "%config.modelEffort%"
         },
         "clawAI.speedMode": {
           "type": "string",

@@ -17,7 +17,7 @@ helpers (a second model that approves routine actions, CI watch, pull request
 review) that are off until you turn them on. The details are in
 [CHANGELOG.md](CHANGELOG.md).
 
-Version 1.184.0 delivers Enter to send, a question before destructive actions in Bypass, and an agent that carries on while its task list is open.
+Version 1.185.0 delivers tables, links, charts, sources and file cards in answers, a Model effort choice, and attachments up to 50 MiB each.
 
 Version 1.183.0 delivers an automatic, announced move from a retired model to its successor.
 
@@ -399,7 +399,8 @@ Open Settings and search for `clawAI`.
 | `clawAI.permissionMode`                      | How much ClawAI must ask before it acts.                                                                             |
 | `clawAI.agentMode`                           | Automatic execution, or read-only planning.                                                                          |
 | `clawAI.routingMode`                         | Automatic model choice, or a strategy such as local-only or cost saver.                                              |
-| `clawAI.effortMode`                          | How much work a single run may do, from low to ultra (up to 100 model turns and 250 tool calls).                     |
+| `clawAI.effortMode`                          | Run size: how much work a single run may do, from low to ultra (up to 100 model turns and 250 tool calls).           |
+| `clawAI.modelEffort`                         | Model effort: how hard the model thinks, Instant to Max. Nothing is sent until you pick; higher costs more.          |
 | `clawAI.zeroDataRetention`                   | Keep run history in memory only and ask the server not to keep content.                                              |
 | `clawAI.commandSandbox.mode`                 | Run agent commands in an OS sandbox or Docker.                                                                       |
 | `clawAI.tools.contractChecksEnabled`         | Let the agent check an API against a contract file. Off by default.                                                  |

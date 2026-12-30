@@ -22,6 +22,12 @@ plan provenance visible while the conversation remains primary.
 - Preserve focus outlines, semantic landmarks, labels, live regions, and a skip
   link.
 - Support keyboard-only operation, narrow sidebars, zoom, and RTL layouts.
+- An answer's direction comes from its own words, never from the display language: each paragraph, list, table and
+  cell takes the direction of its letters (right to left when the first letter is, or 30 percent of letters are);
+  code, formulas and addresses stay left to right. A list keeps its markers on one side.
+- A chart always has the same values in words under it; right-to-left labels make bars grow from the right.
+- A made file is never a lone card: it says what was made and offers Open and Save as.
+- A wide table scrolls in its own box; the panel never scrolls sideways.
 - Render untrusted strings as text.
 - Keep the copyright notice visible on every surface and at every size
   ([rule 28](RULES.md)). In the panel it sits under the header, where the

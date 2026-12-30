@@ -4,6 +4,7 @@ import { runInNewContext } from 'node:vm';
 
 import { describe, expect, it, vi } from 'vitest';
 
+import { answerDirection } from '../../src/core/answer-direction';
 import { answerRichParts } from '../../src/core/answer-rich-view';
 
 const MEDIA = join(__dirname, '..', '..', 'media');
@@ -20,7 +21,8 @@ class FakeNode {
   parent: FakeNode | undefined;
   readonly dataset: Record<string, string> = {};
   readonly attributes: Record<string, string> = {};
-  readonly listeners: Record<string, () => void> = {};
+  readonly listeners: Record<string, (event?: unknown) => void> = {};
+  title = '';
 
   constructor(
     readonly tag: string,
@@ -39,7 +41,7 @@ class FakeNode {
   setAttribute(name: string, value: string): void {
     this.attributes[name] = value;
   }
-  addEventListener(name: string, listener: () => void): void {
+  addEventListener(name: string, listener: (event?: unknown) => void): void {
     this.listeners[name] = listener;
   }
   append(...nodes: FakeNode[]): void {
@@ -62,6 +64,7 @@ const options = {
   now: () => 0,
   wording: {
     connection: (from: string, to: string) => `${from} > ${to}`,
+    chartName: () => 'a chart',
     flowchartName: () => 'a flowchart',
     labelledConnection: (from: string, to: string, label: string) => `${from} > ${to}: ${label}`,
     sequenceName: () => 'a sequence',
@@ -90,6 +93,7 @@ function panel(waiting: FakeNode[] = []) {
     inWords: 'in words',
     showAnswerSource: 'as written',
     showSource: 'source',
+    table: 'table',
   });
   const document = {
     createElement: (tag: string) => new FakeNode(tag),
@@ -108,7 +112,8 @@ function panel(waiting: FakeNode[] = []) {
     replyLast: () => {
       const request = post.mock.lastCall?.[1];
       if (request === undefined) throw new Error('nothing was asked');
-      listener({ id: request.id, parts: answerRichParts(request.text, options) });
+      const parts = answerRichParts(request.text, options);
+      listener({ id: request.id, parts, direction: answerDirection(parts) });
     },
   };
 }
@@ -238,7 +243,112 @@ describe('answer-rich.js', () => {
   });
 });
 
+describe('answer-rich.js with tables and links', () => {
+  function drawn(text: string): { container: FakeNode; view: ReturnType<typeof panel> } {
+    const container = answer(text);
+    const view = panel();
+    view.render(container);
+    view.replyLast();
+    return { container, view };
+  }
+
+  it('draws a table as a table, with its direction on the table, its box and every cell', () => {
+    const { container } = drawn('| الاسم | Size |\n|---|--:|\n| النموذج الأول | 7B |');
+
+    const nodes = container.all();
+    for (const tag of ['table', 'thead', 'tbody', 'tr', 'th', 'td']) {
+      expect(
+        nodes.some((node) => node.tag === tag),
+        tag,
+      ).toBe(true);
+    }
+    const box = nodes.find((node) => node.className === 'rich-canvas rich-block');
+    expect(box?.dir).toBe('rtl');
+    expect(box?.attributes).toMatchObject({ 'aria-label': 'table', role: 'group' });
+    expect(nodes.find((node) => node.tag === 'table')?.dir).toBe('rtl');
+    const cells = nodes.filter((node) => node.tag === 'td');
+    expect(cells.map((cell) => [cell.textContent, cell.dir, cell.className])).toEqual([
+      ['النموذج الأول', 'rtl', 'rich-align-start'],
+      ['7B', 'ltr', 'rich-align-end'],
+    ]);
+    expect(container.dataset.answerMarkdown).toBe('true');
+  });
+
+  it('draws a link with no address to follow, and asks the host to open it', () => {
+    const { container, view } = drawn('Read [the guide](https://example.com/a?b=1) now.');
+
+    const link = container.all().find((node) => node.tag === 'a');
+    if (link === undefined) throw new Error('no link');
+    expect(link.textContent).toBe('the guide');
+    expect(link.attributes).toEqual({ role: 'link' });
+    expect([link.title, link.tabIndex, link.dir]).toEqual(['https://example.com/a?b=1', 0, 'ltr']);
+    const preventDefault = vi.fn();
+    link.listeners.click?.({ preventDefault });
+    link.listeners.keydown?.({ key: 'a', preventDefault });
+    link.listeners.keydown?.({ key: 'Enter', preventDefault });
+    expect(preventDefault).toHaveBeenCalledTimes(2);
+    expect(view.post.mock.calls.slice(1)).toEqual([
+      ['answer-rich', { open: 'https://example.com/a?b=1' }],
+      ['answer-rich', { open: 'https://example.com/a?b=1' }],
+    ]);
+  });
+
+  it('gives an Arabic answer its own direction, also when it opens with a Latin name', () => {
+    const { container } = drawn('Epic رسمياً ويعلن نهاية الحقبة\n\nThis line is English.');
+
+    expect(container.dir).toBe('rtl');
+    const paragraphs = container.all().filter((node) => node.tag === 'p');
+    expect(paragraphs.map((node) => node.dir)).toEqual(['rtl', 'ltr']);
+  });
+
+  it('keeps every marker on the side of its list and isolates an item that reads the other way', () => {
+    const { container } = drawn('- الأول هنا\n- the second item\n- الثالث هنا');
+
+    const rows = container.all().filter((node) => node.tag === 'li');
+    expect(rows.map((row) => row.dir)).toEqual(['rtl', 'rtl', 'rtl']);
+    expect(rows[1]?.children.map((node) => [node.tag, node.dir])).toEqual([['bdi', 'ltr']]);
+    expect(rows[1]?.textContent).toBe('the second item');
+  });
+
+  it('ignores a direction or an alignment outside its lists', () => {
+    const container = answer('$$x$$');
+    const view = panel();
+    view.render(container);
+    view.reply({
+      id: 1,
+      direction: 'sideways',
+      parts: [
+        {
+          align: ['left" onclick="x'],
+          direction: 'up',
+          head: [{ children: [{ kind: 'text', text: 'h' }], direction: 'evil' }],
+          kind: 'table',
+          rows: [],
+        },
+      ],
+    });
+
+    const nodes = container.all();
+    expect(container.dir).toBe('');
+    expect(nodes.filter((node) => node.dir !== '')).toEqual([]);
+    expect(nodes.find((node) => node.tag === 'th')?.className).toBe('rich-align-start');
+  });
+});
+
 describe('chat.js', () => {
+  it('sends tables, links and right-to-left answers to the panel renderer', () => {
+    const chat = readFileSync(join(MEDIA, 'chat.js'), 'utf8');
+    const written = /const DRAWABLE_ANSWER_PATTERN =\n\s*\/(.*)\/mu;/u.exec(chat)?.[1];
+    const drawable = new RegExp(written ?? '(?!)', 'mu');
+
+    for (const text of ['see https://x.dev', 'a | b\n--- | ---', 'مرحبا', 'שלום', '| a |']) {
+      expect(drawable.test(text), text).toBe(true);
+    }
+    for (const text of ['Plain words.', 'Привет, 你好, 2 - 3.']) {
+      expect(drawable.test(text), text).toBe(false);
+    }
+  });
+
   it('hands over finished assistant answers only, and copies what the answer said', () => {
     const chat = readFileSync(join(MEDIA, 'chat.js'), 'utf8');
 

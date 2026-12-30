@@ -23,7 +23,9 @@ function valueText(value: unknown): string {
 function labelOf(key: FolderChoiceKey): string {
   switch (key) {
     case 'effortMode':
-      return vscode.l10n.t('effort');
+      return vscode.l10n.t('run size');
+    case 'modelEffort':
+      return vscode.l10n.t('model effort');
     case 'routingMode':
       return vscode.l10n.t('routing');
     case 'selectedModel':

@@ -2,6 +2,23 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.185.0
+
+- Added: tables in an answer are shown as tables, and a wide one scrolls on its own instead of widening the panel.
+- Added: web links in an answer can be clicked. They open in your browser; only `http` and `https` addresses become links.
+- Added: a chart block in an answer (bar, horizontal bar, line or donut) is drawn as a chart, with its values in words underneath.
+- Added: under a saved answer, its web sources are listed, and a file or media it made has a card with Open and Save as.
+- Added: a line under Output folders saying what they are.
+- Added: **Model effort** (Instant, Low, Medium, High, Extra high, Max), separate from the old Effort control, which is now called **Run size**. It starts on Instant and nothing is sent until you pick. Higher levels cost more.
+- Added: when your ClawAI server has the live answer preview switched on, the answer is shown dimmed while the model writes it, and the finished answer replaces it. It disappears when the model starts a tool call. The server has it off by default. If you press Stop while it is being written, the words already shown are charged.
+- Changed: in Agent mode the context list offers only what changes a run (Smart, Active file, Selection); Selection is greyed out when nothing is selected.
+- Changed: the Model picker is hidden in Compare and Compare + Judge, which send the ticked models, and the compare list has a search box.
+- Changed: the bookmarks list has a Close button and closes on a press outside it.
+- Changed: you can attach files up to 50 MiB each and 100 MiB per message (before: 25 and 50). Large files upload in pieces and retry only the piece that failed.
+- Fixed: Arabic, Persian and Hebrew answers read right to left block by block, also when a sentence starts with an English name.
+- Fixed: `/verify`, `/fix-tests` and the other slash commands now work in Chat and Compare, not only in Agent mode.
+- Fixed: choosing Bypass permissions before your organization's policy has loaded now says that ClawAI keeps asking until it does.
+
 ## 1.184.0
 
 - Changed: Enter now sends the message; Shift+Enter or Ctrl+Enter adds a new line.

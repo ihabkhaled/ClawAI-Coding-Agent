@@ -1,5 +1,5 @@
-/** A rich block an answer can contain: a diagram, a formula on its own, or a formula inside a sentence. */
-export type AnswerRichBlockKind = 'math-block' | 'math-inline' | 'mermaid';
+/** A rich block an answer can contain: a chart, a diagram, a formula on its own, or a formula inside a sentence. */
+export type AnswerRichBlockKind = 'chart' | 'math-block' | 'math-inline' | 'mermaid';
 
 /** One fenced ```mermaid, `$$...$$`, `\[...\]` or `\(...\)` block found in an answer, with its raw source. */
 export interface AnswerRichBlock {

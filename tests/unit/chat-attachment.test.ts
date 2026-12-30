@@ -76,7 +76,7 @@ describe('chatAttachmentsSchema', () => {
   it('rejects an aggregate payload above the request byte limit', () => {
     const content = Buffer.alloc(20_000_000, 1).toString('base64');
     const result = chatAttachmentsSchema.safeParse(
-      Array.from({ length: 3 }, (_, index) =>
+      Array.from({ length: 6 }, (_, index) =>
         attachment({
           clientId: `large-${String(index)}`,
           content,
@@ -88,7 +88,7 @@ describe('chatAttachmentsSchema', () => {
     expect(result.error?.issues).toContainEqual(
       expect.objectContaining({ message: 'Attachments exceed the total request limit.' }),
     );
-  }, 15_000);
+  }, 60_000);
 
   it('matches the backend video allowlist and rejects unsupported legacy document types', () => {
     expect(

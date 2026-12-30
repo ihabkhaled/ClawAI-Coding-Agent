@@ -3,6 +3,7 @@ import type { ChatAttachment } from '../core/chat-attachment';
 import type { ConnectionProfile } from '../core/configuration';
 import type { ContextMode } from '../core/context-mode';
 import type { EffortMode } from '../core/effort-mode';
+import type { ModelEffort } from '../core/model-effort';
 import type { PermissionMode } from '../core/permission-policy.types';
 import type { ResearchMode } from '../core/research-mode';
 import type { SpeedMode } from '../core/speed-mode';
@@ -64,6 +65,7 @@ export interface ChatViewActions {
   selectAgentMode(mode: AgentMode): Promise<void>;
   selectViewDensity(density: ViewDensity): Promise<void>;
   selectEffortMode(mode: EffortMode): Promise<void>;
+  selectModelEffort(level: ModelEffort): Promise<void>;
   selectSpeedMode(mode: SpeedMode): Promise<void>;
   selectModel(modelKey: string): Promise<void>;
   selectPermissionMode(mode: PermissionMode, confirmed?: boolean): Promise<boolean>;

@@ -1505,6 +1505,17 @@ pre {
   background: color-mix(in srgb, var(--claw-text) 7%, transparent);
 }
 
+/* A temporary preview of the answer being written: dimmed, so it does not read as the finished answer. */
+.answer-preview {
+  max-height: 24em;
+  overflow: auto;
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--fs-md);
+  opacity: 0.7;
+}
+
 .message-error .message-body {
   color: var(--claw-danger);
 }
@@ -2206,6 +2217,17 @@ pre {
   font-size: var(--fs-xs);
 }
 
+.model-search {
+  inline-size: 100%;
+  margin-block-end: var(--sp-2);
+}
+
+.model-option[hidden],
+.model-group[hidden],
+.model-control[hidden] {
+  display: none;
+}
+
 .model-checks {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -2790,6 +2812,14 @@ body[data-view-density='focus'] .conversation {
 .secondary-controls .compact-control {
   min-width: 0;
   flex: initial;
+}
+
+.menu-note {
+  flex-basis: 100%;
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.85em;
+  opacity: 0.8;
 }
 
 .secondary-actions {

@@ -48,7 +48,13 @@
 ## What the conversation looks like (1.171.0)
 
 - No message cards: the prompt is a soft bubble, the answer is plain text on the panel with a quiet footer (model, tokens, actions).
-- The host parses the Markdown an answer normally uses (`src/core/answer-markdown.ts`); `media/extras/answer-rich.js` draws it with `textContent`. Links and other syntax stay as written; tables are shown as code.
+- The host parses the Markdown an answer normally uses (`src/core/answer-markdown.ts`); `media/extras/answer-rich.js` draws it with `textContent`. Other syntax stays as written.
+- Tables are real tables (`src/core/answer-table.ts`): header, column alignment, `\|` for a pipe in a cell, at most 30 columns and 500 rows, a wide one scrolls in its own box.
+- Web links (labelled, in angle brackets or bare) are clickable and open in the browser through the host, which allows only `http` and `https` ([ADR 0030](../../adr/0030-links-in-answers-are-opened-by-the-host.md)).
+- Direction is per block, by the web app's rule (`src/core/text-direction.ts`), so an Arabic answer that starts with an English name still reads right to left.
+- A ```chart block (bar, horizontal bar, line, donut) is drawn as a chart with its values in words ([ADR 0031](../../adr/0031-stored-attachments-are-read-on-the-host.md)).
+- A saved answer lists its web sources under it, and each file or media the server made for it has Open and Save as.
+- Not yet: text that is still streaming and your own prompt follow the first letter only; images, video and audio are not shown or played inside the panel.
 - The empty chat is a logo, a heading and one line; there are no suggestion cards.
 - History is grouped by day (pinned first) and the model list is drawn by the panel (`media/extras/pickers.js`).
 - A finished agent or chat run shows "Worked for"; a run that changed files adds a box with line counts, Review and Undo changes; Undo acts only while that box still shows the newest recorded change, and a row's Open diff and Revert use a host id, never the model's transaction id (`media/extras/turn-summary.js`, `src/core/turn-summary.ts`).
@@ -80,6 +86,8 @@
 - 2026-12-29: narration lines between tool rows; a tab receives only its own runs; a sidebar prompt shows in the tab it opens (1.171.0).
 - 2026-12-29: chat redesign, requested by the owner: slim header, one-box composer, no cards, Markdown answers, day-grouped history, "Worked for" and changed files (1.171.0).
 - 2026-11-01: repeated-call guard, stream-idle recovery, GET retries, inline compaction card (1.102.0).
+- 2026-12-30: rich answers, stage 1, requested by the owner: tables, clickable links, per-block direction (1.184.0, [change record](../../changes/2026-12-30-tables-links-rtl-answers.md)).
+- 2026-12-30: charts, sources and file cards, requested by the owner (1.185.0, [change record](../../changes/2026-12-30-charts-sources-file-cards.md)).
 
 ## Tests and evidence
 

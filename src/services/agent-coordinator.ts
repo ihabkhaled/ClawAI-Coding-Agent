@@ -262,12 +262,11 @@ export class AgentCoordinator implements vscode.Disposable {
         collectAgentContext(
           this.context,
           this.state,
-          () => {
-            this.refreshWorkspaceReadiness();
-          },
+          this.refreshWorkspaceReadiness.bind(this),
           ...args,
         ),
       configuration: this.configuration,
+      expandSkill: (content) => expandSkillPrompt(this.skills, content),
       conversations: this.conversations,
       generations: this.generations,
       projectRules: () => this.context.projectRules(),

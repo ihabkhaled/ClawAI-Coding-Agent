@@ -110,13 +110,42 @@ Command output and edit diffs are masked before they are cut, including upper-ca
 - Marks are kept on one computer.
 - Reading is not asked about, and that includes opening a web address.
 
+### Charts, sources and file cards in answers
+
+- A chart is data only (`src/core/answer-chart.ts`): a zod schema with caps (60 values, 60 characters a label, no
+  negative or unbounded number). It is drawn as the same rect, path and text shapes a diagram uses, never markup.
+- Sources and files come from the metadata the server stored beside the answer, read by the host. The panel sends
+  only a conversation id and receives only those two lists. A source must pass the link check below. A file is named
+  by a job id that fits `[\w-]{1,100}`; the address is built on the host, redirects are refused, the size is capped,
+  and media must sniff as the kind asked for. Nothing is fetched until the person presses Open or Save as; Open uses
+  a copy only this user can read; nothing is run.
+
+### Links and tables in answers
+
+An answer is untrusted text, and so is every address in it.
+
+- Only `http` and `https` become links, never an address with a user name or password, a space, a control or a
+  format character (bidirectional overrides included), or more than 2,000 characters (`src/core/answer-link.ts`).
+  `javascript:`, `file:`, `command:`, `vscode:` and relative targets stay as typed text.
+- The panel holds no address it could follow: a link has no `href`. A click or Enter sends the address to the host,
+  which validates the message with zod, checks the address again and only then calls `vscode.env.openExternal`.
+- The tooltip of every link is the address it opens, normalized (an internationalized host shows as punycode). Inside
+  a link's label no second link is read, so a label that looks like an address cannot open a different one by itself.
+- A Markdown image is a link too: nothing is ever loaded, and the content security policy is unchanged.
+- An address that carries on into letters the parser does not read (an internationalized path) is not linked at all,
+  rather than cut to half an address.
+- Tables are built from elements with `textContent`, capped at 30 columns and 500 rows; past that they are shown as
+  typed. Tests: `answer-tables-and-links`, `answer-rich-script` in `tests/unit/`.
+
 ### Untrusted attachments
 
 Composer attachments are untrusted input. The webview rejects oversized
 batches before reading their bytes, while the extension host independently
 validates the count (at most 10), canonical Base64 representation, decoded size
-(25 MiB each, 50 MiB together), filename, and MIME allowlist before any upload
-(`src/core/chat-attachment.ts`).
+(50 MiB each, 100 MiB together), filename, and MIME allowlist before any upload
+(`src/core/chat-attachment.ts`). A file over 4 MiB goes up in pieces; the server
+virus-scans the assembled file before completing the upload, and a failed or
+cancelled upload deletes its session.
 
 Attachment filenames are screened against the same credential-name policy
 (`isSensitiveWorkspacePath`) that denies `.env`, key material and credential-shaped

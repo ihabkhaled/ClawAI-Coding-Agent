@@ -186,6 +186,21 @@ describe('PromptExecutionService', () => {
     expect(subject.rollback).not.toHaveBeenCalled();
   });
 
+  it('sends the instructions of a slash command and keeps the typed words as the intent', async () => {
+    const subject = harness({ threadId: 'thread-existing' });
+    const service = new PromptExecutionService({
+      ...subject.dependencies,
+      expandSkill: vi.fn(async () => 'Run the checks'),
+    } as never);
+
+    await service.send({ content: '/verify', contextMode: 'none', requestId: 'request-skill' });
+
+    expect(subject.send.mock.calls[0]?.[0]).toMatchObject({
+      clientIntent: '/verify',
+      content: 'prepared:Run the checks',
+    });
+  });
+
   it('does not relay a stream event delivered after cancellation and rolls back the lease', async () => {
     const subject = harness({ fileIds: ['file-1'] });
     const cancellation = new Error('request cancelled');

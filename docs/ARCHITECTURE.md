@@ -197,6 +197,7 @@ into context. An attachment whose name looks like it stores credentials (`.env`,
 | `clawAI.requestTimeoutMs`    | machine     | `60000`                                                                                                       |
 | `clawAI.permissionMode`      | resource    | `ASK`                                                                                                         |
 | `clawAI.effortMode`          | resource    | `ULTRA` (`LOW`, `MEDIUM`, `HIGH`, `MAX`, `XHIGH`, `ULTRA`)                                                    |
+| `clawAI.modelEffort`         | resource    | unset (`MINIMAL`, `LOW`, `MEDIUM`, `HIGH`, `XHIGH`, `MAX`)                                                    |
 | `clawAI.speedMode`           | resource    | `1X` (`1X`, `1.5X`, `2X`)                                                                                     |
 | `clawAI.routingMode`         | resource    | `AUTO` (`AUTO`, `MANUAL_MODEL`, `LOCAL_ONLY`, `PRIVACY_FIRST`, `LOW_LATENCY`, `HIGH_REASONING`, `COST_SAVER`) |
 | `clawAI.agentMode`           | resource    | `AUTO` (`AUTO`, `PLAN`)                                                                                       |
@@ -311,7 +312,13 @@ announced to the new tab as a turn before any of its events.
 ## Webview extras
 
 The panel loads its add-ons from `CHAT_EXTRAS` (`src/webview/chat-extras.ts`), in this order: `answer-rich`, `context-meter`, `goal-mode`, `browser-evidence`, `hunk-review`, `model-team`, `prompt-improver`, `chat-navigation`, `next-prompt`, `conversation-branch`, `editor-readers`, `slash-commands`, `tool-timeline`, `tool-detail`, `tool-live`, `pickers`, `turn-summary`.
-Each has a host file in `src/webview/extras/` and a script in `media/extras/`. `pickers` draws the history and model
+Each has a host file in `src/webview/extras/` and a script in `media/extras/`. `answer-rich` draws finished
+answers: the host (`core/answer-rich-view.ts`) reads Markdown, tables (`core/answer-table.ts`), links
+(`core/answer-inline.ts`, `core/answer-link.ts`), diagrams and formulas into parts, and gives every block the direction
+of its own words (`core/answer-direction.ts`, `core/text-direction.ts`); a click on a link goes back to the host,
+which checks the address again. A ```chart fence becomes the same shapes a diagram uses (`core/answer-chart.ts`).
+`answer-attachments` reads, on the host, the sources and made files stored beside saved answers
+(`core/answer-attachments.ts`, `services/answer-file-open.ts`) and draws them under each answer. `pickers` draws the history and model
 lists over the existing `<select>` controls; `turn-summary` draws "Worked for" and the changed-files box, and the host
 (`services/features/review-all-changes-feature.ts`) answers it with counts from `core/turn-summary.ts`.
 

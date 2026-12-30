@@ -1,4 +1,5 @@
 import { EFFORT_MODES } from '../core/effort-mode';
+import { MODEL_EFFORTS, parseModelEffort } from '../core/model-effort';
 import { SPEED_MODES } from '../core/speed-mode';
 import { contextProblem } from '../sdk/agent-context';
 import { AGENT_RESEARCH_FLAG_VALUES } from '../sdk/web-toolkit.constants';
@@ -11,7 +12,9 @@ import type { SpeedMode } from '../core/speed-mode';
 import type { HeadlessInvocation } from './headless-args.types';
 
 type Values = ReadonlyMap<string, readonly string[]>;
-type Controls = Partial<Pick<HeadlessInvocation, 'effort' | 'speed' | 'context' | 'research'>>;
+type Controls = Partial<
+  Pick<HeadlessInvocation, 'effort' | 'modelEffort' | 'speed' | 'context' | 'research'>
+>;
 
 const lastOf = (values: Values, field: string): string | undefined => values.get(field)?.at(-1);
 
@@ -24,6 +27,14 @@ function effortControl(raw: string | undefined): Controls | string {
   if (raw === undefined) return {};
   const mode = raw.toUpperCase();
   return isEffort(mode) ? { effort: mode } : `--effort must be one of ${EFFORT_MODES.join(', ')}.`;
+}
+
+function modelEffortControl(raw: string | undefined): Controls | string {
+  if (raw === undefined) return {};
+  const modelEffort = parseModelEffort(raw.toUpperCase());
+  return modelEffort === undefined
+    ? `--model-effort must be one of ${MODEL_EFFORTS.join(', ')}.`
+    : { modelEffort };
 }
 
 function speedControl(raw: string | undefined): Controls | string {
@@ -79,11 +90,13 @@ function contextControl(values: Values): Controls | string {
 export function checkedControls(values: Values): Controls | string {
   const effort = effortControl(lastOf(values, 'effort'));
   if (typeof effort === 'string') return effort;
+  const modelEffort = modelEffortControl(lastOf(values, 'modelEffort'));
+  if (typeof modelEffort === 'string') return modelEffort;
   const speed = speedControl(lastOf(values, 'speed'));
   if (typeof speed === 'string') return speed;
   const research = researchControl(lastOf(values, 'research'));
   if (typeof research === 'string') return research;
   const context = contextControl(values);
   if (typeof context === 'string') return context;
-  return { ...effort, ...speed, ...research, ...context };
+  return { ...effort, ...modelEffort, ...speed, ...research, ...context };
 }

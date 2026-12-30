@@ -400,12 +400,27 @@
     if (open) bookmarkList.focus();
     else focusTool(bookmarksButton);
   });
+  function hideBookmarks() {
+    bookmarkList.hidden = true;
+    bookmarksButton.setAttribute('aria-expanded', 'false');
+  }
+
+  function closeBookmarks() {
+    hideBookmarks();
+    focusTool(bookmarksButton);
+  }
+
   bookmarkList.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
     event.preventDefault();
-    bookmarkList.hidden = true;
-    bookmarksButton.setAttribute('aria-expanded', 'false');
-    focusTool(bookmarksButton);
+    closeBookmarks();
+  });
+  byId('chatNavBookmarksClose').addEventListener('click', closeBookmarks);
+  // A press elsewhere closes it and leaves the focus where the person pressed.
+  document.addEventListener('pointerdown', (event) => {
+    if (bookmarkList.hidden) return;
+    if (bookmarkList.contains(event.target) || bookmarksButton.contains(event.target)) return;
+    hideBookmarks();
   });
 
   function startJump({ messageId, threadId: thread }) {

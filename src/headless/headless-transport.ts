@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 
 import { clawFetch } from '../core/client-version';
+import { effortHeaders } from '../core/effort-header';
 import {
   PRESENCE_HEARTBEAT_PATH,
   PRESENCE_REQUEST_TIMEOUT_MS,
@@ -20,6 +21,7 @@ import {
 import { sharedAdoption, sharedSignIn } from './shared-sessions';
 import { TokenSession } from './token-session';
 
+import type { ModelEffort } from '../core/model-effort';
 import type { VisionImage } from '../sdk/vision-tool.types';
 import type { HeadlessStreamEvent } from './headless-session.types';
 import type {
@@ -76,6 +78,7 @@ export class HeadlessTransport {
   constructor(
     private readonly baseUrl: string,
     private readonly retry: RetryContext = {},
+    private readonly effort?: ModelEffort,
   ) {}
 
   /**
@@ -370,6 +373,7 @@ export class HeadlessTransport {
         headers: {
           ...(payload === undefined ? {} : { 'Content-Type': 'application/json' }),
           ...(token === undefined ? {} : { Authorization: `Bearer ${token}` }),
+          ...effortHeaders(path, this.effort),
         },
         ...(payload === undefined ? {} : { body: payload }),
         ...(callSignal === undefined ? {} : { signal: callSignal }),

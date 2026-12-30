@@ -39,9 +39,54 @@
   margin-block-end: 0;
 }
 
+.rich-link {
+  color: var(--vscode-textLink-foreground, var(--claw-accent));
+  text-decoration: underline;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.rich-link:hover {
+  color: var(--vscode-textLink-activeForeground, var(--claw-accent));
+}
+
 .rich-block {
   margin-block: var(--sp-2);
   white-space: normal;
+}
+
+/* A wide table scrolls in its own box; its words stay readable instead of being squeezed. */
+.rich-table {
+  border-collapse: collapse;
+  color: var(--claw-text);
+  font-family: var(--vscode-font-family);
+  font-size: var(--fs-sm);
+  white-space: normal;
+}
+
+.rich-table th,
+.rich-table td {
+  padding: var(--sp-1) var(--sp-2);
+  border: 1px solid var(--claw-line-soft);
+  overflow-wrap: break-word;
+  vertical-align: top;
+}
+
+.rich-table th {
+  background: var(--claw-surface-sunken);
+  font-weight: 600;
+}
+
+.rich-table .rich-align-start {
+  text-align: start;
+}
+
+.rich-table .rich-align-center {
+  text-align: center;
+}
+
+.rich-table .rich-align-end {
+  text-align: end;
 }
 
 .rich-canvas {
@@ -54,6 +99,7 @@
 }
 
 .rich-canvas:focus-visible,
+.rich-link:focus-visible,
 .rich-code:focus-visible,
 .rich-source > summary:focus-visible {
   outline: 2px solid var(--vscode-focusBorder, var(--claw-accent));
@@ -118,6 +164,30 @@
 
 .rich-arrow {
   fill: var(--claw-muted);
+}
+
+.rich-series-1 {
+  fill: var(--vscode-charts-blue, var(--claw-accent));
+}
+
+.rich-series-2 {
+  fill: var(--vscode-charts-green, var(--claw-accent));
+}
+
+.rich-series-3 {
+  fill: var(--vscode-charts-orange, var(--claw-accent));
+}
+
+.rich-series-4 {
+  fill: var(--vscode-charts-purple, var(--claw-accent));
+}
+
+.rich-series-5 {
+  fill: var(--vscode-charts-red, var(--claw-accent));
+}
+
+.rich-series-6 {
+  fill: var(--vscode-charts-yellow, var(--claw-accent));
 }
 
 .rich-math {
@@ -194,5 +264,24 @@
   .rich-arrow,
   .rich-label {
     fill: CanvasText;
+  }
+
+  .rich-series-1,
+  .rich-series-2,
+  .rich-series-3,
+  .rich-series-4,
+  .rich-series-5,
+  .rich-series-6 {
+    fill: Canvas;
+    stroke: CanvasText;
+  }
+
+  .rich-link {
+    color: LinkText;
+  }
+
+  .rich-table th,
+  .rich-table td {
+    border-color: CanvasText;
   }
 }

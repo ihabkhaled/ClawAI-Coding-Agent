@@ -16,7 +16,6 @@
   "Approve staged Git changes",
   "Ask ClawAI to inspect, plan, or build…",
   "Attaching files…",
-  "Attachments must total 50 MiB or less.",
   "Auto",
   "Backend",
   "Blocked by: {0}.",
@@ -80,7 +79,6 @@
   "Describe it in one line",
   "Describe the desired outcome and constraints.",
   "Design",
-  "Each attachment must be 25 MiB or smaller.",
   "Effort",
   "Element: {0}",
   "Empty files cannot be attached.",
@@ -260,7 +258,6 @@
   "attachment",
   "commands",
   "connected",
-  "effort",
   "estimated",
   "files",
   "local",
@@ -282,6 +279,5 @@
   "{0} tokens",
   "{0} tool calls did not finish, and may or may not have taken effect.",
   "{0} tool calls failed.",
-  "{0} waiting",
-  "{0}/10 attachments · {1}/50 MiB"
+  "{0} waiting"
 ]

@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { chatAttachmentsSchema } from '../core/chat-attachment';
 import { effortModeSchema } from '../core/effort-mode';
+import { modelEffortSchema } from '../core/model-effort';
 import { RESEARCH_MODES } from '../core/research-mode';
 import { speedModeSchema } from '../core/speed-mode';
 
@@ -155,6 +156,10 @@ export const inboundMessageSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('selectEffortMode'),
     mode: effortModeSchema,
+  }),
+  z.object({
+    type: z.literal('selectModelEffort'),
+    level: modelEffortSchema,
   }),
   z.object({
     type: z.literal('selectSpeedMode'),

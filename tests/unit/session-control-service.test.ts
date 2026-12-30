@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as vscode from 'vscode';
 
 vi.mock('vscode', () => ({
   l10n: {
@@ -7,7 +8,7 @@ vi.mock('vscode', () => ({
   workspace: {
     isTrusted: true,
   },
-  window: { showWarningMessage: vi.fn() },
+  window: { showInformationMessage: vi.fn(), showWarningMessage: vi.fn() },
 }));
 
 import { SessionControlService } from '../../src/services/session-control-service';
@@ -41,6 +42,7 @@ describe('SessionControlService', () => {
     outputStyle: () => 'default',
     selectViewDensity: vi.fn(),
     selectEffortMode: vi.fn(),
+    selectModelEffort: vi.fn(),
     selectSpeedMode: vi.fn(),
     selectPermissionMode: vi.fn(),
   };
@@ -61,6 +63,7 @@ describe('SessionControlService', () => {
     configuration.permissionMode = 'MANUAL';
     configuration.selectAgentMode.mockReset();
     configuration.selectEffortMode.mockReset();
+    configuration.selectModelEffort.mockReset();
     configuration.selectSpeedMode.mockReset();
     configuration.selectPermissionMode.mockReset();
     patches.length = 0;
@@ -365,6 +368,23 @@ describe('SessionControlService', () => {
     await expect(service.selectPermissionMode('ENTERPRISE_LOCKED')).resolves.toBe(true);
 
     expect(configuration.selectPermissionMode).toHaveBeenCalledWith('PLAN');
+  });
+
+  it('says that Bypass waits while the organization policy is not loaded', async () => {
+    configuration.selectPermissionMode.mockResolvedValue(true);
+    const information = vi.mocked(vscode.window.showInformationMessage);
+    information.mockClear();
+    const service = new SessionControlService(state, configuration, {
+      request: vi.fn(async () => true),
+    });
+
+    await service.selectPermissionMode('BYPASS_PERMISSIONS');
+    expect(information).toHaveBeenCalledTimes(1);
+    expect(information.mock.calls[0]?.[0]).toContain('waiting');
+
+    state.snapshot = { organizationPolicy: { minimumPermissionMode: null } };
+    await service.selectPermissionMode('BYPASS_PERMISSIONS');
+    expect(information).toHaveBeenCalledTimes(1);
   });
 
   it('applies final diffs without another approval after Full Access has been enabled', async () => {

@@ -26,6 +26,11 @@ To pull in exact lines, write the path, a colon and a line range:
 Up to 20 references are read from one message. This works whatever is open or
 selected in the editor.
 
+## Links
+
+Paste a web address into your message. With web search on **Automatic** (the default)
+the agent can open and read the page itself; with web search off it cannot.
+
 ## Drag and drop
 
 - **From the Explorer or an editor tab:** drop the file on the chat box to mention
@@ -42,7 +47,9 @@ Attach screenshots, images, documents, PDFs, spreadsheets, source files, audio a
 video. Limits:
 
 - Up to 10 files per message.
-- Up to 25 MiB each and 50 MiB in total.
+- Up to 50 MiB each and 100 MiB in total. A file over 4 MiB is uploaded in pieces, so
+  a dropped connection repeats only one piece.
+- Every upload is virus-scanned by the server before it is used.
 - Large photos (JPEG, PNG, WebP) are shrunk automatically before they are sent, and
   location and device details are removed from them.
 - Files whose names look like they store credentials, such as `.env`, `id_rsa` or

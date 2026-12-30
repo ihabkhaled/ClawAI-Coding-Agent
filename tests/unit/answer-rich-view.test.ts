@@ -19,6 +19,7 @@ import type { ChatExtraHandler } from '../../src/webview/chat-extras.types';
 
 const wording: AnswerRichWording = {
   connection: (from, to) => `${from} > ${to}`,
+  chartName: (values) => `chart ${String(values)}`,
   flowchartName: (steps, links) => `flowchart ${String(steps)}/${String(links)}`,
   labelledConnection: (from, to, label) => `${from} > ${to}: ${label}`,
   sequenceName: (people, messages) => `sequence ${String(people)}/${String(messages)}`,
@@ -177,7 +178,7 @@ describe('answerRichParts with Markdown', () => {
     expect(parts[3]).toMatchObject({ ordered: true, start: 3 });
   });
 
-  it('keeps fences and tables as code and draws formulas inside them', () => {
+  it('keeps fences as code, lays tables out and draws formulas around them', () => {
     const parts = answerRichParts(
       'Run \\(x^2\\):\n```sh\necho "**no**"\n```\n| a |\n|---|\n$$x=1$$\n```\nnever closed',
       options,
@@ -186,7 +187,7 @@ describe('answerRichParts with Markdown', () => {
     expect(parts.map(({ kind }) => kind)).toEqual([
       'paragraph',
       'source',
-      'source',
+      'table',
       'math',
       'source',
     ]);
@@ -204,6 +205,7 @@ describe('answerRichParts with Markdown', () => {
           { kind: 'text', text: '<img src=x onerror=y> ' },
           { children: [{ kind: 'text', text: '<b>' }], kind: 'strong' },
         ],
+        direction: 'ltr',
         kind: 'paragraph',
       },
     ]);
@@ -217,6 +219,7 @@ describe('a formula where the answer shows source', () => {
     answerRichParts(answer, {
       now: () => 0,
       wording: {
+        chartName: () => '',
         flowchartName: () => '',
         sequenceName: () => '',
         connection: () => '',
@@ -224,9 +227,9 @@ describe('a formula where the answer shows source', () => {
       },
     }).flatMap((part) => (part.kind === 'source' ? [part.source] : []));
 
-  it('stays as typed in a table cell and in a tilde fence', () => {
-    expect(sources('| a | b |\n|---|---|\n| \\(x^2\\) | $$y=1$$ |')).toEqual([
-      '| a | b |\n|---|---|\n| \\(x^2\\) | $$y=1$$ |',
+  it('stays as typed in a pipe block that is no table, and in a tilde fence', () => {
+    expect(sources('| a | b |\n| \\(x^2\\) | $$y=1$$ |')).toEqual([
+      '| a | b |\n| \\(x^2\\) | $$y=1$$ |',
     ]);
     expect(sources('## T\n~~~\ncost \\(x^2\\) $$y=1$$\n~~~')).toEqual(['cost \\(x^2\\) $$y=1$$']);
   });

@@ -1,3 +1,5 @@
+import { chartLines, drawChart, readChart } from './answer-chart';
+import { directedParts } from './answer-direction';
 import { markdownParts } from './answer-markdown';
 import { MARKDOWN_PATTERN, PLACEHOLDER_MARK } from './answer-markdown.constants';
 import { parseAnswerRichBlocks } from './answer-rich-blocks';
@@ -5,6 +7,7 @@ import { ANSWER_RICH_MAX_BLOCKS, ANSWER_RICH_TIME_LIMIT_MS } from './answer-rich
 import { renderFlowchart } from './diagram-flowchart';
 import { renderSequenceDiagram } from './diagram-sequence';
 import { texToMath } from './tex-math';
+import { hasRtlLetter } from './text-direction';
 
 /** True while the last line of the text so far is a table row. */
 const TABLE_ROW_SO_FAR_PATTERN = /(?:^|\n) {0,3}\|[^\n]*$/u;
@@ -18,8 +21,8 @@ import type {
 import type { RenderedDiagram } from './diagram.types';
 
 /**
- * Turns a finished answer into the parts the panel draws. An answer with no Markdown, diagram or
- * formula gives an empty list, which leaves it exactly as it is.
+ * Turns a finished answer into the parts the panel draws. An answer with no Markdown, link, diagram,
+ * formula or right-to-left letter gives an empty list, which leaves it exactly as it is.
  */
 export function answerRichParts(
   answer: string,
@@ -27,10 +30,13 @@ export function answerRichParts(
 ): readonly AnswerRichPart[] {
   const clean = answer.replaceAll(PLACEHOLDER_MARK, '');
   const { richBlockCount, segments } = parseAnswerRichBlocks(clean);
-  const hasMarkdown = segments.some(
-    (segment) => segment.kind === 'text' && MARKDOWN_PATTERN.test(segment.text),
+  // Right-to-left words are laid out too: every block then takes the direction of its own words.
+  const laidOut = segments.some(
+    (segment) =>
+      segment.kind === 'text' &&
+      (MARKDOWN_PATTERN.test(segment.text) || hasRtlLetter(segment.text)),
   );
-  if (richBlockCount === 0 && !hasMarkdown) return [];
+  if (richBlockCount === 0 && !laidOut) return [];
   const deadline = options.now() + ANSWER_RICH_TIME_LIMIT_MS;
   let drawn = 0;
   const parts = segments.map((segment, index): AnswerRichPart => {
@@ -41,7 +47,7 @@ export function answerRichParts(
     const allowed = drawn <= ANSWER_RICH_MAX_BLOCKS && options.now() < deadline;
     return (allowed ? drawBlock(segment, options.wording) : null) ?? plainBlock(segment);
   });
-  if (hasMarkdown) return markdownLayout(segments, parts);
+  if (laidOut) return directedParts(markdownLayout(segments, parts));
   return parts.every((part) => part.kind === 'text') ? [] : parts;
 }
 
@@ -73,6 +79,7 @@ function written(segment: AnswerSegment): string {
 
 function drawBlock(block: AnswerRichBlock, wording: AnswerRichWording): AnswerRichPart | null {
   const { source } = block;
+  if (block.kind === 'chart') return chartPart(source, wording);
   if (block.kind === 'mermaid') {
     const diagram = renderFlowchart(source) ?? renderSequenceDiagram(source);
     return diagram === null
@@ -88,6 +95,20 @@ function drawBlock(block: AnswerRichBlock, wording: AnswerRichWording): AnswerRi
   const display = block.kind === 'math-block';
   const nodes = texToMath(source, display);
   return nodes === null ? null : { display, kind: 'math', nodes, source: source.trim() };
+}
+
+/** A chart is drawn as a picture with the same words underneath as a diagram has. */
+function chartPart(source: string, wording: AnswerRichWording): AnswerRichPart | null {
+  const chart = readChart(source);
+  return chart === null
+    ? null
+    : {
+        description: chartLines(chart),
+        kind: 'diagram',
+        name: chart.title ?? wording.chartName(chart.series.length),
+        picture: drawChart(chart),
+        source,
+      };
 }
 
 /** A formula inside a sentence goes back into the sentence; everything else becomes a code block. */

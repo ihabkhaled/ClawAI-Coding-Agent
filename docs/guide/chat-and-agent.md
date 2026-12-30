@@ -48,7 +48,9 @@ The **More settings** area of the chat box also has:
 
 - **Context**: **Smart context** (the default), **Active file**, **Selection**,
   **Workspace** or **None**. It decides what ClawAI collects for a request. The
-  **Context** view in the sidebar shows what was included and left out.
+  **Context** view in the sidebar shows what was included and left out. In Agent
+  mode the agent reads the workspace itself, so only **Smart context**, **Active
+  file** and **Selection** (greyed out with nothing selected) are offered.
 - **Web research**: **Automatic** (the default), **Off**, **Search**,
   **Search + fetch** or **Search + extract**. On Automatic the agent (or, in a plain
   chat, the ClawAI server) decides when to search. Off keeps the web out. A
@@ -58,7 +60,13 @@ The **More settings** area of the chat box also has:
   the folder picker; the agent may only create and update files there) and
   **App connections** (the connection screen).
 
+Slash commands such as `/verify` work in Agent, Chat and Compare alike. The
+**Bookmarks** list closes with its Close button, Esc or a press outside it.
+
 ## Choosing a model
+
+Compare and Compare + Judge send the models you tick (the list has a search box),
+so the **Model** selector is hidden there.
 
 The **Model** selector offers:
 
@@ -87,11 +95,18 @@ A second model can also look over what the agent changed. That is off by default
 
 ## Effort and speed
 
-- **Effort** (Low, Medium, High, Max, xHigh, Ultra) limits how much one run may
+- **Run size** (Low, Medium, High, Max, xHigh, Ultra) limits how much one run may
   spend: how many steps it takes, how many tools it uses, and how long it runs.
   **Low** is for quick edits (about 6 model turns, 10 tool calls, 5 minutes).
   **Ultra** is the default and gives the biggest budget (up to 100 model turns,
   250 tool calls and 2 hours). Pick a lower level to keep small jobs cheap and short.
+- **Model effort** (Instant, Low, Medium, High, Extra high, Max) is how hard the
+  model thinks. It starts on Instant and nothing is sent until you pick. Higher
+  levels cost more. It works when your ClawAI server has the effort choice turned
+  on, and the answer says so when the model used a lower level.
+- **Live answer.** When your server has the preview turned on (off by default), an
+  agent's answer is shown dimmed while it is written and the finished answer
+  replaces it. If you press Stop meanwhile, the words already shown are charged.
 - **Speed** (**Standard**, **Fast**, **Thorough**). With the model on automatic
   routing, Fast asks for a quicker, cheaper model and Thorough for a stronger,
   slower one. A model or router mode you picked is never changed. Fast also reads
