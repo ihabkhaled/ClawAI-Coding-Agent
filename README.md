@@ -17,7 +17,7 @@ helpers (a second model that approves routine actions, CI watch, pull request
 review) that are off until you turn them on. The details are in
 [CHANGELOG.md](CHANGELOG.md).
 
-Version 1.185.0 delivers tables, links, charts, sources and file cards in answers, a Model effort choice, and attachments up to 50 MiB each.
+Version 1.186.0 delivers tables, links, charts, sources and file cards in answers, a Model effort choice, and attachments up to 50 MiB each.
 
 Version 1.183.0 delivers an automatic, announced move from a retired model to its successor.
 

@@ -2,6 +2,10 @@
 
 This file holds the engineering log for 1.98.0, 1.99.0 and 1.169.0: internal notes, decisions and verification detail. It was not kept for the releases between them (checked 2026-12-24). For those releases the detail is in [`docs/changes/`](../changes/), the commit messages and the longer entries of the changelog. Why it stopped: _Unknown - ask the owner and record the answer._ The short, user-facing release notes are in [CHANGELOG.md](../../CHANGELOG.md).
 
+## 1.186.0
+
+- `INLINE_PATTERN`: the bare-address characters are listed instead of given as ranges, closing CodeQL alerts 18 and 19 (`js/overly-large-range`), opened by 1.185.0. Compared over every Unicode character: no difference.
+
 ## 1.185.0
 
 - Four pieces built apart and landed as one release: rich answers (ADR 0030, 0031), composer options, Model effort with the live preview, and bigger attachments. Records: [`docs/changes/`](../changes/), dated 2026-12-30.

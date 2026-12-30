@@ -53,6 +53,8 @@ The change stays local or on a branch that does not target `main`.
    Visual Studio Marketplace. Marketplace publication is required. If it fails
    partway, re-run that Release run on GitHub: it resumes only for the same commit.
 7. Do not report done until both workflows are terminal green.
+8. Then read the open code-scanning alerts (`npm run security:check`): CodeQL runs after the push and does not turn
+   the ship red. An alert this push opened is fixed at once.
 
 Who waits while a release runs, and which version to check: `docs/RULES.md` 38.
 

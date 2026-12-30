@@ -2,6 +2,10 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.186.0
+
+- Changed: the rule that finds web links in an answer is written more plainly after a code scan. The same addresses become links.
+
 ## 1.185.0
 
 - Added: tables in an answer are shown as tables, and a wide one scrolls on its own instead of widening the panel.

@@ -5,9 +5,10 @@ export const PLACEHOLDER_MARK = '\u0000';
 // words and does not touch a letter, digit or slash, so "2**8" and "src/**" stay as written. The
 // boundary is ASCII only: Chinese, Japanese and Thai put no spaces around bold words.
 // Links come last: `[label](address)` (an image too: nothing is ever loaded), `<address>`, and an
-// address standing in a sentence. Every run is bounded.
+// address standing in a sentence. Every run is bounded. The characters an address may hold are
+// written out, not as ranges: CodeQL reports a range that crosses letters and signs.
 export const INLINE_PATTERN =
-  /(?<!`)``(?!`)((?:[^`\n]|`(?!`)){1,1000})``(?!`)|`([^`\n]{1,1000})`|(?<![A-Za-z0-9_*/\\])\*\*(?=[^\s*])([^*\n]{0,999}[^\s*])\*\*(?![A-Za-z0-9_*/\\])|\0(\d{1,6})\0|!?\[([^[\]\n]{1,500})\]\((https?:\/\/(?:[^\s()<>\0]|\([^\s()<>\0]{0,200}\)){1,2000})(?:[ \t]{1,20}"[^"\n]{0,300}")?\)|<(https?:\/\/[^\s<>\0]{1,2000})>|(?<![A-Za-z0-9])(https?:\/\/[!#-;=?-[\]-_a-~]{1,2000})/gu;
+  /(?<!`)``(?!`)((?:[^`\n]|`(?!`)){1,1000})``(?!`)|`([^`\n]{1,1000})`|(?<![A-Za-z0-9_*/\\])\*\*(?=[^\s*])([^*\n]{0,999}[^\s*])\*\*(?![A-Za-z0-9_*/\\])|\0(\d{1,6})\0|!?\[([^[\]\n]{1,500})\]\((https?:\/\/(?:[^\s()<>\0]|\([^\s()<>\0]{0,200}\)){1,2000})(?:[ \t]{1,20}"[^"\n]{0,300}")?\)|<(https?:\/\/[^\s<>\0]{1,2000})>|(?<![A-Za-z0-9])(https?:\/\/[\w!#$%&'()*+,\-./:;=?@[\]^{|}~]{1,2000})/gu;
 export const MARKDOWN_PATTERN =
   /`[^`\n]+`|\*\*[^*\n]+\*\*|https?:\/\/|-:?[ \t]*\||^ {0,3}(?:`{3,}[^`\n]*$|~{3,}|#{1,6} |\|)|^[ \t]{0,12}(?:[-*+]|\d{1,9}[.)]) /mu;
 /** An opener: the fence characters, then a line that holds no backtick of its own. */

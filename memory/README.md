@@ -297,3 +297,5 @@ GitHub keeps `refs/pull/*` of closed pull requests: only GitHub Support can purg
   Send the server `provider:model` of the catalog entry, never the key (2026-12-30, the Compare judge).
 - Raising a limit is not done until the whole path takes the new size: the attachment limit went to 100 MiB while the
   request queue still refused 30 MiB, and every unit test was green. Search for the next cap downstream (2026-12-30).
+- `security:check` before a push cannot see alerts the push itself opens: CodeQL runs on GitHub afterwards and does not fail
+  the ship. Read the open alerts again after every release (2026-12-30, two alerts from a character range in 1.185.0).
