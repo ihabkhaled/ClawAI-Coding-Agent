@@ -194,6 +194,7 @@ export interface RuntimeConfiguration extends GlobalConfiguration {
   autoCompact: AutoCompactionMode;
   /** Put a summary of the workspace's CLAUDE.md / AGENTS.md in front of each agent run; on unless `false`. */
   loadKnowledge?: boolean;
+  readonly autoContinueMax?: number;
   browserOrigins: string[];
   /** The user-level part of `browserOrigins`; only it may open private addresses. */
   userBrowserOrigins: string[];
@@ -508,6 +509,7 @@ export class ConfigurationService {
       autosave: normalizeAutosavePolicy(configuration.get<unknown>('autosave')),
       autoCompact: effectiveAutoCompact(configuration),
       loadKnowledge: configuration.get<unknown>('loadKnowledge') !== false,
+      autoContinueMax: configuration.get<number>('agent.autoContinueMax', 10),
       browserOrigins: stringList(configuration.get<unknown>('browserOrigins')),
       userBrowserOrigins: userBrowserOrigins(configuration),
       codeLensEnabled: configuration.get<unknown>('codeLensEnabled') === true,

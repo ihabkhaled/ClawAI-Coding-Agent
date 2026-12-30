@@ -2,6 +2,15 @@
 
 This file holds the engineering log for 1.98.0, 1.99.0 and 1.169.0: internal notes, decisions and verification detail. It was not kept for the releases between them (checked 2026-12-24). For those releases the detail is in [`docs/changes/`](../changes/), the commit messages and the longer entries of the changelog. Why it stopped: _Unknown - ask the owner and record the answer._ The short, user-facing release notes are in [CHANGELOG.md](../../CHANGELOG.md).
 
+## 1.184.0
+
+- Auto-continue (`src/services/runtime-budget-continuation.ts`): a `run.completed` is held back and a new run starts on the same thread when the task list written during this request still has pending or in-progress tasks, a tool succeeded in the run, nothing was refused, the request has no explicit scope and the limit is not reached. Off in Plan mode. Limit: `clawAI.agent.autoContinueMax` (application scope, default 10, 0 to 100).
+- `runtime-tool-input-schemas.ts`: `planning` had no `tasks` property, so the registry refused every `set-tasks` with `TOOL_ARGUMENTS_INVALID`; added.
+- `set-tasks` and `list-tasks` leave `current` out when nothing is in progress (`TOOL_OUTPUT_INVALID` before).
+- Task lists are repaired (`src/core/agent-task-normalize.ts`) before the strict schema; `read`, `stat`, `list` and `glob` strip unknown fields. Schemas of writes and deletes stay strict.
+- Chat box: Enter sends, Ctrl/Cmd+Enter inserts a line break (`media/chat.js`); the document-level Ctrl+Enter send is gone.
+- Bypass: the immutable rail (destructive, elevation, production) applies, so it asks, needs the window focused, and `bypassableApprovals` never auto-answers an R4 card (`docs/changes/2026-12-30-bypass-still-asks.md`).
+
 ## 1.183.0
 
 - A picked model that is missing from the catalog, is past its provider retirement date and has an offered successor is moved to that successor, and the user is told (`src/core/retired-models.ts`). Inline completion applies the same table to its stored model. Any other missing pick is kept, as before.

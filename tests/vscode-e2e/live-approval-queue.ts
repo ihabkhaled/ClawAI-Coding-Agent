@@ -70,14 +70,14 @@ export async function approvalQueueScenario(context: ApprovalQueueContext): Prom
   const { chat } = context;
   const notes: string[] = [];
   await chat.locator('#prompt').fill(context.firstPrompt, { timeout: 15_000 });
-  await chat.locator('#prompt').press('Control+Enter', { timeout: 15_000 });
+  await chat.locator('#prompt').press('Enter', { timeout: 15_000 });
   const waiting = await waitForApproval(context.window);
   notes.push(`approval request appeared: ${String(waiting)}`);
   await context.shot(`${context.slug}-1-approval-waiting`);
   notes.push(await sidebarShot(context, 'before-send'));
 
   await chat.locator('#prompt').fill(context.secondPrompt, { timeout: 15_000 });
-  await chat.locator('#prompt').press('Control+Enter', { timeout: 15_000 });
+  await chat.locator('#prompt').press('Enter', { timeout: 15_000 });
   await new Promise((resolve) => setTimeout(resolve, 3_000));
   await context.shot(`${context.slug}-2-second-sent`);
   notes.push(await sidebarShot(context, 'after-send'));

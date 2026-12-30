@@ -25,8 +25,11 @@ export function bypassActive(
 
 /**
  * The second question a tool asks after the policy has allowed it (a commit, a
- * pull request, a database write). Bypass answers yes; the policy adapter's own
- * cards do not pass through here, so an organization's "ask" still reaches the person.
+ * pull request, a database write). Bypass answers yes, except for an R4 card —
+ * administrator elevation or a production database write — which always reaches
+ * the person: owner decision of 30 December 2026, Bypass still asks before
+ * destructive and administrator actions. The policy adapter's own cards do not
+ * pass through here, so an organization's "ask" still reaches the person.
  */
 export function bypassableApprovals(
   approvals: Pick<ApprovalBroker, 'request'>,
@@ -34,7 +37,7 @@ export function bypassableApprovals(
 ): Pick<ApprovalBroker, 'request'> {
   return {
     request: (input, signal, runId) =>
-      signal?.aborted !== true && active()
+      signal?.aborted !== true && active() && input.effect?.risk !== 'R4'
         ? Promise.resolve(true)
         : approvals.request(input, signal, runId),
   };

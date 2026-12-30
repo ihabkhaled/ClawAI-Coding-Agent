@@ -17,7 +17,7 @@ This page takes you from install to your first finished agent task.
    `Ctrl+Shift+A` (**ClawAI: New Chat**) to open the chat.
 
 On a Mac, use `Cmd` where this guide says `Ctrl` (for example `Cmd+Shift+A`,
-`Cmd+Enter`).
+`Cmd+Shift+Enter`).
 
 ## 2. Sign in
 
@@ -71,7 +71,7 @@ a link to **ClawAI: What Can I Do Here?**
 
 1. In the chat box, set **Run** to **Chat**.
 2. Type a question, such as "Explain what this project does", and press
-   `Ctrl+Enter` (or choose **Send**).
+   `Enter` (or choose **Send**). `Shift+Enter` or `Ctrl+Enter` adds a new line.
 3. The answer streams in. Open the **Context** view in the sidebar to see exactly
    which files ClawAI looked at.
 

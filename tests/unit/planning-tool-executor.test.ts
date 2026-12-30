@@ -181,3 +181,41 @@ describe('PlanningToolExecutor plan revisions', () => {
     ).resolves.toMatchObject({ structured: { published: false } });
   });
 });
+
+describe('PlanningToolExecutor task lists', () => {
+  it.each([
+    ['nothing in progress', 'pending', false],
+    ['one task in progress', 'in-progress', true],
+  ])('answers with plain JSON for %s', async (_name, status, hasCurrent) => {
+    const transactions = new FileTransactionService({
+      isTrusted: () => true,
+      saveIfDirty: async () => undefined,
+      snapshot: vi.fn(async () => {
+        throw new Error('not used');
+      }),
+      apply: vi.fn(async () => undefined),
+      rollback: vi.fn(async () => undefined),
+    });
+    const subject = new PlanningToolExecutor(
+      transactions,
+      new AgentTaskService({ update: vi.fn() }),
+    );
+    const output = await subject.execute({
+      schemaVersion: '2.0',
+      invocationId: 'invocation:planning-tasks',
+      runId: 'runtime:planning-tasks',
+      turnId: 'turn:planning-tasks',
+      toolName: 'workspace.planning',
+      toolVersion: '2.0.0',
+      operation: 'set-tasks',
+      arguments: { tasks: [{ id: 't1', title: 'first', status }] },
+      targetId: 'target:workspace',
+      epochs,
+      idempotencyKey: 'idempotency:planning-tasks',
+      requestedAt: '2026-12-30T00:00:00.000Z',
+    });
+
+    expect(output.structured).toStrictEqual(JSON.parse(JSON.stringify(output.structured)));
+    expect(Object.hasOwn(output.structured ?? {}, 'current')).toBe(hasCurrent);
+  });
+});

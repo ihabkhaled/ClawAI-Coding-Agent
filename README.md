@@ -17,6 +17,8 @@ helpers (a second model that approves routine actions, CI watch, pull request
 review) that are off until you turn them on. The details are in
 [CHANGELOG.md](CHANGELOG.md).
 
+Version 1.184.0 delivers Enter to send, a question before destructive actions in Bypass, and an agent that carries on while its task list is open.
+
 Version 1.183.0 delivers an automatic, announced move from a retired model to its successor.
 
 Version 1.182.0 delivers a choice of judge in Compare + Judge, and a clear reason when there is no ranking.
@@ -124,7 +126,8 @@ Pick the **Approval** level under **More settings** in the chat box:
 - **Strict:** asks like Ask for Approval, and refuses deleting, production and
   admin-level actions.
 - **Bypass permissions:** runs everything without asking (except before making a
-  paid image, recording or video), protected files
+  paid image, recording or video, and before deleting, administrator-level actions and
+  production actions, including a production database write), protected files
   included. It warns once when you switch it on, shows a badge in the header while it is on,
   and is not available under an organization limit.
 

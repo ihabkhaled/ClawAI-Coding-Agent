@@ -50,7 +50,7 @@ test('signs in to the fake backend and shows the scripted answer to "hello"', as
   const chat = await signInToFakeBackend(session, backend);
   await chat.locator('#runMode').selectOption('agent', { timeout: 15_000 });
   await chat.locator('#prompt').fill('hello', { timeout: 15_000 });
-  await chat.locator('#prompt').press('Control+Enter', { timeout: 15_000 });
+  await chat.locator('#prompt').press('Enter', { timeout: 15_000 });
 
   await expect(chat.locator('body'))
     .toContainText(ANSWER, { timeout: 60_000 })

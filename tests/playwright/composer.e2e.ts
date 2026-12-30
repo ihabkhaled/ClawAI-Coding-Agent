@@ -38,6 +38,36 @@ test.afterEach(async ({ page }) => {
 // simulated there (proved: clipboardData.files.length is 0 while the DataTransfer holds 1 file).
 const FIREFOX_SCRIPTED_PASTE = 'Firefox drops the files of a scripted paste event';
 
+/** The messages of type `agent` the mock bridge has posted so far. */
+async function agentMessages(page: Page): Promise<{ type?: string }[]> {
+  const raw = await page.evaluate(() => JSON.stringify(window.__clawMock.messages));
+  return (JSON.parse(raw) as { type?: string }[]).filter((m) => m.type === 'agent');
+}
+
+test('Enter sends and Shift+Enter inserts a newline', async ({ page }) => {
+  const prompt = page.locator('#prompt');
+  await prompt.fill('First line');
+  await prompt.press('Shift+Enter');
+  await expect(prompt).toHaveValue('First line\n');
+  expect(await agentMessages(page)).toEqual([]);
+
+  await prompt.press('End');
+  await prompt.pressSequentially('Second line');
+  await prompt.press('Enter');
+  await expect
+    .poll(() => page.evaluate(() => window.__clawMock.messages.at(-1)))
+    .toMatchObject({ type: 'agent', content: 'First line\nSecond line' });
+  await expect(prompt).toHaveValue('');
+});
+
+test('Control+Enter inserts a newline and sends nothing', async ({ page }) => {
+  const prompt = page.locator('#prompt');
+  await prompt.fill('First line');
+  await prompt.press('Control+Enter');
+  await expect(prompt).toHaveValue('First line\n');
+  expect(await agentMessages(page)).toEqual([]);
+});
+
 test('recalls submitted prompts with ArrowUp and walks forward with ArrowDown', async ({
   page,
 }) => {

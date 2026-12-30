@@ -38,6 +38,7 @@ import type { FlagshipDeliveryService } from './flagship-delivery-service';
 import type { LifecycleHookPort } from './lifecycle-hook.types';
 import type { LocalObservabilityService } from './observability-service';
 import type { RunJournalService } from './run-journal-service';
+import type { ContinuationDependencies } from './runtime-budget-continuation.types';
 import type { RuntimeEventStreamService } from './runtime-event-stream-service';
 import type { RuntimeStudioInput } from './runtime-studio.types';
 import type { RuntimeToolExecutorPort, RuntimeToolPolicyPort } from './runtime-tool-dispatcher';
@@ -48,7 +49,7 @@ type RestoredRequest = Pick<
   'provider' | 'model' | 'carriers' | 'routeUnknown' | 'threadId'
 >;
 
-export interface RuntimeStudioExecutionDependencies {
+export interface RuntimeStudioExecutionDependencies extends ContinuationDependencies {
   readonly input: RuntimeStudioInput;
   readonly manifest: CapabilityManifest;
   readonly epochs: ToolInvocation['epochs'];

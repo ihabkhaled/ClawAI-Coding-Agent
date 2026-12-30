@@ -38,7 +38,7 @@ export function chatModeChoices(translated: ChatMarkupTranslator): readonly Chat
     {
       value: 'BYPASS_PERMISSIONS',
       label: translated('Bypass permissions'),
-      description: translated('Runs without asking. Dangerous.'),
+      description: translated('Asks only before risky or paid actions. Dangerous.'),
     },
   ];
 }

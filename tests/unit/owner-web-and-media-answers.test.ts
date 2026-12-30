@@ -1,5 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
+import {
+  RUNTIME_EFFECT_APPROVAL_KIND,
+  type ApprovalRequestInput,
+} from '../../src/core/approval-broker';
+import { bypassableApprovals } from '../../src/core/bypass-permissions';
 import { ruleMatches, ruleMayReach } from '../../src/core/policy-rule-match';
 import { evaluatePolicyV2, type PolicyRequest, type PolicySubject } from '../../src/core/policy-v2';
 import { searchExclusion } from '../../src/core/searchable-path';
@@ -61,6 +66,51 @@ describe('paid media, by the owner answer', () => {
       request('BYPASS_PERMISSIONS', 'workspace.create-file', 'create', 'network-write', 'R3'),
     );
     expect(decision.outcome).toBe('allow');
+  });
+});
+
+describe('Bypass still asks before destructive, administrator and production actions', () => {
+  it.each(['destructive', 'elevation', 'production'] as const)('asks for %s', (effect) => {
+    const decision = evaluatePolicyV2(
+      request('BYPASS_PERMISSIONS', 'workspace.files', 'delete', effect, 'R4'),
+    );
+    expect(decision).toMatchObject({
+      outcome: 'ask',
+      code: 'R4_APPROVAL_REQUIRED',
+      risk: 'R4',
+      immutable: true,
+    });
+  });
+});
+
+describe('the second question a tool asks under Bypass', () => {
+  const card = (risk: 'R3' | 'R4'): ApprovalRequestInput => ({
+    kind: RUNTIME_EFFECT_APPROVAL_KIND,
+    message: 'Write to the production database',
+    title: 'Approval required',
+    effect: {
+      purpose: 'database-write',
+      target: 'production',
+      sideEffects: ['row-write'],
+      reversibility: 'irreversible',
+      risk,
+    },
+  });
+
+  it('passes an R4 card to the real request', async () => {
+    const asked = vi.fn(async () => true);
+    const approvals = bypassableApprovals({ request: asked }, () => true);
+    const input = card('R4');
+    expect(await approvals.request(input)).toBe(true);
+    expect(asked).toHaveBeenCalledTimes(1);
+    expect(asked).toHaveBeenCalledWith(input, undefined, undefined);
+  });
+
+  it('auto-answers an R3 card', async () => {
+    const asked = vi.fn(async () => false);
+    const approvals = bypassableApprovals({ request: asked }, () => true);
+    expect(await approvals.request(card('R3'))).toBe(true);
+    expect(asked).not.toHaveBeenCalled();
   });
 });
 

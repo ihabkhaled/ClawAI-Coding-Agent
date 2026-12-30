@@ -106,7 +106,7 @@ test.describe(() => {
     await expect(chat.locator('#modelSelect')).toContainText('Fake Claude', { timeout: 60_000 });
     await chat.locator('#runMode').selectOption('agent', { timeout: 15_000 });
     await chat.locator('#prompt').fill('type in the demo form', { timeout: 15_000 });
-    await chat.locator('#prompt').press('Control+Enter', { timeout: 15_000 });
+    await chat.locator('#prompt').press('Enter', { timeout: 15_000 });
 
     let actions = 0;
     await expect

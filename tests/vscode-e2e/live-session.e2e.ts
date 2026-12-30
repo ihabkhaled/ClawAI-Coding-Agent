@@ -402,7 +402,7 @@ async function waitForStableStack(): Promise<void> {
 
 async function sendAndWait(chat: Frame, prompt: string): Promise<string> {
   await chat.locator('#prompt').fill(prompt, { timeout: 15_000 });
-  await chat.locator('#prompt').press('Control+Enter', { timeout: 15_000 });
+  await chat.locator('#prompt').press('Enter', { timeout: 15_000 });
   return waitForRunEnd(chat);
 }
 

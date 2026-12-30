@@ -97,6 +97,7 @@
 | `clawAI.loadKnowledge`            | boolean                        | `true`      | resource    | Put a short summary of the workspace's CLAUDE.md or AGENTS.md in front of each agent run, so the agent starts knowing the project's rules. | [knowledge-notes-memory](knowledge-notes-memory.md)       |
 | `clawAI.scopedRules`              | string: `all`, `clawai`, `off` | `"all"`     | machine     | Which rule files ClawAI loads when a file they are for comes into play.                                                                    | [scoped-rules](scoped-rules.md)                           |
 | `clawAI.projectMemorySuggestions` | boolean                        | `true`      | application | Let the agent suggest one short project note after a run.                                                                                  | [knowledge-notes-memory](knowledge-notes-memory.md)       |
+| `clawAI.agent.autoContinueMax`    | number                         | `10`        | application | How many times in a row the panel carries a run on by itself while work is still unfinished (0 to 100).                                    | [settings guide](../../guide/settings.md)                 |
 
 ## Panel and display
 

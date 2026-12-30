@@ -106,6 +106,27 @@ describe('VS Code filesystem tool result bounds', () => {
     expect(output.structured).toMatchObject({ nextCursor: 100, total: 150 });
   });
 
+  it('ignores an empty transaction field and returns search results', async () => {
+    vi.mocked(vscode.workspace.findFiles).mockResolvedValue(
+      Array.from({ length: 150 }, (_entry, index) =>
+        vscode.Uri.file(`C:\\workspace\\file-${String(index)}.ts`),
+      ),
+    );
+
+    const output = await executor.execute(
+      invocation('search', {
+        rootKey: 'workspace-1',
+        pattern: '**/*.ts',
+        query: 'needle',
+        transaction: {},
+      }),
+    );
+    const results = output.structured?.results;
+
+    expect(Array.isArray(results)).toBe(true);
+    expect(results).toHaveLength(100);
+  });
+
   it.each([
     ['glob', { rootKey: 'workspace-1', pattern: '**/*.ts' }],
     ['search', { rootKey: 'workspace-1', pattern: '**/*.ts', query: 'needle' }],

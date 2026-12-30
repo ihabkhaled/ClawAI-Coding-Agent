@@ -3,6 +3,15 @@
 Dated lessons: what happened, why a rule exists, what to do next time. Rules say what must be done
 (`docs/RULES.md`); skills say how (`skills/`); memory says why and what bit us. Newest first.
 
+### The task list never worked, and the unit tests were green (2026-12-30)
+
+**What happened.** `set-tasks` was refused (`$.tasks is not allowed`): the planning input schema never got the field.
+Behind it, a list with nothing in progress returned `current: undefined`, which the runtime refuses. Executor tests
+called the executor directly, past both checks. Auto-continue, built on the task list, could never have fired.
+**Lesson.** A test that calls the executor proves neither what the registry admits nor what the runtime returns.
+**Next time.** Test a new operation through `admitRuntimeInvocation` with its real definition, assert the result is
+plain JSON, and try it in the real editor with the fake backend asking for the tool.
+
 ### A new chat started without the board (2026-12-30)
 
 **What happened.** Rule 31 asked for a board in progress answers, but a new window started in words and the owner had to

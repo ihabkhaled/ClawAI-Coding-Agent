@@ -3,7 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { flagshipRequestSchema } from '../../src/core/flagship-delivery';
 import { gitOperationSchema } from '../../src/core/git-operation';
 import { subAgentTaskSchema } from '../../src/core/multi-agent-dag';
+import {
+  admitRuntimeInvocation,
+  createRuntimeInvocationRegistry,
+} from '../../src/core/runtime/runtime-invocation-registry';
 import { runtimeToolInputSchemas } from '../../src/core/runtime/runtime-tool-input-schemas';
+import { planningToolDefinition } from '../../src/infrastructure/planning-tool-executor';
 
 import type {
   RuntimeJsonObject,
@@ -88,5 +93,40 @@ describe('runtime.flagship request schema stays in sync with the validator', () 
 
     expect([...advertised].filter((key) => !accepted.has(key))).toEqual([]);
     expect(advertised.has('mandatoryGateIds')).toBe(true);
+  });
+});
+
+describe('the planning tool schema', () => {
+  const epochs = { account: 0, workspace: 0, target: 0, policy: 0 };
+  const registry = createRuntimeInvocationRegistry({
+    runId: 'runtime:tasks-admission',
+    turnId: 'turn:tasks-admission',
+    epochs,
+    definitions: [planningToolDefinition],
+  });
+  const admit = (args: RuntimeJsonObject) =>
+    admitRuntimeInvocation(registry, {
+      schemaVersion: '2.0',
+      invocationId: 'invocation:tasks-admission',
+      runId: 'runtime:tasks-admission',
+      turnId: 'turn:tasks-admission',
+      toolName: planningToolDefinition.name,
+      toolVersion: planningToolDefinition.version,
+      operation: 'set-tasks',
+      arguments: args,
+      targetId: 'target:workspace',
+      epochs,
+      idempotencyKey: 'idempotency:tasks-admission',
+      requestedAt: '2026-12-30T00:00:00.000Z',
+    });
+
+  it('admits a task list, so set-tasks can run at all', () => {
+    const admission = admit({ tasks: [{ id: 't1', title: 'first', status: 'pending' }] });
+
+    expect(admission.rejection).toBeUndefined();
+  });
+
+  it('still refuses a field the tool does not have', () => {
+    expect(admit({ todo: [] }).rejection?.code).toBe('TOOL_ARGUMENTS_INVALID');
   });
 });

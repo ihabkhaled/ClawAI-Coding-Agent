@@ -217,7 +217,7 @@ export function renderChatMarkup(input: ChatMarkupInput): string {
     <div id="bypassStrip" class="bypass-strip" role="group" aria-label="${translated('Bypass permissions')}" hidden>
       <button id="bypassOff" class="bypass-off" type="button" aria-label="${translated('Turn off Bypass permissions')}">&#10005;</button>
       <span>${translated('Bypass permissions: I will not ask before commands or edits.')}
-        <small id="bypassNote">${translated("Deletes and pushes run too. A stricter line in this workspace's settings is removed.")}</small></span>
+        <small id="bypassNote">${translated("Pushes run too. Deletes and administrator or production actions still ask. A stricter line in this workspace's settings is removed.")}</small></span>
       <button id="bypassTurnOn" class="quiet-button" type="button">${translated('Turn on')}</button>
     </div>
     ${renderComposerMarkup(translated)}

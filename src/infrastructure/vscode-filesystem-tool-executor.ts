@@ -109,8 +109,12 @@ const readSchema = z
       .strict()
       .optional(),
   })
-  .strict();
-const pathSchema = z.object({ rootKey, path: relativePath }).strict();
+  // Read-only, so unknown keys are stripped rather than refused: models send
+  // fields that belong to another operation (for example transaction with a
+  // search). Every schema used by a write or a delete stays strict.
+  .strip();
+// Only stat uses this schema, so it is read-only and strips unknown keys too.
+const pathSchema = z.object({ rootKey, path: relativePath }).strip();
 const listSchema = z
   .object({
     rootKey,
@@ -118,7 +122,7 @@ const listSchema = z
     cursor: z.number().int().nonnegative().default(0),
     limit: z.number().int().min(1).max(MAX_RUNTIME_JSON_ENTRIES).default(MAX_RUNTIME_JSON_ENTRIES),
   })
-  .strict();
+  .strip();
 const globSchema = z
   .object({
     rootKey,
@@ -132,7 +136,7 @@ const globSchema = z
       .max(MAX_RUNTIME_JSON_ENTRIES)
       .default(MAX_RUNTIME_JSON_ENTRIES),
   })
-  .strict();
+  .strip();
 /**
  * `search` is keyed by its `query`; the glob only narrows where to look.
  *

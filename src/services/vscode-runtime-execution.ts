@@ -105,6 +105,7 @@ export function vscodeRuntimeExecutionDependencies(
     flagship: host.flagship,
     state: host.state,
     configuration: () => host.configuration.read(),
+    autoContinueMax: () => host.configuration.read().autoContinueMax ?? 10,
     knowledge: () =>
       [
         host.configuration.read().loadKnowledge === false

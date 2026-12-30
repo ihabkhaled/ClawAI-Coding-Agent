@@ -66,8 +66,11 @@ permissions.
 
 ### Bypass permissions
 
-`BYPASS_PERMISSIONS` asks nothing: commands, edits (protected files, external output folders and changes after web text
-included), tools, and the tools' own second questions (commit, pull request, database write, elevation, browser origin,
+`BYPASS_PERMISSIONS` asks nothing except before a destructive action (such as deleting), an administrator elevation or a
+production action, including a production database write: that question still reaches the person (owner decision, 30
+December 2026; `src/core/policy-v2.ts`, whose rail applies to Bypass, and `src/core/bypass-permissions.ts`, which never
+auto-answers an R4 card). Everything else runs without asking: commands, edits (protected files, external output folders
+and changes after web text included), tools, and the tools' own second questions (commit, pull request, browser origin,
 changed Git hooks). Desktop actions are not among them: every desktop action still asks. What still holds: Workspace Trust, secret-path and workspace-boundary denials, every
 deny of a project or organization policy, the questions those policies write down (`requireApproval`, rules), and any
 organization ceiling, which rules Bypass out. So does an organization policy that is not known yet (not loaded, or its

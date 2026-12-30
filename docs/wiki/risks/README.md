@@ -127,7 +127,8 @@ Last verified 2026-12-24.
   reload of tabs, delete against the server and the new cards have unit and headless browser tests at most. Likelihood:
   Medium. Impact: Medium. Owner: _Unknown - ask the owner and record the answer._
 - **R31 Bypass permissions removes the person from the loop (accepted).** After web text too. Mitigation: switched on
-  by the person only, never under an organization limit, paid media and desktop actions still ask
+  by the person only, never under an organization limit, paid media, desktop actions and destructive, administrator and
+  production actions still ask
   ([ADR 0025](../../adr/0025-bypass-permissions-is-a-user-only-mode-under-the-organization-ceiling.md)).
 - **R32 Search and paid-media tools are on by default (accepted).** A query leaves the machine without a question in
   Auto; an older server that does not know `AUTO` research may refuse a chat turn. Mitigation: paid media asks; Off

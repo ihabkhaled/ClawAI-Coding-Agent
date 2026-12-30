@@ -430,7 +430,14 @@ export const runtimeToolInputSchemas = {
   notify: strict({ message: shortText, kind: { type: 'string', enum: ['info', 'warning'] } }, [
     'message',
   ]),
-  planning: strict({ plan: opaque, output: opaque, document: text, revision: text }),
+  planning: strict({
+    plan: opaque,
+    output: opaque,
+    document: text,
+    revision: text,
+    // set-tasks: without it the registry refused every task list the agent sent.
+    tasks: objects,
+  }),
   notebook: strict({
     rootKey: text,
     path: text,

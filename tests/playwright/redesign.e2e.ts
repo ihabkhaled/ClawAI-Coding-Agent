@@ -294,7 +294,7 @@ test.describe('answer footer', () => {
 
   test('retry on a live answer is reachable and sends the request again', async ({ page }) => {
     await page.locator('#prompt').fill('Write the loop');
-    await page.keyboard.press('Control+Enter');
+    await page.keyboard.press('Enter');
     await expect.poll(async () => (await posted(page)).at(-1)).toMatchObject({ type: 'agent' });
     const first = (await posted(page)).at(-1) as { requestId: string };
     await send(page, {

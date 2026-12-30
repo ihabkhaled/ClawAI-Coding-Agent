@@ -4190,7 +4190,24 @@ elements.prompt.addEventListener('keydown', (event) => {
       return;
     }
   }
+  // Ctrl/Cmd+Enter is a line break in the chat box and never a send: Enter alone
+  // sends, and a modified Enter must behave like any other newline. A mention list
+  // or an IME has already claimed the key above, so nothing is sent in those cases.
+  if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && !event.isComposing) {
+    event.preventDefault();
+    const start = elements.prompt.selectionStart ?? elements.prompt.value.length;
+    const end = elements.prompt.selectionEnd ?? start;
+    elements.prompt.value = `${elements.prompt.value.slice(0, start)}\n${elements.prompt.value.slice(end)}`;
+    elements.prompt.setSelectionRange(start + 1, start + 1);
+    elements.prompt.dispatchEvent(new window.Event('input', { bubbles: true }));
+    return;
+  }
   if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+    return;
+  }
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    elements.form.requestSubmit();
     return;
   }
   const browsingHistory = promptHistoryIndex < promptHistory.length;
@@ -4227,9 +4244,6 @@ document.addEventListener('keydown', (event) => {
     event.preventDefault();
     closeMoreSettings(true);
     return;
-  }
-  if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
-    elements.form.requestSubmit();
   }
 });
 

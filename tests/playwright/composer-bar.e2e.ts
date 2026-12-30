@@ -193,7 +193,7 @@ test.describe('model changed line', () => {
   test('keeps one line between turns, naming the last pick', async ({ page }) => {
     await sendState(page, { models: [localModel, cloudModel] });
     await page.locator('#prompt').fill('hello');
-    await page.locator('#prompt').press('Control+Enter');
+    await page.locator('#prompt').press('Enter');
     await page.locator('#modelSelect').selectOption(localModel.key);
     await page.locator('#modelSelect').selectOption(cloudModel.key);
     await expect(page.locator('.model-change')).toHaveCount(1);

@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 
 import { z } from 'zod';
 
-import { agentTaskListSchema } from '../core/agent-tasks';
+import { normalizeAgentTasks } from '../core/agent-task-normalize';
+import { agentTaskListSchema, type TaskProgress } from '../core/agent-tasks';
 import {
   implementationPlanSchema,
   issuePayloads,
@@ -56,6 +57,14 @@ export const planningToolDefinition: ToolDefinition = {
 
 const setTasksSchema = z.object({ tasks: agentTaskListSchema }).strip();
 
+/**
+ * A list with nothing in progress has `current: undefined`, which is not JSON,
+ * so the runtime refused the whole result. The key is left out instead.
+ */
+function taskOutput({ current, ...rest }: TaskProgress): RuntimeToolExecutionOutput {
+  return { structured: { ...rest, ...(current === undefined ? {} : { current }) } };
+}
+
 const adoptSchema = z.object({ document: z.string().min(1).max(2_000_000) }).strip();
 
 const revisionSchema = z
@@ -105,10 +114,16 @@ export class PlanningToolExecutor implements RuntimeToolExecutorPort {
 
   private taskOperation(invocation: ToolInvocation): RuntimeToolExecutionOutput | undefined {
     if (invocation.operation === 'set-tasks') {
-      const { tasks } = setTasksSchema.parse(invocation.arguments);
-      return { structured: { ...this.tasks.replace(tasks, invocation.runId) } };
+      // Repaired first, then held to the strict schema: a model that wrote
+      // "in progress", dropped an id, sent a bare string or kept two tasks in
+      // progress at once failed the whole call over spelling.
+      const { tasks } = setTasksSchema.parse({
+        ...invocation.arguments,
+        tasks: normalizeAgentTasks(invocation.arguments.tasks),
+      });
+      return taskOutput(this.tasks.replace(tasks, invocation.runId));
     }
-    if (invocation.operation === 'list-tasks') return { structured: { ...this.tasks.current() } };
+    if (invocation.operation === 'list-tasks') return taskOutput(this.tasks.current());
     return undefined;
   }
 

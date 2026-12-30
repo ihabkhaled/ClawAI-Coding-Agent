@@ -136,7 +136,7 @@ export function renderComposerMarkup(translated: ChatMarkupTranslator): string {
           </label>
           <div class="actions">
             ${renderModeControl(translated)}
-            <button id="sendButton" class="send-button" type="submit" aria-label="${translated('Send message')}" title="${translated('Send · Ctrl/⌘ + Enter')}">
+            <button id="sendButton" class="send-button" type="submit" aria-label="${translated('Send message')}" title="${translated('Send · Enter')}">
               <span id="sendButtonLabel" class="send-label">${translated('Send')}</span>
               ${iconMarkup('send')}
             </button>

@@ -164,7 +164,7 @@ For every valid plan, the extension:
 
 The permission mode is `clawAI.permissionMode`: `PLAN`, `ASK` (default), `AUTO_EDIT`,
 `AUTONOMOUS_SCOPED`, `ENTERPRISE_LOCKED` and `BYPASS_PERMISSIONS` (shown as Plan, Ask, Auto, Full, Strict and
-Bypass permissions; the last asks nothing and needs one confirmation, see [SECURITY](SECURITY.md#bypass-permissions)). A workspace
+Bypass permissions; the last asks nothing except before destructive, administrator and production actions, and needs one confirmation, see [SECURITY](SECURITY.md#bypass-permissions)). A workspace
 setting can only make it stricter, and an organization ceiling can only narrow it. In the reviewed-edit
 flow the first routine context or edit-generation prompt offers **Always allow in this workspace**; that
 consent survives reloads for the same trusted workspace. In Runtime V2 each operation's decision per mode

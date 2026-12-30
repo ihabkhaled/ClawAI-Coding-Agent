@@ -468,7 +468,12 @@ export class VscodeRuntimeStudio implements vscode.Disposable {
   }
 
   private async runStudio(input: RuntimeStudioInput, manifest: CapabilityManifest): Promise<void> {
-    await executeRuntimeStudio(vscodeRuntimeExecutionDependencies(this, input, manifest));
+    const dependencies = vscodeRuntimeExecutionDependencies(this, input, manifest);
+    await executeRuntimeStudio(
+      this.configuration.read().agentMode === 'PLAN' // no open-task carry-on in Plan
+        ? dependencies
+        : { ...dependencies, tasks: () => this.stores.tasks.current() },
+    );
   }
 
   fingerprint(signal: AbortSignal) {

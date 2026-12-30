@@ -19,7 +19,9 @@ The change is a VS Code command or setting (see `add-a-command-or-view`), or a b
 ## Procedure
 
 1. **Schema.** Add the operation's strict input schema in
-   `src/core/runtime/runtime-tool-input-schemas.ts` using `strict({...}, [required])`.
+   `src/core/runtime/runtime-tool-input-schemas.ts` using `strict({...}, [required])`. Every argument the executor reads
+   must be listed there, or the registry refuses the call; and a result may hold no `undefined` value (leave the key
+   out). Executor unit tests skip both checks, so also admit one invocation with the real definition.
    Bounded values only: no `pattern`, set `maxLength`/`maxItems`.
 2. **Definition + executor.** Put the executor in `src/infrastructure/<name>-tool-executor.ts`
    (VS Code adapters) or `src/services/` (pure ports); export a `<name>ToolDefinition`.

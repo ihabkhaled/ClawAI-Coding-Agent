@@ -11,6 +11,7 @@ import { conversationRewindTranslations } from './conversation-rewind-translatio
 import { integrationTranslations } from './integration-translations.mjs';
 import { pairingRetentionTranslations } from './pairing-retention-translations.mjs';
 import { parityComposerTranslations } from './parity-composer-translations.mjs';
+import { autoContinueTranslations } from './auto-continue-translations.mjs';
 import { bypassPermissionsTranslations } from './bypass-permissions-translations.mjs';
 import { permissionModeTranslations } from './permission-mode-translations.mjs';
 import { fallbackCreditTranslations } from './fallback-credit-translations.mjs';
@@ -1729,7 +1730,7 @@ const composerTranslations = {
     'Refreshing models…': 'جارٍ تحديث النماذج…',
     Run: 'التشغيل',
     'Send message': 'إرسال الرسالة',
-    'Send · Ctrl/⌘ + Enter': 'إرسال · Ctrl/⌘ + Enter',
+    'Send · Enter': 'إرسال · Enter',
     Speed: 'السرعة',
     Theme: 'المظهر',
     'Web research': 'البحث على الويب',
@@ -1751,7 +1752,7 @@ const composerTranslations = {
     'Refreshing models…': 'Modelle werden aktualisiert…',
     Run: 'Ausführung',
     'Send message': 'Nachricht senden',
-    'Send · Ctrl/⌘ + Enter': 'Senden · Ctrl/⌘ + Enter',
+    'Send · Enter': 'Senden · Enter',
     Speed: 'Geschwindigkeit',
     Theme: 'Design',
     'Web research': 'Web-Recherche',
@@ -1773,7 +1774,7 @@ const composerTranslations = {
     'Refreshing models…': 'Actualizando modelos…',
     Run: 'Ejecución',
     'Send message': 'Enviar mensaje',
-    'Send · Ctrl/⌘ + Enter': 'Enviar · Ctrl/⌘ + Enter',
+    'Send · Enter': 'Enviar · Enter',
     Speed: 'Velocidad',
     Theme: 'Tema',
     'Web research': 'Investigación web',
@@ -1795,7 +1796,7 @@ const composerTranslations = {
     'Refreshing models…': 'در حال به‌روزرسانی مدل‌ها…',
     Run: 'اجرا',
     'Send message': 'ارسال پیام',
-    'Send · Ctrl/⌘ + Enter': 'ارسال · Ctrl/⌘ + Enter',
+    'Send · Enter': 'ارسال · Enter',
     Speed: 'سرعت',
     Theme: 'پوسته',
     'Web research': 'پژوهش وب',
@@ -1817,7 +1818,7 @@ const composerTranslations = {
     'Refreshing models…': 'Actualisation des modèles…',
     Run: 'Exécution',
     'Send message': 'Envoyer le message',
-    'Send · Ctrl/⌘ + Enter': 'Envoyer · Ctrl/⌘ + Enter',
+    'Send · Enter': 'Envoyer · Enter',
     Speed: 'Vitesse',
     Theme: 'Thème',
     'Web research': 'Recherche web',
@@ -1839,7 +1840,7 @@ const composerTranslations = {
     'Refreshing models…': 'मॉडल ताज़ा हो रहे हैं…',
     Run: 'रन',
     'Send message': 'संदेश भेजें',
-    'Send · Ctrl/⌘ + Enter': 'भेजें · Ctrl/⌘ + Enter',
+    'Send · Enter': 'भेजें · Enter',
     Speed: 'गति',
     Theme: 'थीम',
     'Web research': 'वेब शोध',
@@ -1861,7 +1862,7 @@ const composerTranslations = {
     'Refreshing models…': 'Aggiornamento dei modelli…',
     Run: 'Esecuzione',
     'Send message': 'Invia messaggio',
-    'Send · Ctrl/⌘ + Enter': 'Invia · Ctrl/⌘ + Enter',
+    'Send · Enter': 'Invia · Enter',
     Speed: 'Velocità',
     Theme: 'Tema',
     'Web research': 'Ricerca web',
@@ -1883,7 +1884,7 @@ const composerTranslations = {
     'Refreshing models…': 'モデルを更新しています…',
     Run: '実行',
     'Send message': 'メッセージを送信',
-    'Send · Ctrl/⌘ + Enter': '送信 · Ctrl/⌘ + Enter',
+    'Send · Enter': '送信 · Enter',
     Speed: '速度',
     Theme: 'テーマ',
     'Web research': 'Web調査',
@@ -1905,7 +1906,7 @@ const composerTranslations = {
     'Refreshing models…': 'Atualizando modelos…',
     Run: 'Execução',
     'Send message': 'Enviar mensagem',
-    'Send · Ctrl/⌘ + Enter': 'Enviar · Ctrl/⌘ + Enter',
+    'Send · Enter': 'Enviar · Enter',
     Speed: 'Velocidade',
     Theme: 'Tema',
     'Web research': 'Pesquisa na web',
@@ -1927,7 +1928,7 @@ const composerTranslations = {
     'Refreshing models…': 'Обновление моделей…',
     Run: 'Запуск',
     'Send message': 'Отправить сообщение',
-    'Send · Ctrl/⌘ + Enter': 'Отправить · Ctrl/⌘ + Enter',
+    'Send · Enter': 'Отправить · Enter',
     Speed: 'Скорость',
     Theme: 'Тема',
     'Web research': 'Веб-поиск',
@@ -1949,7 +1950,7 @@ const composerTranslations = {
     'Refreshing models…': 'กำลังรีเฟรชโมเดล…',
     Run: 'การรัน',
     'Send message': 'ส่งข้อความ',
-    'Send · Ctrl/⌘ + Enter': 'ส่ง · Ctrl/⌘ + Enter',
+    'Send · Enter': 'ส่ง · Enter',
     Speed: 'ความเร็ว',
     Theme: 'ธีม',
     'Web research': 'การค้นคว้าบนเว็บ',
@@ -1971,7 +1972,7 @@ const composerTranslations = {
     'Refreshing models…': '正在刷新模型…',
     Run: '运行',
     'Send message': '发送消息',
-    'Send · Ctrl/⌘ + Enter': '发送 · Ctrl/⌘ + Enter',
+    'Send · Enter': '发送 · Enter',
     Speed: '速度',
     Theme: '主题',
     'Web research': '网络检索',
@@ -4879,6 +4880,7 @@ function translate(locale, message) {
     fallbackCreditTranslations[locale][message] ??
     limitRefusalStatusBarTranslations[locale][message] ??
     permissionModeTranslations[locale][message] ??
+    autoContinueTranslations[locale][message] ??
     bypassPermissionsTranslations[locale][message] ??
     pullRequestTranslations[locale][message] ??
     remoteChannelTranslations[locale][message] ??

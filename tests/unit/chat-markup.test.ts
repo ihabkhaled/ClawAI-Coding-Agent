@@ -163,7 +163,7 @@ describe('renderChatMarkup', () => {
     const send = /<button id="sendButton"[\s\S]*?<\/button>/u.exec(html)?.[0];
     expect(send, 'send button is missing').toBeDefined();
     expect(send).toContain('aria-label="Send message"');
-    expect(send).toContain('title="Send · Ctrl/⌘ + Enter"');
+    expect(send).toContain('title="Send · Enter"');
     expect(send).toContain('id="sendButtonLabel"');
     expect(send).toContain('<svg class="claw-icon"');
     expect(send).not.toContain('↑');

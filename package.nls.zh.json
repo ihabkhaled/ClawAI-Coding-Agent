@@ -98,6 +98,7 @@
   "config.zeroDataRetention": "零数据保留：运行日志和检查点仅在本次会话期间保存在内存中，每个请求都会要求后端不保留内容，并拒绝上传、发布页面和分享聊天。保留期限为零天的组织会为你开启此项。",
   "config.autoCompact": "当对话长到几乎无法继续时的处理方式：什么都不做、提议总结，或自动总结。总结会开始一次新的运行并使用您的套餐额度。只有您自己的用户设置才能选择自动模式，连续 3 次后它会停下来询问，直到您写下一条消息。",
   "config.loadKnowledge": "在每次智能体运行前附上工作区 CLAUDE.md 或 AGENTS.md 的简短摘要，让智能体一开始就了解项目规则。",
+  "config.agent.autoContinueMax": "当一次运行结束时仍有未完成的工作，ClawAI 会自动继续的次数。0 表示关闭。",
   "config.codeLensEnabled": "在每个文件的第一行上方以 CodeLens 形式显示“解释”“生成测试”和“编写文档”。默认关闭。",
   "config.routingMode": "后端如何选择模型：自动、指定策略，或由你自己选择。",
   "config.mcpServers": "用户级 MCP 服务器，按名称配置。每个服务器可以是本地服务器（`command`、`args`、`env`、`cwd`）或远程服务器（`url`，可选 `headers` 和 `oauth`）。工作区服务器写在 `.clawai/mcp.json` 中；名称冲突时以用户服务器为准。本地服务器仅在受信任的工作区中运行，每次列出工具和每次调用前都会先征求同意。",

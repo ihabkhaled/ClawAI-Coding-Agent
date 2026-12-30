@@ -223,7 +223,7 @@ describe('every permission mode changes what happens', () => {
     });
   });
 
-  it('Bypass asks nothing', async () => {
+  it('Bypass asks only before a delete', async () => {
     expect(await behaviour(await inMode('BYPASS_PERMISSIONS'))).toEqual({
       command: 'run',
       edit: 'run',
@@ -232,7 +232,7 @@ describe('every permission mode changes what happens', () => {
       write: 'run',
       run: 'run',
       push: 'run',
-      remove: 'run',
+      remove: 'ask',
     });
   });
 });

@@ -117,7 +117,7 @@ edits and Plan:
 | **Accept edits**       | Routine file edits go through without asking. Commands and riskier actions still ask.                               |
 | **Plan**               | Read-only. Anything that changes something is refused.                                                              |
 | **Auto**               | Low-risk work inside the workspace goes through. Publishing, deleting and similar still ask.                        |
-| **Bypass permissions** | Runs without asking. Dangerous. Paid pictures, sound and video, and every desktop action, still ask.                |
+| **Bypass permissions** | Runs without asking, except deleting, admin and production actions. Dangerous. Paid media and desktop actions ask.  |
 
 When a conversation has read something from the web, ClawAI asks before it changes a file or runs a command, in
 every mode except Bypass permissions. A page can hold instructions that are not yours.

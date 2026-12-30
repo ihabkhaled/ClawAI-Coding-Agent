@@ -339,7 +339,7 @@ export class SessionControlService {
 function bypassWarning(): { title: string; message: string } {
   return {
     message: vscode.l10n.t(
-      'Bypass permissions runs every command, edit and tool without asking, including protected files, deletes, pushes and changes that follow web text. A mistake or a hostile page can damage files, leak data or cost money. Workspace Trust, your organization policy and secret file protection still apply.',
+      'Bypass permissions runs commands, edits and tools without asking, including protected files, pushes and changes that follow web text. It still asks before destructive, administrator and production actions. A mistake or a hostile page can damage files, leak data or cost money. Workspace Trust, your organization policy and secret file protection still apply.',
     ),
     title: vscode.l10n.t('Enable Bypass permissions'),
   };

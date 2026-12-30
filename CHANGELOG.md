@@ -2,6 +2,14 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.184.0
+
+- Changed: Enter now sends the message; Shift+Enter or Ctrl+Enter adds a new line.
+- Changed: Bypass permissions now still asks before destructive, administrator and production actions.
+- Changed: the agent carries on by itself while its task list has unfinished tasks. The new setting `clawAI.agent.autoContinueMax` (default 10, 0 turns it off) limits how many times.
+- Fixed: the agent's task list was refused every time the agent wrote it, so it never showed. It is saved now.
+- Fixed: a task with a slightly wrong status, or a file read or search carrying a field meant for another action, no longer fails.
+
 ## 1.183.0
 
 - Changed: if the model you picked is retired by its provider, the agent moves you to its replacement and tells you which one.

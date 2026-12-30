@@ -484,7 +484,7 @@ test('supports narrow responsive use, streaming, success, and errors', async ({ 
   await expect(page.locator('#emptyState p')).toBeInViewport({ ratio: 1 });
 
   await page.locator('#prompt').fill('Say hi');
-  await page.locator('#prompt').press('Control+Enter');
+  await page.locator('#prompt').press('Enter');
   const helloRequest = await page.evaluate(() => window.__clawMock.messages.at(-1));
   const helloRequestId = (helloRequest as { requestId: string }).requestId;
   await page.evaluate((activeRequestId) => {

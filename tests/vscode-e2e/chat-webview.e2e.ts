@@ -78,6 +78,8 @@ test.describe('chat webview in real VS Code', () => {
 
   test('offers a local, a cloud and a custom backend', async () => {
     const document = await chatDocument();
+    // One server is offered at sign-in; the choice between the three is behind this.
+    await document.getByText('Use a different server').click();
     const text = await document.locator('body').innerText();
 
     // All three must be offered: a build that silently drops one sends every

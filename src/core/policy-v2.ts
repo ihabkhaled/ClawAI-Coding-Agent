@@ -203,8 +203,6 @@ function immutableRailDecision(request: PolicyRequest): PolicyV2Decision | undef
   if (request.mode === 'PLAN') {
     return { outcome: 'deny', code: 'PLAN_READ_ONLY', risk: request.risk, immutable: true };
   }
-  // Bypass needs no fresh presence: nothing is asked. `evaluatePolicyV2` still applies every deny.
-  if (request.mode === 'BYPASS_PERMISSIONS') return undefined;
   if (!request.userPresent || request.mode === 'ENTERPRISE_LOCKED') {
     return { outcome: 'deny', code: 'FRESH_USER_PRESENCE_REQUIRED', risk: 'R4', immutable: true };
   }
@@ -383,9 +381,10 @@ function askOrAllow(
   rail: PolicyV2Decision | undefined,
   written: PolicyV2Decision | undefined,
 ): PolicyV2Decision {
-  // Bypass keeps every written question, and the one before money is spent on media.
+  // Bypass keeps every written question, the one before money is spent on media,
+  // and the rail's question before a destructive, administrator or production action.
   if (request.mode === 'BYPASS_PERMISSIONS') {
-    return paidMediaDecision(request) ?? written ?? bypassDecision(request, project);
+    return paidMediaDecision(request) ?? rail ?? written ?? bypassDecision(request, project);
   }
   return rail ?? protectedPathDecision(request) ?? written ?? modeDecision(request, project);
 }

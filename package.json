@@ -2,7 +2,7 @@
   "name": "clawai-coding-agent",
   "displayName": "%extension.displayName%",
   "description": "%extension.description%",
-  "version": "1.183.0",
+  "version": "1.184.0",
   "publisher": "clawai",
   "license": "SEE LICENSE IN LICENSE",
   "icon": "resources/icon.png",
@@ -1074,6 +1074,14 @@
           "default": true,
           "scope": "resource",
           "description": "%config.loadKnowledge%"
+        },
+        "clawAI.agent.autoContinueMax": {
+          "type": "integer",
+          "default": 10,
+          "minimum": 0,
+          "maximum": 100,
+          "scope": "application",
+          "description": "%config.agent.autoContinueMax%"
         },
         "clawAI.codeLensEnabled": {
           "type": "boolean",
