@@ -2,6 +2,10 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.188.0
+
+- Security: a build tool dependency (`js-yaml`) moved to a fixed version. It is not part of the installed extension.
+
 ## 1.187.0
 
 - Fixed: a chart fits a narrow panel. Its values were cut off behind a sideways scroll.
