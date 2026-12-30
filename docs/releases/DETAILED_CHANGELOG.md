@@ -2,6 +2,11 @@
 
 This file holds the engineering log for 1.98.0, 1.99.0 and 1.169.0: internal notes, decisions and verification detail. It was not kept for the releases between them (checked 2026-12-24). For those releases the detail is in [`docs/changes/`](../changes/), the commit messages and the longer entries of the changelog. Why it stopped: _Unknown - ask the owner and record the answer._ The short, user-facing release notes are in [CHANGELOG.md](../../CHANGELOG.md).
 
+## 1.182.0
+
+- The judge is sent as `provider:model` of the model that runs (`src/core/compare-judge-choice.ts`). It used to be the catalog key of `modelKeys[0]`; a local Ollama model is keyed `OLLAMA:<name>` but runs as `local-ollama`, so the server asked the Ollama cloud connector for it.
+- "First selected" means first in the picker list, not first ticked: the panel reads the checked boxes in list order.
+
 ## 1.181.0
 
 - `INLINE_PATTERN` reads a double-backtick span (CommonMark) and drops its one padding space; bounded, so a wall of backticks stays linear.

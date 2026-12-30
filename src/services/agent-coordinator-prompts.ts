@@ -11,6 +11,7 @@ import type { WorkflowKind } from './workflow-service';
 export interface ComparePromptResult {
   content: string;
   modelKeys: string[];
+  judgeModelKey?: string;
 }
 
 export function currentModelSelection(
@@ -113,10 +114,27 @@ export async function pickCompareInput(
     await vscode.window.showWarningMessage(vscode.l10n.t('Choose between 2 and 5 models.'));
     return null;
   }
-  return {
-    content,
-    modelKeys: choices.map((choice) => choice.modelKey),
-  };
+  const modelKeys = choices.map((choice) => choice.modelKey);
+  if (!judgeEnabled) return { content, modelKeys };
+  const judge = await pickJudgeModel(models);
+  if (judge === undefined) return null;
+  return { content, modelKeys, ...(judge.length === 0 ? {} : { judgeModelKey: judge }) };
+}
+
+/** An empty string is "the first selected model"; undefined is a closed list. */
+async function pickJudgeModel(models: ModelCatalogEntry[]): Promise<string | undefined> {
+  const choice = await vscode.window.showQuickPick(
+    [
+      { label: vscode.l10n.t('First selected model'), description: '', modelKey: '' },
+      ...models.map((model) => ({
+        label: model.displayName,
+        description: model.key,
+        modelKey: model.key,
+      })),
+    ],
+    { matchOnDescription: true, title: vscode.l10n.t('Judge model') },
+  );
+  return choice?.modelKey;
 }
 
 export async function promptWorkflowRequest(kind: WorkflowKind): Promise<string | null> {

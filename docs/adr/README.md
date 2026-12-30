@@ -35,6 +35,7 @@ The wiki's view of the same list, with the decisions that have no ADR, is
 | [0026](0026-web-research-and-creation-tools-are-on-by-default.md)                         | Web research is Automatic and creation tools are on by default                                       | accepted, 2026-12-29 (1.178.0); replaces part of 0017 |
 | [0027](0027-approvals-ask-less-and-paid-media-always-asks.md)                             | Plain reads and web search run; paid media always asks                                               | accepted, 2026-12-30 (1.178.0)                        |
 | [0028](0028-the-panel-sends-page-numbers-never-commands.md)                               | Panel pages send numbers, never command names                                                        | accepted, 2026-12-30 (1.178.0)                        |
+| [0029](0029-every-new-chat-opens-with-the-progress-board.md)                              | Every new chat or window opens with the progress board                                               | accepted, 2026-12-30                                  |
 
 Write a new ADR when a change fixes a boundary, a protocol, a security
 posture or a deliberate trade-off that a later reader would otherwise undo.

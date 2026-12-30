@@ -32,6 +32,7 @@ import { runnerRoutineTranslations } from './runner-routine-translations.mjs';
 import { cronScheduleTranslations } from './cron-schedule-translations.mjs';
 import { remoteSessionTranslations } from './remote-session-translations.mjs';
 import { compareLiveTranslations } from './compare-live-translations.mjs';
+import { judgePickerTranslations } from './judge-picker-translations.mjs';
 import { compactionOfferTranslations } from './compaction-offer-translations.mjs';
 import { loadKnowledgeTranslations } from './load-knowledge-translations.mjs';
 import { idleRunTranslations } from './idle-run-translations.mjs';
@@ -4857,6 +4858,7 @@ function translate(locale, message) {
     mcpApprovalTranslations[locale][message] ??
     optInWaveTranslations[locale][message] ??
     sharedMeterTranslations[locale][message] ??
+    judgePickerTranslations[locale][message] ??
     compareLiveTranslations[locale][message] ??
     compactionOfferTranslations[locale][message] ??
     loadKnowledgeTranslations[locale][message] ??

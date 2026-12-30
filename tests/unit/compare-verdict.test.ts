@@ -42,6 +42,7 @@ describe('parseCompareVerdict', () => {
     const verdict = parseCompareVerdict(stored[0]?.metadata.compareJudge);
 
     expect(Object.keys(verdict ?? {}).sort()).toEqual([
+      'failureReason',
       'judgeModel',
       'lanes',
       'rationale',
@@ -50,6 +51,17 @@ describe('parseCompareVerdict', () => {
       'tiedLaneIndices',
       'winnerLaneIndex',
     ]);
+  });
+
+  it('keeps why there is no ranking, and reads an unknown reason as none', () => {
+    const unranked = { status: 'unavailable', judgeModel: 'j', lanes: [], scale };
+
+    expect(parseCompareVerdict({ ...unranked, failureReason: 'parse_failed' })?.failureReason).toBe(
+      'parse_failed',
+    );
+    expect(
+      parseCompareVerdict({ ...unranked, failureReason: 'new_code' })?.failureReason,
+    ).toBeNull();
   });
 
   it('reads an unavailable verdict that carries no lanes and no rationale', () => {

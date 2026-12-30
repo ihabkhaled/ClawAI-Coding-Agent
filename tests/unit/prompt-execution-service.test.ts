@@ -430,6 +430,26 @@ describe('PromptExecutionService', () => {
     expect(subject.compare).not.toHaveBeenCalled();
   });
 
+  it('sends the picked judge, and refuses one that left the catalog', async () => {
+    const subject = harness();
+    const input = {
+      content: 'Judge these',
+      contextMode: 'none' as const,
+      judgeEnabled: true,
+      modelKeys: ['PROVIDER_A:model-a', 'PROVIDER_B:model-b'],
+    };
+
+    await subject.service.compare({ ...input, judgeModelKey: 'PROVIDER_B:model-b' });
+    expect(subject.compare).toHaveBeenCalledWith(
+      expect.objectContaining({ judgeModel: 'PROVIDER_B:model-b' }),
+      expect.any(AbortSignal),
+    );
+
+    await expect(
+      subject.service.compare({ ...input, judgeModelKey: 'REMOVED:model' }),
+    ).rejects.toThrow('One of the selected models is no longer available.');
+  });
+
   it('passes an explicit null judge model when no judge candidate is supplied', async () => {
     const subject = harness();
 

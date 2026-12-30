@@ -91,6 +91,8 @@ const elements = {
   modelSelectionError: byId('modelSelectionError'),
   modelChecks: byId('modelChecks'),
   modelSelect: byId('modelSelect'),
+  judgeRow: byId('judgeModelRow'),
+  judgeSelect: byId('judgeModel'),
   modelTray: byId('modelTray'),
   modelWarnings: byId('modelWarnings'),
   moreSettings: byId('moreSettings'),
@@ -1518,7 +1520,33 @@ function renderModels(models) {
     elements.modelSelect.append(gone);
   }
   elements.modelSelect.value = active;
+  renderJudgeModels(groups);
   renderSelectedModels();
+}
+
+// The judge is one model of the same list the comparison is picked from. A pick
+// that left the list falls back to the first selected model, shown as such.
+function renderJudgeModels(groups) {
+  const picked = elements.judgeSelect.value;
+  const first = document.createElement('option');
+  first.value = '';
+  first.textContent = labels.judgeFirst;
+  elements.judgeSelect.replaceChildren(first);
+  let kept = '';
+  for (const [groupName, groupModels] of groups) {
+    const group = document.createElement('optgroup');
+    group.label = groupName;
+    for (const model of groupModels) {
+      const option = document.createElement('option');
+      option.value = model.key;
+      option.textContent = modelOptionText(model);
+      decorateModelElement(option, model);
+      group.append(option);
+      if (model.key === picked) kept = picked;
+    }
+    elements.judgeSelect.append(group);
+  }
+  elements.judgeSelect.value = kept;
 }
 
 function renderSelectedModels() {
@@ -2146,6 +2174,14 @@ function decorateCompareCards(run, verdict) {
   }
 }
 
+// Why there is no ranking, in words the person can act on.
+function compareJudgeReason(verdict) {
+  if (verdict.status === 'skipped') return labels.compareJudgeSkipped;
+  if (verdict.failureReason === 'call_failed') return labels.compareJudgeUnreachable;
+  if (verdict.failureReason === 'parse_failed') return labels.compareJudgeUnreadable;
+  return labels.compareJudgeFailed;
+}
+
 function renderCompareVerdict(run, verdict, announce) {
   const panel = ensureCompareVerdictPanel(run);
   panel.replaceChildren();
@@ -2157,13 +2193,7 @@ function renderCompareVerdict(run, verdict, announce) {
   ensureCompareBanner(run, verdict.judgeModel);
   panel.dataset.state = verdict.status;
   if (verdict.status !== 'ranked') {
-    panel.append(
-      textElement(
-        'p',
-        'compare-verdict-status',
-        verdict.status === 'skipped' ? labels.compareJudgeSkipped : labels.compareJudgeFailed,
-      ),
-    );
+    panel.append(textElement('p', 'compare-verdict-status', compareJudgeReason(verdict)));
     return;
   }
   const summary = compareVerdictSummary(verdict);
@@ -3363,6 +3393,7 @@ function submitPrompt(retryInput) {
   const submittedModelLabel = requestModelLabel(mode, modelKey, modelKeys);
   const judgeEnabled = retryInput?.judgeEnabled ?? mode === 'judge';
   const attachments = snapshotAttachments(retryInput?.attachments ?? composerAttachments);
+  const judgeModelKey = retryInput ? retryInput.judgeModelKey : elements.judgeSelect.value;
   const activeRequests = currentState.generationQueue?.active ?? [];
   const atCapacity = activeRequests.length >= (currentState.generationQueue?.capacity ?? 2);
   const conversationBusy = activeRequests.some(
@@ -3378,6 +3409,9 @@ function submitPrompt(retryInput) {
     modelKeys: [...modelKeys],
     judgeEnabled,
   };
+  if (judgeEnabled && judgeModelKey) {
+    requestInput.judgeModelKey = judgeModelKey;
+  }
   if (attachments.length > 0) {
     requestInput.attachments = attachments;
   }
@@ -3425,6 +3459,9 @@ function submitPrompt(retryInput) {
       judgeEnabled,
       requestId,
     };
+    if (requestInput.judgeModelKey) {
+      message.judgeModelKey = requestInput.judgeModelKey;
+    }
     if (attachments.length > 0) {
       message.attachments = attachments;
     }
@@ -3888,6 +3925,7 @@ elements.runMode.addEventListener('change', () => {
     'visible',
     elements.runMode.value === 'compare' || elements.runMode.value === 'judge',
   );
+  elements.judgeRow.hidden = elements.runMode.value !== 'judge';
 });
 
 elements.modelChecks.addEventListener('change', renderSelectedModels);

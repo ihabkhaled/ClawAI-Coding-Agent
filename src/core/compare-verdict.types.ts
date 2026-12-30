@@ -16,6 +16,8 @@ export interface CompareVerdictLane {
  * (`metadata.compareJudge`). Only what a card shows is kept.
  */
 export interface CompareVerdict {
+  /** Set by the server when there is no ranking. */
+  failureReason: 'call_failed' | 'parse_failed' | 'not_enough_answers' | null;
   judgeModel: string;
   lanes: CompareVerdictLane[];
   rationale: string | null;

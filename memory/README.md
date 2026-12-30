@@ -3,6 +3,14 @@
 Dated lessons: what happened, why a rule exists, what to do next time. Rules say what must be done
 (`docs/RULES.md`); skills say how (`skills/`); memory says why and what bit us. Newest first.
 
+### A new chat started without the board (2026-12-30)
+
+**What happened.** Rule 31 asked for a board in progress answers, but a new window started in words and the owner had to
+ask.
+**Lesson.** A behaviour wanted in the first reply has to be written where the first reply reads it.
+**Next time.** Every router carries the line, and `tests/unit/board-notice.test.ts` fails when one drops it
+([ADR 0029](../docs/adr/0029-every-new-chat-opens-with-the-progress-board.md)).
+
 ### Releases landed without their records (2026-12-30)
 
 **What happened.** Fifteen commits (1.164.0 to 1.178.0) shipped with changelog lines but few or no change records,
@@ -261,3 +269,5 @@ GitHub keeps `refs/pull/*` of closed pull requests: only GitHub Support can purg
 - A test that fails only in the loaded Linux gate is a race until shown otherwise: rerun it in the gate image with every core
   busy and print the stacks of what survives. `activation-idle` hid two real leaks this way: an interval armed after an
   `await` without a disposed check, and a lock wait nothing could cancel (2026-12-30).
+- A catalog key is not the model that runs: a local Ollama model is keyed `OLLAMA:<name>` and runs as `local-ollama`.
+  Send the server `provider:model` of the catalog entry, never the key (2026-12-30, the Compare judge).

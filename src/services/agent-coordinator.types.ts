@@ -42,6 +42,8 @@ export interface CompareInput {
   modelKeys: string[];
   researchMode?: ResearchMode;
   judgeEnabled: boolean;
+  /** The catalog key of the judge the user picked; none means the first selected model. */
+  judgeModelKey?: string | undefined;
   requestId?: string;
   sessionId?: string;
 }

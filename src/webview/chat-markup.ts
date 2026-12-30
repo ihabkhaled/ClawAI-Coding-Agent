@@ -203,6 +203,11 @@ export function renderChatMarkup(input: ChatMarkupInput): string {
         <span id="selectedModelCount" class="badge" aria-live="polite">${translated('0 of 5 selected')}</span>
       </div>
       <div id="selectedModelStrip" class="selected-model-strip" role="list" aria-label="${translated('Selected comparison models')}"></div>
+      <label id="judgeModelRow" class="compact-control judge-control" for="judgeModel" hidden><span>${translated('Judge model')}</span>
+        <select id="judgeModel" aria-label="${translated('Judge model')}">
+          <option value="">${translated('First selected model')}</option>
+        </select>
+      </label>
       <p id="modelSelectionError" class="model-selection-error" role="alert" tabindex="-1" hidden></p>
       <div id="modelChecks" class="model-checks" role="group" aria-describedby="modelSelectionHelp modelSelectionError"></div>
       <p id="modelSelectionHelp" class="model-selection-help">${translated('Choose between 2 and 5 models.')}</p>
@@ -395,6 +400,9 @@ export function renderChatMarkup(input: ChatMarkupInput): string {
     data-no-folder="${translated('No folder')}"
     data-no-workspace="${translated('No workspace')}"
     data-judge-model="${translated('Judge: {0}')}"
+    data-judge-first="${translated('First selected model')}"
+    data-compare-judge-unreachable="${translated('The judge model did not answer. Choose another judge and try again.')}"
+    data-compare-judge-unreadable="${translated('The judge reply could not be read. Choose another judge and try again.')}"
     data-models-selected="${translated('{0} of 5 selected')}"
     data-plan-mode="${translated('Plan mode')}"
     data-queue="${translated('Queue')}"

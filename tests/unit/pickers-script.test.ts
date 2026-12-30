@@ -120,7 +120,13 @@ function panel() {
   provider.append(option('OLLAMA:kimi', 'Kimi · $$'));
   model.append(routing, provider);
   model.value = 'AUTO';
+  const judge = new FakeElement('select');
+  const judges = new FakeElement('optgroup');
+  judges.label = 'OLLAMA';
+  judges.append(option('OLLAMA:kimi', 'Kimi'));
+  judge.append(option('', 'First selected model'), judges);
   const byId: Record<string, FakeElement> = {
+    '#judgeModel': judge,
     '#pickersLabels': labels,
     '#historySelect': history,
     '#modelSelect': model,
@@ -160,7 +166,7 @@ function panel() {
       .map((node) => node.textContent);
   const rows = (): FakeElement[] =>
     body.all().filter((node) => node.classList.contains('picker-row'));
-  return { body, documentListeners, history, message, model, press, rows, texts };
+  return { body, documentListeners, history, judge, message, model, press, rows, texts };
 }
 
 const ago = (milliseconds: number): string => new Date(Date.now() - milliseconds).toISOString();
@@ -257,6 +263,17 @@ describe('the history and model lists', () => {
     view.message({ type: 'accountReset' });
     expect(view.rows()).toHaveLength(0);
     expect(view.model.changes).toEqual([]);
+  });
+
+  it('gives the judge the same searchable list, with the first selected model leading', () => {
+    const view = panel();
+    view.press(view.judge);
+
+    expect(view.texts('picker-name')).toEqual(['First selected model', 'Kimi']);
+    expect(view.body.all().some((node) => node.classList.contains('picker-search'))).toBe(true);
+    expect(view.body.all().some((node) => node.classList.contains('picker-link'))).toBe(false);
+    view.rows()[1]?.listeners.click?.({});
+    expect(view.judge.changes).toEqual(['OLLAMA:kimi']);
   });
 
   it('opens nothing when there is nothing to list', () => {

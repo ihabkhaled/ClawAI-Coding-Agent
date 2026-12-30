@@ -2,6 +2,12 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.182.0
+
+- Added: in Compare + Judge you can pick the judge, from the same searchable model list (also in the Judge Responses command). Without a pick the first selected model judges, as before.
+- Fixed: a local model as the first selected model no longer leaves the verdict unavailable.
+- Changed: when there is no ranking the card says whether the judge did not answer or its reply could not be read.
+
 ## 1.181.0
 
 - Fixed: code written between double backticks, so that it can hold a backtick itself, is shown as code.

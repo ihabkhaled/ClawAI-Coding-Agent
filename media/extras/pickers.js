@@ -8,6 +8,7 @@
   const history = byId('historySelect');
   const model = byId('modelSelect');
   if (labels === undefined || history === null || model === null) return;
+  const judge = byId('judgeModel');
   const effort = byId('effortMode');
   const runMode = byId('runMode');
 
@@ -108,19 +109,30 @@
   }
 
   // The provider groups stay; the first one (routing) sits right under the title.
-  function modelGroups() {
-    const groups = [...model.querySelectorAll('optgroup')].map((group, index) => [
-      index === 0 ? '' : group.label,
+  function modelGroups(select = model) {
+    const groups = [...select.querySelectorAll('optgroup')].map((group, index) => [
+      // Only the model list opens with the routing group, which needs no heading.
+      index === 0 && select === model ? '' : group.label,
       [...group.querySelectorAll('option')].map(modelRow),
     ]);
-    const loose = [...model.children].filter((child) => child.tagName === 'OPTION').map(modelRow);
-    return loose.length === 0 ? groups : [...groups, ['', loose]];
+    const loose = [...select.children].filter((child) => child.tagName === 'OPTION').map(modelRow);
+    if (loose.length === 0) return groups;
+    // The judge's "first selected model" row leads; a model that is gone trails.
+    return select === model ? [...groups, ['', loose]] : [['', loose], ...groups];
   }
 
   const PICKERS = new Map([
     [history, { title: () => '', label: labels.history, groups: historyGroups, below: true }],
     [model, { title: () => labels.model, label: labels.model, groups: modelGroups, below: false }],
   ]);
+  if (judge !== null) {
+    PICKERS.set(judge, {
+      title: () => labels.judge,
+      label: labels.judge,
+      groups: () => modelGroups(judge),
+      below: false,
+    });
+  }
 
   function close(refocus) {
     if (open === null) return;
@@ -152,7 +164,7 @@
     if (row.dimmed) button.classList.add('model-dimmed');
     const name = element('span', 'picker-name', row.name);
     name.dir = 'auto';
-    if (selected && select === model) {
+    if (selected && select !== history) {
       const check = element('span', 'picker-check', '✓');
       check.setAttribute('aria-hidden', 'true');
       name.append(check);
@@ -160,7 +172,7 @@
     const text = element('span', 'picker-text');
     text.append(name);
     // The second line: the cost band in words, and why a model is dimmed.
-    if (select === model && row.hint) text.append(element('span', 'picker-hint', row.hint));
+    if (select !== history && row.hint) text.append(element('span', 'picker-hint', row.hint));
     button.append(text, element('span', 'picker-mark', row.mark));
     button.addEventListener('click', () => choose(select, row.value));
     return button;
@@ -263,12 +275,13 @@
       return { heading: head, rows: built };
     });
     let search;
-    if (select === model) {
+    if (select !== history) {
       const empty = element('p', 'picker-empty', labels.noMatch);
       empty.setAttribute('role', 'status');
       empty.hidden = true;
       search = searchBox(groups, empty);
-      panel.append(search, list, empty, ...effortControl(), ...compareLink());
+      const extras = select === model ? [...effortControl(), ...compareLink()] : [];
+      panel.append(search, list, empty, ...extras);
     } else {
       panel.append(list);
     }

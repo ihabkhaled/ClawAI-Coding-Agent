@@ -29,6 +29,11 @@
 - Fallback: a 429 is retried 4 times, then the run switches to the next model in `clawAI.fallbackModels` (1.100.0). A credit-spent code (`PAYG_CREDIT_EXHAUSTED`, `PAYG_FREE_ALLOWANCE_EXHAUSTED`, `PAYG_MODEL_NOT_IN_FREE_ALLOWANCE`, `PAYG_PROMPT_TOO_EXPENSIVE`) also switches (1.101.0). A provider that is busy, down or no longer offers the model also switches (1.103.0). A plan limit does not switch, because another model would hit the same limit (1.110.0). Files: `src/core/fallback-model-list.ts`, `src/services/runtime-studio-fallback.ts`, `src/sdk/model-fallback.ts`.
 - Compare: `POST /chat-messages/parallel` answers at once with `responses: []`; the work streams on `GET /chat-messages/stream/:threadId`. Lane id is `<messageId>:<provider>:<model>`. The judge verdict is not streamed: it is stored on each lane message as `metadata.compareJudge` before `done`, and the extension reads the stored thread after `done`. Shape: `status` (`ranked`, `unavailable`, `skipped`), `lanes[]` with `rank`, `score`, `reason`, `winnerLaneIndex`, `rationale`, scale 0 to 10 ([API_CONTRACTS](../../API_CONTRACTS.md), Compare section).
 - Compare files: `src/services/compare-stream-collector.ts`, `src/core/compare-lane-accumulator.ts`, `src/core/compare-verdict.ts`, `src/webview/chat-compare-message.ts`, `src/services/compare-models-command.ts`.
+- Judge: picked from the shared searchable model list (panel, or a second list in **Judge Responses**); no pick means
+  the first selected model, in list order. The server checks the pick against the plan like any judge model. There is
+  no ranking when fewer than two models answered, when the judge call fails (credit, provider, a cloud judge in a
+  local-only conversation) or when its reply cannot be read; a request the server answers by creating a file is not
+  judged. See [the change record](../../changes/2026-12-30-compare-judge-picker.md).
 - Compare is two to five models. Zero data retention mode refuses comparisons client-side (`src/services/zero-retention-compare-guard.ts`, F055).
 
 - Since 1.154.0 a picked model that is not in the catalog stays picked: a warning names it and the send is refused,
@@ -59,12 +64,13 @@ model on automatic routing, Fast asks for `LOW_LATENCY` and Thorough for `HIGH_R
 - 2026-10-31: fall back when credit is spent (1.101.0).
 - 2026-11-01: fallback when the provider is busy (1.103.0).
 - 2026-11-02: plan or credit limit stops at once (1.110.0); model cost marks (1.111.0).
+- 2026-12-30: the judge is picked, and a local first model no longer breaks the verdict (unreleased).
 
 ## Tests and evidence
 
 - `tests/unit/model-catalog.test.ts`, `model-service.test.ts`, `model-vision.test.ts`, `model-cost-marks.test.ts`, `routing-mode.test.ts`, `fast-mode.test.ts`, `advisor.test.ts`: catalog, picker, vision flags, cost marks, routing, speed, advisor.
 - `tests/unit/model-fallback.test.ts`, `credit-fallback.test.ts`, `fallback-model-list.test.ts`, `studio-fallback-reason.test.ts`, `runtime-studio-fallback.test.ts`, `agent-run-fallback.test.ts`, `retry-policy.test.ts`: fallback triggers and reasons.
-- `tests/unit/compare-lane-accumulator.test.ts`, `compare-stream-collector.test.ts`, `compare-verdict.test.ts`, `compare-live-stream.test.ts` (replays the captured run), `chat-compare-message.test.ts`, `prompt-execution-compare-live.test.ts`.
+- `tests/unit/compare-lane-accumulator.test.ts`, `compare-stream-collector.test.ts`, `compare-verdict.test.ts`, `compare-judge-choice.test.ts`, `compare-live-stream.test.ts` (replays the captured run), `chat-compare-message.test.ts`, `prompt-execution-compare-live.test.ts`.
 - Playwright: `tests/playwright/compare-live.e2e.ts` (320, 400, 768 px, both directions, both themes, contrast and overflow checks) and `model-fallback-notice.e2e.ts`.
 - Live proof: the captured compare run was recorded 2026-10-01 against `https://claw.local` with kimi-k2.6 and gpt-oss:120b, judge on ([API_CONTRACTS](../../API_CONTRACTS.md)). 1.103.0 says fallback bugs were "found live" against a busy Gemini model.
 - Not proven: the cost-mark display against a backend beyond the stated fail-open behavior is described, not live-recorded.

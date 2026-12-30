@@ -46,6 +46,7 @@ describe('toCompareLiveMessage', () => {
 
   it('carries a ranked verdict through unchanged', () => {
     const verdict = {
+      failureReason: null,
       judgeModel: 'OLLAMA/kimi-k2.6',
       lanes: [
         {

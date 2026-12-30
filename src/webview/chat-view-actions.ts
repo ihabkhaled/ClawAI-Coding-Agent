@@ -31,6 +31,7 @@ export interface ChatViewActions {
     input: PromptActionInput & {
       modelKeys: string[];
       judgeEnabled: boolean;
+      judgeModelKey?: string | undefined;
     },
   ): Promise<void>;
   configureConnections(profile: ConnectionProfile): Promise<void>;

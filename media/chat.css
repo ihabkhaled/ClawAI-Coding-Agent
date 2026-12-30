@@ -3544,3 +3544,7 @@ body.bypass-on #permissionMode {
   border-color: color-mix(in srgb, var(--claw-danger) 55%, transparent);
   color: var(--claw-danger);
 }
+
+.judge-control[hidden] {
+  display: none;
+}

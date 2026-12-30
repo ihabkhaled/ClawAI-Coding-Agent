@@ -131,6 +131,23 @@ describe('inboundMessageSchema', () => {
     expect(inboundMessageSchema.safeParse({ type: 'cancel' }).success).toBe(true);
   });
 
+  it('takes a bounded judge pick on a compare message', () => {
+    const base = {
+      attachments: [],
+      content: 'Compare',
+      contextMode: 'none',
+      judgeEnabled: true,
+      modelKeys: ['OLLAMA:gemma', 'OLLAMA:qwen'],
+      requestId: '11c89732-7559-42d5-9ab1-c752ee98ea0d',
+      type: 'compare',
+    };
+
+    expect(inboundMessageSchema.parse({ ...base, judgeModelKey: 'OPENAI:gpt' })).toMatchObject({
+      judgeModelKey: 'OPENAI:gpt',
+    });
+    expect(inboundMessageSchema.safeParse({ ...base, judgeModelKey: '' }).success).toBe(false);
+  });
+
   it('bounds every compare model key as well as the model count', () => {
     const base = {
       attachments: [],

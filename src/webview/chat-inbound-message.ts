@@ -137,6 +137,7 @@ export const inboundMessageSchema = z.discriminatedUnion('type', [
     modelKeys: z.array(z.string().min(1).max(500)).min(2).max(5),
     researchMode: researchModeSchema,
     judgeEnabled: z.boolean(),
+    judgeModelKey: z.string().min(1).max(500).optional(),
     requestId: z.uuid(),
   }),
   z.object({

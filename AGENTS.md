@@ -5,6 +5,8 @@
 > final report lists that knowledge delta by path. A code commit without it is not done.
 > Rule 17 in [docs/RULES.md](docs/RULES.md); runbook [skills/akinator/SKILL.md](skills/akinator/SKILL.md).
 
+> **Every new chat or window opens with the progress board, bars and percentages, unasked ([rule 31](docs/RULES.md)).**
+
 This repository contains the standalone VS Code extension embedded in the
 ClawAI monorepo as `apps/claw-coding-agent`.
 

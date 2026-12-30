@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import * as vscode from 'vscode';
 
 import { totalAttachmentBytes } from '../core/chat-attachment';
+import { compareJudgeReference } from '../core/compare-judge-choice';
 
 import {
   contextualPrompt,
@@ -190,6 +191,12 @@ export class PromptExecutionService {
       provider: model.provider,
       model: model.model,
     }));
+    const judgeModel = input.judgeEnabled
+      ? compareJudgeReference(input.judgeModelKey, input.modelKeys, modelCatalog)
+      : undefined;
+    if (input.judgeModelKey !== undefined && input.judgeEnabled && judgeModel === undefined) {
+      throw new Error(vscode.l10n.t('One of the selected models is no longer available.'));
+    }
     const requestId = input.requestId ?? randomUUID();
     const sessionId = await this.prepareConversation(
       admission,
@@ -248,7 +255,7 @@ export class PromptExecutionService {
               ...(input.researchMode === undefined ? {} : { researchMode: input.researchMode }),
               ...(attachmentLease.fileIds.length === 0 ? {} : { fileIds: attachmentLease.fileIds }),
               judgeEnabled: input.judgeEnabled,
-              ...(input.judgeEnabled ? { judgeModel: input.modelKeys[0] ?? null } : {}),
+              ...(input.judgeEnabled ? { judgeModel: judgeModel ?? null } : {}),
               ...(threadId === undefined ? {} : { threadId }),
             },
             signal,

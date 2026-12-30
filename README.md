@@ -17,6 +17,8 @@ helpers (a second model that approves routine actions, CI watch, pull request
 review) that are off until you turn them on. The details are in
 [CHANGELOG.md](CHANGELOG.md).
 
+Version 1.182.0 delivers a choice of judge in Compare + Judge, and a clear reason when there is no ranking.
+
 Version 1.181.0 delivers correct inline code with backticks, and no false "Disconnected" on a loading chat tab.
 
 Version 1.180.0 delivers a security update to a development package.

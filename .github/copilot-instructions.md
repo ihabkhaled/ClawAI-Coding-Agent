@@ -5,6 +5,8 @@
 > final report lists that knowledge delta by path. A code commit without it is not done.
 > Rule 17 in [docs/RULES.md](../docs/RULES.md); runbook [skills/akinator/SKILL.md](../skills/akinator/SKILL.md).
 
+> **Every new chat or window opens with the progress board, bars and percentages, unasked ([rule 31](../docs/RULES.md)).**
+
 Read `AGENTS.md` (router) and `CLAUDE.md` (engineering policy, never-list) first.
 
 Akinator runs on every change with no command (`docs/RULES.md` rules 17 and 18): follow

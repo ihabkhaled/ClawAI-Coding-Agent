@@ -12,6 +12,12 @@ const name = z.string().max(COMPARE_VERDICT_MAX_NAME);
 const text = z.string().transform((value) => value.slice(0, COMPARE_VERDICT_MAX_TEXT));
 
 export const compareVerdictSchema = z.object({
+  // Why there is no ranking. A code this client does not know reads as none.
+  failureReason: z
+    .enum(['call_failed', 'parse_failed', 'not_enough_answers'])
+    .nullable()
+    .default(null)
+    .catch(null),
   judgeModel: name,
   lanes: z
     .array(

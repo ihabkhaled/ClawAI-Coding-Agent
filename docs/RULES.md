@@ -79,7 +79,7 @@ These rules supplement `AGENTS.md` and `CLAUDE.md`. Each says where it is enforc
 
 ## Reporting progress
 
-31. Every progress answer shows a board: the whole job first, then each phase, then the unfinished tasks and sub-tasks, each with a bar and a plain-word step (waiting, started, writing, testing, checking, finished). The step comes from evidence (a report, a test run), never a guess, and "written" is never shown as "released". While agents work, check it every 30 seconds and post it when it changes. Added 2026-12-24 (owner order). How: `skills/show-the-progress-board/SKILL.md`. Enforced by: review.
+31. Every progress answer shows a board: the whole job first, then each phase, then the unfinished tasks and sub-tasks, each with a bar and a plain-word step (waiting, started, writing, testing, checking, finished). The step comes from evidence (a report, a test run), never a guess, and "written" is never shown as "released". While agents work, check it every 30 seconds and post it when it changes. Every new chat or window opens with the board, unasked, as the first thing in the first reply, even for a small question: it is how this project communicates ([ADR 0029](adr/0029-every-new-chat-opens-with-the-progress-board.md)). Added 2026-12-24, widened 2026-12-30 (owner orders). How: `skills/show-the-progress-board/SKILL.md`. Enforced by: review.
 
 ## How this repository is worked on (owner orders, 2026-09-20 to 2026-12-24)
 

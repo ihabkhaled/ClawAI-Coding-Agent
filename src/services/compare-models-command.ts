@@ -41,6 +41,7 @@ export async function compareModels(
     ),
     modelKeys: input.modelKeys,
     judgeEnabled,
+    ...(input.judgeModelKey === undefined ? {} : { judgeModelKey: input.judgeModelKey }),
     requestId: randomUUID(),
     fromCommand: true,
     ...(sessionId === undefined ? {} : { sessionId }),
