@@ -17,6 +17,7 @@ import { env } from 'node:process';
 import { expect, test } from '@playwright/test';
 
 import { approvalQueueScenario } from './live-approval-queue';
+import { richAnswersScenario } from './live-rich-answers';
 import { scenarioChecks, toolScenario } from './live-tool-scenarios';
 import {
   installExtension,
@@ -44,6 +45,7 @@ import type { Frame } from 'playwright';
  * CLAW_LIVE_EFFORT, CLAW_LIVE_WAIT_MS, CLAW_LIVE_OUT, CLAW_LIVE_VSIX (a package other than this
  * checkout's), CLAW_LIVE_SCENARIO=approval-queue (send a second message while the first waits
  * for approval; run with CLAW_LIVE_APPROVAL=ASK and a prompt that writes a file).
+ * CLAW_LIVE_SCENARIO=rich-answers asks five short Chat questions (effort, preview, a 5 MB attachment, sources, a file, a chart).
  * CLAW_LIVE_SCENARIO=server-browser | plan-gates | approval-cards runs one of the opt-in tool
  * scenarios in live-tool-scenarios.ts: it writes its own user settings, prompt and approval mode, saves
  * every approval card it saw (approval-cards.txt and a screenshot each), screenshots each tool card in
@@ -125,7 +127,8 @@ function startProxy(): Promise<void> {
           });
           reply.on('end', () => {
             outgoing.end();
-            const line = `${incoming.method ?? ''} ${incoming.url ?? ''} -> ${String(reply.statusCode)}`;
+            const effort = incoming.headers['x-claw-effort'];
+            const line = `${incoming.method ?? ''} ${incoming.url ?? ''} -> ${String(reply.statusCode)}${typeof effort === 'string' ? ` effort=${effort}` : ''}`;
             appendFileSync(proxyLog, line + NEWLINE);
             if (wantsBody) noteInit(incoming.url ?? '', body, Buffer.concat(captured));
             if ((incoming.url ?? '').includes('/results') && body.length > 0) {
@@ -473,7 +476,18 @@ test('signs in and runs the same task with each model, recording what happened',
             approve: approveAnywhere,
             waitForEnd: waitForRunEnd,
           })
-        : await sendAndWait(chat, prompt);
+        : SCENARIO === 'rich-answers'
+          ? ''
+          : await sendAndWait(chat, prompt);
+    if (SCENARIO === 'rich-answers') {
+      failedChecks += await richAnswersScenario({
+        chat,
+        out: OUT,
+        requests: () => readFileSync(proxyLog, 'utf8'),
+        send: (question) => sendAndWait(chat, question),
+        shot: (name) => shot(`${slug}-${name}`),
+      });
+    }
     await shot(`${slug}-after-run`);
     await shootToolCards(chat, slug);
     appendFileSync(path.join(OUT, `${slug}-panel.txt`), text);

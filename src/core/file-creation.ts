@@ -1,5 +1,6 @@
 import { prepareArtifact } from './artifact-publication';
 import {
+  CHAT_ONLY_FILE_FORMATS,
   FILE_CREATION_FORMATS,
   FILE_CREATION_MAX_PATH_CHARS,
   FILE_CREATION_MAX_SOURCE_CHARS,
@@ -11,11 +12,11 @@ import { redactText } from './redaction';
 import { isSafeRelativeWorkspacePath, normalizeWorkspacePath } from './workspace-path-policy';
 
 import type {
+  ChatFileSpec,
   FileCreationFormat,
   FileCreationPlan,
   FileCreationProblem,
   FileCreationSource,
-  FileCreationSpec,
   FileSignature,
 } from './file-creation.types';
 
@@ -47,6 +48,13 @@ export class FileCreationError extends Error {
 
 export function fileCreationFormats(): readonly FileCreationFormat[] {
   return Object.keys(FILE_CREATION_FORMATS) as FileCreationFormat[];
+}
+
+/** The extension and checks of a file the server made for an answer, by the server's own name. */
+export function chatFileSpec(server: string | undefined): [string, ChatFileSpec] | undefined {
+  return Object.entries<ChatFileSpec>({ ...FILE_CREATION_FORMATS, ...CHAT_ONLY_FILE_FORMATS }).find(
+    ([, spec]) => spec.server === server,
+  );
 }
 
 /** Every format as the `formats` operation answers it. */
@@ -209,7 +217,7 @@ function carriesMacros(bytes: Uint8Array): boolean {
 export function isFileOfFormat(
   bytes: Uint8Array,
   contentType: string | null,
-  spec: FileCreationSpec,
+  spec: ChatFileSpec,
 ): boolean {
   const declared = (contentType ?? '').split(';')[0]?.trim().toLowerCase();
   if (declared !== spec.mimeType || bytes.byteLength === 0) return false;

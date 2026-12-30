@@ -3043,6 +3043,8 @@ body[data-view-density='focus'] .conversation {
 }
 
 .question-option {
+  min-width: 0;
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   gap: 2px;

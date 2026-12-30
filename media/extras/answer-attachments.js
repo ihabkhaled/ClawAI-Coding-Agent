@@ -78,7 +78,7 @@
   }
 
   function ask(answer) {
-    const threadId = window.clawExtras.threadId();
+    const threadId = window.clawExtras.answersThreadId();
     if (typeof threadId !== 'string') return;
     window.clawExtras.post(ID, answer === undefined ? { threadId } : { threadId, answer });
   }
@@ -89,7 +89,7 @@
       asked = '';
       return;
     }
-    const key = `${window.clawExtras.threadId()}:${count}`;
+    const key = `${window.clawExtras.answersThreadId()}:${count}`;
     if (key === asked) return;
     asked = key;
     ask();

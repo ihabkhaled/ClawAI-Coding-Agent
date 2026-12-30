@@ -2,6 +2,16 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.187.0
+
+- Fixed: a chart fits a narrow panel. Its values were cut off behind a sideways scroll.
+- Added: quotes, italics, struck words, lines and task boxes in an answer are drawn instead of shown as typed.
+- Added: when a link's words name one web address and it opens another, the real one is written beside it.
+- Fixed: answers in the sidebar now show their web sources and file cards. Before, only the conversation's own tab did.
+- Fixed: a picture of a chart, a calendar, subtitles and other files the chat makes can be opened and saved. The editor refused them as "not a valid file".
+- Fixed: an answer you stop is drawn at once, not only after the conversation is reloaded.
+- Fixed: in a question from the agent, Arabic, Persian and Hebrew options read right to left, and a long unbroken option wraps instead of pushing the card off the panel.
+
 ## 1.186.0
 
 - Changed: the rule that finds web links in an answer is written more plainly after a code scan. The same addresses become links.

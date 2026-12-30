@@ -118,7 +118,8 @@ Command output and edit diffs are masked before they are cut, including upper-ca
   only a conversation id and receives only those two lists. A source must pass the link check below. A file is named
   by a job id that fits `[\w-]{1,100}`; the address is built on the host, redirects are refused, the size is capped,
   and media must sniff as the kind asked for. Nothing is fetched until the person presses Open or Save as; Open uses
-  a copy only this user can read; nothing is run.
+  a copy only this user can read; nothing is run by the editor. An SVG or HTML file opens in the system's own app,
+  where its script could run in that file's own page. An STL model is accepted on its declared type alone.
 
 ### Links and tables in answers
 

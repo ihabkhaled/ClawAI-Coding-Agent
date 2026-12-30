@@ -22,7 +22,12 @@ const answer = [
 interface Posted {
   readonly extra?: string;
   readonly requestId?: string;
-  readonly payload?: { readonly id?: number; readonly text?: string; readonly action?: string };
+  readonly payload?: {
+    readonly id?: number;
+    readonly text?: string;
+    readonly action?: string;
+    readonly threadId?: string;
+  };
 }
 
 const posted = (page: Page): Promise<Posted[]> =>
@@ -74,6 +79,10 @@ test('a saved answer shows its chart, its sources and a file card', async ({ pag
 
   await expect(page.locator('.rich-canvas svg rect.rich-series-1')).toHaveCount(2);
   await expect(page.locator('.rich-canvas b')).toHaveCount(0);
+  // The chart fits the panel: nothing of it waits behind a sideways scroll.
+  expect(
+    await page.locator('.rich-canvas').evaluate((node) => node.scrollWidth - node.clientWidth),
+  ).toBeLessThanOrEqual(0);
   await expect(page.locator('.answer-file')).toContainText('image');
   await page.locator('.answer-sources summary').click();
   await expect(page.locator('.answer-source')).toContainText('a.test');
@@ -93,11 +102,17 @@ test('a finished answer gets its sources without a reload', async ({ page }) => 
     form.requestSubmit();
   });
   const sent = (await posted(page)).find((message) => message.requestId !== undefined);
+  // The sidebar has no session of its own; this message is how it knows its conversation.
+  await send(page, { type: 'sidebarThread', threadId: 'thread-1' });
   await send(page, {
     type: 'result',
     requestId: sent?.requestId,
     result: { content: 'Done [1].' },
   });
+  expect(
+    (await posted(page)).filter((message) => message.extra === 'answer-attachments').at(-1)
+      ?.payload,
+  ).toEqual({ threadId: 'thread-1', answer: 'Done [1].' });
   await send(page, {
     type: 'extra',
     extra: 'answer-attachments',

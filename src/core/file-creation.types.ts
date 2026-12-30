@@ -23,13 +23,17 @@ export type FileSignature =
   /** A zip whose first entry is an uncompressed `mimetype` naming this type. */
   | { readonly kind: 'typed-zip'; readonly mimeType: string };
 
-export interface FileCreationSpec {
+/** What a file the server made must be before it is opened or saved. */
+export interface ChatFileSpec {
   /** The name the server knows the format by. */
   readonly server: string;
   readonly mimeType: string;
+  readonly signature: FileSignature;
+}
+
+export interface FileCreationSpec extends ChatFileSpec {
   /** Other names a person or a model writes for it. */
   readonly aliases: readonly string[];
-  readonly signature: FileSignature;
   /** What the text turns into, for the model. */
   readonly holds: string;
 }

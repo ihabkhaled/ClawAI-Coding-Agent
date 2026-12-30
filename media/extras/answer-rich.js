@@ -64,7 +64,8 @@
     'stretchy',
     'width',
   ]);
-  const LAID_OUT = new Set(['heading', 'list', 'paragraph', 'table']);
+  const LAID_OUT = new Set(['heading', 'list', 'paragraph', 'quote', 'rule', 'table']);
+  const WORD_TAGS = { deleted: 's', emphasis: 'em', strong: 'strong' };
   const labels = document.querySelector('#answerRich')?.dataset ?? {};
   const waiting = new Map();
   let nextId = 0;
@@ -219,8 +220,20 @@
     return row;
   }
 
+  // A picture of a box, not a control: ticking it could change nothing.
+  function taskBox(done) {
+    const box = element('span', 'rich-task-box', done ? '\u2611' : '\u2610');
+    box.setAttribute('role', 'img');
+    box.setAttribute('aria-label', done ? labels.taskDone : labels.taskOpen);
+    return box;
+  }
+
   function drawItem(item, listDirection) {
     const row = element('li', item.nested ? 'rich-nested' : '');
+    if (item.task === 'done' || item.task === 'open') {
+      row.className = `${row.className} rich-task`.trim();
+      row.append(taskBox(item.task === 'done'));
+    }
     const odd =
       DIRECTIONS.has(item.direction) &&
       DIRECTIONS.has(listDirection) &&
@@ -273,7 +286,14 @@
     link.addEventListener('keydown', (event) => {
       if (event.key === 'Enter') open(event);
     });
-    return withChildren(directed(link, part.direction), part.children);
+    withChildren(directed(link, part.direction), part.children);
+    // The words name another address than the one that opens: say which one does.
+    if (typeof part.host === 'string') {
+      const host = element('bdi', 'rich-link-host', ` (${part.host})`);
+      host.dir = 'ltr';
+      link.append(host);
+    }
+    return link;
   }
 
   function drawProse(part) {
@@ -285,6 +305,13 @@
       block.setAttribute('aria-level', String(part.level));
     }
     return withChildren(block, part.children);
+  }
+
+  function drawQuote(part) {
+    return withChildren(
+      directed(element('blockquote', 'rich-quote'), part.direction),
+      part.children,
+    );
   }
 
   function inlineCode(text) {
@@ -299,7 +326,11 @@
     if (part.kind === 'table') return drawTable(part);
     if (part.kind === 'link') return drawLink(part);
     if (part.kind === 'code') return inlineCode(part.text);
-    if (part.kind === 'strong') return withChildren(element('strong', ''), part.children);
+    if (part.kind === 'quote') return drawQuote(part);
+    if (part.kind === 'rule') return element('hr', 'rich-rule');
+    if (Object.hasOwn(WORD_TAGS, part.kind)) {
+      return withChildren(element(WORD_TAGS[part.kind], ''), part.children);
+    }
     if (part.kind === 'diagram') return drawDiagram(part);
     if (part.kind === 'math') return drawMath(part);
     if (part.kind === 'source') return codeBlock(part.source);

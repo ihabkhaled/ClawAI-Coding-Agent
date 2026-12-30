@@ -51,9 +51,12 @@
 - The host parses the Markdown an answer normally uses (`src/core/answer-markdown.ts`); `media/extras/answer-rich.js` draws it with `textContent`. Other syntax stays as written.
 - Tables are real tables (`src/core/answer-table.ts`): header, column alignment, `\|` for a pipe in a cell, at most 30 columns and 500 rows, a wide one scrolls in its own box.
 - Web links (labelled, in angle brackets or bare) are clickable and open in the browser through the host, which allows only `http` and `https` ([ADR 0030](../../adr/0030-links-in-answers-are-opened-by-the-host.md)).
+- Quotes (five deep at most), italics, struck words, a line across and task boxes are drawn since 1.187.0. A task box is a picture with a name, not a control. `snake_case`, `*.ts` and `2*3*4` stay as typed.
+- A link whose words name another web address shows the real host in brackets after them (`disguisedHost`, `src/core/answer-link.ts`). Look-alike letters, invisible characters and `name@host` count as another address.
+- A stopped answer is drawn at once; words that arrive after Stop are ignored.
 - Direction is per block, by the web app's rule (`src/core/text-direction.ts`), so an Arabic answer that starts with an English name still reads right to left.
-- A ```chart block (bar, horizontal bar, line, donut) is drawn as a chart with its values in words ([ADR 0031](../../adr/0031-stored-attachments-are-read-on-the-host.md)).
-- A saved answer lists its web sources under it, and each file or media the server made for it has Open and Save as.
+- A ```chart block (bar, horizontal bar, line, donut) is drawn as a chart with its values in words ([ADR 0031](../../adr/0031-stored-attachments-are-read-on-the-host.md)). A chart of the standard width shrinks to fit a narrow panel; one with many columns scrolls. Models know the format only while the server's `chat.richAnswersChartsEnabled` is on.
+- A saved answer lists its web sources under it, and each file or media the server made for it has Open and Save as. Since 1.187.0 in the sidebar too, and for a PNG, calendar, subtitle or other file made in Chat.
 - Not yet: text that is still streaming and your own prompt follow the first letter only; images, video and audio are not shown or played inside the panel.
 - The empty chat is a logo, a heading and one line; there are no suggestion cards.
 - History is grouped by day (pinned first) and the model list is drawn by the panel (`media/extras/pickers.js`).

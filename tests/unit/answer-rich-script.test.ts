@@ -349,12 +349,12 @@ describe('chat.js', () => {
     }
   });
 
-  it('hands over finished assistant answers only, and copies what the answer said', () => {
+  it('hands over finished and stopped assistant answers only, and copies what the answer said', () => {
     const chat = readFileSync(join(MEDIA, 'chat.js'), 'utf8');
 
     expect(chat).toContain("if (role === 'assistant') drawFinishedAnswer(body);");
     expect(chat).toContain('answerSources.get(body) ?? body.textContent');
-    expect(chat.match(/drawFinishedAnswer\(/gu)).toHaveLength(4);
+    expect(chat.match(/drawFinishedAnswer\(/gu)).toHaveLength(6);
   });
 });
 

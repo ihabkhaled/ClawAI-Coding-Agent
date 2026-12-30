@@ -1,5 +1,6 @@
 import { inlineParts } from './answer-inline';
 import {
+  ANSWER_QUOTE_MAX_DEPTH,
   BLOCK_PLACEHOLDER_PATTERN,
   FENCE_CLOSE_PATTERN,
   FENCE_PATTERN,
@@ -7,7 +8,10 @@ import {
   HELD_PATTERN,
   ITEM_FENCE_PATTERN,
   LIST_PATTERN,
+  QUOTE_PATTERN,
+  RULE_PATTERN,
   TABLE_PATTERN,
+  TASK_PATTERN,
 } from './answer-markdown.constants';
 import { readTable } from './answer-table';
 
@@ -15,14 +19,15 @@ import type { ListMarker, PlacedParts, ReadBlock, ReadItem } from './answer-mark
 import type { AnswerRichListItem, AnswerRichPart } from './answer-rich-view.types';
 
 /**
- * The Markdown a chat answer normally uses (paragraphs, headings, lists, tables, fenced code,
- * `inline code`, bold and web links) as parts for the panel. Never markup: every word stays a
+ * The Markdown a chat answer normally uses (paragraphs, headings, lists, tasks, quotes, tables, rules,
+ * fenced code, `inline code`, bold, italics, struck words and web links) as parts for the panel. Never markup: every word stays a
  * string. Anything else stays as written.
  */
 export function markdownParts(
   text: string,
   placed: PlacedParts,
   written: readonly string[] = [],
+  depth = 0,
 ): readonly AnswerRichPart[] {
   const lines = text.split(/\r?\n/u);
   const parts: AnswerRichPart[] = [];
@@ -36,7 +41,7 @@ export function markdownParts(
   let index = 0;
   while (index < lines.length) {
     const line = lines[index] ?? '';
-    const block = readBlock(lines, index, placed);
+    const block = readBlock(lines, index, placed, depth);
     if (block !== undefined) {
       flush();
       parts.push(block.part);
@@ -60,6 +65,9 @@ function asTyped(part: AnswerRichPart, written: readonly string[]): AnswerRichPa
     );
     return { kind: 'source', source };
   }
+  if (part.kind === 'quote') {
+    return { ...part, children: part.children.map((child) => asTyped(child, written)) };
+  }
   if (part.kind !== 'list') return part;
   const items = part.items.map((item) => ({
     ...item,
@@ -72,6 +80,7 @@ function readBlock(
   lines: readonly string[],
   index: number,
   placed: PlacedParts,
+  depth: number,
 ): ReadBlock | undefined {
   const line = lines[index] ?? '';
   const alone = BLOCK_PLACEHOLDER_PATTERN.exec(line);
@@ -89,8 +98,34 @@ function readBlock(
   }
   const marker = listMarker(line);
   return marker === undefined
-    ? readRows(lines, index, placed)
+    ? (readRuleOrQuote(lines, index, placed, depth) ?? readRows(lines, index, placed))
     : readList(lines, index, marker, placed);
+}
+
+function readRuleOrQuote(
+  lines: readonly string[],
+  index: number,
+  placed: PlacedParts,
+  depth: number,
+): ReadBlock | undefined {
+  const line = lines[index] ?? '';
+  if (RULE_PATTERN.test(line)) return { next: index + 1, part: { kind: 'rule' } };
+  const quoted = depth < ANSWER_QUOTE_MAX_DEPTH && QUOTE_PATTERN.test(line);
+  return quoted ? readQuote(lines, index, placed, depth) : undefined;
+}
+
+/** The lines that carry the mark, read again without it; a line without one ends the quote. */
+function readQuote(
+  lines: readonly string[],
+  index: number,
+  placed: PlacedParts,
+  depth: number,
+): ReadBlock {
+  let end = index + 1;
+  while (end < lines.length && QUOTE_PATTERN.test(lines[end] ?? '')) end += 1;
+  const inside = lines.slice(index, end).map((line) => line.replace(QUOTE_PATTERN, ''));
+  const children = markdownParts(inside.join('\n'), placed, [], depth + 1);
+  return { next: end, part: { children, kind: 'quote' } };
 }
 
 /** A table, or lines that open with a pipe without being one. */
@@ -171,6 +206,19 @@ function listEnd(lines: readonly string[], index: number, ordered: boolean): num
   return end;
 }
 
+/** The words after the box that opens a task, and whether it is ticked. */
+function readTask(text: string): {
+  readonly opening: string;
+  readonly state: Pick<AnswerRichListItem, 'task'>;
+} {
+  const box = TASK_PATTERN.exec(text);
+  if (box === null) return { opening: text, state: {} };
+  return {
+    opening: text.slice(box[0].length),
+    state: { task: box[1] === ' ' ? 'open' : 'done' },
+  };
+}
+
 /** One item: its text, and any fenced code in it kept as code with its own indentation. */
 function readItem(
   lines: readonly string[],
@@ -180,6 +228,7 @@ function readItem(
   placed: PlacedParts,
 ): ReadItem {
   const children: AnswerRichPart[] = [];
+  const { opening, state } = readTask(first.text);
   let text: string[] = [];
   const flush = (): void => {
     if (text.length > 0) children.push(...inlineParts(text.join('\n'), placed));
@@ -197,7 +246,7 @@ function readItem(
       at = table.next;
       continue;
     }
-    const content = at === index ? first.text : line.trim();
+    const content = at === index ? opening : line.trim();
     const fence = ITEM_FENCE_PATTERN.exec(content)?.[1];
     if (fence === undefined) {
       if (content !== '') text.push(content);
@@ -205,13 +254,16 @@ function readItem(
       continue;
     }
     flush();
-    const column = line.length - (at === index ? first.text : line.trimStart()).length;
+    const column = line.length - (at === index ? opening : line.trimStart()).length;
     const block = readFence(lines, at, fence, column);
     children.push(block.part);
     at = block.next;
   }
   flush();
-  return { item: { children, nested: first.nested }, next: at };
+  return {
+    item: { children, nested: first.nested, ...state },
+    next: at,
+  };
 }
 
 function readList(

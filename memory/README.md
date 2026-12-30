@@ -299,3 +299,8 @@ GitHub keeps `refs/pull/*` of closed pull requests: only GitHub Support can purg
   request queue still refused 30 MiB, and every unit test was green. Search for the next cap downstream (2026-12-30).
 - `security:check` before a push cannot see alerts the push itself opens: CodeQL runs on GitHub afterwards and does not fail
   the ship. Read the open alerts again after every release (2026-12-30, two alerts from a character range in 1.185.0).
+- The sidebar shows a conversation but owns no session, so `clawExtras.threadId()` is undefined there: an extra that needs
+  the conversation of the answers on screen uses `answersThreadId()`. The first signed-in run found it; no unit test
+  could, because each side was right on its own (2026-12-30).
+- A live run against the shared dev stack dies when another agent edits the main folder: the containers compile it as it
+  is. Mount the services from a detached worktree that matches the images, and restore them after (2026-12-30).

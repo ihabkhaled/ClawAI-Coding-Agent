@@ -15,6 +15,10 @@ window.clawExtras = {
   threadId() {
     return currentSession?.threadId;
   },
+  /** The conversation whose answers are on screen; the sidebar shows one without a session. */
+  answersThreadId() {
+    return currentSession?.threadId ?? sidebarThreadId;
+  },
   stop(requestId) {
     vscode.postMessage({ type: 'cancel', requestId });
   },
@@ -158,6 +162,8 @@ let currentState = {
   selectedModel: '',
 };
 let currentSession = null;
+/** The conversation the sidebar's answers belong to; tabs have `currentSession` instead. */
+let sidebarThreadId;
 let pendingAgentMode = null;
 let pendingModel = null;
 let pendingEffortMode = null;
@@ -178,7 +184,7 @@ const requestInputs = new Map();
 const answerSources = new WeakMap();
 // Markdown, a formula, a web address, a table, or a right-to-left letter (laid out block by block).
 const DRAWABLE_ANSWER_PATTERN =
-  /`|\*\*|\$\$|\\\[|\\\(|https?:\/\/|-:?[ \t]*\||[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]|^[ \t]{0,12}(?:[-*+]|\d{1,9}[.)]|#{1,6}) |^ {0,3}(?:~~~|\|)/mu;
+  /`|\*\*|\$\$|\\\[|\\\(|https?:\/\/|-:?[ \t]*\||~~|(?<![A-Za-z0-9_*/\\])(?:\*[^\s*]|_[^\s_])|[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]|^[ \t]{0,12}(?:[-*+]|\d{1,9}[.)]|#{1,6}) |^ {0,3}(?:~~~|\||>|(?:-{3,}|\*{3,}|_{3,})[ \t]*$)/mu;
 // The answer as it was written, for scripts that would otherwise read the drawn text.
 window.clawExtras.answerSource = (body) => answerSources.get(body) ?? body.textContent ?? '';
 const MAX_RETRY_INPUTS = 25;
@@ -752,7 +758,11 @@ function showStopped(requestId) {
   // Text already streamed stays; only the placeholder is replaced.
   if (responseBody?.dataset.streamPlaceholder === 'true') {
     responseBody.textContent = labels.runCancelled;
+  } else if (responseBody) {
+    drawFinishedAnswer(responseBody);
   }
+  for (const { content } of compareRuns.get(requestId)?.cards.values() ?? [])
+    drawFinishedAnswer(content);
   // A stopped turn is over, so its actions (retry, copy) show again.
   responseBody?.closest('.timeline-item')?.classList.add('message-stopped');
   streamStates.delete(requestId);
@@ -2302,6 +2312,8 @@ function fillCompareCard(refs, response) {
   delete refs.card.dataset.phase;
   refs.status.textContent = compareStatusLabel(response.status);
   refs.text.data = shown;
+  // A stopped lane was already drawn; what came after it is shown instead.
+  if (!refs.text.isConnected) refs.content.replaceChildren(refs.text);
   refs.copyText = response.content || response.errorMessage || '';
   setCompareReceipt(refs, response);
   setCompareLatency(refs, response.latencyMs);
@@ -3875,6 +3887,9 @@ function renderQuestion(question) {
   }
   elements.questionPanel.dataset.requestId = question.id;
   elements.questionHeader.textContent = question.header;
+  // The model's words take their own direction, whatever the editor's language is.
+  elements.questionHeader.dir = 'auto';
+  elements.questionOther.dir = 'auto';
   elements.questionMessage.textContent = question.question;
   selectedQuestionLabel = null;
   elements.questionOptions.replaceChildren();
@@ -3884,10 +3899,14 @@ function renderQuestion(question) {
     button.className = 'question-option';
     button.dataset.label = option.label;
     button.setAttribute('aria-pressed', 'false');
-    button.append(textElement('strong', '', option.label));
+    const words = [textElement('strong', '', option.label)];
     if (option.description) {
-      button.append(textElement('small', '', option.description));
+      words.push(textElement('small', '', option.description));
     }
+    for (const line of words) {
+      line.dir = 'auto';
+    }
+    button.append(...words);
     button.addEventListener('click', () => {
       selectQuestionOption(option.label);
     });
@@ -4447,6 +4466,8 @@ window.addEventListener('message', (event) => {
     vscode.setState?.({ ...(vscode.getState?.() ?? {}), threadId: message.session.threadId });
     elements.conversationTitle.textContent = message.session.subject;
     elements.historySelect.value = message.session.threadId ?? '';
+  } else if (message?.type === 'sidebarThread') {
+    sidebarThreadId = message.threadId;
   } else if (message?.type === 'mentionSuggestions') {
     mentionState = {
       start: message.start,
@@ -4472,10 +4493,12 @@ window.addEventListener('message', (event) => {
     renderHistoryMessages(message.messages ?? []);
   } else if (message?.type === 'newChat') {
     // Only the sidebar is told this: it clears in place. The chosen model stays.
+    sidebarThreadId = undefined;
     elements.conversationTitle.textContent = labels.newChat;
     elements.historySelect.value = '';
     renderHistoryMessages([]);
   } else if (message?.type === 'accountReset') {
+    sidebarThreadId = undefined;
     currentSession =
       currentSession === null
         ? null
@@ -4529,6 +4552,8 @@ window.addEventListener('message', (event) => {
       if (streamState) {
         streamState.lastProgressKey = '';
       }
+    } else if (responseBody?.closest('.message-stopped')) {
+      // Words that arrive after Stop would replace the drawn answer with raw text.
     } else if (
       responseBody &&
       stream.type === 'CONTENT_DELTA' &&

@@ -1,12 +1,16 @@
 import {
   ANSWER_LINK_ADDRESS_LETTER_PATTERN,
   ANSWER_LINK_BRACKETS,
+  ANSWER_LINK_DOT_PATTERN,
   ANSWER_LINK_HOST_ONLY_PATTERN,
+  ANSWER_LINK_HOST_PATTERN,
+  ANSWER_LINK_INVISIBLE_PATTERN,
   ANSWER_LINK_LETTER_PATTERN,
   ANSWER_LINK_MAX_LENGTH,
   ANSWER_LINK_SCHEME_PATTERN,
   ANSWER_LINK_TRAILING_PUNCTUATION,
   ANSWER_LINK_UNSAFE_PATTERN,
+  ANSWER_LINK_WORD_EDGES_PATTERN,
 } from './answer-link.constants';
 
 /**
@@ -42,6 +46,36 @@ export function bareAddress(run: string, after: string): string | undefined {
     if (!proseFollows) return undefined;
   }
   return run.slice(0, addressEnd(run));
+}
+
+/**
+ * The host a link really opens, when its words name another one (`[https://bank.test](https://evil.test)`),
+ * so the panel can write it beside the words. `undefined` when the words name no address or the same one.
+ */
+export function disguisedHost(words: string, href: string): string | undefined {
+  const real = new URL(href);
+  const claimed = words.replaceAll(ANSWER_LINK_INVISIBLE_PATTERN, '').split(/\s+/u);
+  return claimed.some((word) => namesAnotherHost(word, real.hostname)) ? real.host : undefined;
+}
+
+function namesAnotherHost(written: string, real: string): boolean {
+  const word = written.replaceAll(ANSWER_LINK_WORD_EDGES_PATTERN, '');
+  if (!ANSWER_LINK_DOT_PATTERN.test(word)) return false;
+  let url: URL;
+  try {
+    url = new URL(ANSWER_LINK_SCHEME_PATTERN.test(word) ? word : `https://${word}`);
+  } catch {
+    return false;
+  }
+  // `bank.test@evil.test` opens the second name and reads as the first.
+  if (url.username !== '') return true;
+  // Numbers count only as they were written: a browser reads version `1.2.3` as an address too.
+  const readsAsHost = ANSWER_LINK_HOST_PATTERN.test(url.hostname) || word.includes(url.hostname);
+  return readsAsHost && bareHost(url.hostname) !== bareHost(real);
+}
+
+function bareHost(host: string): string {
+  return host.replace(/^www\./u, '');
 }
 
 function addressEnd(run: string): number {

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { BackendRequestError } from '../../src/backend/backend-errors';
-import { createFileOnServer } from '../../src/backend/file-creation-client';
+import { createFileOnServer, fetchCreatedFile } from '../../src/backend/file-creation-client';
 import {
   FILE_CREATION_POLL_MAX_MS,
   FILE_CREATION_WAIT_MS,
@@ -241,6 +241,32 @@ describe('downloadCreatedFile', () => {
     ).rejects.toMatchObject({ status: 401 });
     expect(fetcher).not.toHaveBeenCalled();
     await expect(downloadCreatedFile({ ...input, fetcher })).rejects.toMatchObject({ status: 410 });
+  });
+});
+
+describe('a file the server made for a chat answer', () => {
+  const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1]);
+  const job = (format: string) => [{ ...finished, format }];
+
+  it('brings back a picture of a chart, which the file tool itself cannot ask for', async () => {
+    const answers = { jobs: job('PNG'), file: { bytes: PNG, contentType: 'image/png' } };
+    expect(await fetchCreatedFile(transport(answers).bound, 'job-1', undefined, clock())).toEqual({
+      format: 'png',
+      bytes: PNG,
+    });
+  });
+
+  it.each([
+    ['an error page called a picture', 'PNG', 'image/png', 'Not found'],
+    ['a picture with another type', 'PNG', 'text/html', PNG],
+    ['a kind this version does not know', 'EXE', 'application/octet-stream', PNG],
+  ])('refuses %s', async (_name, format, contentType, body) => {
+    const bytes = typeof body === 'string' ? new TextEncoder().encode(body) : body;
+    const sized = [{ status: 'COMPLETED', format, assets: [{ id: 'asset-1' }] }];
+    const parts = transport({ jobs: sized, file: { bytes, contentType } });
+    expect(await problemOf(fetchCreatedFile(parts.bound, 'job-1', undefined, clock()))).toBe(
+      'bad-file',
+    );
   });
 });
 

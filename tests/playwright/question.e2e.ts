@@ -64,6 +64,28 @@ test('answers a structured agent question and reports the choice to the host', a
   });
 });
 
+test('gives Arabic options their own direction and wraps a long unbroken label', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 300, height: 600 });
+  await sendState(page, {
+    questionRequest: {
+      id: '7a1f0f3e-2b1e-4a9c-9a2a-9d1f5a2c8e13',
+      header: 'التخزين',
+      question: 'أي مخزن نستخدم؟',
+      options: [{ label: 'ريديس', description: 'سريع جدا.' }, { label: 'y'.repeat(80) }],
+      allowOther: true,
+    },
+  });
+
+  await expect(page.locator('.question-option small')).toHaveCSS('direction', 'rtl');
+  const card = page.locator('#questionPanel .approval-card');
+  expect(await card.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(0);
+  const box = await card.boundingBox();
+  expect(box?.x).toBeGreaterThanOrEqual(0);
+  expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(300);
+});
+
 // Typed text wins over a stale selection: a user who picked an option and then
 // typed has changed their mind.
 test('sends typed free text instead of a previously selected option', async ({ page }) => {

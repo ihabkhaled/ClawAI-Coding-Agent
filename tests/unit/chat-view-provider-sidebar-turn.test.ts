@@ -191,4 +191,27 @@ describe('the sidebar conversation', () => {
     expect(tabs).toHaveLength(2);
     expect(sent[2]).not.toBe(sent[0]);
   });
+
+  it('is told which conversation its answers belong to, and nothing about another tab', async () => {
+    tabs.length = 0;
+    const provider = new ChatViewProvider({ path: '/ext' } as never, state(), {
+      captureAdmission: () => ({}),
+      send: async ({ sessionId }: { sessionId: string }) => {
+        await provider.updateSession(sessionId, { threadId: 'thread-1' });
+      },
+    } as never);
+    const sidebar = sidebarOf(provider);
+
+    sidebar.receive?.(send(REQUEST));
+    await vi.waitFor(() => {
+      expect(ofType(sidebar.posted, 'sidebarThread').at(-1)).toEqual({
+        type: 'sidebarThread',
+        threadId: 'thread-1',
+      });
+    });
+
+    const told = ofType(sidebar.posted, 'sidebarThread').length;
+    await provider.updateSession(await provider.reveal(), { threadId: 'thread-2' });
+    expect(ofType(sidebar.posted, 'sidebarThread')).toHaveLength(told);
+  });
 });

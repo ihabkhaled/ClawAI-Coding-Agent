@@ -5,6 +5,8 @@ import type { TextDirection } from './text-direction.types';
 export interface AnswerRichListItem {
   readonly children: readonly AnswerRichPart[];
   readonly nested: boolean;
+  /** Set for a task: whether its box is ticked. */
+  readonly task?: 'done' | 'open';
   readonly direction?: TextDirection;
 }
 
@@ -20,7 +22,7 @@ export type AnswerRichPart =
   | { readonly kind: 'text'; readonly text: string }
   | { readonly kind: 'code'; readonly text: string }
   | {
-      readonly kind: 'strong' | 'paragraph';
+      readonly kind: 'deleted' | 'emphasis' | 'paragraph' | 'quote' | 'strong';
       readonly children: readonly AnswerRichPart[];
       readonly direction?: TextDirection;
     }
@@ -37,10 +39,14 @@ export type AnswerRichPart =
       readonly items: readonly AnswerRichListItem[];
       readonly direction?: TextDirection;
     }
+  /** A line across the answer. */
+  | { readonly kind: 'rule' }
   /** A web address the host has checked; the panel asks the host to open it. */
   | {
       readonly kind: 'link';
       readonly href: string;
+      /** The real host, when the link's own words name another one. */
+      readonly host?: string;
       readonly children: readonly AnswerRichPart[];
       readonly direction?: TextDirection;
     }

@@ -206,16 +206,16 @@ Open regression findings, as reported by the lead's notes on the build before 1.
 
 The owner asked for richer answers in the web app and in the agent panel. Rows here are the agent's part.
 
-| Requirement                                                                 | Status in the code | Evidence or what is left                                                                         |
-| --------------------------------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------ |
-| Real tables in answers                                                      | Done               | `src/core/answer-table.ts`                                                                       |
-| Links that can be clicked                                                   | Done               | `src/core/answer-link.ts`, [ADR 0030](../../adr/0030-links-in-answers-are-opened-by-the-host.md) |
-| Arabic and mixed text right to left, in finished answers                    | Done               | `src/core/text-direction.ts`, `answer-direction.ts`                                              |
-| The same while the answer is still streaming, and in the prompt bubble      | Missing            | Both follow the first letter (`dir="auto"`)                                                      |
-| Sources and file cards under saved answers                                  | Done               | `src/core/answer-attachments.ts`; not for `deliveredFileIds`; not seen in a real editor          |
-| Thinking seconds, and audio files in the composer                           | Missing            | Left to the streaming and attachment work                                                        |
-| Charts from a ```chart block                                                | Done               | `src/core/answer-chart.ts`                                                                       |
-| Images and video inside an answer, image search, question sets, two replies | Missing            | Need the server block contract                                                                   |
+| Requirement                                                                 | Status in the code | Evidence or what is left                                                                                                                      |
+| --------------------------------------------------------------------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Real tables in answers                                                      | Done               | `src/core/answer-table.ts`                                                                                                                    |
+| Links that can be clicked                                                   | Done               | `src/core/answer-link.ts`, [ADR 0030](../../adr/0030-links-in-answers-are-opened-by-the-host.md)                                              |
+| Arabic and mixed text right to left, in finished answers                    | Done               | `src/core/text-direction.ts`, `answer-direction.ts`                                                                                           |
+| The same while the answer is still streaming, and in the prompt bubble      | Missing            | Both follow the first letter (`dir="auto"`)                                                                                                   |
+| Sources and file cards under saved answers                                  | Done               | `src/core/answer-attachments.ts`; not for `deliveredFileIds`; signed-in real-editor run: [QA 1.187.0](../../qa/2026-12-30-release-1.187.0.md) |
+| Thinking seconds, and audio files in the composer                           | Missing            | Left to the streaming and attachment work                                                                                                     |
+| Charts from a ```chart block                                                | Done               | `src/core/answer-chart.ts`                                                                                                                    |
+| Images and video inside an answer, image search, question sets, two replies | Missing            | Need the server block contract                                                                                                                |
 
 ## Where the code and tests are
 

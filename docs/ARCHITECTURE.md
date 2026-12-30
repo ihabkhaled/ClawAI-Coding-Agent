@@ -318,7 +318,8 @@ answers: the host (`core/answer-rich-view.ts`) reads Markdown, tables (`core/ans
 of its own words (`core/answer-direction.ts`, `core/text-direction.ts`); a click on a link goes back to the host,
 which checks the address again. A ```chart fence becomes the same shapes a diagram uses (`core/answer-chart.ts`).
 `answer-attachments` reads, on the host, the sources and made files stored beside saved answers
-(`core/answer-attachments.ts`, `services/answer-file-open.ts`) and draws them under each answer. `pickers` draws the history and model
+(`core/answer-attachments.ts`, `services/answer-file-open.ts`) and draws them under each answer. The sidebar owns no session, so the host tells it
+which conversation it holds (`sidebarThread`, `webview/sidebar-conversation.ts`). `pickers` draws the history and model
 lists over the existing `<select>` controls; `turn-summary` draws "Worked for" and the changed-files box, and the host
 (`services/features/review-all-changes-feature.ts`) answers it with counts from `core/turn-summary.ts`.
 

@@ -1,4 +1,5 @@
 import type {
+  ChatFileSpec,
   FileCreationFormat,
   FileCreationProblem,
   FileCreationSpec,
@@ -31,8 +32,8 @@ const OPEN_DOCUMENT_TEXT = 'application/vnd.oasis.opendocument.text';
 
 /**
  * Exactly the server's `EXPORT_FORMATS`, with the content type it answers with.
- * The other formats it knows (ICS, VCF, SRT, PNG and so on) are refused by the
- * export route, so they are not here.
+ * The other formats it knows are refused by the export route, so they are in
+ * `CHAT_ONLY_FILE_FORMATS` instead.
  */
 export const FILE_CREATION_FORMATS: Readonly<Record<FileCreationFormat, FileCreationSpec>> = {
   pdf: {
@@ -126,6 +127,27 @@ export const FILE_CREATION_FORMATS: Readonly<Record<FileCreationFormat, FileCrea
     signature: { kind: 'zip' },
     holds: 'the text, its code blocks and its tables, as separate files',
   },
+};
+
+/**
+ * Files the server makes for a chat answer only, such as a picture of a chart. They can be opened
+ * and saved here, but never asked for by the file tool. An STL model is text or binary, so only its
+ * declared type is checked.
+ */
+export const CHAT_ONLY_FILE_FORMATS: Readonly<Record<string, ChatFileSpec>> = {
+  png: {
+    server: 'PNG',
+    mimeType: 'image/png',
+    signature: { kind: 'prefix', text: '\u0089PNG\r\n\u001A\n' },
+  },
+  svg: { server: 'SVG', mimeType: 'image/svg+xml', signature: { kind: 'text' } },
+  ics: { server: 'ICS', mimeType: 'text/calendar', signature: { kind: 'text' } },
+  vcf: { server: 'VCF', mimeType: 'text/vcard', signature: { kind: 'text' } },
+  srt: { server: 'SRT', mimeType: 'application/x-subrip', signature: { kind: 'text' } },
+  vtt: { server: 'VTT', mimeType: 'text/vtt', signature: { kind: 'text' } },
+  ipynb: { server: 'IPYNB', mimeType: 'application/x-ipynb+json', signature: { kind: 'text' } },
+  tex: { server: 'TEX', mimeType: 'application/x-tex', signature: { kind: 'text' } },
+  stl: { server: 'STL', mimeType: 'model/stl', signature: { kind: 'prefix', text: '' } },
 };
 
 /** What the model is told; the editor translates its own from the same reasons. */

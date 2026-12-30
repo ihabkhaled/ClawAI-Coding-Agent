@@ -21,6 +21,10 @@ function directed(part: AnswerRichPart): AnswerRichPart {
     case 'paragraph':
     case 'heading':
       return { ...part, ...own(prose(part, false)), children: directedParts(part.children) };
+    case 'quote':
+      return { ...part, ...own(prose(part, false)), children: directedParts(part.children) };
+    case 'deleted':
+    case 'emphasis':
     case 'strong':
       return { ...part, children: directedParts(part.children) };
     case 'link': {
@@ -67,11 +71,14 @@ function prose(part: AnswerRichPart, skipLists: boolean): string {
   switch (part.kind) {
     case 'text':
       return part.text;
+    case 'deleted':
+    case 'emphasis':
     case 'strong':
     case 'link':
       return joined(part.children, skipLists);
     case 'paragraph':
     case 'heading':
+    case 'quote':
       return ` ${joined(part.children, skipLists)} `;
     case 'list':
       if (skipLists) return ' ';

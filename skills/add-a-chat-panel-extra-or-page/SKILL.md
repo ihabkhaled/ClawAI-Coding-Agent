@@ -30,6 +30,8 @@ A VS Code view, command or setting only (`skills/add-a-command-or-view`).
    (`src/core/panel-page.types.ts`). Buttons name commands on the host; the panel only gets numbers (rule 41).
 3. Do not put an approval on a page: the card shows the full effect.
 
+Test it in the sidebar too: it has no session, so use `clawExtras.answersThreadId()` for the answers on screen.
+
 Then: strings in all 12 locales (`skills/add-a-translated-string`), `npm run inventory:surface`.
 
 ## Commands

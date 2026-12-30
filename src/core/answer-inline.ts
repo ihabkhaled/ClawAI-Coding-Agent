@@ -1,11 +1,11 @@
-import { bareAddress, safeAnswerLink } from './answer-link';
+import { bareAddress, disguisedHost, safeAnswerLink } from './answer-link';
 import { INLINE_PATTERN } from './answer-markdown.constants';
 
 import type { PlacedParts, ReadInline } from './answer-markdown.types';
 import type { AnswerRichPart } from './answer-rich-view.types';
 
 /**
- * The inline parts of one run of text: code, bold, links and the formulas held out of it. Inside a
+ * The inline parts of one run of text: code, bold, italics, struck words, links and the formulas held out of it. Inside a
  * link's label (`linked`) no further link is read, so a label can never open somewhere else.
  */
 export function inlineParts(
@@ -26,6 +26,17 @@ export function inlineParts(
   return parts;
 }
 
+/** The words between a pair of marks, and what the marks mean. */
+function readMarked(
+  found: Readonly<Record<'deleted' | 'emphasis' | 'strong', readonly (string | undefined)[]>>,
+): { readonly kind: 'deleted' | 'emphasis' | 'strong'; readonly words: string } | undefined {
+  for (const kind of ['strong', 'emphasis', 'deleted'] as const) {
+    const words = found[kind].find((written) => written !== undefined);
+    if (words !== undefined) return { kind, words };
+  }
+  return undefined;
+}
+
 /** What one match is, or `undefined` when it is only text after all. */
 function readInline(
   match: RegExpExecArray,
@@ -33,13 +44,16 @@ function readInline(
   placed: PlacedParts,
   linked: boolean,
 ): ReadInline | undefined {
-  const [whole, fenced, single, strong, held, label, target, angled, bare] = match;
+  const [whole, fenced, single, strong, held, label, target, angled, bare, star, under, struck] =
+    match;
   const length = whole.length;
   // A doubled span pads one space each side so that its own backticks can be written.
   const code = fenced?.replace(/^ ([\s\S]*) $/u, '$1') ?? single;
   if (code !== undefined) return { length, part: { kind: 'code', text: code } };
-  if (strong !== undefined) {
-    return { length, part: { children: inlineParts(strong, placed, linked), kind: 'strong' } };
+  const marked = readMarked({ deleted: [struck], emphasis: [star, under], strong: [strong] });
+  if (marked !== undefined) {
+    const { kind, words } = marked;
+    return { length, part: { children: inlineParts(words, placed, linked), kind } };
   }
   if (held !== undefined) {
     return { length, part: placed[Number(held)] ?? { kind: 'text', text: whole } };
@@ -59,7 +73,18 @@ function readNamed(
 ): ReadInline | undefined {
   const href = safeAnswerLink(address);
   if (href === undefined) return undefined;
-  return { length, part: { children: inlineParts(words, placed, true), href, kind: 'link' } };
+  const children = inlineParts(words, placed, true);
+  const host = disguisedHost(children.map(shownWords).join(''), href);
+  return {
+    length,
+    part: { children, href, kind: 'link', ...(host === undefined ? {} : { host }) },
+  };
+}
+
+/** The words a reader sees, without the marks around them. */
+function shownWords(part: AnswerRichPart): string {
+  if (part.kind === 'text' || part.kind === 'code') return part.text;
+  return 'children' in part ? part.children.map(shownWords).join('') : ' ';
 }
 
 function readBare(run: string, after: string): ReadInline | undefined {

@@ -63,7 +63,10 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
   private readonly panels = new PanelReady();
   private readonly replay = new RequestReplay();
   private readonly sessions = new ChatSessionRegistry<vscode.WebviewPanel>();
-  private readonly sidebar = new SidebarConversation();
+  private readonly sidebar = new SidebarConversation(
+    (id) => this.sessions.get(id)?.descriptor.threadId,
+    (message) => this.view?.webview.postMessage(message),
+  );
   /** Sessions the user closed, most recent first, so one can be brought back. */
   private closedSessions: ClosedSession[] = [];
   private view: vscode.WebviewView | null = null;
@@ -102,6 +105,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
       this.replay.detach();
     });
     void this.postStateTo(view.webview, SIDEBAR_SESSION_ID);
+    void this.sidebar.tell();
   }
 
   /** See `activeSessionThread`. */
@@ -174,11 +178,10 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
   ): Promise<void> {
     const before = this.sessions.get(sessionId)?.descriptor.threadId;
     const session = this.sessions.update(sessionId, { ...patch, updatedAt: Date.now() });
-    if (session === undefined) {
-      return;
-    }
+    if (session === undefined) return;
     session.target.title = session.descriptor.subject;
     await session.target.webview.postMessage({ type: 'session', session: session.descriptor });
+    await this.sidebar.changed(sessionId);
     await this.offers.sessionChanged(before, session);
   }
 
@@ -514,15 +517,12 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
         : trimmedTitle;
     if (sourceSessionId === SIDEBAR_SESSION_ID) {
       await this.startNewChat(sourceSessionId);
-      this.sidebar.hold(await this.revealThread(threadId, title));
+      await this.sidebar.show(await this.revealThread(threadId, title));
       return;
     }
     this.sidebar.release(sourceSessionId);
     this.replay.clear();
-    await this.updateSession(sourceSessionId, {
-      subject: title,
-      threadId,
-    });
+    await this.updateSession(sourceSessionId, { subject: title, threadId });
     await this.actions.openThread({ sessionId: sourceSessionId, threadId });
   }
 

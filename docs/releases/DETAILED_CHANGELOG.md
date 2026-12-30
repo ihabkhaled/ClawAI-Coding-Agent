@@ -2,6 +2,13 @@
 
 This file holds the engineering log for 1.98.0, 1.99.0 and 1.169.0: internal notes, decisions and verification detail. It was not kept for the releases between them (checked 2026-12-24). For those releases the detail is in [`docs/changes/`](../changes/), the commit messages and the longer entries of the changelog. Why it stopped: _Unknown - ask the owner and record the answer._ The short, user-facing release notes are in [CHANGELOG.md](../../CHANGELOG.md).
 
+## 1.187.0
+
+- First signed-in run of 1.185.0's rich answers, in a real VS Code: [QA record](../qa/2026-12-30-release-1.187.0.md), new live scenario `rich-answers`.
+- `sidebarThread` host message and `clawExtras.answersThreadId()`: the sidebar draws sources and file cards. `CHAT_ONLY_FILE_FORMATS`: PNG, SVG, ICS, VCF, SRT, VTT, IPYNB, TEX and STL made in Chat open and save; the file tool still offers only the export formats.
+- Parser: block quotes (five deep), rules, task boxes, `emphasis` and `deleted` parts; a link carries `host` when its words name another address (`disguisedHost`). `showStopped` draws the partial answer, compare lanes included, and ignores later deltas.
+- Built and taken out before release: a `drawsCharts` start field. The server gives the chart format to every surface under `chat.richAnswersChartsEnabled`.
+
 ## 1.186.0
 
 - `INLINE_PATTERN`: the bare-address characters are listed instead of given as ranges, closing CodeQL alerts 18 and 19 (`js/overly-large-range`), opened by 1.185.0. Compared over every Unicode character: no difference.

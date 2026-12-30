@@ -13,6 +13,8 @@ export const answerRichExtra: ChatExtra = {
       ` data-show-answer-source="${translated('Show the answer as it was written')}"`,
       ` data-in-words="${translated('Diagram in words')}"`,
       ` data-table="${translated('Table')}"`,
+      ` data-task-done="${translated('Completed')}"`,
+      ` data-task-open="${translated('Pending')}"`,
       '></div>',
     ].join(''),
 };
