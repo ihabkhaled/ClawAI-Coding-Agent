@@ -7,4 +7,6 @@ export interface ThreadOrganizationDependencies {
   readonly state: () => ExtensionState;
   /** Re-reads the thread list so the change is visible without a reconnect. */
   readonly refreshHistory: () => Promise<void>;
+  /** Closes the tabs on a conversation that no longer exists. */
+  readonly forget: (threadId: string) => void;
 }

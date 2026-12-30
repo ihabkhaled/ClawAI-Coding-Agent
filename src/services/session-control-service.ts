@@ -244,7 +244,7 @@ export class SessionControlService {
   selectPermissionMode(requested: PermissionMode, confirmed = false): Promise<boolean> {
     return this.enqueueMutation(async () => {
       this.selections += 1;
-      // Clamped before anything else, including the Autonomous Scoped
+      // Clamped before anything else, including the Auto
       // confirmation: a request the organization has already ruled out should
       // never reach a dialog asking the user to confirm it.
       const mode = clampToOrganizationFloor(
@@ -355,9 +355,9 @@ function looserModeWarning(
   if (active === 'AUTONOMOUS_SCOPED' || active === 'BYPASS_PERMISSIONS') return undefined;
   return {
     message: vscode.l10n.t(
-      'Autonomous Scoped mode can apply approved low-risk effects inside the current workspace. Elevation, production, destructive, publication, Workspace Trust, secret exclusions, path boundaries, and stale-state checks remain protected.',
+      'Auto mode can apply approved low-risk effects inside the current workspace. Elevation, production, destructive, publication, Workspace Trust, secret exclusions, path boundaries, and stale-state checks remain protected.',
     ),
-    title: vscode.l10n.t('Enable Autonomous Scoped mode'),
+    title: vscode.l10n.t('Enable Auto mode'),
   };
 }
 

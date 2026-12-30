@@ -151,18 +151,42 @@ describe('a queued agent run tells the hooks', () => {
 });
 
 describe('a queued agent run with research', () => {
-  it('stays on the older engine even on a server that runs research: this run may write', async () => {
+  async function run(researchMode: string, web: boolean) {
     const harness = parts({});
-    Object.assign(harness.parts.state.snapshot.runtime.protocolSelection, {
-      descriptor: { startFields: { research: true, readOnly: true, emptyReadOnlyCatalog: true } },
+    Object.assign(harness.parts.state.snapshot.runtime, {
+      capabilityManifest: {
+        targets: [{ capabilities: web ? ['workspace.web'] : [] }],
+      },
     });
     const queued = input([]);
-    Object.assign(queued.queuedInput, { researchMode: 'SEARCH' });
-
+    Object.assign(queued.queuedInput, { researchMode });
     await runQueuedAgent(harness.parts, view, queued);
+    const sent = harness.studioExecute.mock.calls[0]?.[0] as
+      { prompt: string; webMode?: string; carriers?: object } | undefined;
+    return { ...harness, sent };
+  }
 
-    expect(harness.legacyExecute).toHaveBeenCalledOnce();
-    expect(harness.studioExecute).not.toHaveBeenCalled();
+  it.each(['AUTO', 'NONE'])('keeps the agent and adds nothing to the prompt: %s', async (mode) => {
+    const { sent, legacyExecute } = await run(mode, true);
+
+    expect(sent?.webMode).toBe(mode);
+    expect(sent?.prompt).toBe('Summarise the attached runbook.');
+    expect(legacyExecute).not.toHaveBeenCalled();
+  });
+
+  it('keeps the agent for a chosen search and tells it to use the web tool', async () => {
+    const { sent, legacyExecute } = await run('SEARCH', true);
+
+    expect(sent?.prompt).toContain('use workspace.web');
+    expect(sent?.carriers).toBeUndefined();
+    expect(legacyExecute).not.toHaveBeenCalled();
+  });
+
+  it('keeps the older path for a chosen search when there is no web tool', async () => {
+    const { legacyExecute, studioExecute } = await run('SEARCH', false);
+
+    expect(legacyExecute).toHaveBeenCalledOnce();
+    expect(studioExecute).not.toHaveBeenCalled();
   });
 });
 

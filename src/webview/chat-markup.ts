@@ -11,6 +11,7 @@ import { DICTATION_MAX_SECONDS } from '../core/voice-dictation';
 import { renderComposerMarkup } from './chat-composer-markup';
 import { renderExtrasMarkup } from './chat-extras';
 import { iconMarkup } from './chat-icons';
+import { renderPageNav } from './extras/panel-pages-extra';
 
 import type { ChatMarkupInput } from './chat-markup.types';
 
@@ -99,6 +100,7 @@ export function renderChatMarkup(input: ChatMarkupInput): string {
           <button id="languageButton" class="quiet-button language-button" type="button" title="${translated('Change display language')}" aria-label="${translated('Change display language')}">${iconMarkup('globe')}<span class="language-name">${escapeHtml(languageName)}</span><span class="chevron" aria-hidden="true">${iconMarkup('chevron')}</span></button>
           <button id="sessionButton" class="quiet-button" type="button">${translated('Connect')}</button>
           <span id="activeModeBadge" hidden>${translated('Auto')}</span>
+          ${renderPageNav(translated)}
         </div>
       </div>
     </header>
@@ -112,6 +114,8 @@ export function renderChatMarkup(input: ChatMarkupInput): string {
           <p>${translated('Choose your ClawAI app address, then authorize securely in your browser.')}</p>
         </div>
         <form id="connectionForm" class="connection-form">
+          <details id="endpointOptions" class="endpoint-options">
+            <summary>${translated('Use a different server')}</summary>
           <fieldset class="endpoint-fieldset">
             <legend>${translated('Backend')}</legend>
             <small>${translated('API, authentication, models, and agent runs')}</small>
@@ -136,6 +140,7 @@ export function renderChatMarkup(input: ChatMarkupInput): string {
               <input id="frontendUrlInput" name="frontendCustomUrl" type="url" placeholder="${FRONTEND_LOCAL_URL}" maxlength="2000" autocomplete="url" spellcheck="false">
             </label>
           </fieldset>
+          </details>
           <button id="connectButton" class="connect-button" type="submit">
             <span id="connectButtonLabel">${translated('Connect to ClawAI')}</span>
             <b aria-hidden="true">&rarr;</b>
@@ -176,6 +181,11 @@ export function renderChatMarkup(input: ChatMarkupInput): string {
         <img class="empty-logo" src="${escapeHtml(input.logoUri)}" alt="">
         <h1>${translated('What should we build?')}</h1>
         <p>${translated('Type a task, or / for commands')}</p>
+        <div class="empty-suggestions" role="group" aria-label="${translated('Suggestions')}">
+          <button type="button" class="quiet-button empty-suggestion">${translated('Explain how this project is built')}</button>
+          <button type="button" class="quiet-button empty-suggestion">${translated('Find and fix a failing test')}</button>
+          <button type="button" class="quiet-button empty-suggestion">${translated('Review my uncommitted changes')}</button>
+        </div>
       </section>
       <section id="conversation" class="conversation execution-spine" aria-label="${translated('Conversation')}"></section>
       <section id="approvalPanel" class="approval-panel" role="dialog" aria-labelledby="approvalTitle" aria-describedby="approvalMessage" hidden>
@@ -379,6 +389,7 @@ export function renderChatMarkup(input: ChatMarkupInput): string {
     data-operation-update="${translated('Update')}"
     data-local="${translated('local')}"
     data-model-gone="${translated('not available')}"
+    data-model-changed="${translated('Model is now {0}')}"
     data-logout="${translated('Log out')}"
     data-new-chat="${translated('New ClawAI chat')}"
     data-setup-unreachable="${translated('ClawAI cannot reach the backend. Check that it is running, then try again.')}"

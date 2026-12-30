@@ -2757,10 +2757,6 @@ body[data-view-density='focus'] .conversation {
   background: var(--vscode-dropdown-background);
 }
 
-.dictation-slot:empty {
-  display: none;
-}
-
 .actions .send-label {
   display: none;
 }
@@ -2968,9 +2964,15 @@ body[data-view-density='focus'] .conversation {
   font-size: var(--fs-sm);
 }
 
+/* Approve and Reject stay in view under a long diff or call. */
 #approvalPanel .approval-actions {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
   justify-content: flex-start;
   margin-block-start: var(--sp-2);
+  padding-block: var(--sp-2);
+  background: var(--claw-card);
 }
 
 #approvalPanel .approval-actions > button {
@@ -3130,6 +3132,25 @@ body[data-view-density='focus'] .conversation {
 
   .change-token {
     grid-column: 2;
+  }
+}
+
+/* A side panel at its default width: the model keeps a readable name on a line of its own, and the
+   Bypass warning no longer squeezes the chat title to one letter. */
+@container panel (max-width: 340px) {
+  .primary-control-rail,
+  .workspace-bar {
+    flex-wrap: wrap;
+  }
+
+  .primary-control-rail > .model-control {
+    order: -1;
+    flex-basis: 100%;
+  }
+
+  .workspace-bar > .bypass-badge {
+    order: 1;
+    flex-basis: 100%;
   }
 }
 
@@ -3372,4 +3393,63 @@ body.bypass-on .composer-card {
 }
 body.bypass-on #permissionMode {
   color: var(--vscode-errorForeground);
+}
+
+/* The short add menu: three rows, then everything else behind one. */
+.secondary-controls > :is(.menu-actions, .menu-row, .more-options) {
+  grid-column: 1 / -1;
+}
+
+.secondary-controls .menu-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding-inline: var(--sp-2);
+}
+
+.secondary-controls .menu-row > span {
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.secondary-controls .menu-row > select {
+  width: auto;
+  margin-inline-start: auto;
+  border-color: transparent;
+  color: var(--claw-muted);
+  background: transparent;
+}
+
+.more-options > summary {
+  padding: var(--sp-1) var(--sp-2);
+  color: var(--claw-muted);
+  cursor: pointer;
+}
+
+.more-grid {
+  display: grid;
+  gap: var(--sp-2);
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+}
+
+.primary-control-rail > .voice-button {
+  flex: 0 0 auto;
+}
+
+/* "Model is now ..." between two turns. */
+.model-change {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-block: var(--sp-2);
+  color: var(--claw-muted);
+  font-size: var(--fs-xs);
+  text-align: center;
+}
+
+.model-change::before,
+.model-change::after {
+  content: '';
+  flex: 1;
+  border-block-start: 1px solid var(--claw-line);
 }

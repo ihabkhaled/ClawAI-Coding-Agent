@@ -85,8 +85,9 @@ export function registerCoreCommands(
     ['clawAI.compactConversation', () => coordinator.commands.compactConversation()],
     ['clawAI.selectOutputStyle', () => coordinator.commands.selectOutputStyle()],
     ['clawAI.toggleFocusView', () => coordinator.commands.toggleFocusView()],
-    ['clawAI.renameChat', () => coordinator.commands.renameChat()],
-    ['clawAI.archiveChat', () => coordinator.commands.archiveChat()],
+    ['clawAI.renameChat', (row?: unknown) => coordinator.commands.renameChat(row)],
+    ['clawAI.archiveChat', (row?: unknown) => coordinator.commands.archiveChat(row)],
+    ['clawAI.deleteChat', (row?: unknown) => coordinator.commands.deleteChat(row)],
     ['clawAI.browseArchivedChats', () => coordinator.commands.browseArchivedChats()],
     [
       'clawAI.showLogs',

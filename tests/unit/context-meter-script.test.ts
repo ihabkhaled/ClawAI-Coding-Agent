@@ -77,6 +77,7 @@ function panel() {
     answers: 'answers',
     rest: 'rest',
     reserved: 'reserved',
+    free: 'free',
   });
   get('contextMeterHint').dataset.hint = 'summarize?';
   get('conversation').bodies = {
@@ -196,6 +197,7 @@ describe('context-meter.js', () => {
     expect(rows.map((row) => row.children.map((cell) => cell.textContent))).toEqual([
       ['rest', '1000'],
       ['reserved', '10000'],
+      ['free', '29000'],
     ]);
   });
 

@@ -119,6 +119,9 @@
   }).observe(send, { attributes: true, attributeFilter: ['disabled'] });
   window.addEventListener('message', forgetWhenEmpty);
 
-  voice.after(start);
+  // It waits under the add menu's "More options", not on the composer row.
+  const slot = byId('focusToggle');
+  if (slot === null) voice.after(start);
+  else slot.before(start);
   refresh();
 })();

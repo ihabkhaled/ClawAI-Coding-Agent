@@ -133,18 +133,18 @@ macOS, or getting the VS Code Speech extension.
 
 ## Files the agent can make for you
 
-All of these are off or ask first, because they use your account.
+All of these ask first, because they use your account.
 
 - **Documents.** **ClawAI: Save Answer or Selection as PDF, Word, Excel…** turns text
   into a finished PDF, Word, Excel, PowerPoint, OpenDocument, RTF, EPUB, CSV, JSON, web
   page, Markdown, text or ZIP file in your workspace, after one confirmation. The agent
-  can do the same once you turn on `clawAI.tools.createFilesEnabled` (off by default).
+  can do the same while `clawAI.tools.createFilesEnabled` is on (the default).
   The text is sent to your ClawAI server, which keeps it in your file history. A file
   that already exists is never replaced. See [Create real files](../wiki/features/file-creation.md).
 - **Images, audio and short videos.** **ClawAI: Create an image with ClawAI**, **Create
   an audio clip with ClawAI** and **Create a video with ClawAI** make a file with a model
   of your account and save it in the workspace. Each file uses your plan and asks first;
-  the agent can do it too once `clawAI.tools.mediaCreationEnabled` is on (off by
+  the agent can do it too while `clawAI.tools.mediaCreationEnabled` is on (the
   default). If a file was made but could not be saved, it is kept in your account and
   **Save again** saves it without paying twice. See
   [Create images, audio and short videos](../wiki/features/media-creation.md).

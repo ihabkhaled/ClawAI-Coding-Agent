@@ -1,0 +1,115 @@
+// Deleting a conversation: the command, its picker and the confirmation.
+const keys = [
+  'Delete Conversation',
+  'Delete conversation',
+  'There are no conversations to delete.',
+  'Delete the conversation "{0}"?',
+  'It and its messages are removed from your ClawAI account. This cannot be undone.',
+  'Delete permanently',
+];
+
+const words = {
+  ar: [
+    'حذف المحادثة',
+    'حذف المحادثة',
+    'لا توجد محادثات لحذفها.',
+    'هل تريد حذف المحادثة "{0}"؟',
+    'ستُزال هي ورسائلها من حسابك في ClawAI. لا يمكن التراجع عن ذلك.',
+    'حذف نهائي',
+  ],
+  de: [
+    'Unterhaltung löschen',
+    'Unterhaltung löschen',
+    'Es gibt keine Unterhaltungen zum Löschen.',
+    'Unterhaltung „{0}“ löschen?',
+    'Sie wird mit ihren Nachrichten aus Ihrem ClawAI-Konto entfernt. Das lässt sich nicht rückgängig machen.',
+    'Endgültig löschen',
+  ],
+  es: [
+    'Eliminar conversación',
+    'Eliminar conversación',
+    'No hay conversaciones para eliminar.',
+    '¿Eliminar la conversación "{0}"?',
+    'Se quitará de tu cuenta de ClawAI junto con sus mensajes. No se puede deshacer.',
+    'Eliminar definitivamente',
+  ],
+  fa: [
+    'حذف گفتگو',
+    'حذف گفتگو',
+    'گفتگویی برای حذف وجود ندارد.',
+    'گفتگوی «{0}» حذف شود؟',
+    'این گفتگو و پیام‌هایش از حساب ClawAI شما حذف می‌شود. این کار بازگشت‌پذیر نیست.',
+    'حذف دائمی',
+  ],
+  fr: [
+    'Supprimer la conversation',
+    'Supprimer la conversation',
+    'Aucune conversation à supprimer.',
+    'Supprimer la conversation « {0} » ?',
+    'Elle et ses messages sont retirés de votre compte ClawAI. Cette action est irréversible.',
+    'Supprimer définitivement',
+  ],
+  hi: [
+    'बातचीत हटाएँ',
+    'बातचीत हटाएँ',
+    'हटाने के लिए कोई बातचीत नहीं है।',
+    'बातचीत "{0}" हटाएँ?',
+    'यह और इसके संदेश आपके ClawAI खाते से हटा दिए जाते हैं। इसे वापस नहीं किया जा सकता।',
+    'स्थायी रूप से हटाएँ',
+  ],
+  it: [
+    'Elimina conversazione',
+    'Elimina conversazione',
+    'Non ci sono conversazioni da eliminare.',
+    'Eliminare la conversazione "{0}"?',
+    'La conversazione e i suoi messaggi vengono rimossi dal tuo account ClawAI. L’operazione è irreversibile.',
+    'Elimina definitivamente',
+  ],
+  ja: [
+    '会話を削除',
+    '会話を削除',
+    '削除できる会話はありません。',
+    '会話「{0}」を削除しますか？',
+    '会話とそのメッセージは ClawAI アカウントから削除されます。元に戻せません。',
+    '完全に削除',
+  ],
+  pt: [
+    'Excluir conversa',
+    'Excluir conversa',
+    'Não há conversas para excluir.',
+    'Excluir a conversa "{0}"?',
+    'Ela e suas mensagens são removidas da sua conta ClawAI. Isso não pode ser desfeito.',
+    'Excluir definitivamente',
+  ],
+  ru: [
+    'Удалить беседу',
+    'Удалить беседу',
+    'Нет бесед для удаления.',
+    'Удалить беседу «{0}»?',
+    'Она и её сообщения будут удалены из вашей учётной записи ClawAI. Это нельзя отменить.',
+    'Удалить навсегда',
+  ],
+  th: [
+    'ลบการสนทนา',
+    'ลบการสนทนา',
+    'ไม่มีการสนทนาให้ลบ',
+    'ลบการสนทนา "{0}" หรือไม่',
+    'การสนทนาและข้อความจะถูกลบออกจากบัญชี ClawAI ของคุณ และกู้คืนไม่ได้',
+    'ลบถาวร',
+  ],
+  zh: [
+    '删除对话',
+    '删除对话',
+    '没有可删除的对话。',
+    '删除对话“{0}”？',
+    '该对话及其消息将从你的 ClawAI 账户中移除，且无法撤销。',
+    '永久删除',
+  ],
+};
+
+export const chatDeleteTranslations = Object.fromEntries(
+  Object.entries(words).map(([locale, texts]) => [
+    locale,
+    Object.fromEntries(keys.map((key, index) => [key, texts[index]])),
+  ]),
+);

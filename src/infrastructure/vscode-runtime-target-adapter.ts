@@ -44,6 +44,7 @@ import { structuredCommandToolDefinition } from './structured-command-tool-execu
 import { subAgentToolDefinition } from './sub-agent-tool-executor';
 import { toolSearchToolDefinition } from './tool-search-tool-executor';
 import { workspaceFilesystemToolDefinition } from './vscode-filesystem-tool-executor';
+import { webResearchToolDefinition } from './web-research-tool-executor';
 
 import type { ToolDefinition } from '../core/runtime/runtime-tool-contracts';
 import type {
@@ -375,6 +376,9 @@ function localToolDefinitions(probe: RuntimeHostProbe) {
     diagramToolDefinition,
     runJournalToolDefinition,
     evidenceToolDefinition,
+    // Reads the web through the research service, under the approvals in force.
+    // Each run narrows or drops it by the composer's Web research choice.
+    webResearchToolDefinition,
   ];
   if (probe.prerequisites.process) {
     definitions.push(

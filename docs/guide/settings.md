@@ -88,8 +88,8 @@ All of these are off until you turn them on, in your own user settings only.
 | Setting                               | Default | What it does                                                                                                                    |
 | ------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | `clawAI.tools.contractChecksEnabled`  | `false` | Lets the agent check an API against an OpenAPI or Postman file, sending only GET and HEAD to hosts in the web allow list.       |
-| `clawAI.tools.createFilesEnabled`     | `false` | Lets the agent turn text into finished PDF, Word, Excel, PowerPoint and other files. You are asked before every file.           |
-| `clawAI.tools.mediaCreationEnabled`   | `false` | Lets the agent create images, audio and short videos with your models. Each file uses your plan and asks first.                 |
+| `clawAI.tools.createFilesEnabled`     | `true`  | Lets the agent turn text into finished PDF, Word, Excel, PowerPoint and other files. You are asked before every file.           |
+| `clawAI.tools.mediaCreationEnabled`   | `true`  | Lets the agent create images, audio and short videos with your models. Each file uses your plan and asks first.                 |
 | `clawAI.tools.editorEnabled`          | `false` | Lets the agent look at your open files, selection, Problems panel, terminal and a paused debugger. Read-only.                   |
 | `clawAI.commentRequests.enabled`      | `false` | Start ClawAI from a comment that ends in `AI!` (change) or `AI?` (question) when you save the file.                             |
 | `clawAI.followAgent.enabled`          | `false` | Open each file the agent reads or changes in a preview tab, without taking your focus.                                          |

@@ -56,6 +56,8 @@ export interface RuntimeRunServiceDependencies {
   readonly policy: RuntimeToolPolicyPort;
   /** Optional: a run with no configured hooks pays for nothing. */
   readonly hooks?: LifecycleHookPort;
+  /** The one workspace folder's key, used when a file call names none. */
+  readonly soleRootKey?: (() => string | undefined) | undefined;
   /** Shows a finished call's own output. For the panel only; a failure here is ignored. */
   readonly onToolDetail?: (invocation: ToolInvocation, result: ToolResult) => void;
   readonly receiptId: () => string;

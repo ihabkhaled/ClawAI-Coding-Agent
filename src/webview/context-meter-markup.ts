@@ -23,7 +23,8 @@ export function renderContextMeterMarkup(translated: ChatMarkupTranslator): stri
       data-messages="${translated('Your messages (estimated)')}"
       data-answers="${translated('Answers (estimated)')}"
       data-rest="${translated('Files, tools, instructions and earlier messages sent again')}"
-      data-reserved="${translated('Kept free for the next answer')}" hidden>
+      data-reserved="${translated('Kept free for the next answer')}"
+      data-free="${translated('Free')}" hidden>
       <div class="context-meter-row">
         <span class="context-meter-label" aria-hidden="true">${translated('Context')}</span>
         <div id="contextMeterBar" class="context-meter-bar" role="meter" aria-label="${translated('Context')}" aria-valuemin="0" hidden>

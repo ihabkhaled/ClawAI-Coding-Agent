@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { sendState } from './fixtures';
+import { sendState, openMoreOptions } from './fixtures';
 
 const rows = [
   { label: 'Tokens today', value: '1,200 of 20,000' },
@@ -18,7 +18,7 @@ test('shows the account usage rows in the route panel and replaces them on refre
   page,
 }) => {
   await sendState(page, { accountUsage: rows });
-  await page.locator('#moreSettingsSummary').click();
+  await openMoreOptions(page);
   await page.locator('#routeToggle').click();
 
   const lines = page.locator('#routeRail [data-usage-row]');
@@ -34,7 +34,7 @@ test('writes a server-supplied value as text, never as markup', async ({ page })
   await sendState(page, {
     accountUsage: [{ label: 'Tokens today', value: '<img src=x onerror="window.pwned=1">' }],
   });
-  await page.locator('#moreSettingsSummary').click();
+  await openMoreOptions(page);
   await page.locator('#routeToggle').click();
 
   await expect(page.locator('#routeRail [data-usage-row]')).toContainText('<img src=x');
@@ -43,7 +43,7 @@ test('writes a server-supplied value as text, never as markup', async ({ page })
 
 test('adds nothing before the first account refresh', async ({ page }) => {
   await sendState(page, {});
-  await page.locator('#moreSettingsSummary').click();
+  await openMoreOptions(page);
   await page.locator('#routeToggle').click();
 
   await expect(page.locator('#routeRail [data-usage-row]')).toHaveCount(0);

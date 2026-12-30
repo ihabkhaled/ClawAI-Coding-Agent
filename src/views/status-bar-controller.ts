@@ -72,6 +72,8 @@ export function statusBarText(
   return `${ACTIVITY_ICONS[activity]} ClawAI · ${parts.join(' · ')}${marker}`;
 }
 
+const STATUS_MENU_COMMAND = 'clawAI.statusMenu';
+
 export class StatusBarController implements vscode.Disposable {
   private readonly item = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 90);
   private readonly unsubscribe: () => void;
@@ -101,6 +103,7 @@ export class StatusBarController implements vscode.Disposable {
   private render(snapshot: ExtensionSnapshot): void {
     const posture = this.retention.current();
     this.item.text = statusBarText(snapshot, posture);
+    this.item.command = snapshot.connected ? STATUS_MENU_COMMAND : 'clawAI.openChat';
     this.item.tooltip = [
       `Backend: ${snapshot.backendUrl}`,
       `Status: ${snapshot.backendStatus}`,

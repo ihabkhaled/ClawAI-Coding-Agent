@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { answerRichExtra } from './extras/answer-rich-extra';
 import { browserEvidenceExtra } from './extras/browser-evidence-extra';
 import { chatNavigationExtra } from './extras/chat-navigation-extra';
+import { composerBarExtra } from './extras/composer-bar-extra';
 import { contextMeterExtra } from './extras/context-meter-extra';
 import { conversationBranchExtra } from './extras/conversation-branch-extra';
 import { editorReadersExtra } from './extras/editor-readers-extra';
@@ -10,6 +11,7 @@ import { goalModeExtra } from './extras/goal-mode-extra';
 import { hunkReviewExtra } from './extras/hunk-review-extra';
 import { modelTeamExtra } from './extras/model-team-extra';
 import { nextPromptExtra } from './extras/next-prompt-extra';
+import { panelPagesExtra } from './extras/panel-pages-extra';
 import { pickersExtra } from './extras/pickers-extra';
 import { planChecklistExtra } from './extras/plan-checklist-extra';
 import { promptImproverExtra } from './extras/prompt-improver-extra';
@@ -43,6 +45,8 @@ export const CHAT_EXTRAS: readonly ChatExtra[] = [
   pickersExtra,
   turnSummaryExtra,
   planChecklistExtra,
+  composerBarExtra,
+  panelPagesExtra,
 ];
 
 const extraMessageSchema = z

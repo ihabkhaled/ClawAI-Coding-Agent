@@ -198,6 +198,7 @@ export class RuntimeRunService {
           now: () => this.dependencies.clock.now(),
           policy: this.dependencies.policy,
           ...(this.dependencies.hooks === undefined ? {} : { hooks: this.dependencies.hooks }),
+          soleRootKey: this.dependencies.soleRootKey,
           receiptId: this.dependencies.receiptId,
           runId: admittedInput.runId,
           startedAtMs: this.dependencies.clock.now(),

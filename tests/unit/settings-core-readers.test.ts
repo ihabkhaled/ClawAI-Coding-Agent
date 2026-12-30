@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const settings = vi.hoisted(
@@ -133,6 +135,18 @@ describe('clawAI.tools.mediaCreationEnabled', () => {
   });
 });
 
+describe('the creation tools', () => {
+  it.each(['createFilesEnabled', 'mediaCreationEnabled'])('%s ships on', (key) => {
+    const manifest = JSON.parse(readFileSync('package.json', 'utf8')) as {
+      contributes: { configuration: unknown };
+    };
+
+    expect(JSON.stringify(manifest.contributes.configuration)).toContain(
+      `"clawAI.tools.${key}":{"type":"boolean","default":true`,
+    );
+  });
+});
+
 describe('clawAI.tools.editorEnabled', () => {
   it('is off by default and on only for a user true', () => {
     expect(editorToolSwitchedOn()).toBe(false);
@@ -149,15 +163,18 @@ describe('clawAI.tools.editorEnabled', () => {
 });
 
 describe('clawAI.tools.createFilesEnabled', () => {
-  it('is off by default and on only for a user true', () => {
-    expect(fileCreationSwitchedOn()).toBe(false);
+  it('is on by default and off for a user false or a value that is not a boolean', () => {
+    expect(fileCreationSwitchedOn()).toBe(true);
     settings.user['tools.createFilesEnabled'] = 1;
+    expect(fileCreationSwitchedOn()).toBe(false);
+    settings.user['tools.createFilesEnabled'] = false;
     expect(fileCreationSwitchedOn()).toBe(false);
     settings.user['tools.createFilesEnabled'] = true;
     expect(fileCreationSwitchedOn()).toBe(true);
   });
 
-  it('is not enabled by a workspace value', () => {
+  it('is not turned back on by a workspace value', () => {
+    settings.user['tools.createFilesEnabled'] = false;
     settings.repository['tools.createFilesEnabled'] = true;
     expect(fileCreationSwitchedOn()).toBe(false);
   });

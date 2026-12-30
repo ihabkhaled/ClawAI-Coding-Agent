@@ -1,6 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
 import { describe, expect, it } from 'vitest';
 
 import { evaluatePolicyV2 } from '../../src/core/policy-v2';
@@ -10,6 +7,7 @@ import {
   EDITOR_MODE_NAMES,
   TOOL_PERMISSION_ROWS,
 } from '../../src/sdk/tool-permission-table.constants';
+import { chatModeChoices } from '../../src/webview/chat-mode-markup';
 import { decide } from '../helpers/permission-matrix';
 
 import type { OperationClassification } from '../../src/core/runtime/runtime-operation-classification';
@@ -123,11 +121,9 @@ describe('the SDK table and the editor policy agree', () => {
   });
 });
 
-describe('the Approval dropdown', () => {
+describe('the permission mode selector', () => {
   it('offers the five modes the SDK maps to, and the editor-only Bypass', () => {
-    const markup = readFileSync(join(process.cwd(), 'src/webview/chat-composer-markup.ts'), 'utf8');
-    const select = /<select id="permissionMode"[\s\S]*?<\/select>/u.exec(markup)?.[0] ?? '';
-    const options = [...select.matchAll(/<option value="([A-Z_]+)"/gu)].map((match) => match[1]);
+    const options: string[] = chatModeChoices((message) => message).map((choice) => choice.value);
     expect(options.sort()).toEqual(
       [...Object.values(EDITOR_MODE_NAMES), 'BYPASS_PERMISSIONS'].sort(),
     );

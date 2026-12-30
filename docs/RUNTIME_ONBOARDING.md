@@ -10,7 +10,7 @@ Cloud and local models use the same Runtime Protocol V2. Capability truth comes 
 
 ## Workspace and permissions
 
-Open the intended folder, review VS Code Workspace Trust, and choose Plan, Ask for Approval, Auto Edit, Autonomous Scoped, or Strict (`clawAI.permissionMode`: `PLAN`, `ASK`, `AUTO_EDIT`, `AUTONOMOUS_SCOPED`, `ENTERPRISE_LOCKED`; default `ASK`). Per-operation decisions: [PERMISSION_MATRIX](PERMISSION_MATRIX.md). Approval scopes bind the account, backend, workspace, target, Workspace Trust, policy epoch, exact effect, and expiry (a grant lives at most 24 hours; `src/core/policy-grants.ts`). Changing any binding invalidates pending authority.
+Open the intended folder, review VS Code Workspace Trust, and choose Plan, Manual, Accept edits, Auto, or Strict in the mode selector beside Send (`clawAI.permissionMode`: `PLAN`, `ASK`, `AUTO_EDIT`, `AUTONOMOUS_SCOPED`, `ENTERPRISE_LOCKED`; default `ASK`). Per-operation decisions: [PERMISSION_MATRIX](PERMISSION_MATRIX.md). Approval scopes bind the account, backend, workspace, target, Workspace Trust, policy epoch, exact effect, and expiry (a grant lives at most 24 hours; `src/core/policy-grants.ts`). Changing any binding invalidates pending authority.
 
 External output folders require a separate explicit grant. A planning request never grants execution. Commit, push, deployment, publication, production writes, and elevation are separate effects.
 

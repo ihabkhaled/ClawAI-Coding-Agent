@@ -57,7 +57,7 @@ test('submits coding prompts to the agent execution path by default', async ({ p
       type: 'agent',
       content: 'write for loop from 1 to 10 in file .js inside folder app',
       contextMode: 'smart',
-      researchMode: 'NONE',
+      researchMode: 'AUTO',
       modelKey: 'AUTO',
       requestId: expect.any(String),
     });
@@ -67,9 +67,9 @@ test('submits coding prompts to the agent execution path by default', async ({ p
   );
 });
 
-test('handles Autonomous Scoped and file approvals inside the workbench', async ({ page }) => {
-  await page.locator('#moreSettingsSummary').click();
-  await page.locator('#permissionMode').selectOption('AUTONOMOUS_SCOPED');
+test('handles Auto mode and file approvals inside the workbench', async ({ page }) => {
+  await page.locator('#modeButton').click();
+  await page.locator('.mode-option[data-mode="AUTONOMOUS_SCOPED"]').click();
   await expect
     .poll(() => page.evaluate(() => window.__clawMock.messages.at(-1)))
     .toEqual({ type: 'selectPermissionMode', mode: 'AUTONOMOUS_SCOPED' });
@@ -87,8 +87,6 @@ test('handles Autonomous Scoped and file approvals inside the workbench', async 
   await expect(page.locator('#approvalPanel')).toBeVisible();
   await expect(page.locator('#approvalTitle')).toHaveText('Enable Full Access');
   await expect(page.locator('#approvalDetails')).toContainText('Workspace Trust stays enforced');
-  // The add menu is drawn above a waiting card: close it before answering.
-  await page.locator('#moreSettingsSummary').click();
   await page.locator('#approvalApprove').click();
   await expect
     .poll(() => page.evaluate(() => window.__clawMock.messages.at(-1)))
@@ -474,11 +472,10 @@ test('keeps manual model and mode selections stable through state round trips', 
   await sendState(page, { routingMode: 'MANUAL_MODEL', selectedModel: localModel.key });
   await expect(page.locator('#modelSelect')).toHaveValue(localModel.key);
 
-  await page.locator('#moreSettingsSummary').click();
-  await page.locator('#agentMode').selectOption('PLAN');
-  await page.locator('#permissionMode').selectOption('AUTO_EDIT');
+  await page.locator('#modeButton').click();
+  await page.locator('.mode-option[data-mode="PLAN"]').click();
   await expect(page.locator('#activeModeBadge')).toHaveText('Plan mode');
-  await expect(page.locator('#permissionMode')).toHaveValue('AUTO_EDIT');
+  await expect(page.locator('#modeButton')).toHaveText('Plan');
 });
 
 test('supports narrow responsive use, streaming, success, and errors', async ({ page }) => {

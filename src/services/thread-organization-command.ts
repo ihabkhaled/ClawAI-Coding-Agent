@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 
+import { deleteThread } from '../backend/thread-client';
 import { archivedThreads } from '../core/thread-list';
 import { isThreadRename, normalizeThreadTitle } from '../core/thread-title';
 
@@ -28,6 +29,47 @@ async function pickThread(
   return picked?.thread;
 }
 
+/** The thread of the History row the action was taken on, else the one picked from a list. */
+function chosenThread(
+  row: unknown,
+  threads: readonly ChatThread[],
+  title: string,
+  empty: string,
+): Promise<ChatThread | undefined> {
+  const id = (row as { command?: { arguments?: unknown[] } } | undefined)?.command?.arguments?.[0];
+  const clicked = threads.find((thread) => thread.id === id);
+  return clicked === undefined ? pickThread(threads, title, empty) : Promise.resolve(clicked);
+}
+
+/** Deletes a conversation for good, only after the person confirms it in a modal. */
+export async function deleteChat(
+  dependencies: ThreadOrganizationDependencies,
+  row?: unknown,
+): Promise<void> {
+  const thread = await chosenThread(
+    row,
+    dependencies.state().snapshot.history,
+    vscode.l10n.t('Delete conversation'),
+    vscode.l10n.t('There are no conversations to delete.'),
+  );
+  if (thread === undefined) return;
+  const confirm = vscode.l10n.t('Delete permanently');
+  const answer = await vscode.window.showWarningMessage(
+    vscode.l10n.t('Delete the conversation "{0}"?', label(thread)),
+    {
+      modal: true,
+      detail: vscode.l10n.t(
+        'It and its messages are removed from your ClawAI account. This cannot be undone.',
+      ),
+    },
+    confirm,
+  );
+  if (answer !== confirm) return;
+  await deleteThread(dependencies.backend().fileRequest, thread.id);
+  dependencies.forget(thread.id);
+  await dependencies.refreshHistory();
+}
+
 /**
  * Renames a conversation.
  *
@@ -36,8 +78,12 @@ async function pickThread(
  * rarely close enough a week later, which is exactly when a history list stops
  * being useful. The endpoint to fix that already existed.
  */
-export async function renameChat(dependencies: ThreadOrganizationDependencies): Promise<void> {
-  const thread = await pickThread(
+export async function renameChat(
+  dependencies: ThreadOrganizationDependencies,
+  row?: unknown,
+): Promise<void> {
+  const thread = await chosenThread(
+    row,
     dependencies.state().snapshot.history,
     vscode.l10n.t('Rename conversation'),
     vscode.l10n.t('There are no conversations to rename.'),
@@ -62,8 +108,12 @@ export async function renameChat(dependencies: ThreadOrganizationDependencies): 
 }
 
 /** Puts a conversation away, which is the only way a history list stays short. */
-export async function archiveChat(dependencies: ThreadOrganizationDependencies): Promise<void> {
-  const thread = await pickThread(
+export async function archiveChat(
+  dependencies: ThreadOrganizationDependencies,
+  row?: unknown,
+): Promise<void> {
+  const thread = await chosenThread(
+    row,
     dependencies.state().snapshot.history.filter((entry) => entry.isArchived !== true),
     vscode.l10n.t('Archive conversation'),
     vscode.l10n.t('There are no conversations to archive.'),

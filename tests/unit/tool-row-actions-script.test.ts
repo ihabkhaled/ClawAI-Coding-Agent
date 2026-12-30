@@ -52,6 +52,22 @@ const find = (selector: string): HTMLElement[] => [
 ];
 
 describe('Esc on a working run', () => {
+  it('stops from an empty message box, and leaves a typed message alone', () => {
+    const box = document.createElement('textarea');
+    box.id = 'prompt';
+    document.body.append(box);
+    event('r1', { type: 'TOOL_LIVE' });
+    box.focus();
+
+    box.value = 'half a sentence';
+    expect(press(box)).toBe(true);
+    expect(stopped).not.toHaveBeenCalled();
+
+    box.value = '';
+    expect(press(box)).toBe(false);
+    expect(stopped.mock.calls).toEqual([['r1']]);
+  });
+
   it('stops the one run on screen', () => {
     event('r1', { type: 'TOOL_LIVE' });
 

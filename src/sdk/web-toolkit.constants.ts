@@ -1,3 +1,5 @@
+import { RESEARCH_MODE_WEB_OPERATIONS } from '../core/research-mode';
+
 import type { ResearchMode } from '../core/research-mode';
 
 /**
@@ -9,12 +11,7 @@ import type { ResearchMode } from '../core/research-mode';
  * turns a fetch into a crawl when the message says "crawl"; extract is the
  * extra that Search + extract adds.
  */
-export const WEB_RESEARCH_MODE_OPERATIONS: Readonly<Record<ResearchMode, readonly string[]>> = {
-  NONE: [],
-  SEARCH: ['search'],
-  SEARCH_FETCH: ['search', 'fetch', 'crawl'],
-  SEARCH_EXTRACT: ['search', 'fetch', 'crawl', 'extract'],
-};
+export const WEB_RESEARCH_MODE_OPERATIONS = RESEARCH_MODE_WEB_OPERATIONS;
 
 /** The spellings `--research` accepts, each mapped to the editor's research mode. */
 export const AGENT_RESEARCH_FLAG_VALUES: Readonly<Record<string, ResearchMode>> = {

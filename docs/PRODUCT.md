@@ -34,7 +34,7 @@ Each item links to its feature page. The full list is in the [feature pages inde
 - **Chat and route.** Chat in a panel or editor tab; AUTO routing or a model of the user's choice; compare two to five models
   with a judge ([chat](wiki/features/chat-and-streaming.md), [models](wiki/features/models-routing-compare.md)).
 - **Change code under approval.** Plan, edit, run commands and tests, use git and pull requests; every change is a diff the user
-  can approve and undo; five approval levels (Plan, Ask for Approval, Auto Edit, Autonomous Scoped, Strict)
+  can approve and undo; five approval levels (Manual, Strict, Accept edits, Plan, Auto; plus Bypass permissions, picked from one selector beside Send, or cycled with Shift+Tab)
   ([edits and undo](wiki/features/edits-review-undo.md), [permission modes](wiki/features/permission-modes-approvals.md),
   [reviewed auto mode](wiki/features/reviewed-auto-mode.md), [protected files](wiki/features/protected-paths.md)).
 - **Control what the model sees.** A context receipt for every request, a `.clawai` folder of rules and notes, rules for some

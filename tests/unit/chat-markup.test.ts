@@ -46,7 +46,8 @@ describe('renderChatMarkup', () => {
     expect(html).toContain('id="modelSelect"');
     expect(html).toContain('<details id="moreSettings"');
     expect(html).toContain('id="moreSettingsSummary"');
-    expect(html).toContain('id="agentMode"');
+    expect(html).not.toContain('id="agentMode"');
+    expect(html).toContain('id="modeButton"');
     expect(html).toContain('id="effortMode"');
     expect(html).toContain('id="speedMode"');
     expect(html).toContain('id="permissionMode"');
@@ -108,19 +109,53 @@ describe('renderChatMarkup', () => {
     for (const id of [
       'attachmentButton',
       'browserAttachButton',
-      'voiceButton',
+      'mentionButton',
+      'moreOptions',
       'focusToggle',
       'menuTools',
-      'composerContext',
-      'agentMode',
       'speedMode',
-      'permissionMode',
       'contextMode',
       'researchMode',
     ]) {
       expect(menu).toContain(`id="${id}"`);
     }
     expect(menu).not.toContain('id="effortMode"');
+  });
+
+  it('keeps one permission mode selector beside Send, with Auto in place of Autonomous Scoped', () => {
+    const rail = html.slice(html.indexOf('<div class="actions">'));
+    expect(rail.indexOf('id="modeButton"')).toBeGreaterThan(-1);
+    expect(rail.indexOf('id="modeButton"')).toBeLessThan(rail.indexOf('id="sendButton"'));
+    expect(html).toContain('<option value="AUTONOMOUS_SCOPED">Auto</option>');
+    expect(html).not.toContain('Autonomous Scoped');
+    const modes = [...html.matchAll(/role="menuitemradio"[^>]*data-mode="([A-Z_]+)"/gu)].map(
+      (match) => match[1],
+    );
+    expect(modes).toEqual([
+      'ASK',
+      'ENTERPRISE_LOCKED',
+      'AUTO_EDIT',
+      'PLAN',
+      'AUTONOMOUS_SCOPED',
+      'BYPASS_PERMISSIONS',
+    ]);
+    expect(html).toContain('Shift+Tab to switch');
+  });
+
+  it('puts dictation on the composer row and keeps the add menu short', () => {
+    expect(html.indexOf('id="voiceButton"')).toBeGreaterThan(html.indexOf('id="researchMode"'));
+    const menu = html.slice(
+      html.indexOf('class="secondary-controls"'),
+      html.indexOf('id="moreOptions"'),
+    );
+    const controls = [...menu.matchAll(/<(?:button|select) id="(\w+)"/gu)].map((match) => match[1]);
+    expect(controls).toEqual(['attachmentButton', 'mentionButton', 'researchMode']);
+  });
+
+  it('keeps the context meter in the panel behind the status line ring', () => {
+    expect(html).toContain('id="contextRing"');
+    expect(html.split('id="composerContext"')).toHaveLength(2);
+    expect(html.indexOf('id="composerContext"')).toBeGreaterThan(html.indexOf('id="contextPanel"'));
   });
 
   it('sends with a labelled stroke icon rather than a font glyph', () => {
@@ -205,9 +240,7 @@ describe('renderChatMarkup', () => {
       'modelSelect',
       'runMode',
       'effortMode',
-      'agentMode',
       'speedMode',
-      'permissionMode',
       'contextMode',
       'researchMode',
       'themeMode',

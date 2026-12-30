@@ -49,9 +49,11 @@ The **More settings** area of the chat box also has:
 - **Context**: **Smart context** (the default), **Active file**, **Selection**,
   **Workspace** or **None**. It decides what ClawAI collects for a request. The
   **Context** view in the sidebar shows what was included and left out.
-- **Web research**: **Off** (the default), **Search**, **Search + fetch** or
-  **Search + extract**. When it is on, your question goes to the ClawAI research
-  service. See [Web research and crawl](../wiki/features/tool-web-research.md).
+- **Web research**: **Automatic** (the default), **Off**, **Search**,
+  **Search + fetch** or **Search + extract**. On Automatic the agent (or, in a plain
+  chat, the ClawAI server) decides when to search. Off keeps the web out. A
+  question or a search query goes to the ClawAI research service; your approval
+  mode still decides whether the agent asks before each web call. See [Web research and crawl](../wiki/features/tool-web-research.md).
 - **Theme**, **Output folders** (extra folders outside the project that you grant with
   the folder picker; the agent may only create and update files there) and
   **App connections** (the connection screen).
@@ -255,6 +257,12 @@ Each agent run starts with a short summary of the workspace's `CLAUDE.md` (or `A
   repair rounds per file (`clawAI.afterEdit.checkProblems`, on by default). It can also
   format the file with your own formatter (`clawAI.afterEdit.format`, off by default).
   See [Checks after every edit](../wiki/features/after-edit-checks.md).
+
+## Your conversations
+
+Each row of the History view has **Rename**, **Archive** and **Delete** in its right-click menu.
+Delete asks you to confirm, removes the conversation and its messages from your account for good,
+and closes the tabs that show it. A window reload brings open chat tabs back.
 
 ## Long conversations
 

@@ -37,6 +37,7 @@ describe('which chat turns a V2 run start can carry', () => {
     expect(runtimeChatFallback(usable)).toBeUndefined();
     expect(runtimeChatFallback({ ...usable, routingMode: 'MANUAL_MODEL' })).toBeUndefined();
     expect(runtimeChatFallback({ ...usable, researchMode: 'NONE' })).toBeUndefined();
+    expect(runtimeChatFallback({ ...usable, researchMode: 'AUTO' })).toBeUndefined();
   });
 
   it('keeps an old server on the older path', () => {

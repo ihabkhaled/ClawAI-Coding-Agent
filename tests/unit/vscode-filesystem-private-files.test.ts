@@ -166,6 +166,7 @@ describe('private files in the editor file tools', () => {
     const targets: Record<string, string> = {
       'C:\\workspace\\notes.txt': 'C:\\workspace\\.env',
       'C:\\workspace\\out.txt': 'C:\\elsewhere\\passwords.txt',
+      'C:\\workspace\\shortcut.txt': 'C:\\workspace\\private\\notes.txt',
     };
     vi.mocked(realpath).mockImplementation(
       async (value) => targets[String(value)] ?? String(value),
@@ -173,6 +174,7 @@ describe('private files in the editor file tools', () => {
     vi.mocked(vscode.workspace.findFiles).mockResolvedValue([
       vscode.Uri.file('C:\\workspace\\notes.txt'),
       vscode.Uri.file('C:\\workspace\\out.txt'),
+      vscode.Uri.file('C:\\workspace\\shortcut.txt'),
       vscode.Uri.file('C:\\workspace\\src\\index.ts'),
     ]);
 

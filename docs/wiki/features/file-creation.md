@@ -12,7 +12,7 @@
 - Command **ClawAI: Save Answer or Selection as PDF, Word, Excel…** (`clawAI.createFileFromAnswer`): the selection, or the newest
   answer of the open chat. You pick the format and the name, and confirm once.
 - Agent tool `workspace.create-file`: `formats` lists the formats, `create {path, format?, title?, text | sourcePath}` makes one.
-- Switch: `clawAI.tools.createFilesEnabled` (user setting, machine scope, off by default). Command line: `--create-files`.
+- Switch: `clawAI.tools.createFilesEnabled` (user setting, machine scope, on by default since the owner decision of 2026-12-29). Command line: `--create-files`.
   SDK: `fileCreation: true`.
 - Formats, exactly the server's export list: txt, md, pdf, docx, csv, json, html, xlsx, pptx, zip, epub, odt, rtf.
 

@@ -1,6 +1,15 @@
 import type { ControlMessage } from './chat-inbound-message';
 import type { ChatViewActions } from './chat-view-actions';
 
+async function choosePermissionMode(
+  actions: ChatViewActions,
+  request: Extract<ControlMessage, { type: 'selectPermissionMode' }>,
+): Promise<void> {
+  const chosen = await actions.selectPermissionMode(request.mode, request.confirmed);
+  // A refused warning or a workspace limit keeps the run read-only.
+  if (chosen && request.leavePlan === true) await actions.selectAgentMode('AUTO');
+}
+
 /** The picker and settings messages: each one is a single call on the host actions. */
 export async function handleSelectionControl(
   actions: ChatViewActions,
@@ -24,7 +33,7 @@ export async function handleSelectionControl(
   } else if (request.type === 'selectSpeedMode') {
     await actions.selectSpeedMode(request.mode);
   } else if (request.type === 'selectPermissionMode') {
-    await actions.selectPermissionMode(request.mode, request.confirmed);
+    await choosePermissionMode(actions, request);
     await postState();
   } else if (request.type === 'selectWorkspaceFolder') {
     await actions.selectWorkspaceFolder(request.folderKey);

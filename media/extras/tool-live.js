@@ -66,8 +66,10 @@
     '[contenteditable]:not([contenteditable="false"])',
   ].join(',');
 
+  /** A field where Esc is the person's. An empty message box has nothing to lose. */
   function typing(element) {
-    return Boolean(element && element.closest && element.closest(TEXT_FIELDS));
+    var field = element && element.closest && element.closest(TEXT_FIELDS);
+    return Boolean(field) && !(field.id === 'prompt' && field.value === '');
   }
 
   function claimed(event) {

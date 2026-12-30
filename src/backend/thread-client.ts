@@ -52,6 +52,19 @@ export async function updateThread(
   });
 }
 
+type DeleteRequester = <T>(
+  path: string,
+  schema: z.ZodType<T>,
+  options: { method: 'DELETE' },
+) => Promise<T>;
+
+/** Removes one thread and its messages. The server checks the thread is the caller's. */
+export async function deleteThread(request: DeleteRequester, threadId: string): Promise<void> {
+  await request(`/chat-threads/${encodeURIComponent(threadId)}`, threadSchema, {
+    method: 'DELETE',
+  });
+}
+
 type GetRequester = <T>(path: string, schema: z.ZodType<T>) => Promise<T>;
 
 type PostRequester = <T>(

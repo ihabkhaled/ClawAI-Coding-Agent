@@ -2,6 +2,29 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.178.0
+
+- Fixed: a file delete or write with its fields at the top level, a call without `rootKey` in a one-folder workspace, and a patch that repeats its lines now run instead of failing. A write still has to name the hash it read.
+- Fixed: Review changes on an approval card says when there is no diff to show instead of doing nothing, Approve and Reject stay in view under a long change, and a command card no longer shows a lone comma.
+- Fixed: Esc now stops a run while the cursor is in an empty message box.
+- Fixed: the bookmark star works on an answer that has just been written, and says so on screen when the answer is not saved yet.
+- Fixed: a window reload or restart brings the chat tabs back on their conversations.
+- Fixed: in a narrow side panel the model picker shows its name and the chat title stays readable beside the Bypass warning.
+- Added: Delete Conversation, asked in a confirmation, and Rename, Archive and Delete on each History row.
+- Fixed: Escape closes the goal mode form, and a refused attachment is named.
+- Added: History, Rewind, Needs you, Agents and runs, Review findings, Delivered files, Specs, Plugins and MCP, Usage, Permissions, Server, Pair with phone and Settings open as pages inside the chat panel, from its More actions menu.
+- Changed: one permission mode selector, at the bottom right of the message box, replaces the Approval and Agent mode lists. Shift+Tab switches between Manual, Accept edits and Plan; it never turns on Auto or Bypass permissions.
+- Changed: Autonomous Scoped is now called Auto. Its safety limits are the same as before; nothing is allowed that was not allowed already.
+- Changed: the microphone is next to the + button, and the + menu is short, with the other settings under More options.
+- Added: a context usage ring with a breakdown, a count of running agents with Stop, and a line in the chat when the model changes.
+- Added: three starting suggestions in an empty chat, finished runs and an Open Agents and Runs button in the agents list, and a short menu on the status bar item when signed in.
+- Changed: the sign-in screen keeps the server choices under Use a different server.
+- Changed: web research is Automatic by default. The agent gets the web tool and decides when to use it; Off removes it. Choosing a search mode no longer drops the agent to the older path.
+- Changed: web search no longer asks in Auto Edit or Autonomous Scoped. Ask for Approval and Strict still ask, and fetching a page is asked as before.
+- Changed: creating files and media is on by default. An image, a recording or a video is always asked about first, under Bypass permissions too; plain documents are made freely there.
+- Changed: choosing nothing, or Automatic, no longer makes later writes ask. They ask once the web has really been read.
+- Fixed: search and glob check where a link ends against your private-file rules too, and a written rule about reading covers search and glob.
+
 ## 1.177.0
 
 - Fixed: a run started in Plan stays read-only until it ends, even when you switch to Auto for another chat while it works.

@@ -14,7 +14,7 @@ const contextModeSchema: z.ZodType<ContextMode> = z.enum([
   'smart',
   'workspace',
 ]);
-const researchModeSchema = z.enum(RESEARCH_MODES).default('NONE');
+const researchModeSchema = z.enum(RESEARCH_MODES).default('AUTO');
 const selectableEnvironmentSchema = z.enum(['LOCAL', 'CLOUD', 'CUSTOM']);
 const connectionProfileSchema = z.object({
   backendEnvironment: selectableEnvironmentSchema,
@@ -171,6 +171,8 @@ export const inboundMessageSchema = z.discriminatedUnion('type', [
     ]),
     /** The panel's own Turn on button was the answer, so no second question. */
     confirmed: z.boolean().optional(),
+    /** Picked while planning: leave Plan, but only if this mode takes effect. */
+    leavePlan: z.boolean().optional(),
   }),
   z.object({
     type: z.literal('selectWorkspaceFolder'),

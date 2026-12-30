@@ -55,6 +55,9 @@ import { planChecklistTranslations } from './plan-checklist-translations.mjs';
 import { turnSummaryTranslations } from './turn-summary-translations.mjs';
 import { approvalKindTranslations } from './approval-kind-translations.mjs';
 import { speedRoutingTranslations } from './speed-routing-translations.mjs';
+import { composerBarTranslations } from './composer-bar-translations.mjs';
+import { chatDeleteTranslations } from './chat-delete-translations.mjs';
+import { panelPagesTranslations } from './panel-pages-translations.mjs';
 
 const root = cwd();
 const localeNames = {
@@ -4940,6 +4943,9 @@ function translate(locale, message) {
     planChecklistTranslations[locale][message] ??
     approvalKindTranslations[locale][message] ??
     speedRoutingTranslations[locale][message] ??
+    composerBarTranslations[locale][message] ??
+    chatDeleteTranslations[locale][message] ??
+    panelPagesTranslations[locale][message] ??
     message
   );
 }

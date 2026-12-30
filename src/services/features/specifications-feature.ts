@@ -4,6 +4,8 @@ import * as vscode from 'vscode';
 
 import { SpecsView } from '../../views/specs-view';
 import { withFailureNotice } from '../command-failure-notice';
+import { panelPagesFor } from '../panel-pages/panel-page-registry';
+import { treeRow } from '../panel-pages/tree-rows';
 import { SpecAgent } from '../spec-agent';
 import { SpecApprovals } from '../spec-approvals';
 import { SpecCommands } from '../spec-commands';
@@ -11,6 +13,8 @@ import { SpecFiles } from '../spec-files';
 import { specStepLabel } from '../spec-messages';
 import { SpecService } from '../spec-service';
 
+import type { PanelPage, PanelPageRow } from '../../core/panel-page.types';
+import type { SpecTreeItem } from '../../views/specs-view';
 import type { RegisterFeature } from '../feature-host.types';
 import type { SpecKey } from '../spec-service.types';
 
@@ -27,6 +31,23 @@ async function confirmByPerson(question: string): Promise<boolean> {
     yes,
   );
   return choice === yes;
+}
+
+/** The Specs view as a page: each spec, its three steps and its tasks, indented. */
+async function specsPage(view: SpecsView): Promise<PanelPage> {
+  const rows: PanelPageRow[] = [];
+  const walk = async (item: SpecTreeItem | undefined, depth: number): Promise<void> => {
+    for (const child of await view.getChildren(item)) {
+      rows.push(treeRow(child, depth));
+      await walk(child, depth + 1);
+    }
+  };
+  await walk(undefined, 0);
+  return {
+    title: vscode.l10n.t('Specs'),
+    sections: [{ rows }],
+    footer: [{ label: vscode.l10n.t('New spec'), command: 'clawAI.newSpec', leaves: true }],
+  };
 }
 
 /**
@@ -77,6 +98,7 @@ export const registerSpecifications: RegisterFeature = (host) => {
     );
   return [
     view,
+    panelPagesFor(host.chatView).add('specs', () => specsPage(view)),
     command('clawAI.newSpec', () => commands.newSpec()),
     command('clawAI.newSpecFromIssue', () => commands.newSpecFromIssue()),
     command('clawAI.nextSpecStep', (item) => commands.nextStep(item)),

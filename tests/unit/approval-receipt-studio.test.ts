@@ -136,7 +136,10 @@ function studio(approve: () => Promise<boolean>, failReceiptWrites = false, fold
         loadKnowledge: false,
       }),
     },
-    workspaceScope: { selectedFolderPath: () => folder },
+    workspaceScope: {
+      selectedFolderPath: () => folder,
+      snapshot: () => ({ folders: [{ path: folder }] }),
+    },
     logger: { warn },
     routeTargets: () => ({ execute }),
     fingerprint: async () => ({

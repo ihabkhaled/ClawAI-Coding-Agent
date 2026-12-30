@@ -28,10 +28,13 @@ async function linkTarget(file: string, root: string): Promise<string | undefine
 export async function searchableFiles(
   files: readonly vscode.Uri[],
   root: vscode.Uri,
+  guard: { exclusionOf(path: string): unknown },
   hiddenPaths?: () => Promise<(path: string) => boolean>,
 ): Promise<vscode.Uri[]> {
   const hidden = await hiddenPaths?.();
-  const allowed = (path: string): boolean => isSearchablePath(path) && hidden?.(path) !== true;
+  // The private guard judges the link's target too, not only the name that was found.
+  const allowed = (path: string): boolean =>
+    isSearchablePath(path) && guard.exclusionOf(path) === undefined && hidden?.(path) !== true;
   const kept = await Promise.all(
     files.map(async (uri) => {
       if (!allowed(vscode.workspace.asRelativePath(uri, false))) return false;

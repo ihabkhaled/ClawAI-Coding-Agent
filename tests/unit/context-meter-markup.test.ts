@@ -23,7 +23,7 @@ describe('renderContextMeterMarkup', () => {
     const values = [...html.matchAll(/ data-(?!state)[a-z-]+="([^"]*)"/gu)].map(
       (match) => match[1],
     );
-    expect(values).toHaveLength(10);
+    expect(values).toHaveLength(11);
     for (const value of values) expect(value).toMatch(/^\[\[.+\]\]$/u);
     expect(html).toContain('data-used="[[{0} of {1} tokens used]]"');
   });

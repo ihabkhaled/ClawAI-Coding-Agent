@@ -305,6 +305,9 @@ export function activate(context: vscode.ExtensionContext): ClawTestApi | undefi
     historyTree,
     statusBar,
     new ZeroRetentionController(state),
+    vscode.window.registerWebviewPanelSerializer('clawAI.chatEditor', {
+      deserializeWebviewPanel: (panel, saved: unknown) => chatView.restorePanel(panel, saved),
+    }),
     vscode.window.registerWebviewViewProvider('clawAI.chat', chatView, {
       webviewOptions: {
         retainContextWhenHidden: true,

@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
-import { expectWindowsScreenshot, sendState, type MockBridge } from './fixtures';
+import { expectWindowsScreenshot, sendState, type MockBridge, openMoreOptions } from './fixtures';
 
 declare global {
   interface Window {
@@ -21,6 +21,7 @@ test('shows a focused backend connection gateway before revealing the workbench'
     }
   });
   await page.goto('/');
+  await openEndpointOptions(page);
   await sendState(page, {
     backendStatus: 'disconnected',
     connected: false,
@@ -139,8 +140,9 @@ test('updates separate app connections from the authenticated settings dialog', 
   page,
 }) => {
   await page.goto('/');
+  await openEndpointOptions(page);
   await sendState(page);
-  await page.locator('#moreSettingsSummary').click();
+  await openMoreOptions(page);
   await page.locator('#connectionSettingsButton').click();
 
   await expect(page.locator('#connectionSettingsPanel')).toBeVisible();
@@ -163,7 +165,7 @@ test('updates separate app connections from the authenticated settings dialog', 
 
   // Submitting the dialog is a pointerdown outside the composer's More
   // settings disclosure, which closes it. Reopen before the second round trip.
-  await page.locator('#moreSettingsSummary').click();
+  await openMoreOptions(page);
   await page.locator('#connectionSettingsButton').click();
   await page.locator('#settingsBackendCustom').check();
   await page.locator('#settingsBackendUrl').fill('https://api.example.com/');
@@ -197,6 +199,7 @@ test('shows the saved custom server after a start-up check, never the Cloud defa
     frontendEnvironment: 'CUSTOM',
   };
   await page.goto('/');
+  await openEndpointOptions(page);
   await sendState(page, { ...saved, backendStatus: 'loading' });
   await expect(page.locator('#connectButton')).toBeDisabled();
   await sendState(page, { ...saved, backendStatus: 'disconnected' });
@@ -216,4 +219,23 @@ test('shows the saved custom server after a start-up check, never the Cloud defa
       frontendCustomUrl: 'http://127.0.0.1:4000',
       frontendEnvironment: 'CUSTOM',
     });
+});
+
+async function openEndpointOptions(page: Page): Promise<void> {
+  await page
+    .locator('#endpointOptions')
+    .evaluate((node) => ((node as HTMLDetailsElement).open = true));
+}
+
+test('server choices stay folded until asked for or a saved server needs them', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.locator('#backendEnvironmentCloud')).toBeHidden();
+  await sendState(page, {
+    connected: false,
+    backendEnvironment: 'LOCAL',
+    frontendEnvironment: 'LOCAL',
+  });
+  await expect(page.locator('#backendEnvironmentLocal')).toBeVisible();
 });

@@ -22,7 +22,12 @@ import { showSessionRecap } from './session-recap-command';
 import { showUsage } from './show-usage-command';
 import { openSideAnswer } from './side-answer-document';
 import { askSideQuestion } from './side-question-command';
-import { archiveChat, browseArchivedChats, renameChat } from './thread-organization-command';
+import {
+  archiveChat,
+  browseArchivedChats,
+  deleteChat,
+  renameChat,
+} from './thread-organization-command';
 import { exportTranscript } from './transcript-export-command';
 
 import type { BackendClient } from '../backend/backend-client';
@@ -64,8 +69,9 @@ export interface CoordinatorCommands {
   /** From the palette, or from a turn's "Rewind to here" with its message. */
   rewindConversation(request?: unknown): Promise<void>;
   toggleFocusView(): Promise<void>;
-  renameChat(): Promise<void>;
-  archiveChat(): Promise<void>;
+  renameChat(row?: unknown): Promise<void>;
+  archiveChat(row?: unknown): Promise<void>;
+  deleteChat(row?: unknown): Promise<void>;
   browseArchivedChats(): Promise<void>;
   undoLastEdit(): Promise<void>;
   selectModel(modelKey?: string): Promise<void>;
@@ -108,6 +114,7 @@ function threadParts(parts: CommandCollaborators): ThreadOrganizationDependencie
     backend: parts.backend,
     state: parts.state,
     refreshHistory: parts.refreshHistory,
+    forget: (threadId) => parts.view()?.closeThread(threadId),
   };
 }
 
@@ -197,8 +204,9 @@ export function coordinatorCommands(parts: CommandCollaborators): CoordinatorCom
       parts
         .sessionControls()
         .selectViewDensity(toggleViewDensity(parts.state().snapshot.viewDensity)),
-    renameChat: () => renameChat(threadParts(parts)),
-    archiveChat: () => archiveChat(threadParts(parts)),
+    renameChat: (row) => renameChat(threadParts(parts), row),
+    archiveChat: (row) => archiveChat(threadParts(parts), row),
+    deleteChat: (row) => deleteChat(threadParts(parts), row),
     browseArchivedChats: () => browseArchivedChats(threadParts(parts)),
     sendFeedback: () =>
       sendFeedback({

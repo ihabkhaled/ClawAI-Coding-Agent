@@ -1,13 +1,14 @@
 import { iconMarkup } from './chat-icons';
+import { renderModeControl, renderModeMenu } from './chat-mode-markup';
+import { renderStatusLine } from './chat-status-markup';
 
 import type { ChatMarkupTranslator } from './chat-markup.types';
 
 /**
- * One box: the text, then one row with add, run mode, model, effort and Send.
- * Everything else is in the add menu, which is anchored to the card so it can
- * never be clipped by a narrow panel. `menuTools` and `composerContext` are
- * where the goal mode, conversation tool and context meter scripts put their
- * controls; the dictation button sits in `dictationSlot` only while listening.
+ * One box: the text, then one row with add, dictate, run mode, model, effort, permission mode
+ * and Send. The add menu is short (attach, mention, browse the web); everything else waits
+ * under "More options". `menuTools` is where the goal mode and conversation tool scripts put their controls; the
+ * context meter goes into the panel behind the ring on the status line.
  */
 export function renderComposerMarkup(translated: ChatMarkupTranslator): string {
   return `<form id="composer" class="composer">
@@ -36,88 +37,80 @@ export function renderComposerMarkup(translated: ChatMarkupTranslator): string {
                 <button id="attachmentButton" class="icon-button attachment-button" type="button" title="${translated('Attach files')}" aria-label="${translated('Attach files')}">
                   ${iconMarkup('attach')}
                 </button>
-                <button id="browserAttachButton" class="icon-button browser-attach-button" type="button" title="${translated('Attach the agent browser page')}" aria-label="${translated('Attach the agent browser page')}">
-                  ${iconMarkup('globe')}
-                </button>
-                <span id="voiceHome" class="voice-home">
-                  <button id="voiceButton" class="icon-button voice-button" type="button" aria-pressed="false" title="${translated('Dictate')}" aria-label="${translated('Dictate')}">
-                    ${iconMarkup('mic')}
-                  </button>
-                </span>
-                <button id="focusToggle" class="icon-button focus-toggle" type="button" aria-pressed="false" title="${translated('Focus view')}" aria-label="${translated('Focus view')}">
-                  <span aria-hidden="true">&#9678;</span>
+                <button id="mentionButton" class="icon-button mention-button" type="button" title="${translated('Mention file')}" aria-label="${translated('Mention file')}">
+                  <span class="claw-icon" aria-hidden="true">@</span>
                 </button>
               </div>
-              <div id="menuTools" class="menu-tools"></div>
-              <div id="composerContext" class="menu-context"></div>
-              <div class="menu-model">
-                <button id="routeToggle" class="route-summary" type="button" aria-expanded="false" aria-controls="routeRail">
-                  <span class="route-copy">
-                    <small class="route-eyebrow">${translated('Current model')}</small>
-                    <strong id="routeModel">AUTO</strong>
-                  </span>
-                  <span class="chevron" aria-hidden="true">${iconMarkup('chevron')}</span>
-                </button>
-                <dl id="routeRail" class="route-rail" hidden>
-                  <div><dt>${translated('Routing')}</dt><dd id="routeMode">${translated('Automatic')}</dd></div>
-                  <div><dt>${translated('Context used')}</dt><dd id="contextCount">${translated('Not collected yet')}</dd></div>
-                  <div><dt>${translated('Agent behavior')}</dt><dd id="agentBehavior">${translated('Coding automatically')}</dd></div>
-                  <div><dt>${translated('Conversation token usage')}</dt><dd><span id="conversationTokenMeter" class="conversation-token-meter" role="status" aria-live="polite"><span id="tokenCount">&mdash;</span></span></dd></div>
-                </dl>
-              </div>
-              <label class="compact-control" for="agentMode"><span>${translated('Agent')}</span>
-                <select id="agentMode" aria-label="${translated('Agent')}" title="${translated('Auto')}">
-                  <option value="AUTO">${translated('Auto')}</option>
-                  <option value="PLAN">${translated('Plan mode')}</option>
-                </select>
-              </label>
-              <label class="compact-control" for="speedMode"><span>${translated('Speed')}</span>
-                <select id="speedMode" aria-label="${translated('Speed')}" title="${translated('Standard')}">
-                  <option value="1X">${translated('Standard')}</option>
-                  <option value="2X">${translated('Fast')}</option>
-                  <option value="THOROUGH">${translated('Thorough')}</option>
-                </select>
-              </label>
-              <label class="compact-control" for="permissionMode"><span>${translated('Approval')}</span>
-                <select id="permissionMode" aria-label="${translated('Approval')}" title="${translated('Ask for Approval')}">
-                  <option value="PLAN">${translated('Plan')}</option>
-                  <option value="ASK">${translated('Ask for Approval')}</option>
-                  <option value="AUTO_EDIT">${translated('Auto Edit')}</option>
-                  <option value="AUTONOMOUS_SCOPED">${translated('Autonomous Scoped')}</option>
-                  <option value="ENTERPRISE_LOCKED">${translated('Strict')}</option>
-                  <option value="BYPASS_PERMISSIONS">${translated('Bypass permissions')}</option>
-                </select>
-              </label>
-              <label class="compact-control" for="contextMode"><span>${translated('Context')}</span>
-                <select id="contextMode" aria-label="${translated('Context')}" title="${translated('Smart context')}">
-                  <option value="smart">${translated('Smart context')}</option>
-                  <option value="file">${translated('Active file')}</option>
-                  <option value="selection">${translated('Selection')}</option>
-                  <option value="workspace">${translated('Workspace')}</option>
-                  <option value="none">${translated('None')}</option>
-                </select>
-              </label>
-              <label class="compact-control" for="researchMode"><span>${translated('Web research')}</span>
-                <select id="researchMode" aria-label="${translated('Web research')}" title="${translated('Off')}">
+              <label class="compact-control menu-row" for="researchMode">${iconMarkup('globe')}<span>${translated('Browse web')}</span>
+                <select id="researchMode" aria-label="${translated('Web research')}" title="${translated('Automatic')}">
+                  <option value="AUTO">${translated('Automatic')}</option>
                   <option value="NONE">${translated('Off')}</option>
                   <option value="SEARCH">${translated('Search')}</option>
                   <option value="SEARCH_FETCH">${translated('Search + fetch')}</option>
                   <option value="SEARCH_EXTRACT">${translated('Search + extract')}</option>
                 </select>
               </label>
-              <label class="compact-control" for="themeMode"><span>${translated('Theme')}</span>
-                <select id="themeMode" aria-label="${translated('Theme')}" title="${translated('Follow VS Code')}">
-                  <option value="system">${translated('Follow VS Code')}</option>
-                  <option value="light">${translated('Light')}</option>
-                  <option value="dark">${translated('Dark')}</option>
-                </select>
-              </label>
-              <div class="secondary-actions">
-                <button id="externalOutputButton" class="quiet-button external-output-button" type="button">${translated('Output folders')}</button>
-                <button id="connectionSettingsButton" class="quiet-button external-output-button" type="button">${translated('App connections')}</button>
-              </div>
+              <details id="moreOptions" class="more-options">
+                <summary>${translated('More options')}</summary>
+                <div class="more-grid">
+                  <div class="menu-actions">
+                    <button id="browserAttachButton" class="icon-button browser-attach-button" type="button" title="${translated('Attach the agent browser page')}" aria-label="${translated('Attach the agent browser page')}">
+                      ${iconMarkup('globe')}
+                    </button>
+                    <button id="focusToggle" class="icon-button focus-toggle" type="button" aria-pressed="false" title="${translated('Focus view')}" aria-label="${translated('Focus view')}">
+                      <span aria-hidden="true">&#9678;</span>
+                    </button>
+                  </div>
+                  <div id="menuTools" class="menu-tools"></div>
+                  <div class="menu-model">
+                    <button id="routeToggle" class="route-summary" type="button" aria-expanded="false" aria-controls="routeRail">
+                      <span class="route-copy">
+                        <small class="route-eyebrow">${translated('Current model')}</small>
+                        <strong id="routeModel">AUTO</strong>
+                      </span>
+                      <span class="chevron" aria-hidden="true">${iconMarkup('chevron')}</span>
+                    </button>
+                    <dl id="routeRail" class="route-rail" hidden>
+                      <div><dt>${translated('Routing')}</dt><dd id="routeMode">${translated('Automatic')}</dd></div>
+                      <div><dt>${translated('Context used')}</dt><dd id="contextCount">${translated('Not collected yet')}</dd></div>
+                      <div><dt>${translated('Agent behavior')}</dt><dd id="agentBehavior">${translated('Coding automatically')}</dd></div>
+                      <div><dt>${translated('Conversation token usage')}</dt><dd><span id="conversationTokenMeter" class="conversation-token-meter" role="status" aria-live="polite"><span id="tokenCount">&mdash;</span></span></dd></div>
+                    </dl>
+                  </div>
+                  <label class="compact-control" for="speedMode"><span>${translated('Speed')}</span>
+                    <select id="speedMode" aria-label="${translated('Speed')}" title="${translated('Standard')}">
+                      <option value="1X">${translated('Standard')}</option>
+                      <option value="2X">${translated('Fast')}</option>
+                      <option value="THOROUGH">${translated('Thorough')}</option>
+                    </select>
+                  </label>
+                  <label class="compact-control" for="contextMode"><span>${translated('Context')}</span>
+                    <select id="contextMode" aria-label="${translated('Context')}" title="${translated('Smart context')}">
+                      <option value="smart">${translated('Smart context')}</option>
+                      <option value="file">${translated('Active file')}</option>
+                      <option value="selection">${translated('Selection')}</option>
+                      <option value="workspace">${translated('Workspace')}</option>
+                      <option value="none">${translated('None')}</option>
+                    </select>
+                  </label>
+                  <label class="compact-control" for="themeMode"><span>${translated('Theme')}</span>
+                    <select id="themeMode" aria-label="${translated('Theme')}" title="${translated('Follow VS Code')}">
+                      <option value="system">${translated('Follow VS Code')}</option>
+                      <option value="light">${translated('Light')}</option>
+                      <option value="dark">${translated('Dark')}</option>
+                    </select>
+                  </label>
+                  <div class="secondary-actions">
+                    <button id="externalOutputButton" class="quiet-button external-output-button" type="button">${translated('Output folders')}</button>
+                    <button id="connectionSettingsButton" class="quiet-button external-output-button" type="button">${translated('App connections')}</button>
+                  </div>
+                </div>
+              </details>
             </div>
           </details>
+          <button id="voiceButton" class="icon-button voice-button" type="button" aria-pressed="false" title="${translated('Dictate')}" aria-label="${translated('Dictate')}">
+            ${iconMarkup('mic')}
+          </button>
           <label class="compact-control run-control" for="runMode"><span>${translated('Run')}</span>
             <select id="runMode" aria-label="${translated('Run')}" title="${translated('Agent')}">
               <option value="agent">${translated('Agent')}</option>
@@ -141,8 +134,8 @@ export function renderComposerMarkup(translated: ChatMarkupTranslator): string {
               <option value="ULTRA">${translated('Ultra')}</option>
             </select>
           </label>
-          <span id="dictationSlot" class="dictation-slot"></span>
           <div class="actions">
+            ${renderModeControl(translated)}
             <button id="sendButton" class="send-button" type="submit" aria-label="${translated('Send message')}" title="${translated('Send · Ctrl/⌘ + Enter')}">
               <span id="sendButtonLabel" class="send-label">${translated('Send')}</span>
               ${iconMarkup('send')}
@@ -150,5 +143,7 @@ export function renderComposerMarkup(translated: ChatMarkupTranslator): string {
           </div>
         </div>
       </div>
+      ${renderModeMenu(translated)}
+      ${renderStatusLine(translated)}
     </form>`;
 }

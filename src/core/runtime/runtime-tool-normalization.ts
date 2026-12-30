@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { workspaceFileArguments } from '../file-transaction-repair';
+
 import {
   parseToolInvocation,
   toolInvocationSchema,
@@ -72,8 +74,17 @@ export function normalizeToolInvocation(input: ToolInvocationNormalizationInput)
   }
 }
 
-export function normalizeToolInvocationForAdmission(value: unknown): ToolInvocation {
+export function normalizeToolInvocationForAdmission(
+  value: unknown,
+  soleRootKey?: string,
+): ToolInvocation {
   const invocation = parseToolInvocation(value);
+  if (invocation.toolName === 'workspace.files') {
+    return {
+      ...invocation,
+      arguments: workspaceFileArguments(invocation, soleRootKey),
+    };
+  }
   if (
     invocation.toolName !== 'workspace.command' ||
     invocation.toolVersion !== '2.0.0' ||

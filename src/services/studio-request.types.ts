@@ -1,5 +1,6 @@
 import type { ChatAttachment } from '../core/chat-attachment';
 import type { ResolvedModelSelection } from '../core/model-catalog';
+import type { ResearchMode } from '../core/research-mode';
 import type { RuntimeStartCarriers } from '../core/runtime-start-carriers.types';
 import type { AttachmentLease } from './attachment-request-service';
 import type { QueuedAgentView } from './run-queued-agent.types';
@@ -32,6 +33,8 @@ export interface StudioRequest {
   readonly readOnly?: boolean;
   /** Offers no tool at all: the workspace has no read tool. */
   readonly noTools?: boolean;
+  /** The composer's Web research choice, for the run's own web tool; absent offers it. */
+  readonly webMode?: ResearchMode;
   /** Extra run-start fields the server said it accepts. */
   readonly carriers?: RuntimeStartCarriers;
 }

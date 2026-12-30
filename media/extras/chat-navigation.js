@@ -340,6 +340,12 @@
     );
   }
 
+  /** Said and shown: the spoken region alone left the star looking dead. */
+  function notSaved() {
+    announce(labels.notSaved);
+    window.clawExtras.notice?.(labels.notSaved);
+  }
+
   function toggleBookmark(article) {
     const thread = threadId();
     if (thread === null) return;
@@ -353,10 +359,16 @@
       });
       return;
     }
-    // A live answer has no saved id yet: the host finds the message the answer became.
-    const text = (article.querySelector('.message-body')?.textContent ?? '').trim();
+    // A live answer has no saved id yet: the host finds the message the answer became. It is
+    // matched by its source, which is what was saved; the drawn text has lost the Markdown.
+    const body = article.querySelector('.message-body');
+    const text = (
+      (body && window.clawExtras.answerSource?.(body)) ??
+      body?.textContent ??
+      ''
+    ).trim();
     if (text === '' || text.length > MAX_CODE) {
-      announce(labels.notSaved);
+      notSaved();
       return;
     }
     nextRequest += 1;
@@ -371,7 +383,7 @@
     if (request === undefined) return;
     pending.delete(requestId);
     if (typeof messageId !== 'string' || messageId === '') {
-      announce(labels.notSaved);
+      notSaved();
       return;
     }
     request.article.dataset.messageId = messageId;

@@ -3,10 +3,12 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypt
 import { z } from 'zod';
 
 import { mcpServerPolicySchema } from './mcp/mcp-server-policy';
+import { MEDIA_TOOL_NAME } from './media-creation.constants';
 import { organizationTrustDecision, organizationTrustSchema } from './organization-trust';
 import { isPlainWorkspaceRead } from './plain-read';
 import { trustedPublishersSchema } from './plugin-signature-policy';
 import { ruleMatches, ruleMayReach } from './policy-rule-match';
+import { WEB_TEXT_TOOL_NAME } from './web-text.constants';
 
 export const POLICY_MODES = [
   'PLAN',
@@ -358,6 +360,22 @@ function bypassDecision(request: PolicyRequest, project: ProjectPolicy): PolicyV
   };
 }
 
+/** An image, a recording or a video costs money, so it is asked about even under Bypass. */
+function paidMediaDecision(request: PolicyRequest): PolicyV2Decision | undefined {
+  if (request.subject?.tool !== MEDIA_TOOL_NAME || request.effect === 'read') return undefined;
+  return {
+    outcome: 'ask',
+    code: 'PAID_MEDIA_APPROVAL_REQUIRED',
+    risk: request.risk,
+    immutable: true,
+  };
+}
+
+/** Searching the web reads public results and nothing else, so the automatic modes just do it. */
+function isWebSearch({ subject }: PolicyRequest): boolean {
+  return subject?.tool === WEB_TEXT_TOOL_NAME && subject.operation === 'search';
+}
+
 /** What is left once every deny is past: which question, if any. */
 function askOrAllow(
   request: PolicyRequest,
@@ -365,8 +383,10 @@ function askOrAllow(
   rail: PolicyV2Decision | undefined,
   written: PolicyV2Decision | undefined,
 ): PolicyV2Decision {
-  // Bypass keeps every question an organization or project wrote down, and no other.
-  if (request.mode === 'BYPASS_PERMISSIONS') return written ?? bypassDecision(request, project);
+  // Bypass keeps every written question, and the one before money is spent on media.
+  if (request.mode === 'BYPASS_PERMISSIONS') {
+    return paidMediaDecision(request) ?? written ?? bypassDecision(request, project);
+  }
   return rail ?? protectedPathDecision(request) ?? written ?? modeDecision(request, project);
 }
 
@@ -405,7 +425,8 @@ function modeDecision(request: PolicyRequest, project: ProjectPolicy): PolicyV2D
       immutable: false,
     };
   }
-  if (request.mode === 'AUTO_EDIT' && request.risk !== 'R0' && request.risk !== 'R1') {
+  const beyondEdits = request.risk !== 'R0' && request.risk !== 'R1';
+  if (request.mode === 'AUTO_EDIT' && beyondEdits && !isWebSearch(request)) {
     return {
       outcome: 'ask',
       code: 'AUTO_EDIT_SCOPE_EXCEEDED',

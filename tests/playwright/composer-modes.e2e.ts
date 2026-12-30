@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { sendState, type MockBridge } from './fixtures';
+import { sendState, type MockBridge, openMoreOptions } from './fixtures';
 
 declare global {
   interface Window {
@@ -36,7 +36,7 @@ test('shows the whole settings popover instead of clipping it to the composer ca
   });
   expect(closedOverflow).toBe('hidden');
 
-  await page.locator('#moreSettingsSummary').click();
+  await openMoreOptions(page);
 
   const geometry = await page.evaluate(() => {
     const panel = document.querySelector('.secondary-controls');
@@ -59,7 +59,7 @@ test('shows the whole settings popover instead of clipping it to the composer ca
   // Every label must be on screen. The bug hid these without hiding the select
   // underneath, so the control looked present and unlabelled. Effort now lives
   // on the composer rail beside Send, so it is no longer part of this set.
-  for (const label of ['AGENT', 'SPEED', 'APPROVAL', 'CONTEXT', 'WEB RESEARCH', 'THEME']) {
+  for (const label of ['SPEED', 'CONTEXT', 'BROWSE WEB', 'THEME']) {
     await expect(
       page.locator('.secondary-controls .compact-control span', { hasText: label }).first(),
     ).toBeInViewport();
@@ -67,7 +67,7 @@ test('shows the whole settings popover instead of clipping it to the composer ca
 });
 
 test('offers three speed modes and posts the selection', async ({ page }) => {
-  await page.locator('#moreSettingsSummary').click();
+  await openMoreOptions(page);
   await expect(page.locator('#speedMode option')).toHaveCount(3);
   await expect(page.locator('#speedMode')).toHaveValue('1X');
 
@@ -108,7 +108,7 @@ test('offers all six effort modes and keeps a selection through a state round tr
 });
 
 test('remembers Run, Context and Web research after the webview reloads', async ({ page }) => {
-  await page.locator('#moreSettingsSummary').click();
+  await openMoreOptions(page);
   await page.locator('#contextMode').selectOption('workspace');
   await page.locator('#researchMode').selectOption('SEARCH_FETCH');
   await page.locator('#runMode').selectOption('chat');
@@ -155,5 +155,5 @@ test('ignores a remembered value the select no longer offers', async ({ page }) 
   await sendState(page);
 
   await expect(page.locator('#contextMode')).toHaveValue('smart');
-  await expect(page.locator('#researchMode')).toHaveValue('NONE');
+  await expect(page.locator('#researchMode')).toHaveValue('AUTO');
 });

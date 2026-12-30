@@ -99,6 +99,8 @@ export interface RuntimeToolDispatcherInput {
   readonly restoredBudgetState?: RuntimeBudgetState;
   /** Optional: a run with no configured hooks pays for nothing. */
   readonly hooks?: LifecycleHookPort;
+  /** The one workspace folder's key, used when a file call names none. */
+  readonly soleRootKey?: (() => string | undefined) | undefined;
 }
 
 export interface RuntimeToolDispatcherSnapshot {
@@ -130,6 +132,11 @@ function epochsMatch(left: ToolInvocation['epochs'], right: ToolInvocation['epoc
     left.target === right.target &&
     left.policy === right.policy
   );
+}
+
+/** A call that was refused rather than run. */
+function refusal(code: string, message: string): RuntimeToolDispatchOutcome {
+  return { status: 'denied', error: { code, message, retryable: false, redactionApplied: false } };
 }
 
 export class RuntimeToolDispatcher {
@@ -202,15 +209,7 @@ export class RuntimeToolDispatcher {
     // A cancel stops the hook too; that is a cancel, not the hook's refusal.
     deadline.signal.throwIfAborted();
     if (hook?.blocked === true) {
-      return {
-        status: 'denied',
-        error: {
-          code: 'HOOK_REFUSED',
-          message: 'A configured before-tool hook refused this call.',
-          retryable: false,
-          redactionApplied: false,
-        },
-      };
+      return refusal('HOOK_REFUSED', 'A configured before-tool hook refused this call.');
     }
     // The limit starts here, so time spent waiting for an approval never counts.
     const ran = await runWithinToolTimeLimit(admission.invocation, deadline.signal, (signal) =>
@@ -236,7 +235,7 @@ export class RuntimeToolDispatcher {
     // kept and used for the receipt hash; otherwise workspace.command receipts
     // fail the backend equality check with RECEIPT_ARGUMENT_MISMATCH.
     const admittedArguments = parseToolInvocation(value).arguments;
-    const normalized = normalizeToolInvocationForAdmission(value);
+    const normalized = normalizeToolInvocationForAdmission(value, this.input.soleRootKey?.());
     const admission = admitRuntimeInvocation(this.state.registry, normalized);
     if (admission.replayed) {
       const completed = this.state.results[admission.invocation.invocationId];
@@ -331,15 +330,7 @@ export class RuntimeToolDispatcher {
     );
     this.assertCurrentEpochs();
     if (decision.decision === 'deny') {
-      return {
-        status: 'denied',
-        error: {
-          code: decision.code,
-          message: decision.message,
-          retryable: false,
-          redactionApplied: false,
-        },
-      };
+      return refusal(decision.code, decision.message);
     }
     return this.repetition.observe(admission.invocation, () =>
       this.executeWithHooks(admission, deadline),

@@ -82,7 +82,14 @@ export function runtimeChatFallback(
 ): RuntimeChatFallbackReason | undefined {
   if (input.protocol.mode !== 'runtime-v2') return 'old-server';
   const { startFields } = input.protocol.descriptor;
-  if (wantsResearch(input.researchMode) && !runsResearch(startFields)) return 'research-mode';
+  // AUTO is no request for the web, so a server that cannot search still answers here.
+  if (
+    wantsResearch(input.researchMode) &&
+    input.researchMode !== 'AUTO' &&
+    !runsResearch(startFields)
+  ) {
+    return 'research-mode';
+  }
   if (startFields?.workspaceContext !== true && carriesContext(input)) return 'context-mode';
   // The start names a provider and a model, or AUTO: another router mode needs its own field.
   if (startFields?.routingMode !== true && namesRouterMode(input.routingMode)) return 'router-mode';

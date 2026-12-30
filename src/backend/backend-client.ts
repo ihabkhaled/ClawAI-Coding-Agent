@@ -258,7 +258,7 @@ export class BackendClient {
   /** GET seam for the usage breakdown reads. See `usage-breakdown-client`. */
   readonly usageRequest: Requester = (path, schema) => this.request(path, schema);
 
-  private readonly fileRequest = <T>(
+  readonly fileRequest = <T>(
     path: string,
     schema: z.ZodType<T>,
     options: { method: 'POST' | 'DELETE'; body?: unknown; signal?: AbortSignal },

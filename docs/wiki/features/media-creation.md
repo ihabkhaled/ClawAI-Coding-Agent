@@ -16,7 +16,7 @@
   it uses your plan.
 - Agent tool `workspace.create-media`: `models` lists the account's models (free); `image`, `audio` and `video`
   `{model, prompt, path, seconds?, shape?}` make one.
-- Switch for the agent tool: `clawAI.tools.mediaCreationEnabled` (default `false`, machine scope, so only your own settings count). Command
+- Switch for the agent tool: `clawAI.tools.mediaCreationEnabled` (default `true` since the owner decision of 2026-12-29, machine scope, so only your own settings count). Command
   line: `--create-media`. SDK: `createMedia: {}`. The commands need no switch: you confirm each one yourself.
 - Video is 4 to 8 seconds. Shapes: square, portrait, landscape (no square video).
 

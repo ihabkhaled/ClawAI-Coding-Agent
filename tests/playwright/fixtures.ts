@@ -109,3 +109,13 @@ export async function sendState(page: Page, patch: Record<string, unknown> = {})
     Object.assign(baseState(), patch),
   );
 }
+
+/** Opens the add menu and its "More options", whatever is open already. */
+export async function openMoreOptions(page: Page): Promise<void> {
+  if ((await page.locator('#moreSettings').getAttribute('open')) === null) {
+    await page.locator('#moreSettingsSummary').click();
+  }
+  if ((await page.locator('#moreOptions').getAttribute('open')) === null) {
+    await page.locator('#moreOptions > summary').click();
+  }
+}

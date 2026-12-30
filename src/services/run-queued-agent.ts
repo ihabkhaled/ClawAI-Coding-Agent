@@ -1,10 +1,12 @@
 import { contextualPrompt } from '../core/context-prompt';
 import { namesRouterMode } from '../core/runtime/runtime-chat-route';
 import { RUNTIME_START_CLIENT_INTENT_CHARACTERS } from '../core/runtime/runtime-chat-route.constants';
+import { WEB_RESEARCH_ASKED_NOTE, WEB_TEXT_TOOL_NAME } from '../core/web-text.constants';
 
 import { RunLifecycleWatch } from './run-lifecycle-watch';
 import { runStudioRequest } from './studio-request';
 
+import type { ResearchMode } from '../core/research-mode';
 import type { QueuedAgentInput, QueuedAgentParts, QueuedAgentView } from './run-queued-agent.types';
 
 /**
@@ -15,9 +17,10 @@ import type { QueuedAgentInput, QueuedAgentParts, QueuedAgentView } from './run-
  * The coordinator sits on a 500-line ceiling that every new command pushes
  * against, and this was the largest thing in it that was not coordination.
  *
- * Research mode forces the legacy path. The server researches only for a
- * read-only run, because web text in a run that may write is a prompt injection
- * risk, and this run may write.
+ * Web research stays on Runtime V2: the server still researches only for a
+ * read-only run (web text in a run that may write is a prompt injection risk),
+ * so this run uses its own web tool, under the approvals in force. Only a chosen
+ * search with no web tool to offer keeps the older path.
  *
  * Attachments used to do the same, and no longer do. The run start now carries
  * `fileIds`, so a dropped file reaches the model without costing the user the
@@ -29,9 +32,9 @@ export async function runQueuedAgent(
   input: QueuedAgentInput,
 ): Promise<void> {
   const { queuedInput, typed, requestId, signal } = input;
-  const requiresLegacyPayload =
-    queuedInput.researchMode !== undefined && queuedInput.researchMode !== 'NONE';
-  const { protocolSelection } = parts.state.snapshot.runtime;
+  const { researchMode } = queuedInput;
+  const { protocolSelection, capabilityManifest } = parts.state.snapshot.runtime;
+  const requiresLegacyPayload = choseSearch(researchMode) && !offersWebTool(capabilityManifest);
   const { routingMode } = queuedInput.selection;
   const routed = namesRouterMode(routingMode);
   if (
@@ -66,7 +69,7 @@ export async function runQueuedAgent(
       thread: () => parts.workflows.runtimeThread(queuedInput, requestId),
     },
     {
-      prompt: context.prompt,
+      ...webFields(context.prompt, researchMode),
       request: queuedInput.content,
       ...(Object.keys(carriers).length === 0 ? {} : { carriers }),
       attachments: queuedInput.attachments ?? [],
@@ -74,6 +77,31 @@ export async function runQueuedAgent(
       requestId,
       signal,
     },
+  );
+}
+
+/** A search mode the person picked, as opposed to Off or Automatic. */
+function choseSearch(mode: ResearchMode | undefined): boolean {
+  return mode !== undefined && mode !== 'NONE' && mode !== 'AUTO';
+}
+
+/** The prompt and the web choice of the run; a picked search is also asked for in words. */
+function webFields(
+  prompt: string,
+  researchMode: ResearchMode | undefined,
+): { prompt: string; webMode?: ResearchMode } {
+  if (researchMode === undefined) return { prompt };
+  return {
+    prompt: choseSearch(researchMode) ? [prompt, WEB_RESEARCH_ASKED_NOTE].join('\n\n') : prompt,
+    webMode: researchMode,
+  };
+}
+
+function offersWebTool(
+  manifest: QueuedAgentParts['state']['snapshot']['runtime']['capabilityManifest'],
+): boolean {
+  return (
+    manifest?.targets.some((target) => target.capabilities.includes(WEB_TEXT_TOOL_NAME)) ?? false
   );
 }
 

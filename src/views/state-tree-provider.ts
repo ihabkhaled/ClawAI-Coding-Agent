@@ -175,6 +175,7 @@ function threadItem(thread: ChatThread): vscode.TreeItem {
   );
   item.description = thread._count === undefined ? '' : String(thread._count.messages);
   item.iconPath = new vscode.ThemeIcon('comment-discussion');
+  item.contextValue = 'clawAI.thread';
   item.command = {
     command: 'clawAI.openChat',
     title: vscode.l10n.t('Open conversation'),

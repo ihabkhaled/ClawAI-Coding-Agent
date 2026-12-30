@@ -101,9 +101,12 @@ What this is: the manual checklist a person walks before a release is called acc
       show it again.
 - [ ] Confirm final file changes and commands still require their own approval
       in Ask for Approval mode.
-- [ ] Auto Edit and Autonomous Scoped skip their documented routine prompts.
-- [ ] Autonomous Scoped requires one in-workbench confirmation ("Enable
-      Autonomous Scoped mode"), then skips repeated routine context/generation
+- [ ] Accept edits and Auto skip their documented routine prompts.
+- [ ] Shift+Tab in the message box cycles Manual, Accept edits, Plan; it never
+      reaches Auto or Bypass, and does nothing in Strict.
+- [ ] From Plan, refusing the Auto warning leaves the mode at Plan.
+- [ ] Auto requires one in-workbench confirmation ("Enable
+      Auto mode"), then skips repeated routine context/generation
       prompts and applies validated file changes without another prompt.
 - [ ] Development commands: Plan refuses them; Strict, Ask for Approval and
       Auto Edit ask for explicit in-workbench review of each one, including

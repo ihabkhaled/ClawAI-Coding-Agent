@@ -28,7 +28,6 @@ const elements = {
   bypassNote: byId('bypassNote'),
   bypassTurnOn: byId('bypassTurnOn'),
   bypassOff: byId('bypassOff'),
-  agentMode: byId('agentMode'),
   agentBehavior: byId('agentBehavior'),
   announcer: byId('announcer'),
   approvalApprove: byId('approvalApprove'),
@@ -56,6 +55,7 @@ const elements = {
   attachmentTray: byId('attachmentTray'),
   browserAttachButton: byId('browserAttachButton'),
   voiceButton: byId('voiceButton'),
+  mentionButton: byId('mentionButton'),
   backendDot: byId('backendDot'),
   backendLabel: byId('backendLabel'),
   backendUrlInput: byId('backendUrlInput'),
@@ -787,6 +787,7 @@ workbench?.addEventListener('scroll', () => {
 });
 // The extra panel scripts ask before they scroll, so a reader who scrolled up stays there.
 window.clawExtras.following = () => followingAnswer;
+window.clawExtras.notice = (text) => showNotice(text);
 
 function showFinishedAnswer(body) {
   if (followingAnswer) body.scrollIntoView({ block: 'nearest', behavior: 'auto' });
@@ -2542,6 +2543,11 @@ function syncConnectionControls(state, authorizing) {
   }
   toggleCustomEndpoint('backendEnvironment', elements.backendUrlInput);
   toggleCustomEndpoint('frontendEnvironment', elements.frontendUrlInput);
+  // A saved local or custom server is never left folded away behind the summary.
+  const chosen = [state.backendEnvironment, state.frontendEnvironment];
+  if (chosen.some((value) => value !== undefined && value !== 'CLOUD')) {
+    document.querySelector('#endpointOptions').open = true;
+  }
 }
 
 function connectionFocusTarget() {
@@ -2725,17 +2731,15 @@ function renderState(state) {
     atCapacity || conversationBusy ? labels.queue : labels.send;
   elements.prompt.disabled = false;
   elements.modelSelect.disabled = false;
-  elements.agentMode.disabled = false;
   elements.effortMode.disabled = false;
   elements.speedMode.disabled = false;
   elements.permissionMode.disabled = false;
   elements.workspaceSelect.disabled = state.busy;
-  elements.agentMode.value = pendingAgentMode ?? state.agentMode;
   elements.effortMode.value = pendingEffortMode ?? state.effortMode ?? 'ULTRA';
   const speed = pendingSpeedMode ?? state.speedMode ?? '1X';
   // A stored 1.5X routes like 1X, and the list no longer offers it.
   elements.speedMode.value = speed === '1.5X' ? '1X' : speed;
-  elements.permissionMode.value = pendingPermissionMode ?? state.permissionMode;
+  elements.permissionMode.value = shownMode();
   renderBypass();
   endModelRefreshFeedback();
   renderModels(state.models);
@@ -3062,8 +3066,12 @@ function validateAttachmentFiles(files) {
   ) {
     return labels.attachmentReadFailed;
   }
-  if (files.some((file) => !ALLOWED_ATTACHMENT_MIME_TYPES.has(normalizedMimeType(file.type)))) {
-    return labels.attachmentTypeUnsupported;
+  const unsupported = files.find(
+    (file) => !ALLOWED_ATTACHMENT_MIME_TYPES.has(normalizedMimeType(file.type)),
+  );
+  if (unsupported !== undefined) {
+    // Named, so the person knows which of several files to leave out.
+    return `${labels.attachmentTypeUnsupported} (${unsupported.name})`;
   }
   if (files.some((file) => isSecretBearingAttachmentName(file.name))) {
     return labels.attachmentSecretBlocked;
@@ -3454,22 +3462,7 @@ function endDictation(announcement) {
   elements.voiceButton.classList.remove('listening');
   elements.voiceButton.title = labels.dictate;
   elements.voiceButton.setAttribute('aria-label', labels.dictate);
-  placeDictationButton(false);
   elements.announcer.textContent = announcement;
-}
-
-// The dictation button lives in the add menu. While the microphone is open it
-// stands beside Send, so stopping it is never hidden behind a closed menu.
-function placeDictationButton(listening) {
-  const button = elements.voiceButton;
-  const focused = document.activeElement === button;
-  document.querySelector(listening ? '#dictationSlot' : '#voiceHome')?.append(button);
-  if (listening) {
-    closeMoreSettings();
-    button.focus();
-  } else if (focused) {
-    elements.moreSettings.querySelector('summary')?.focus();
-  }
 }
 
 function startDictation() {
@@ -3527,7 +3520,6 @@ function startDictation() {
   elements.voiceButton.classList.add('listening');
   elements.voiceButton.title = labels.dictationStop;
   elements.voiceButton.setAttribute('aria-label', labels.dictationStop);
-  placeDictationButton(true);
   elements.announcer.textContent = labels.dictationListening;
 }
 
@@ -3871,16 +3863,30 @@ elements.modelChecks.addEventListener('change', renderSelectedModels);
 elements.modelSelect.addEventListener('change', () => {
   pendingModel = elements.modelSelect.value;
   vscode.postMessage({ type: 'selectModel', modelKey: pendingModel });
+  noteModelChange(pendingModel);
 });
 
-elements.agentMode.addEventListener('change', () => {
-  pendingAgentMode = elements.agentMode.value;
-  elements.activeModeBadge.textContent =
-    pendingAgentMode === 'PLAN' ? labels.planMode : labels.auto;
-  elements.agentBehavior.textContent =
-    pendingAgentMode === 'PLAN' ? labels.agentBehaviorPlanning : labels.agentBehaviorCoding;
-  vscode.postMessage({ type: 'selectAgentMode', mode: pendingAgentMode });
-});
+// One line between turns says where the model changed. Changing again before the
+// next turn rewrites that line instead of stacking them.
+function noteModelChange(key) {
+  const conversation = elements.conversation;
+  if (conversation.querySelector('.timeline-item') === null) {
+    return;
+  }
+  const name =
+    currentState.models.find((model) => model.key === key)?.displayName ??
+    elements.modelSelect.selectedOptions[0]?.textContent ??
+    key;
+  let line = conversation.lastElementChild;
+  if (!line?.classList.contains('model-change')) {
+    line = textElement('div', 'model-change', '');
+    line.setAttribute('role', 'note');
+    conversation.append(line);
+  }
+  line.textContent = labels.modelChanged.replace('{0}', name);
+  elements.announcer.textContent = line.textContent;
+  line.scrollIntoView({ block: 'nearest' });
+}
 
 elements.effortMode.addEventListener('change', () => {
   pendingEffortMode = elements.effortMode.value;
@@ -3891,6 +3897,41 @@ elements.speedMode.addEventListener('change', () => {
   pendingSpeedMode = elements.speedMode.value;
   vscode.postMessage({ type: 'selectSpeedMode', mode: pendingSpeedMode });
 });
+
+// Plan is the agent mode; every other entry of the one selector is an approval mode.
+function isPlanning() {
+  return (pendingAgentMode ?? currentState.agentMode) === 'PLAN';
+}
+
+function shownMode() {
+  return isPlanning() ? 'PLAN' : (pendingPermissionMode ?? currentState.permissionMode);
+}
+
+/** A choice made while planning also leaves Plan, once the host has accepted the mode. */
+function postPermissionMode(mode, extra = {}) {
+  const leaving = isPlanning();
+  // Leaving drops the held Plan, so a later state is free to show what is in force.
+  pendingAgentMode = null;
+  vscode.postMessage({
+    type: 'selectPermissionMode',
+    mode,
+    ...extra,
+    ...(leaving ? { leavePlan: true } : {}),
+  });
+  // Still Plan until the host says the mode took effect.
+  if (leaving) elements.permissionMode.value = 'PLAN';
+}
+
+function choosePlan() {
+  // Plan overrides Bypass while it lasts; turning it off too leaves nothing to come back to.
+  if (currentState.permissionMode === 'BYPASS_PERMISSIONS') {
+    vscode.postMessage({ type: 'selectPermissionMode', mode: 'ASK' });
+  }
+  pendingAgentMode = 'PLAN';
+  elements.activeModeBadge.textContent = labels.planMode;
+  elements.agentBehavior.textContent = labels.agentBehaviorPlanning;
+  vscode.postMessage({ type: 'selectAgentMode', mode: 'PLAN' });
+}
 
 function renderBypass() {
   const on = currentState.permissionMode === 'BYPASS_PERMISSIONS';
@@ -3905,7 +3946,7 @@ function renderBypass() {
 elements.bypassTurnOn.addEventListener('click', () => {
   askingBypass = false;
   renderBypass();
-  vscode.postMessage({ type: 'selectPermissionMode', mode: 'BYPASS_PERMISSIONS', confirmed: true });
+  postPermissionMode('BYPASS_PERMISSIONS', { confirmed: true });
 });
 
 elements.bypassOff.addEventListener('click', () => {
@@ -3921,14 +3962,18 @@ elements.permissionMode.addEventListener('change', () => {
   askingBypass = mode === 'BYPASS_PERMISSIONS';
   if (askingBypass) {
     // Nothing is chosen until Turn on; the selector keeps showing the mode in force.
-    elements.permissionMode.value = currentState.permissionMode;
+    elements.permissionMode.value = shownMode();
     renderBypass();
     return;
   }
   renderBypass();
+  if (mode === 'PLAN') {
+    choosePlan();
+    return;
+  }
   // A mode that warns first is not held as chosen: a refusal must show the old one again.
   pendingPermissionMode = ['AUTONOMOUS_SCOPED', 'BYPASS_PERMISSIONS'].includes(mode) ? null : mode;
-  vscode.postMessage({ type: 'selectPermissionMode', mode });
+  postPermissionMode(mode);
 });
 
 elements.contextMode.addEventListener('change', renderContextHint);
@@ -4028,6 +4073,19 @@ elements.focusToggle.addEventListener('click', () => {
     type: 'selectViewDensity',
     density: document.body.dataset.viewDensity === 'focus' ? 'full' : 'focus',
   });
+});
+
+// The add menu's way to the same list that typing "@" opens.
+elements.mentionButton.addEventListener('click', () => {
+  closeMoreSettings();
+  const prompt = elements.prompt;
+  const caret = prompt.selectionStart ?? prompt.value.length;
+  const before = prompt.value.slice(0, caret);
+  const marker = before === '' || /\s$/u.test(before) ? '@' : ' @';
+  prompt.value = `${before}${marker}${prompt.value.slice(caret)}`;
+  prompt.focus();
+  prompt.setSelectionRange(caret + marker.length, caret + marker.length);
+  prompt.dispatchEvent(new window.Event('input', { bubbles: true }));
 });
 
 elements.prompt.addEventListener('blur', closeMentions);
@@ -4222,6 +4280,8 @@ window.addEventListener('message', (event) => {
       removeCompactionOffer();
     }
     currentSession = message.session;
+    // Read back after a window reload, to put this tab on the same conversation.
+    vscode.setState?.({ ...(vscode.getState?.() ?? {}), threadId: message.session.threadId });
     elements.conversationTitle.textContent = message.session.subject;
     elements.historySelect.value = message.session.threadId ?? '';
   } else if (message?.type === 'mentionSuggestions') {

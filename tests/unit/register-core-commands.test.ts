@@ -43,6 +43,7 @@ function makeFakes() {
     'toggleFocusView',
     'renameChat',
     'archiveChat',
+    'deleteChat',
     'browseArchivedChats',
   ] as const;
   const commands = Object.fromEntries(commandNames.map((name) => [name, method()])) as Record<
@@ -213,8 +214,6 @@ describe('simple coordinator.commands wiring', () => {
     ['clawAI.compactConversation', 'compactConversation'],
     ['clawAI.selectOutputStyle', 'selectOutputStyle'],
     ['clawAI.toggleFocusView', 'toggleFocusView'],
-    ['clawAI.renameChat', 'renameChat'],
-    ['clawAI.archiveChat', 'archiveChat'],
     ['clawAI.browseArchivedChats', 'browseArchivedChats'],
     ['clawAI.searchRunHistory', 'searchRunHistory'],
     ['clawAI.sendFeedback', 'sendFeedback'],
@@ -234,6 +233,17 @@ describe('rewind, automation and logs', () => {
     expect(fakes.commands.rewindConversation).toHaveBeenCalledWith(argument);
     expect(fakes.commands.rewindConversation.mock.calls[0]?.[0]).toBe(argument);
     expectOnlyCalled(fakes.commands.rewindConversation);
+  });
+
+  it.each([
+    ['clawAI.renameChat', 'renameChat'],
+    ['clawAI.archiveChat', 'archiveChat'],
+    ['clawAI.deleteChat', 'deleteChat'],
+  ] as const)("'%s' passes the History row it was taken on", async (command, name) => {
+    const row = { command: { arguments: ['thread-1'] } };
+    await run(command, row);
+    expect(fakes.commands[name]).toHaveBeenCalledWith(row);
+    expectOnlyCalled(fakes.commands[name]);
   });
 
   it("'clawAI.rewindConversation' works with no argument", async () => {

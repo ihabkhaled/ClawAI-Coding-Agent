@@ -56,7 +56,8 @@ export class DiffPreviewProvider implements vscode.TextDocumentContentProvider, 
 
   async show(previewId = this.latestId): Promise<boolean> {
     const previews = previewId === undefined ? undefined : this.batches.get(previewId);
-    if (previews === undefined) {
+    // A change that could not be prepared is staged empty: say so, rather than doing nothing.
+    if (previews === undefined || previews.length === 0) {
       return false;
     }
     for (const preview of previews) {

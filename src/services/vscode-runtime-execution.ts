@@ -116,6 +116,9 @@ export function vscodeRuntimeExecutionDependencies(
         .filter((part) => part.length > 0)
         .join('\n\n'),
     targetRouter: route,
+    // With one folder open there is nothing else a file call without `rootKey` can mean.
+    soleRootKey: () =>
+      host.workspaceScope.snapshot().folders.length === 1 ? 'workspace-1' : undefined,
     fingerprint: (signal) => host.fingerprint(signal),
     hash: (value) => host.hash(value),
     // `memory.input` may be a copy; the window and its helpers know only `input`.

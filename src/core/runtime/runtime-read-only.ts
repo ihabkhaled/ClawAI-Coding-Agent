@@ -1,6 +1,10 @@
+import { RESEARCH_MODE_WEB_OPERATIONS } from '../research-mode';
+import { WEB_TEXT_TOOL_NAME } from '../web-text.constants';
+
 import { classifiedOperation } from './runtime-operation-classification';
 import { READ_ONLY_RUN_TOOLS } from './runtime-read-only.constants';
 
+import type { ResearchMode } from '../research-mode';
 import type { ToolDefinition } from './runtime-tool-contracts';
 
 /** Whether a read-only run may make this call: a listed tool, and an operation classed as a local read. */
@@ -32,8 +36,26 @@ export function readOnlyToolDefinitions(
  */
 export function runDefinitions(
   offered: readonly ToolDefinition[],
-  run: { readonly readOnly?: boolean | undefined; readonly noTools?: boolean | undefined },
+  run: {
+    readonly readOnly?: boolean | undefined;
+    readonly noTools?: boolean | undefined;
+    readonly webMode?: ResearchMode | undefined;
+  },
 ): readonly ToolDefinition[] {
   if (run.noTools === true) return [];
-  return run.readOnly === true ? readOnlyToolDefinitions(offered) : offered;
+  if (run.readOnly === true) return readOnlyToolDefinitions(offered);
+  return run.webMode === undefined ? offered : withWebMode(offered, run.webMode);
+}
+
+/** The web tool as far as the person's Web research choice allows; Off removes it. */
+function withWebMode(
+  definitions: readonly ToolDefinition[],
+  mode: ResearchMode,
+): readonly ToolDefinition[] {
+  return definitions.flatMap((definition) => {
+    if (definition.name !== WEB_TEXT_TOOL_NAME) return [definition];
+    const allowed = RESEARCH_MODE_WEB_OPERATIONS[mode];
+    const operations = definition.operations.filter((operation) => allowed.includes(operation));
+    return operations.length === 0 ? [] : [{ ...definition, operations }];
+  });
 }

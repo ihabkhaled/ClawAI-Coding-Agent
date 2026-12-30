@@ -108,6 +108,10 @@
     if (rows.length > 0 && reading.reservedTokens !== null) {
       rows.push(breakdownRow(root.dataset.reserved, reading.reservedTokens));
     }
+    if (rows.length > 0 && reading.totalTokens !== null) {
+      const free = reading.totalTokens - reading.usedTokens - (reading.reservedTokens ?? 0);
+      rows.push(breakdownRow(root.dataset.free, Math.max(free, 0)));
+    }
     breakdown.replaceChildren(...rows);
     details.hidden = rows.length === 0;
   }

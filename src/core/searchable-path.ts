@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { globMatches } from './glob-match';
+import { coversOperation } from './policy-rule-match';
 import { policyRuleSchema, type PolicyRule } from './policy-v2';
 import { privateList } from './private-files';
 import { createPrivateGuard } from './private-files-guard';
@@ -37,7 +38,10 @@ export function searchExclusion(
   const denied = [...project.rules, ...(parsed.data.rules ?? [])].flatMap((rule) =>
     rule.outcome === 'deny' &&
     rule.pathGlob !== undefined &&
-    (rule.tool === undefined || rule.tool === 'workspace.files')
+    (rule.tool === undefined || rule.tool === 'workspace.files') &&
+    (rule.operation === undefined ||
+      coversOperation(rule, 'search') ||
+      coversOperation(rule, 'glob'))
       ? [rule.pathGlob]
       : [],
   );

@@ -1,0 +1,150 @@
+/* panel-pages: the header menu's list of pages and the page that covers the chat. */
+.page-nav {
+  display: grid;
+  gap: 2px;
+  border-block-start: 1px solid var(--claw-line);
+  padding-block-start: var(--sp-1);
+}
+
+.page-link {
+  text-align: start;
+}
+
+.panel-page {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  background: var(--claw-surface);
+}
+
+.panel-page[hidden],
+.page-row[hidden] {
+  display: none;
+}
+
+.panel-page-header,
+.panel-page-footer {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-block-end: 1px solid var(--claw-line);
+}
+
+.panel-page-header small {
+  margin-inline-start: auto;
+  color: var(--claw-muted);
+}
+
+.panel-page-footer {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  border-block: 1px solid var(--claw-line) 0;
+}
+
+.panel-page-footer:empty {
+  display: none;
+}
+
+.panel-page-search {
+  margin: var(--sp-2) var(--sp-3) 0;
+  height: var(--control-h);
+  padding-inline: var(--sp-2);
+  border: 1px solid var(--claw-line);
+  border-radius: var(--radius-sm);
+  color: var(--claw-text);
+  background: var(--claw-card);
+}
+
+.panel-page-search[hidden] {
+  display: none;
+}
+
+.panel-page-body {
+  flex: 1;
+  overflow-y: auto;
+  padding-block: var(--sp-1);
+}
+
+.page-heading {
+  margin: var(--sp-2) var(--sp-3) var(--sp-1);
+  color: var(--claw-muted);
+  font-size: var(--fs-xs);
+  text-transform: uppercase;
+}
+
+.page-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-inline: var(--sp-3);
+  padding-block: var(--sp-1);
+}
+
+.page-copy {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  font: inherit;
+  text-align: start;
+}
+
+button.page-copy {
+  cursor: pointer;
+}
+
+button.page-copy:hover {
+  background: var(--claw-hover);
+}
+
+.page-copy > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.page-copy small,
+.page-value,
+.page-note {
+  color: var(--claw-muted);
+  font-size: var(--fs-xs);
+}
+
+.page-note {
+  margin-inline: var(--sp-3);
+}
+
+.page-mark {
+  flex: 0 0 auto;
+  inline-size: 0.5em;
+  block-size: 0.5em;
+  border-radius: 50%;
+  background: var(--claw-muted);
+}
+
+.page-mark[data-mark='ok'] {
+  background: var(--claw-running);
+}
+
+.page-mark[data-mark='warn'] {
+  background: var(--claw-warning);
+}
+
+.page-mark[data-mark='bad'] {
+  background: var(--claw-danger);
+}
+
+[data-tone='danger'] {
+  color: var(--claw-danger);
+}
+
+.workspace-menu {
+  max-height: 80vh;
+  overflow-y: auto;
+}

@@ -6,6 +6,7 @@ import {
   localModel,
   sendState,
   type MockBridge,
+  openMoreOptions,
 } from './fixtures';
 
 declare global {
@@ -23,9 +24,9 @@ test('keeps settings interactive and dismisses them outside or with Escape', asy
   const settings = page.locator('#moreSettings');
   const settingsSummary = page.locator('#moreSettingsSummary');
 
-  await settingsSummary.click();
+  await openMoreOptions(page);
   await expect(settings).toHaveAttribute('open', '');
-  await page.locator('#permissionMode').click();
+  await page.locator('#contextMode').click();
   await expect(settings).toHaveAttribute('open', '');
 
   await page.locator('#conversationTitle').click();
@@ -73,7 +74,7 @@ test('explains the current model, routing, context, and coding behavior without 
 
   await expect(page.locator('.route-eyebrow')).toHaveText('Current model');
   await expect(page.locator('#routeModel')).toHaveText(localModel.displayName);
-  await page.locator('#moreSettingsSummary').click();
+  await openMoreOptions(page);
   await page.locator('#routeToggle').click();
   await expect(page.locator('#routeMode')).toHaveText('Selected by you');
   await expect(page.locator('#contextCount')).toHaveText('2 files · 3.0 KiB');
@@ -275,7 +276,7 @@ test('keeps the operational surface legible and contained at 320px', async ({ pa
       await locator.evaluate((element) => element.getBoundingClientRect().height),
     ).toBeGreaterThanOrEqual(24);
   }
-  await page.locator('#moreSettingsSummary').click();
+  await openMoreOptions(page);
   await expect(page.locator('.secondary-controls')).toBeVisible();
   expect((await page.locator('#attachmentButton').boundingBox())?.height).toBeGreaterThanOrEqual(
     24,

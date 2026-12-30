@@ -2,7 +2,8 @@ import * as vscode from 'vscode';
 
 import { runSetupAction } from './setup-action';
 
-import type { InboundMessage } from './chat-inbound-message';
+import type { CompactionOfferHost } from './chat-compaction-offer-host';
+import type { ControlMessage, InboundMessage } from './chat-inbound-message';
 import type { ChatViewActions } from './chat-view-actions';
 
 /**
@@ -30,6 +31,31 @@ export async function handlePanelReport(
   } else if (request.type === 'openFolder') {
     await actions.openFolder();
   } else if (request.type === 'setupAction') await runSetupAction(request.action);
+  else return false;
+  return true;
+}
+
+/** Signing in and out, stopping a request, and the answer to a compaction offer. */
+export async function handleSessionControl(
+  actions: ChatViewActions,
+  offers: Pick<CompactionOfferHost, 'handleReport'>,
+  request: ControlMessage,
+): Promise<boolean> {
+  if (request.type === 'connect') await actions.connect(request);
+  else if (request.type === 'logout') await actions.logout();
+  else if (request.type === 'cancel') await actions.cancel(request.requestId);
+  else return offers.handleReport(request);
+  return true;
+}
+
+export async function handleRuntimeControl(
+  actions: ChatViewActions,
+  request: ControlMessage,
+): Promise<boolean> {
+  if (request.type === 'runtimePause') await actions.runtimePause();
+  else if (request.type === 'runtimeResume') await actions.runtimeResume();
+  else if (request.type === 'runtimeStop') await actions.runtimeStop();
+  else if (request.type === 'runtimeSteer') await actions.runtimeSteer(request.message);
   else return false;
   return true;
 }

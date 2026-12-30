@@ -70,6 +70,7 @@ export function createRecoveredRuntimeRun(
       now: () => dependencies.clock.now(),
       policy: dependencies.policy,
       ...(dependencies.hooks === undefined ? {} : { hooks: dependencies.hooks }),
+      soleRootKey: dependencies.soleRootKey,
       receiptId: dependencies.receiptId,
       restoredBudgetState: recovery.budget,
       runId: input.runId,

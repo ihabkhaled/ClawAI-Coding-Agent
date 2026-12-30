@@ -103,6 +103,7 @@ function setup(options: { processes?: unknown[]; schedules?: unknown[]; approval
         remove: calls.remove,
       },
     },
+    chatView: {},
   } as unknown as FeatureHost;
   registerAgentsOverview(host);
   return calls;

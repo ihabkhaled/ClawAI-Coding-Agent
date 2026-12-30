@@ -128,7 +128,7 @@ refused.
 ## 17. Why did my approval mode change after updating?
 
 A workspace's `<workspace>/.vscode/settings.json` can now only make the mode stricter. Remove `clawAI.permissionMode` there, then choose again in the
-Approval selector.
+mode selector beside Send.
 
 ## 18. Why was my process or MCP call refused with `APPROVAL_NOT_SHOWABLE`?
 

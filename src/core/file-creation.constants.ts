@@ -131,7 +131,7 @@ export const FILE_CREATION_FORMATS: Readonly<Record<FileCreationFormat, FileCrea
 /** What the model is told; the editor translates its own from the same reasons. */
 export const FILE_CREATION_PROBLEMS: Readonly<Record<FileCreationProblem, string>> = {
   'switched-off':
-    'Creating files is off. The user turns it on with the setting clawAI.tools.createFilesEnabled.',
+    'Creating files is off. The user turns it back on with the setting clawAI.tools.createFilesEnabled.',
   untrusted: 'The workspace is not trusted, so no file is created in it.',
   'unsafe-path': 'The path must be a plain file name or relative path inside the workspace.',
   'protected-path':

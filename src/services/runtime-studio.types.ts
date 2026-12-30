@@ -6,6 +6,7 @@ import type { RemoteJobPort } from '../backend/remote-job.types';
 import type { AgentMailbox } from '../core/agent-mailbox.types';
 import type { CrossWindowMailboxPort } from '../core/cross-window-mailbox.types';
 import type { FileLeaseService } from '../core/file-lease';
+import type { ResearchMode } from '../core/research-mode';
 import type { ReviewedChangeSource } from '../core/reviewed-transaction.types';
 import type { DeferredToolLoaderPort } from '../core/runtime/runtime-deferred-tools.types';
 import type { RuntimeEvent } from '../core/runtime/runtime-protocol.schemas';
@@ -137,6 +138,8 @@ export interface RuntimeStudioInput {
   readonly readOnly?: boolean;
   /** Offers no tool at all: the workspace has no read tool. */
   readonly noTools?: boolean;
+  /** The composer's Web research choice; narrows or drops the web tool. */
+  readonly webMode?: ResearchMode;
   /** Extra run-start fields the server said it accepts. */
   readonly carriers?: RuntimeStartCarriers;
   /** Set on a resumed run whose journal does not say how it was routed. */

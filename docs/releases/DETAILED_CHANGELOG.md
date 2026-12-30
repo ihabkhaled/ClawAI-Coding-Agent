@@ -2,6 +2,10 @@
 
 This file holds the engineering log for 1.98.0, 1.99.0 and 1.169.0: internal notes, decisions and verification detail. It was not kept for the releases between them (checked 2026-12-24). For those releases the detail is in [`docs/changes/`](../changes/), the commit messages and the longer entries of the changelog. Why it stopped: _Unknown - ask the owner and record the answer._ The short, user-facing release notes are in [CHANGELOG.md](../../CHANGELOG.md).
 
+## 1.178.0
+
+Owner decisions of 2026-12-29: (1) Bypass still asks before paid media (`PAID_MEDIA_APPROVAL_REQUIRED`, immutable); plain files are made freely. (2) Web search does not ask in the automatic modes; only the `search` operation was loosened, `fetch`, `crawl` and `extract` ask as before. (3) Later writes ask only after the web was read: `chat-service.ts` no longer marks a conversation for `AUTO`, the server's research events do. `clawAI.tools.createFilesEnabled` and `mediaCreationEnabled` default to true.
+
 ## 1.177.0
 
 The user-facing list is in the changelog. Notes: `core/searchable-path.ts` and `infrastructure/search-link-target.ts` filter search and glob results by real path, shipped secret rules and written deny `pathGlob` rules; `ruleMayReach` turns a path rule that cannot be matched against a folder search into a question. Plan runs stay read-only, approval cards are tagged with their own run and tab (`core/run-owner.ts`), Undo reverts only its own run, and Speed maps to `LOW_LATENCY` and `HIGH_REASONING` only on automatic routing. Not included yet: web research Automatic and media tools on by default.

@@ -100,6 +100,8 @@ test.describe('header menu', () => {
   // The model card sits in the composer's add menu, not in the header's "More actions" menu.
   test('reaches model details by keyboard through the composer add menu', async ({ page }) => {
     await openWithKeyboard(page, '#moreSettingsSummary');
+    await tabTo(page, page.locator('#moreOptions > summary'));
+    await page.keyboard.press('Enter');
     await tabTo(page, page.locator('#routeToggle'));
     await page.keyboard.press('Enter');
     await expect(page.locator('#routeRail')).toBeVisible();
@@ -120,8 +122,14 @@ test.describe('composer add menu', () => {
 
   const menu = '#moreSettingsSummary';
 
-  test('opens goal mode', async ({ page }) => {
+  async function openMenu(page: Page): Promise<void> {
     await openWithKeyboard(page, menu);
+    await tabTo(page, page.locator('#moreOptions > summary'));
+    await page.keyboard.press('Enter');
+  }
+
+  test('opens goal mode', async ({ page }) => {
+    await openMenu(page);
     await tabTo(page, page.locator('#goalToggle'));
     await page.keyboard.press('Enter');
     await expect(page.locator('#goalStatement')).toBeFocused();
@@ -129,7 +137,7 @@ test.describe('composer add menu', () => {
   });
 
   test('opens find, and Escape returns to the add button', async ({ page }) => {
-    await openWithKeyboard(page, menu);
+    await openMenu(page);
     await tabTo(page, page.locator('#chatNavFind'));
     await page.keyboard.press('Enter');
     await expect(page.locator('#chatNavFindInput')).toBeFocused();
@@ -141,7 +149,7 @@ test.describe('composer add menu', () => {
   });
 
   test('pins the conversation', async ({ page }) => {
-    await openWithKeyboard(page, menu);
+    await openMenu(page);
     await expect(page.locator('#chatNavPin')).toBeEnabled();
     await tabTo(page, page.locator('#chatNavPin'));
     await page.keyboard.press('Enter');
@@ -157,7 +165,7 @@ test.describe('composer add menu', () => {
       document.getSelection()?.selectAllChildren(body);
     });
     await expect(page.locator('#chatNavQuote')).toBeEnabled();
-    await openWithKeyboard(page, menu);
+    await openMenu(page);
     await tabTo(page, page.locator('#chatNavQuote'));
     await page.keyboard.press('Enter');
     await expect(page.locator('#prompt')).toHaveValue('> Created app/for-loop.js\n\n');
@@ -165,7 +173,7 @@ test.describe('composer add menu', () => {
   });
 
   test('opens bookmarks, and Escape returns to the add button', async ({ page }) => {
-    await openWithKeyboard(page, menu);
+    await openMenu(page);
     await tabTo(page, page.locator('#chatNavBookmarks'));
     await page.keyboard.press('Enter');
     await expect(page.locator('#chatNavBookmarkList')).toBeFocused();

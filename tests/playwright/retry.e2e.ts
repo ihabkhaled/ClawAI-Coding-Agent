@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { localModel, sendState, type MockBridge } from './fixtures';
+import { localModel, sendState, type MockBridge, openMoreOptions } from './fixtures';
 
 import type { Page } from '@playwright/test';
 
@@ -47,7 +47,7 @@ test('retries the selected live request with its original execution inputs', asy
   }, firstRequestId);
 
   await page.locator('#runMode').selectOption('chat');
-  await page.locator('#moreSettingsSummary').click();
+  await openMoreOptions(page);
   await page.locator('#contextMode').selectOption('none');
   // The open add menu covers the answers.
   await page.locator('#moreSettingsSummary').click();
@@ -73,7 +73,7 @@ test('retries the selected live request with its original execution inputs', asy
       type: 'agent',
       content: 'Create the original file',
       contextMode: 'smart',
-      researchMode: 'NONE',
+      researchMode: 'AUTO',
       modelKey: 'AUTO',
       requestId: expect.not.stringMatching(firstRequestId),
     });
@@ -120,7 +120,7 @@ test('retries with the original immutable attachments after the composer is clea
       ],
       content: 'Inspect the original attachment',
       contextMode: 'smart',
-      researchMode: 'NONE',
+      researchMode: 'AUTO',
       modelKey: 'AUTO',
       requestId: expect.not.stringMatching(first.requestId),
     });
@@ -144,7 +144,7 @@ test('preserves Compare and Judge model selections when retrying', async ({ page
     ],
   });
   await page.locator('#runMode').selectOption('judge');
-  await page.locator('#moreSettingsSummary').click();
+  await openMoreOptions(page);
   await page.locator('#contextMode').selectOption('workspace');
   await page.locator('#modelChecks input').nth(0).check();
   await page.locator('#modelChecks input').nth(1).check();
@@ -165,7 +165,7 @@ test('preserves Compare and Judge model selections when retrying', async ({ page
   await page.locator('#modelChecks input').nth(0).uncheck();
   await page.locator('#modelChecks input').nth(1).uncheck();
   await page.locator('#runMode').selectOption('agent');
-  await page.locator('#moreSettingsSummary').click();
+  await openMoreOptions(page);
   await page.locator('#contextMode').selectOption('none');
   // The open add menu covers the answers.
   await page.locator('#moreSettingsSummary').click();
@@ -182,7 +182,7 @@ test('preserves Compare and Judge model selections when retrying', async ({ page
       type: 'compare',
       content: 'Compare the original implementation',
       contextMode: 'workspace',
-      researchMode: 'NONE',
+      researchMode: 'AUTO',
       modelKeys: [localModel.key, 'OPENAI:gpt-5'],
       judgeEnabled: true,
       requestId: expect.not.stringMatching(comparisonRequestId),

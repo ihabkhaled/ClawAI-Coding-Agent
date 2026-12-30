@@ -217,6 +217,9 @@ export function enqueueRuntimeChat(
           requestId: turn.requestId,
           signal,
           ...(turn.writes === true ? {} : { readOnly: true }),
+          ...(turn.writes === true && turn.researchMode !== undefined
+            ? { webMode: turn.researchMode }
+            : {}),
           ...(runsWithNoTools(host.state) === undefined ? {} : { noTools: true }),
           ...(Object.keys(carriers).length === 0 ? {} : { carriers }),
         },

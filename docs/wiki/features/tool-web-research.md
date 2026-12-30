@@ -34,7 +34,7 @@
 - Client-side bounded crawl on top of `/research/fetch`, because the server's site crawl is reached only through admin workflows (`/research/runs` needs `ADMIN_SYSTEM_VIEW`) (1.87.0 audit). Alternative: a user-permission workflow route is proposed in the audit as the "exact backend change".
 - No "crawl" value in the composer, because "adding a composer value the server would ignore would be a fake control" (1.87.0).
 - Cut a long page with a notice, not silently, because "the model reads a truncated page as the whole page" (1.76.0).
-- Research mode on a Runtime V2 run forces the legacy payload path (`requiresLegacyPayload` in `src/services/run-queued-agent.ts`, still so at 1.148.0), because V2 had no carrier for it (1.77.0, 1.87.0 audit). The V2 tool `workspace.web` is registered regardless of the control.
+- Owner decision 2026-12-29: web research is **Automatic** by default and never costs an Agent run its tool loop. The capability manifest now names `workspace.web` (before, it was registered but never offered to an editor run), and the composer choice narrows it per run (`runDefinitions`; Off removes it). A chosen search adds a prompt line asking for it; the older path is kept only when there is no web tool. Server-side research is still sent for read-only runs only.
 - Content from web pages is data, never instructions.
 
 ## History

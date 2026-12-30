@@ -546,6 +546,7 @@ export class VscodeFilesystemToolExecutor implements RuntimeToolExecutorPort {
     const searchable = await searchableFiles(
       matches.slice(0, input.maxResults),
       root,
+      guard,
       this.hiddenPaths,
     );
     const boundedMatches = searchable
@@ -585,7 +586,7 @@ export class VscodeFilesystemToolExecutor implements RuntimeToolExecutorPort {
     // The caller's own pattern is never rewritten, so its files are filtered here.
     // A private file is never opened, so no line of it can reach an answer.
     const readable = (
-      await searchableFiles(files, this.adapter.rootUri(input.rootKey), this.hiddenPaths)
+      await searchableFiles(files, this.adapter.rootUri(input.rootKey), guard, this.hiddenPaths)
     ).filter(
       (uri) =>
         matchesFileTypes(uri.path, extensions) &&

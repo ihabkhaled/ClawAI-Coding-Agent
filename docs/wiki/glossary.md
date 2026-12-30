@@ -18,11 +18,11 @@ Some words have two meanings here (turn, receipt, grant, flagship, hook, marketp
 - **Agents and Runs** - the side bar view that lists chats, sub-agents, background processes and schedules with Open, Stop and Show Approval Request. See [agents overview](features/agents-overview.md).
 - **Akinator** - the always-on pass that makes every change also update docs, wiki, skills, rules, context and memory. See [skill](../../skills/akinator/SKILL.md) and [ADR 0009](../adr/0009-akinator-runs-on-every-change.md).
 - **Approval card** - the "Approval required" card in the chat. It shows the real effect of the call (the full command, request, statement or typed text), with Approve, Reject, or **Always allow in this workspace** for routine access. See [permission modes](features/permission-modes-approvals.md).
-- **Approval mode (permission mode)** - how much the agent may do without asking: Plan, Ask for Approval (default), Auto Edit, Autonomous Scoped, Strict (`clawAI.permissionMode`). A repository setting can only make it stricter. See [permission modes](features/permission-modes-approvals.md) and [PERMISSION_MATRIX](../PERMISSION_MATRIX.md).
+- **Approval mode (permission mode)** - how much the agent may do without asking: Plan, Manual (default), Accept edits, Auto, Strict (`clawAI.permissionMode`). A repository setting can only make it stricter. See [permission modes](features/permission-modes-approvals.md) and [PERMISSION_MATRIX](../PERMISSION_MATRIX.md).
 - **Ask from a code comment** - type a comment that ends in `AI!` (do it) or `AI?` (answer) and save the file; off by default (`clawAI.commentRequests.enabled`). See [comment requests](features/comment-requests.md).
 - **Attachment** - a file, image, document or voice note added to a message. Limits: 10 files, 25 MiB each, 50 MiB in total. See [vision and attachments](features/vision-attachments-media.md).
 - **AUTO** - the default routing mode (`clawAI.routingMode`). The backend picks a model for each message. See [models](features/models-routing-compare.md).
-- **Autonomous Scoped** - routine edits and commands inside the workspace go through; commit, push, delete and MCP calls still ask, and protected paths always ask. See [permission modes](features/permission-modes-approvals.md).
+- **Auto** (stored as `AUTONOMOUS_SCOPED`, formerly shown as Autonomous Scoped) - routine edits and commands inside the workspace go through; commit, push, delete and MCP calls still ask, and protected paths always ask. See [permission modes](features/permission-modes-approvals.md).
 
 ## B
 
@@ -75,7 +75,7 @@ Some words have two meanings here (turn, receipt, grant, flagship, hook, marketp
 
 - **Failure report** - an opt-in report of a failed run as codes, tool names, versions and counts, never code, prompts or file names; you can preview, view and delete them (`clawAI.diagnosticReports`). See [failure reports](features/failure-reports.md).
 - **Fallback model** - a model in `clawAI.fallbackModels` that takes over on a stubborn rate limit, spent credit or a busy provider. See [models](features/models-routing-compare.md).
-- **File creation** - turn text into a finished PDF, Word, Excel, PowerPoint or other document in the workspace (`clawAI.tools.createFilesEnabled`, off by default). See [file creation](features/file-creation.md).
+- **File creation** - turn text into a finished PDF, Word, Excel, PowerPoint or other document in the workspace (`clawAI.tools.createFilesEnabled`, on by default). See [file creation](features/file-creation.md).
 - **Fix with ClawAI** - start an agent run from a problem, a failed test, the last terminal failure or selected output, with the message, file and lines filled in. See [fix with ClawAI](features/fix-with-clawai.md).
 - **Flagship (delivery)** - `runtime.flagship`: a feature delivery that walks named stages (default ten, from discover to report) and resumes after interruption. See [plans and goals](features/task-plan-goals-flagship.md).
 - **Flagship (product)** - in the ClawAI monorepo, a numbered headline feature of the platform. The coding agent is flagship 11. See [business](business/README.md).
@@ -127,7 +127,7 @@ Some words have two meanings here (turn, receipt, grant, flagship, hook, marketp
 - **Marketplace (plugins)** - a signed catalog of plugins, listed in `clawAI.pluginMarketplaces`. See [plugins](features/plugins-hooks.md).
 - **Marketplace (Visual Studio)** - the Visual Studio Marketplace, publisher `clawai`. Open VSX is optional. See [PUBLISHING](../PUBLISHING.md).
 - **MCP** - Model Context Protocol servers. The agent calls their tools, with an approval for every call. See [MCP](features/mcp.md); a server that needs a token is in [MCP tokens](features/mcp-tokens.md).
-- **Media creation** - make an image, an audio clip or a short video with a model of your account; every file uses your plan and asks first (`clawAI.tools.mediaCreationEnabled`, off by default). See [media creation](features/media-creation.md).
+- **Media creation** - make an image, an audio clip or a short video with a model of your account; every file uses your plan and asks first (`clawAI.tools.mediaCreationEnabled`, on by default). See [media creation](features/media-creation.md).
 - **Merge conflict resolution** - **Resolve Merge Conflicts** proposes a resolution for each Git conflict with its reason and applies it only after you review it. See [merge conflicts](features/merge-conflicts.md).
 - **Model team** - one or two other models review what the agent changed; your own model accepts, rejects or defers each remark, and you open the decision log. Off by default (`clawAI.modelTeam.enabled`, **Set Up Second-Opinion Models**). See [model team](features/model-team.md).
 - **Monorepo** - the parent ClawAI repository. This repository is mounted in it as the `apps/claw-coding-agent` submodule. It ships on its own; the monorepo only records a pointer. See [release page](features/release-ship-ci.md).

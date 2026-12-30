@@ -4,7 +4,7 @@ export interface OptInToolValues {
   readonly shellEnabled: boolean;
   readonly shellDeny: readonly string[];
   readonly contractChecksEnabled: boolean;
-  /** `clawAI.tools.mediaCreationEnabled`: absent means off. */
+  /** `clawAI.tools.mediaCreationEnabled` (on by default in package.json): absent means off. */
   readonly mediaCreationEnabled?: true;
 }
 

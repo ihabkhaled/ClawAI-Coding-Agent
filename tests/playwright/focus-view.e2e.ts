@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { sendState, type MockBridge } from './fixtures';
+import { sendState, type MockBridge, openMoreOptions } from './fixtures';
 
 declare global {
   interface Window {
@@ -19,7 +19,7 @@ test('shows the whole cockpit by default', async ({ page }) => {
 });
 
 test('asks the extension to change the setting rather than deciding locally', async ({ page }) => {
-  await page.locator('#moreSettingsSummary').click();
+  await openMoreOptions(page);
   await page.locator('#focusToggle').click();
 
   await expect

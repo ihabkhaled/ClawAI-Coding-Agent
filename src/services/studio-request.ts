@@ -12,6 +12,19 @@ function announce(parts: StudioRequestParts, threadId: string): void {
   parts.answered?.(threadId);
 }
 
+/** What narrows the tools of this run. */
+function runLimits({
+  readOnly,
+  noTools,
+  webMode,
+}: StudioRequest): Pick<RuntimeStudioInput, 'readOnly' | 'noTools' | 'webMode'> {
+  return {
+    ...(readOnly === true ? { readOnly } : {}),
+    ...(noTools === true ? { noTools } : {}),
+    ...(webMode === undefined ? {} : { webMode }),
+  };
+}
+
 /**
  * Sends one request through Runtime V2 and shows it in the panel.
  *
@@ -43,8 +56,7 @@ export async function runStudioRequest(
       prompt: request.prompt,
       ...(request.request === undefined ? {} : { request: request.request }),
       ...(lease === undefined ? {} : { fileIds: lease.fileIds }),
-      ...(request.readOnly === true ? { readOnly: true } : {}),
-      ...(request.noTools === true ? { noTools: true } : {}),
+      ...runLimits(request),
       ...(request.carriers === undefined ? {} : { carriers: request.carriers }),
       threadId,
       requestId,

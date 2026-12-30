@@ -98,6 +98,18 @@
     showForm(form.hidden);
   });
   addCheck.addEventListener('click', () => addCheckRow(true));
+  form.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    showForm(false);
+    focusToggle();
+  });
+  // A goal that has ended closes too; a working one is stopped only by its button.
+  live.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || close.hidden) return;
+    event.preventDefault();
+    close.click();
+  });
   stop.addEventListener('click', () => post({ type: 'goalModeStop' }));
   byId('goalAnswerYes').addEventListener('click', () => reply(true));
   answer.addEventListener('submit', (event) => {

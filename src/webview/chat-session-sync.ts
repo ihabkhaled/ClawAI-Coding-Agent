@@ -84,3 +84,28 @@ export function markSessionRead(
   });
   void updated.target.webview.postMessage({ type: 'session', session: updated.descriptor });
 }
+
+/**
+ * The conversation a palette command should act on: the tab the user is looking at, or the most
+ * recently touched one. A command run from the palette has no other way to know which was meant.
+ */
+export function activeSessionThread(
+  sessions: ChatSessionRegistry<SessionTab & { readonly active: boolean }>,
+): string | undefined {
+  const all = sessions.list();
+  const active = all.find((session) => session.target.active);
+  const recent = [...all].sort(
+    (left, right) => right.descriptor.updatedAt - left.descriptor.updatedAt,
+  )[0];
+  return (active ?? recent)?.descriptor.threadId;
+}
+
+/** Closes the tabs on a conversation that no longer exists. */
+export function closeSessionsOn(
+  sessions: ChatSessionRegistry<SessionTab & { dispose(): void }>,
+  threadId: string,
+): void {
+  for (const session of sessions.list()) {
+    if (session.descriptor.threadId === threadId) session.target.dispose();
+  }
+}

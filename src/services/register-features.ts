@@ -7,6 +7,7 @@ import { registerCiWatch } from './features/ci-watch-feature';
 import { registerCodeMap } from './features/code-map-feature';
 import { registerCommentRequests } from './features/comment-requests-feature';
 import { registerCommitMessage } from './features/commit-message-feature';
+import { registerComposerBar } from './features/composer-bar-feature';
 import { registerContextMeter } from './features/context-meter-feature';
 import { registerConversationBranch } from './features/conversation-branch-feature';
 import { registerDailyReport } from './features/daily-report-feature';
@@ -29,6 +30,7 @@ import { registerMediaCreation } from './features/media-creation-feature';
 import { registerMergeConflicts } from './features/merge-conflicts-feature';
 import { registerModelTeam } from './features/model-team-feature';
 import { registerNextPrompt } from './features/next-prompt-feature';
+import { registerPanelPages } from './features/panel-pages-feature';
 import { registerPasswordChange } from './features/password-change-feature';
 import { registerPlanComments } from './features/plan-comments-feature';
 import { registerPlatformConnections } from './features/platform-connections-feature';
@@ -59,6 +61,8 @@ const FEATURES: readonly RegisterFeature[] = [
   registerCodeMap,
   registerCommentRequests,
   registerCommitMessage,
+  registerComposerBar,
+  registerPanelPages,
   registerContextMeter,
   registerConversationBranch,
   registerDailyReport,

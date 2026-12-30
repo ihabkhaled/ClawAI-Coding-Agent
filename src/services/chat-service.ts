@@ -362,7 +362,9 @@ export class ChatService {
       this.publishContextReceipt(message.contextReceipt);
     }
     // Marked before it is sent: a stopped turn still leaves its research in the history.
-    if (input.researchMode !== undefined && input.researchMode !== 'NONE') webText.mark(threadId);
+    // A search the person chose counts from the start; Automatic counts once its events say it read.
+    const chosen = input.researchMode !== 'NONE' && input.researchMode !== 'AUTO';
+    if (input.researchMode !== undefined && chosen) webText.mark(threadId);
     webText.receive(threadId, message.request.content);
     const response = await this.backend.openStream(threadId, signal);
     let streamConsumed = false;

@@ -17,3 +17,7 @@ export const WEB_TEXT_EVENT_PREFIXES: readonly string[] = [
 
 /** The agent's own web tool. Every one of its operations returns page or search text. */
 export const WEB_TEXT_TOOL_NAME = 'workspace.web';
+
+/** Added to a run's prompt when the person picked a search mode rather than Automatic. */
+export const WEB_RESEARCH_ASKED_NOTE =
+  'The user turned web research on for this request: use workspace.web before you answer, and say so if it could not be used.';

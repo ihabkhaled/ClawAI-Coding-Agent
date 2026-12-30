@@ -334,7 +334,7 @@ The table is each operation on its own. After web text enters a conversation (a 
 | `workspace.web.crawl` | R2 | read | A | Q | Q | Q | A | A | A | A | A | A | A | Q | Q | Q | Q |
 | `workspace.web.extract` | R2 | read | A | Q | Q | Q | A | A | A | A | A | A | A | Q | Q | Q | Q |
 | `workspace.web.fetch` | R2 | read | A | Q | Q | Q | A | A | A | A | A | A | A | Q | Q | Q | Q |
-| `workspace.web.search` | R2 | read | A | Q | Q | Q | A | A | A | A | A | A | A | Q | Q | Q | Q |
+| `workspace.web.search` | R2 | read | A | Q | Q | A | A | A | A | A | A | A | A | Q | Q | Q | Q |
 
 ## Headless agent tools and `--permission-mode`
 

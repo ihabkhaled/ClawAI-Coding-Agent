@@ -80,9 +80,11 @@ function targetOf(request: PolicyRequest): string {
   const subject = request.subject;
   if (subject === undefined) return request.scope.targetId;
   if (subject.domains.length > 0) return visibleText(subject.domains.join(', '));
-  if (subject.paths.length > 0) {
-    const more = subject.paths.length - SHOWN_PATHS;
-    const shown = reviewText(subject.paths.slice(0, SHOWN_PATHS).join(', '));
+  // An empty path (the workspace root) would show as a lone comma.
+  const paths = subject.paths.filter((path) => path.trim() !== '');
+  if (paths.length > 0) {
+    const more = paths.length - SHOWN_PATHS;
+    const shown = reviewText(paths.slice(0, SHOWN_PATHS).join(', '));
     return more > 0 ? `${shown} (+${String(more)})` : shown;
   }
   return `${subject.tool} ${subject.operation}`;

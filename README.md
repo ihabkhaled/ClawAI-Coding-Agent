@@ -17,7 +17,7 @@ helpers (a second model that approves routine actions, CI watch, pull request
 review) that are off until you turn them on. The details are in
 [CHANGELOG.md](CHANGELOG.md).
 
-Version 1.177.0 delivers safer search, a Speed choice that works, and fixes for approval cards, Undo, the + button and reopened chats.
+Version 1.178.0 delivers automatic web research and file and media creation, with a question before any paid media.
 
 Version 1.169.0 delivers one updating row per tool call in the chat timeline.
 
@@ -105,15 +105,16 @@ Pick the **Approval** level under **More settings** in the chat box:
 
 - **Plan:** read-only. Anything that changes something is refused.
 - **Ask for Approval:** the default. You approve each change and command.
-- **Auto Edit:** routine file edits go through. Commands, deletes, writes that
+- **Accept edits** (formerly Auto Edit): routine file edits go through. Commands, deletes, writes that
   no run asked for (specs, diagrams, debug cleanup) and riskier actions still
   ask.
-- **Autonomous Scoped:** routine edits and commands inside the workspace go
+- **Auto** (formerly Autonomous Scoped, same limits): routine edits and commands inside the workspace go
   through. Committing, pushing, deleting and MCP calls still ask. Writing
   outside the workspace is refused in every level, never offered for approval.
 - **Strict:** asks like Ask for Approval, and refuses deleting, production and
   admin-level actions.
-- **Bypass permissions:** runs everything without asking, protected files
+- **Bypass permissions:** runs everything without asking (except before making a
+  paid image, recording or video), protected files
   included. It warns once when you switch it on, shows a badge in the header while it is on,
   and is not available under an organization limit.
 

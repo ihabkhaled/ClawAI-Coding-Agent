@@ -57,6 +57,8 @@ export interface RuntimeStudioExecutionDependencies {
   readonly policy: RuntimeToolPolicyPort;
   /** Optional: a run with no configured hooks pays for nothing. */
   readonly hooks?: LifecycleHookPort;
+  /** The one workspace folder's key, used when a file call names none. */
+  readonly soleRootKey?: (() => string | undefined) | undefined;
   readonly transport: BackendRuntimeTransport;
   readonly stream: RuntimeEventStreamService;
   readonly observability: LocalObservabilityService;
@@ -250,6 +252,7 @@ async function executeRuntimeStudioOnModel(
     executor: dependencies.targetRouter(manifest),
     policy: dependencies.policy,
     ...(dependencies.hooks === undefined ? {} : { hooks: dependencies.hooks }),
+    soleRootKey: dependencies.soleRootKey,
     receiptId: () => `receipt:${randomUUID()}`,
     transport: dependencies.transport,
     ...detailPort(dependencies.input),
@@ -429,6 +432,7 @@ export async function recoverRuntimeStudio(
     executor: dependencies.targetRouter(dependencies.manifest),
     policy: dependencies.policy,
     ...(dependencies.hooks === undefined ? {} : { hooks: dependencies.hooks }),
+    soleRootKey: dependencies.soleRootKey,
     receiptId: () => `receipt:${randomUUID()}`,
     transport: dependencies.transport,
     ...detailPort(dependencies.input),

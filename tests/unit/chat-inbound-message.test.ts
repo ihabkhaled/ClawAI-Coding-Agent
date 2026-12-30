@@ -168,7 +168,7 @@ describe('inboundMessageSchema', () => {
       type: 'send',
     };
 
-    expect(inboundMessageSchema.parse(base)).toMatchObject({ researchMode: 'NONE' });
+    expect(inboundMessageSchema.parse(base)).toMatchObject({ researchMode: 'AUTO' });
     expect(inboundMessageSchema.parse({ ...base, researchMode: 'SEARCH_FETCH' })).toMatchObject({
       researchMode: 'SEARCH_FETCH',
     });

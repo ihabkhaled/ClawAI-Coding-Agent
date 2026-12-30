@@ -83,6 +83,7 @@ function register(selectedFolderKey: string | undefined) {
     studio: { files: { workspaceRootUri: () => ({ fsPath: '/work' }) } },
     configuration: { read: () => ({ agentMode: 'AUTO', permissionMode: 'ASK' }) },
     coordinator: { sessionControls: {} },
+    chatView: {},
   };
   return registerSpecifications(host as unknown as FeatureHost);
 }
@@ -118,7 +119,7 @@ describe('the specifications feature', () => {
       'clawAI.runAllSpecTasks',
       'clawAI.runSpecTask',
     ]);
-    expect(disposables.length).toBe(11);
+    expect(disposables.length).toBe(12);
   });
 
   it('refuses every command in an untrusted workspace and asks nothing', async () => {

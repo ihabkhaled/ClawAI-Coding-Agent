@@ -20,12 +20,14 @@ import type { VscodeFileTransactionAdapter } from './vscode-file-transaction-ada
 import type { DeliveredArtifactSink } from './vscode-filesystem-tool-executor';
 
 /**
- * Whether the user switched file creation on. The USER value only: a cloned
- * repository's settings must not be able to send its text to a server.
+ * Whether file creation is on: the default, unless the user turned it off. The
+ * USER value only: a cloned repository's settings must not be able to change it.
+ * A value that is not a boolean counts as off.
  */
 export function fileCreationSwitchedOn(): boolean {
   const inspected = vscode.workspace.getConfiguration('clawAI').inspect(FILE_CREATION_SETTING);
-  return inspected?.globalValue === true;
+  const chosen: unknown = inspected?.globalValue;
+  return chosen === undefined || chosen === true;
 }
 
 /** File creation in the open workspace, through the contained reads and the undoable writes. */

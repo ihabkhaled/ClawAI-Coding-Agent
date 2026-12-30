@@ -114,6 +114,7 @@ function setup(patch: Record<string, unknown> = {}) {
         remove: calls.remove,
       },
     },
+    chatView: {},
   } as unknown as FeatureHost;
   const disposables = registerAgentsOverview(host);
   return { calls, disposables };
@@ -232,7 +233,7 @@ describe('registerAgentsOverview', () => {
 
   it('returns everything it registered, so deactivation removes it', () => {
     const { disposables } = setup();
-    expect(disposables).toHaveLength(5);
+    expect(disposables).toHaveLength(6);
     for (const disposable of disposables) disposable.dispose();
     expect(mock.view.dispose).toHaveBeenCalledTimes(1);
   });

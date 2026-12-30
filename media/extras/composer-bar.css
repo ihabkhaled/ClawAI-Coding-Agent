@@ -1,0 +1,281 @@
+/* composer-bar: the permission mode button and its menu. */
+.composer {
+  position: relative;
+}
+
+.mode-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: var(--control-h);
+  padding-inline: var(--sp-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--claw-muted);
+  background: none;
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mode-button:hover {
+  background: var(--claw-hover);
+}
+
+.composer-pop {
+  position: absolute;
+  z-index: 6;
+  inset-inline: var(--sp-3);
+  inset-block-end: calc(100% - var(--sp-2));
+  width: min(820px, calc(100% - 2 * var(--sp-3)));
+  max-height: min(70vh, 480px);
+  margin-inline: auto;
+  padding: var(--sp-2);
+  overflow-y: auto;
+  border: 1px solid var(--claw-line);
+  border-radius: var(--radius-md);
+  background: var(--claw-card);
+  box-shadow: 0 14px 36px var(--claw-shadow);
+}
+
+.composer-pop[hidden] {
+  display: none;
+}
+
+.composer-pop-heading,
+.composer-pop-foot {
+  margin: 0;
+  padding: var(--sp-1) var(--sp-2);
+  color: var(--claw-muted);
+  font-size: var(--fs-xs);
+}
+
+.composer-pop-foot {
+  border-block-start: 1px solid var(--claw-line);
+}
+
+.mode-option {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--claw-text);
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}
+
+.mode-option:hover,
+.mode-option:focus-visible {
+  background: var(--claw-hover);
+}
+
+.mode-option[aria-checked='true'] {
+  background: var(--claw-tint);
+}
+
+.mode-option[aria-checked='true']::after {
+  content: '\2713';
+  margin-inline-start: auto;
+}
+
+.mode-copy {
+  display: grid;
+}
+
+.mode-copy small {
+  color: var(--claw-muted);
+}
+
+.mode-swatch {
+  flex: none;
+  inline-size: 0.6em;
+  block-size: 0.6em;
+  border-radius: 2px;
+  background: var(--claw-muted);
+}
+
+[data-mode='AUTO_EDIT'] {
+  --mode-color: var(--vscode-charts-purple, #b48ead);
+}
+
+[data-mode='PLAN'] {
+  --mode-color: var(--vscode-charts-blue, #6ab0a8);
+}
+
+[data-mode='AUTONOMOUS_SCOPED'] {
+  --mode-color: var(--vscode-charts-yellow, #e5b567);
+}
+
+[data-mode='BYPASS_PERMISSIONS'] {
+  --mode-color: var(--vscode-errorForeground, #ef6b6b);
+}
+
+.mode-button[data-mode] {
+  color: var(--mode-color, var(--claw-muted));
+}
+
+[data-mode] .mode-swatch {
+  background: var(--mode-color, var(--claw-muted));
+}
+
+@media (forced-colors: active) {
+  .mode-option[aria-checked='true'] {
+    outline: 2px solid Highlight;
+  }
+
+  .mode-button[data-mode] {
+    color: ButtonText;
+  }
+}
+
+/* A narrow panel wraps the row instead of pushing Send off screen. */
+.primary-control-rail {
+  flex-wrap: wrap;
+}
+
+/* The model name shortens before the row wraps. */
+.primary-control-rail > .compact-control.model-control {
+  min-width: 72px;
+  max-width: max-content;
+  flex: 1 1 0;
+}
+
+/* The status line under the box: hint and context ring at the end. */
+.composer-status {
+  display: flex;
+  width: min(820px, 100%);
+  align-items: center;
+  justify-content: space-between;
+  margin-inline: auto;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-1) 0;
+  color: var(--claw-muted);
+  font-size: var(--fs-xs);
+}
+
+.composer-status-end {
+  display: flex;
+  align-items: center;
+  margin-inline-start: auto;
+  gap: var(--sp-2);
+}
+
+.context-ring {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.context-ring[hidden] {
+  display: none;
+}
+
+.context-ring-dial {
+  --ring-color: var(--claw-running);
+
+  inline-size: 1.1em;
+  block-size: 1.1em;
+  border-radius: 50%;
+  background: conic-gradient(var(--ring-color) var(--ring-share, 0%), var(--claw-line) 0);
+  mask: radial-gradient(closest-side, transparent 55%, black 60%);
+}
+
+.context-ring[data-state='tight'] .context-ring-dial {
+  --ring-color: var(--claw-warning);
+}
+
+.context-ring[data-state='over'] .context-ring-dial {
+  --ring-color: var(--claw-danger);
+}
+
+@container panel (max-width: 320px) {
+  .mode-hint {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .context-ring-dial {
+    forced-color-adjust: none;
+    background: conic-gradient(Highlight var(--ring-share, 0%), GrayText 0);
+  }
+}
+
+.agents-toggle {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.agents-toggle[data-busy='true'] {
+  color: var(--claw-text);
+}
+
+.agents-toggle[data-busy='true']::before {
+  content: '';
+  display: inline-block;
+  inline-size: 0.5em;
+  block-size: 0.5em;
+  margin-inline-end: var(--sp-1);
+  border-radius: 50%;
+  background: var(--claw-running);
+}
+
+.agent-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-2);
+}
+
+.agent-copy {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+}
+
+.agent-copy > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agent-copy small {
+  color: var(--claw-muted);
+}
+
+.empty-suggestions {
+  display: grid;
+  width: min(360px, 100%);
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+}
+
+.empty-suggestion {
+  text-align: start;
+}
+
+.endpoint-options > summary {
+  cursor: pointer;
+  color: var(--claw-muted);
+  font-size: var(--fs-xs);
+}
+
+.agents-open {
+  width: 100%;
+  border-block-start: 1px solid var(--claw-line);
+  text-align: start;
+}

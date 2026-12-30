@@ -22,13 +22,19 @@ import {
   type InboundMessage,
   type PromptMessage,
 } from './chat-inbound-message';
-import { handlePanelReport } from './chat-panel-report';
+import { handlePanelReport, handleRuntimeControl, handleSessionControl } from './chat-panel-report';
+import { restoreChatPanel } from './chat-panel-restore';
 import { panelState } from './chat-panel-state';
 import { placementColumn } from './chat-placement';
 import { promptTurnMessage } from './chat-prompt-turn';
 import { handleSelectionControl } from './chat-selection-control';
 import { ChatSessionRegistry } from './chat-session-registry';
-import { markSessionRead, syncSessions } from './chat-session-sync';
+import {
+  activeSessionThread,
+  closeSessionsOn,
+  markSessionRead,
+  syncSessions,
+} from './chat-session-sync';
 import { PanelReady } from './panel-ready';
 import { runPromptAdmissionFlow } from './prompt-admission-flow';
 import { RequestReplay } from './request-replay';
@@ -97,24 +103,23 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
     void this.postStateTo(view.webview, SIDEBAR_SESSION_ID);
   }
 
-  /**
-   * The conversation a palette command should act on.
-   *
-   * The panel the user is looking at, or the most recently touched session if
-   * they are looking at something else entirely. A command run from the
-   * palette has no other way to know which conversation was meant.
-   */
+  /** See `activeSessionThread`. */
   activeThreadId(): string | undefined {
-    const sessions = this.sessions.list();
-    const active = sessions.find((session) => session.target.active);
-    const recent = [...sessions].sort(
-      (left, right) => right.descriptor.updatedAt - left.descriptor.updatedAt,
-    )[0];
-    return (active ?? recent)?.descriptor.threadId;
+    return activeSessionThread(this.sessions);
   }
 
   async reveal(): Promise<string> {
     return this.createEditorSession();
+  }
+
+  /** Takes back a chat tab VS Code brought back after a reload, on the conversation it was on. */
+  async restorePanel(panel: vscode.WebviewPanel, saved: unknown): Promise<void> {
+    await restoreChatPanel(panel, saved, {
+      state: this.state,
+      adopt: (threadId) => this.adoptPanel(panel, panel.title, threadId),
+      rename: (sessionId, threadId) => this.updateSession(sessionId, { threadId }),
+      open: (input) => this.actions.openThread(input),
+    });
   }
 
   async revealThread(threadId: string, title: string): Promise<string> {
@@ -243,6 +248,11 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
     return this.offers.post(offer);
   }
 
+  /** Closes the tabs on a conversation that was deleted. */
+  closeThread(threadId: string): void {
+    closeSessionsOn(this.sessions, threadId);
+  }
+
   /** Whether an open panel is showing this conversation. */
   holdsThread(threadId: string): boolean {
     return this.offers.holds(threadId);
@@ -275,12 +285,6 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
     title = DEFAULT_CHAT_SUBJECT,
     threadId?: string,
   ): Promise<string> {
-    const sessionId = randomUUID();
-    const descriptor = {
-      ...createChatSession(sessionId),
-      subject: title,
-      threadId,
-    };
     const panel = vscode.window.createWebviewPanel(
       'clawAI.chatEditor',
       title,
@@ -291,6 +295,16 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
         retainContextWhenHidden: true,
       },
     );
+    return this.adoptPanel(panel, title, threadId);
+  }
+
+  private async adoptPanel(
+    panel: vscode.WebviewPanel,
+    title: string,
+    threadId: string | undefined,
+  ): Promise<string> {
+    const sessionId = randomUUID();
+    const descriptor = { ...createChatSession(sessionId), subject: title, threadId };
     panel.iconPath = {
       dark: vscode.Uri.joinPath(this.extensionUri, 'resources', 'claw-dark.svg'),
       light: vscode.Uri.joinPath(this.extensionUri, 'resources', 'claw-light.svg'),
@@ -413,8 +427,8 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
     request: ControlMessage,
     sourceSessionId: string,
   ): Promise<void> {
-    if (await this.handleRuntimeControl(request)) return;
-    if (await this.handleSessionControl(request)) return;
+    if (await handleRuntimeControl(this.actions, request)) return;
+    if (await handleSessionControl(this.actions, this.offers, request)) return;
     if (await handlePanelReport(this.actions, request, sourceSessionId)) return;
     if (request.type === 'undo') {
       await this.actions.undo();
@@ -435,23 +449,6 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
     } else {
       await handleSelectionControl(this.actions, request, () => this.postState());
     }
-  }
-
-  private async handleSessionControl(request: ControlMessage): Promise<boolean> {
-    if (request.type === 'connect') await this.actions.connect(request);
-    else if (request.type === 'logout') await this.actions.logout();
-    else if (request.type === 'cancel') await this.actions.cancel(request.requestId);
-    else return this.offers.handleReport(request);
-    return true;
-  }
-
-  private async handleRuntimeControl(request: ControlMessage): Promise<boolean> {
-    if (request.type === 'runtimePause') await this.actions.runtimePause();
-    else if (request.type === 'runtimeResume') await this.actions.runtimeResume();
-    else if (request.type === 'runtimeStop') await this.actions.runtimeStop();
-    else if (request.type === 'runtimeSteer') await this.actions.runtimeSteer(request.message);
-    else return false;
-    return true;
   }
 
   private async handlePromptMessage(

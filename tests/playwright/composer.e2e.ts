@@ -79,7 +79,7 @@ test('snapshots the selected model into a prompt sent immediately after changing
       type: 'agent',
       content: 'Create the selected-model file',
       contextMode: 'smart',
-      researchMode: 'NONE',
+      researchMode: 'AUTO',
       modelKey: localModel.key,
       requestId: expect.any(String),
     });
@@ -143,7 +143,7 @@ test('pastes screenshots and files into the composer and sends immutable attachm
       ],
       content: 'Explain this screenshot',
       contextMode: 'smart',
-      researchMode: 'NONE',
+      researchMode: 'AUTO',
       modelKey: 'AUTO',
       requestId: expect.any(String),
     });
@@ -260,7 +260,9 @@ test('rejects empty and unsupported files before adding composer chips', async (
     mimeType: 'audio/mpeg',
     buffer: Buffer.from('audio'),
   });
-  await expect(page.locator('#attachmentStatus')).toHaveText('This file type is not supported.');
+  await expect(page.locator('#attachmentStatus')).toHaveText(
+    'This file type is not supported. (unsupported.mp3)',
+  );
   await expect(page.locator('#attachmentList')).toBeEmpty();
   await expect(page.locator('#prompt')).toBeFocused();
 });
