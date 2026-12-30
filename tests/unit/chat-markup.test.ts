@@ -18,6 +18,11 @@ describe('renderChatMarkup', () => {
     translate: (message) => message,
   });
 
+  it('claims neither signed out nor the sign-in screen before the first state', () => {
+    expect(html).toMatch(/id="connectionGate"[^>]*hidden/u);
+    expect(html).toContain('<small id="backendLabel">Connecting</small>');
+  });
+
   it('renders the Signal Desk run region, token meter, and progressive composer controls', () => {
     expect(html).toContain('id="workspaceBar"');
     expect(html).toContain('class="brand-logo"');

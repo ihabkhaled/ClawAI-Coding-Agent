@@ -77,7 +77,7 @@ export function renderChatMarkup(input: ChatMarkupInput): string {
       </div>
       <span class="header-connection" role="status">
         <span id="backendDot" class="status-shape" aria-hidden="true"></span>
-        <small id="backendLabel">${translated('Disconnected')}</small>
+        <small id="backendLabel">${translated('Connecting')}</small>
       </span>
       <span id="bypassBadge" class="badge bypass-badge" role="status" title="${translated('Bypass permissions')}" hidden>${translated('Bypass permissions')}</span>
       <div id="workspaceActions" class="workspace-actions" hidden>
@@ -105,7 +105,7 @@ export function renderChatMarkup(input: ChatMarkupInput): string {
       </div>
     </header>
 
-    <section id="connectionGate" class="connection-gate" aria-labelledby="connectionTitle">
+    <section id="connectionGate" class="connection-gate" aria-labelledby="connectionTitle" hidden>
       <div class="connection-card">
         <div class="connection-hero">
           <span class="connection-logo-wrap"><img class="connection-logo" src="${escapeHtml(input.logoUri)}" alt=""></span>

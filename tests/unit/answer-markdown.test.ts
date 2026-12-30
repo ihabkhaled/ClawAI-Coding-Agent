@@ -151,3 +151,24 @@ describe('markdownParts nested lists', () => {
     ]);
   });
 });
+
+describe('markdownParts inline code holding backticks', () => {
+  const codes = (text: string): readonly string[] =>
+    [...words(text).matchAll(/"kind":"code","text":("(?:[^"\\]|\\.)*")/gu)].map(
+      (match) => JSON.parse(match[1] ?? '""') as string,
+    );
+
+  it('reads a double-backtick span, without its padding spaces', () => {
+    expect(codes('returns `` `${percent}%` `` beside `formatTemperature`.')).toEqual([
+      '`${percent}%`',
+      'formatTemperature',
+    ]);
+    expect(codes('use ``a`b`` here')).toEqual(['a`b']);
+  });
+
+  it('stays linear on a wall of backticks', () => {
+    const started = Date.now();
+    markdownParts(`${'`'.repeat(20_000)} ${'``a '.repeat(5_000)}`, []);
+    expect(Date.now() - started).toBeLessThan(1_000);
+  });
+});

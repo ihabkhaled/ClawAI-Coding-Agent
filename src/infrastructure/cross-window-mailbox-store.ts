@@ -56,6 +56,7 @@ export interface CrossWindowMailboxOptions {
 export class CrossWindowMailbox implements CrossWindowMailboxPort {
   private timer: ReturnType<typeof setInterval> | undefined;
   private sends = 0;
+  private readonly closed = new AbortController();
   private readonly seen = new Set<string>();
 
   constructor(private readonly options: CrossWindowMailboxOptions) {}
@@ -80,6 +81,11 @@ export class CrossWindowMailbox implements CrossWindowMailboxPort {
   async start(): Promise<void> {
     if (this.timer !== undefined || this.options.refusal() !== undefined) return;
     await this.beatQuietly();
+    // Disposed while the first heartbeat was being written: take it back, arm nothing.
+    if (this.closed.signal.aborted) {
+      await this.leave();
+      return;
+    }
     this.timer = setInterval(() => {
       void this.beatQuietly();
     }, HEARTBEAT_INTERVAL_MS);
@@ -87,8 +93,13 @@ export class CrossWindowMailbox implements CrossWindowMailboxPort {
   }
 
   async dispose(): Promise<void> {
+    this.closed.abort();
     if (this.timer !== undefined) clearInterval(this.timer);
     this.timer = undefined;
+    await this.leave();
+  }
+
+  private async leave(): Promise<void> {
     try {
       await remove(this.peerFile(this.self));
     } catch {

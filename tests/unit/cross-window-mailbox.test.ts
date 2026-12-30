@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, readdir, rm, utimes, writeFile } from 'node:fs/promises
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { EMPTY_MAILBOX } from '../../src/core/agent-mailbox';
 import {
@@ -48,6 +48,18 @@ afterEach(async () => {
 });
 
 describe('cross-window mailbox', () => {
+  it('never starts announcing when disposed while it was starting', async () => {
+    const armed = vi.spyOn(globalThis, 'setInterval');
+    const mailbox = window('a');
+    const starting = mailbox.start();
+    await mailbox.dispose();
+    await starting;
+
+    expect(armed).not.toHaveBeenCalled();
+    expect(await window('b').peers()).toEqual([]);
+    armed.mockRestore();
+  });
+
   it('lists another live window as a peer and never itself', async () => {
     const a = window('aaaa');
     const b = window('bbbb');

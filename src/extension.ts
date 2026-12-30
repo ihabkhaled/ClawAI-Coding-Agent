@@ -143,10 +143,17 @@ export function activate(context: vscode.ExtensionContext): ClawTestApi | undefi
   const diffPreview = new DiffPreviewProvider();
   const sessionVault = new SessionVault(context.secrets);
   // Default moved to CLOUD: pin installs that used LOCAL before the first connect.
+  const stopping = new AbortController();
+  context.subscriptions.push({
+    dispose: () => {
+      stopping.abort();
+    },
+  });
   const connectionDefault = migrateConnectionDefault(
     context.globalState,
     connectionConfiguration,
     sessionVault,
+    stopping.signal,
   );
   const approvalMemory = new WorkspaceApprovalMemory(
     context.globalState,

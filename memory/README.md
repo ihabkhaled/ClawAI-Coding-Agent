@@ -256,3 +256,8 @@ GitHub keeps `refs/pull/*` of closed pull requests: only GitHub Support can purg
   check in front of the spawn (`prepareGitSpawn`), never beside one caller (2026-12-24).
 - The `npm run ship` preflight does not run the dependency scan: a new advisory shows only as a red Security scan after
   the push. Fix the package and ship a new release (2026-12-30, `minimatch`).
+- A new chat panel draws its markup before its first state: markup defaults must claim nothing (no "Disconnected", no
+  sign-in screen) until the host has said (2026-12-30).
+- A test that fails only in the loaded Linux gate is a race until shown otherwise: rerun it in the gate image with every core
+  busy and print the stacks of what survives. `activation-idle` hid two real leaks this way: an interval armed after an
+  `await` without a disposed check, and a lock wait nothing could cancel (2026-12-30).

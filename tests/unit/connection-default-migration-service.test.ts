@@ -99,3 +99,20 @@ describe('migrateConnectionDefault', () => {
     expect(t.flags.has(CONNECTION_DEFAULT_MIGRATION_KEY)).toBe(false);
   });
 });
+
+describe('migrateConnectionDefault when the extension is disposed first', () => {
+  it('stops waiting, and records nothing so the next start looks again', async () => {
+    const t = setup({});
+    const stop = new AbortController();
+    t.load.mockImplementation(() => {
+      stop.abort();
+      return Promise.reject(new Error('cancelled'));
+    });
+
+    await migrateConnectionDefault(t.memory, t.settings, t.vault, stop.signal);
+
+    expect(t.load).toHaveBeenCalledWith('https://claw.local', stop.signal);
+    expect(t.writes).toEqual([]);
+    expect(t.flags.has(CONNECTION_DEFAULT_MIGRATION_KEY)).toBe(false);
+  });
+});

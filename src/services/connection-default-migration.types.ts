@@ -14,7 +14,7 @@ export interface ConnectionDefaultSettings {
 
 /** The local-session check, from `SessionVault.load`. */
 export interface LocalSessionProbe {
-  load(backendUrl: string): Promise<unknown>;
+  load(backendUrl: string, signal?: AbortSignal): Promise<unknown>;
 }
 
 /** `ExtensionContext.globalState`, narrowed. */

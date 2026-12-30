@@ -11,9 +11,9 @@ import {
   type MigrationMemory,
 } from './connection-default-migration.types';
 
-async function hasLocalSession(vault: LocalSessionProbe): Promise<boolean> {
+async function hasLocalSession(vault: LocalSessionProbe, signal?: AbortSignal): Promise<boolean> {
   try {
-    return (await vault.load(BACKEND_LOCAL_URL)) !== null;
+    return (await vault.load(BACKEND_LOCAL_URL, signal)) !== null;
   } catch {
     // An unreadable vault is no evidence; the user can pick Local in settings.
     return false;
@@ -30,11 +30,17 @@ export async function migrateConnectionDefault(
   memory: MigrationMemory,
   settings: ConnectionDefaultSettings,
   vault: LocalSessionProbe,
+  signal?: AbortSignal,
 ): Promise<ConnectionDefaultDecision> {
   const done = memory.get(CONNECTION_DEFAULT_MIGRATION_KEY) === true;
+  const localSession = done ? false : await hasLocalSession(vault, signal);
+  // Cancelled is not "no session": write and mark nothing, so the next start looks again.
+  if (signal?.aborted === true) {
+    return { writeBackendLocal: false, writeFrontendLocal: false, markDone: false };
+  }
   const decision = decideConnectionDefaultMigration({
     ...settings.inspectConnectionDefaults(),
-    hasLocalSession: done ? false : await hasLocalSession(vault),
+    hasLocalSession: localSession,
     migrationDone: done,
   });
   try {

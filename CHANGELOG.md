@@ -2,6 +2,12 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.181.0
+
+- Fixed: code written between double backticks, so that it can hold a backtick itself, is shown as code.
+- Fixed: a chat tab that is still loading no longer says "Disconnected" or shows the sign-in screen while you are signed in.
+- Fixed: an extension that is closed while it is still starting no longer leaves the cross-window mailbox or the start-up session check running.
+
 ## 1.180.0
 
 - Fixed: a development-only package (`minimatch`, used to build and lint) was updated for a new security advisory. Nothing in the installed extension changes.

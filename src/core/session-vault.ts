@@ -243,22 +243,26 @@ export class SessionVault {
     });
   }
 
-  async load(backendUrl: string): Promise<TokenPair | null> {
-    return (await this.loadBound(backendUrl))?.tokens ?? null;
+  async load(backendUrl: string, signal?: AbortSignal): Promise<TokenPair | null> {
+    return (await this.loadBound(backendUrl, signal))?.tokens ?? null;
   }
 
-  async loadBound(backendUrl: string): Promise<BoundSession | null> {
+  async loadBound(backendUrl: string, signal?: AbortSignal): Promise<BoundSession | null> {
     const key = sessionKey(backendUrl);
-    return this.mutate(key, async (current) => {
-      const resolved = await this.ensureSessionId(key, current);
-      return resolved.tokens === null
-        ? null
-        : {
-            ...(resolved.accountId === undefined ? {} : { accountId: resolved.accountId }),
-            sessionId: resolved.sessionId,
-            tokens: resolved.tokens,
-          };
-    });
+    return this.mutate(
+      key,
+      async (current) => {
+        const resolved = await this.ensureSessionId(key, current);
+        return resolved.tokens === null
+          ? null
+          : {
+              ...(resolved.accountId === undefined ? {} : { accountId: resolved.accountId }),
+              sessionId: resolved.sessionId,
+              tokens: resolved.tokens,
+            };
+      },
+      signal,
+    );
   }
 
   async migrateLegacy(backendUrl: string): Promise<TokenPair | null> {
@@ -328,8 +332,9 @@ export class SessionVault {
   private async mutate<T>(
     key: string,
     action: (current: StoredSession) => Promise<T> | T,
+    signal?: AbortSignal,
   ): Promise<T> {
-    return this.lock.run(`${key}.mutation`, undefined, async () => {
+    return this.lock.run(`${key}.mutation`, signal, async () => {
       const result = await this.read(key);
       if (result.malformed) {
         const recovered = emptyRecord(result.record.revision + 1);

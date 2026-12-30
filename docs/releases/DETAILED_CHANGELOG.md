@@ -2,6 +2,12 @@
 
 This file holds the engineering log for 1.98.0, 1.99.0 and 1.169.0: internal notes, decisions and verification detail. It was not kept for the releases between them (checked 2026-12-24). For those releases the detail is in [`docs/changes/`](../changes/), the commit messages and the longer entries of the changelog. Why it stopped: _Unknown - ask the owner and record the answer._ The short, user-facing release notes are in [CHANGELOG.md](../../CHANGELOG.md).
 
+## 1.181.0
+
+- `INLINE_PATTERN` reads a double-backtick span (CommonMark) and drops its one padding space; bounded, so a wall of backticks stays linear.
+- The connection screen is drawn hidden and the header says Connecting until the first state message arrives. A message sent from the side panel is still held by an editor tab; that is by design and unchanged.
+- `CrossWindowMailbox.start()` armed its 10 s heartbeat after an await even when disposed meanwhile; it now takes the heartbeat back. The start-up Local-session check takes an abort signal from `context.subscriptions`; a cancelled check writes and marks nothing. Found through `activation-idle.test.ts` failing only in the loaded Linux gate.
+
 ## 1.180.0
 
 - `minimatch` override raised to ^11.0.25 (GHSA-p9q2-3w37-w9wr, medium, dev dependency). The 1.179.0 Security scan failed on it after the push.

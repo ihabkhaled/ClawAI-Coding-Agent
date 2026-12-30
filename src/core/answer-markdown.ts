@@ -243,7 +243,9 @@ function inlineParts(text: string, placed: PlacedParts): readonly AnswerRichPart
   const parts: AnswerRichPart[] = [];
   let from = 0;
   for (const match of text.matchAll(INLINE_PATTERN)) {
-    const [whole, code, strong, held] = match;
+    const [whole, fenced, single, strong, held] = match;
+    // A doubled span pads one space each side so that its own backticks can be written.
+    const code = fenced?.replace(/^ ([\s\S]*) $/u, '$1') ?? single;
     if (match.index > from) parts.push({ kind: 'text', text: text.slice(from, match.index) });
     if (code !== undefined) parts.push({ kind: 'code', text: code });
     else if (strong !== undefined) {
