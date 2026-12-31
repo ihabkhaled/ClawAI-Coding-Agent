@@ -3970,6 +3970,13 @@ elements.questionOther.addEventListener('input', () => {
   }
 });
 elements.questionPanel.addEventListener('keydown', (event) => {
+  const composing = event.isComposing || event.keyCode === 229;
+  const plain = !(event.shiftKey || event.ctrlKey || event.metaKey || event.repeat);
+  if (event.key === 'Enter' && event.target === elements.questionOther && plain && !composing) {
+    event.preventDefault();
+    answerQuestion();
+    return;
+  }
   if (event.key === 'Escape') {
     event.preventDefault();
     dismissQuestion();
@@ -4272,13 +4279,16 @@ elements.prompt.addEventListener('input', () => {
 });
 
 elements.prompt.addEventListener('keydown', (event) => {
+  // 229 is an input method still composing, on hosts that do not set `isComposing`.
+  if (event.keyCode === 229) return;
   if (mentionOpen() && !event.isComposing) {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       moveMention(event.key === 'ArrowDown' ? 1 : -1);
       return;
     }
-    if (event.key === 'Enter' || event.key === 'Tab') {
+    const modified = event.shiftKey || event.ctrlKey || event.metaKey;
+    if ((event.key === 'Enter' || event.key === 'Tab') && !modified) {
       event.preventDefault();
       acceptMention(mentionState.active);
       return;

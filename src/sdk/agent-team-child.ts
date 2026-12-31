@@ -97,6 +97,7 @@ export function childConfig(input: {
     backendUrl: parent.backendUrl,
     model: request.model ?? parent.model,
     provider: parent.provider,
+    modelEffort: parent.modelEffort,
     permissions: childPermissions(parent, grant, request.workspaceSubdir ?? ''),
     permissionMode: parent.permissionMode,
     allowedTools: parent.allowedTools,

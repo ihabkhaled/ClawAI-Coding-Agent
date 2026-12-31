@@ -43,11 +43,32 @@ function forcedPush(operation: string, args: Fields): boolean {
   return forceWithLease !== undefined || (typeof refspec === 'string' && /^[+:]/u.test(refspec));
 }
 
+/** A container's own command (`run` of an image) and what is piped into it. */
+function containerDestroys(args: Fields): boolean {
+  const [program, ...rest] = typeof args.image === 'string' ? strings(args.arguments) : [];
+  if (program !== undefined && isDestructiveProgram(program, rest)) return true;
+  return typeof args.stdin === 'string' && isDestructiveScript(args.stdin);
+}
+
+/** An MCP tool named for deleting, or handed a destructive command. */
+export function isDestructiveMcpCall(tool: string, args: unknown): boolean {
+  const words = tool.replaceAll(/([a-z])([A-Z])/gu, '$1 $2').toLowerCase();
+  return (
+    /(?:^|[^a-z])(?:delete|remove|destroy|drop|purge|truncate|wipe|erase|terminate|rm)(?:[^a-z]|$)/u.test(
+      words,
+    ) || holdsDestructiveCommand(args, 0)
+  );
+}
+
 /**
  * Whether a tool call runs something that, as its text shows, deletes or raises rights.
  * Text detection only; see `destructive-command.ts`.
  */
 export function isDestructiveCall(toolName: string, operation: string, args: Fields): boolean {
-  if (toolName === 'workspace.git') return forcedPush(operation, args);
+  // `git worktree remove --force` throws away what was not committed there.
+  if (toolName === 'workspace.git') {
+    return operation === 'remove-worktree' || forcedPush(operation, args);
+  }
+  if (toolName === 'workspace.container' && containerDestroys(args)) return true;
   return DESTRUCTIVE_CALL_TOOLS.has(toolName) && holdsDestructiveCommand(args, 0);
 }

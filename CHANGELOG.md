@@ -2,6 +2,16 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.193.0
+
+- Fixed: Bypass permissions also asks about deleting forms it missed: PowerShell with options before `-Command`, package runners such as `npm exec rimraf`, more git, container, cloud and database commands, removing a worktree, and an MCP tool named for deleting. `git clean -n` no longer asks. It still reads text only and cannot see inside script files.
+- Fixed: on the command line and the SDK, sub-agents, image reading and media creation use the picked model effort, and `runAgent` no longer passes on the live answer preview.
+- Fixed: a large upload that is rate limited waits as long as the server asks, up to 30 seconds.
+- Fixed: Enter while an input method is composing no longer sends or picks, Shift+Enter with the file suggestions open adds a line, and Enter answers a question's free text box.
+- Fixed: a blank answer says the model returned nothing, instead of showing an empty card.
+- Fixed: the effort levels (Low, Medium, High, Max, Ultra, xHigh) stayed in English in all 12 other languages, in the composer and in the line under an answer. They now use the web app's words.
+- Fixed: the Persian texts wrote some numbers with Persian digits; every language now uses 0-9.
+
 ## 1.192.0
 
 - Changed: Bypass permissions now asks before commands that read as deleting or needing administrator rights, such as `rm`, `sudo`, `git reset --hard` or a forced push. Ordinary commands still run. This reads the command's text and cannot see inside script files.

@@ -18,10 +18,12 @@ export const ALWAYS_DESTRUCTIVE_PROGRAMS: ReadonlySet<string> = new Set([
   'erase',
   'ri',
   'rimraf',
+  'del-cli',
   'srm',
   'sdelete',
   // Administrator rights and accounts.
   'sudo',
+  'visudo',
   'sudoedit',
   'doas',
   'su',
@@ -76,6 +78,7 @@ export const WRAPPER_PROGRAMS: ReadonlySet<string> = new Set([
   'podman',
   'docker-compose',
   'start-process',
+  'saps',
 ]);
 
 export const SHELL_KEYWORDS: ReadonlySet<string> = new Set([
@@ -98,6 +101,26 @@ export const POSIX_SHELLS: ReadonlySet<string> = new Set([
   'fish',
 ]);
 export const POWERSHELLS: ReadonlySet<string> = new Set(['powershell', 'pwsh']);
+/** `-Command` and every prefix of it, down to `-c`. */
+export const POWERSHELL_COMMAND_FLAG = /^[-/]c(?:o(?:m(?:m(?:a(?:nd?)?)?)?)?)?$/iu;
+/** PowerShell options whose next word is their value, not the script. */
+export const POWERSHELL_VALUE_FLAGS = /^[-/](?:executionpolicy|ep|ex|windowstyle|w|version|v)$/iu;
+/** Programs that can run another package's program. */
+export const PACKAGE_RUNNERS: ReadonlySet<string> = new Set([
+  'npm',
+  'pnpm',
+  'yarn',
+  'bun',
+  'uv',
+  'poetry',
+]);
+export const PACKAGE_SUBCOMMANDS: ReadonlySet<string> = new Set(['exec', 'dlx', 'x', 'run']);
+/** Run by name without `exec`, as in `yarn rimraf`. */
+export const PACKAGE_RUNNER_PROGRAMS: ReadonlySet<string> = new Set([
+  'rimraf',
+  'del-cli',
+  'prisma',
+]);
 /** Run their arguments as a script. */
 export const EVALUATORS: ReadonlySet<string> = new Set([
   'eval',
@@ -110,7 +133,7 @@ export const EVALUATORS: ReadonlySet<string> = new Set([
 ]);
 export const INTERPRETERS = /^(?:python[0-9.]*|py|node|deno|bun|perl|ruby|php)$/u;
 export const INTERPRETER_DELETES =
-  /rmtree|rm_rf|rm_r\b|rmsync|unlinksync|rmdirsync|\bos\.(?:remove|unlink|rmdir)\b|\bunlink\s*\(|\.rm\s*\(/iu;
+  /rmtree|rm_rf|rm_r\b|rmsync|unlinksync|rmdirsync|\bos\.(?:remove|unlink|rmdir)\b|\bunlink\s*\(|\.rm\s*\(|\bfile\.delete\b|\bunlink\s+['"$]|(?:system|subprocess\.\w+|exec(?:file)?(?:sync)?|spawn(?:sync)?)\s*\([^)]{0,200}\b(?:rm|rmdir|del)\b/iu;
 export const DATABASE_CLIENTS: ReadonlySet<string> = new Set([
   'psql',
   'mysql',
@@ -122,16 +145,16 @@ export const DATABASE_CLIENTS: ReadonlySet<string> = new Set([
   'cockroach',
 ]);
 export const DESTRUCTIVE_SQL =
-  /\bdrop\s+(?:database|schema|table)\b|\btruncate\s+(?:table\s+)?[\w"`[]|\bdelete\s+from\b|\bdropdatabase\b|\.drop\s*\(/iu;
+  /\bdrop\s+(?:database|schema|table|view|index|user|role|column)\b|\bdeletemany\b|\btruncate\s+(?:table\s+)?[\w"`[]|\bdelete\s+from\b|\bdropdatabase\b|\.drop\s*\(/iu;
 
-export const WINDOWS_RECURSE = /^(?:\/s|-r|-rf|-fr|-recurse|-rec)$/u;
+export const WINDOWS_RECURSE = /^(?:\/s|-rf|-fr|-r(?:e(?:c(?:u(?:r(?:se?)?)?)?)?)?)$/u;
 
 /**
  * Per program, the arguments (lower-cased, joined by one space) that make a call
  * destructive. A pattern, so a row is data and not another branch.
  */
 export const DESTRUCTIVE_ARGUMENTS: Readonly<Record<string, RegExp>> = {
-  find: /(?:^| )-delete(?: |$)|(?:^| )-(?:exec|execdir|ok) (?:\S*\/)?(?:rm|shred|unlink)(?: |$)/u,
+  find: /(?:^| )-delete(?: |$)|(?:^| )-(?:exec|execdir|ok) (?:\S*\/)?(?:rm|shred|unlink)(?: |$)|(?:^| )-(?:exec|execdir|ok) (?:ba)?sh -c .*\b(?:rm|shred|unlink)\b/u,
   format: /(?:^| )[a-z]:/u,
   dd: /(?:^| )of=/u,
   rsync: /(?:^| )--delete/u,
@@ -142,14 +165,38 @@ export const DESTRUCTIVE_ARGUMENTS: Readonly<Record<string, RegExp>> = {
   kubectl: /(?:^| )delete(?: |$)/u,
   terraform: /(?:^| )destroy(?: |$)|(?:^| )-destroy(?: |$)/u,
   'redis-cli': /(?:^| )flush(?:all|db)(?: |$)/u,
-  aws: /^s3 (?:rm|rb)(?: |$)|^s3 sync .*--delete/u,
-  gh: /^repo delete(?: |$)/u,
-  'start-process': /-verb\s+runas/u,
+  aws: /(?:^| )s3 (?:rm|rb)(?: |$)|(?:^| )s3 sync .*--delete|(?:^| )(?:terminate-instances|delete-[a-z-]+)(?: |$)/u,
+  gcloud: /(?:^| )delete(?: |$)/u,
+  az: /(?:^| )delete(?: |$)/u,
+  gh: /^(?:repo|release) delete(?: |$)|^api .*(?:-x|--method)[= ]?delete(?: |$)/u,
+  curl: /(?:^| )(?:-x|--request)[= ]?delete(?: |$)/u,
+  helm: /(?:^| )(?:uninstall|delete)(?: |$)/u,
+  tofu: /(?:^| )-?destroy(?: |$)/u,
+  pulumi: /(?:^| )destroy(?: |$)/u,
+  vssadmin: /^delete(?: |$)/u,
+  wbadmin: /^delete(?: |$)/u,
+  schtasks: /(?:^| )\/delete(?: |$)/u,
+  cipher: /(?:^| )\/w(?::|$| )/u,
+  crontab: /(?:^| )-r(?: |$)/u,
+  mysqladmin: /(?:^| )drop(?: |$)/u,
+  systemctl: /(?:^| )(?:poweroff|reboot|halt)(?: |$)/u,
+  bcdedit: /(?:^| )\/(?:set|delete|deletevalue)(?: |$)/u,
+  wevtutil: /^(?:cl|clear-log)(?: |$)/u,
+  apt: /(?:^| )(?:remove|purge|autoremove)(?: |$)/u,
+  'apt-get': /(?:^| )(?:remove|purge|autoremove)(?: |$)/u,
+  yum: /(?:^| )(?:remove|erase)(?: |$)/u,
+  dnf: /(?:^| )(?:remove|erase)(?: |$)/u,
+  apk: /^del(?: |$)/u,
+  brew: /^(?:uninstall|remove)(?: |$)/u,
+  winget: /^(?:uninstall|remove)(?: |$)/u,
+  choco: /^uninstall(?: |$)/u,
+  'start-process': /-verb[: ]\s*runas/u,
+  saps: /-verb[: ]\s*runas/u,
   npm: /^unpublish(?: |$)/u,
   prisma: /^migrate reset(?: |$)|--force-reset|--accept-data-loss/u,
   docker:
-    /(?:^| )(?:prune|volume rm|rm -f|rm --force)(?: |$)|(?:^| )down(?: .*)? (?:-v|--volumes)(?: |$)/u,
-  podman: /(?:^| )(?:prune|volume rm|rm -f|rm --force)(?: |$)/u,
+    /(?:^| )(?:prune|volume rm|rmi|rm -f|rm --force)(?: |$)|(?:^| )down(?: .*)? (?:-v|--volumes)(?: |$)/u,
+  podman: /(?:^| )(?:prune|volume rm|rmi|rm -f|rm --force)(?: |$)/u,
   'docker-compose': /(?:^| )down(?: .*)? (?:-v|--volumes)(?: |$)/u,
 };
 
@@ -169,4 +216,15 @@ export const DESTRUCTIVE_GIT: Readonly<Record<string, RegExp>> = {
   stash: /^(?:drop|clear)(?: |$)/u,
   worktree: /^remove .*(?:-f|--force)(?: |$)/u,
   'update-ref': /(?:^| )-d(?: |$)/u,
+  reflog: /^(?:expire|delete)(?: |$)/u,
+  remote: /^(?:remove|rm)(?: |$)/u,
+  'read-tree': /(?:^| )--reset(?: |$)/u,
+  gc: /(?:^| )--prune(?:=|$| )/u,
+};
+
+/** Git forms where only the capital (or `--force`) overwrites; matched before lower-casing. */
+export const DESTRUCTIVE_GIT_CASED: Readonly<Record<string, RegExp>> = {
+  switch: /(?:^| )(?:-C|--force-create)(?: |$)/u,
+  checkout: /(?:^| )-B(?: |$)/u,
+  branch: /(?:^| )(?:-M|-f|--force)(?: |$)/u,
 };

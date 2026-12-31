@@ -390,7 +390,7 @@ export class RuntimeUiProjector {
       );
       return this.answer.length === 0 ? blocked : `${this.answer}\n\n${blocked}`;
     }
-    return this.answer.length === 0
+    return this.answer.trim().length === 0
       ? vscode.l10n.t('The ClawAI run finished without producing an answer.')
       : this.answer;
   }

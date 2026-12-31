@@ -9,6 +9,7 @@ import {
   CHUNKED_UPLOAD_ATTEMPTS,
   CHUNKED_UPLOAD_CHUNK_CHARS,
   CHUNKED_UPLOAD_COMPLETE_TIMEOUT_MS,
+  CHUNKED_UPLOAD_RETRY_AFTER_CAP_MS,
   CHUNKED_UPLOAD_RETRY_BASE_MS,
   CHUNKED_UPLOAD_THRESHOLD_BYTES,
 } from './file-client.constants';
@@ -49,7 +50,14 @@ async function sendChunk(
     } catch (error: unknown) {
       signal?.throwIfAborted();
       if (attempt >= CHUNKED_UPLOAD_ATTEMPTS || isFinalRefusal(error)) throw error;
-      await pause(CHUNKED_UPLOAD_RETRY_BASE_MS * 2 ** (attempt - 1), signal);
+      const asked = (error as { retryAfterMs?: number }).retryAfterMs ?? 0;
+      await pause(
+        Math.max(
+          CHUNKED_UPLOAD_RETRY_BASE_MS * 2 ** (attempt - 1),
+          Math.min(asked, CHUNKED_UPLOAD_RETRY_AFTER_CAP_MS),
+        ),
+        signal,
+      );
     }
   }
 }

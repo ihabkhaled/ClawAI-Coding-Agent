@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import { RUNTIME_MODEL_PREVIEW_EVENT } from '../core/runtime/runtime-answer-preview.constants';
 import { runHeadlessSession } from '../headless/headless-session';
 import { HeadlessTransport, sha256 } from '../headless/headless-transport';
 
@@ -163,6 +164,8 @@ export async function runAgent(options: AgentRunOptions): Promise<AgentRunResult
       now,
       deadlineMs: input.timeLeftMs(),
       onEvent: (event) => {
+        // The live preview is for the panel and may still be withdrawn.
+        if (event.type === RUNTIME_MODEL_PREVIEW_EVENT) return;
         // An ending that a fallback or a retry can still take over is held back:
         // the caller would see a failure that the run then recovers from.
         if (

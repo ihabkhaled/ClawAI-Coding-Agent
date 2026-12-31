@@ -4968,6 +4968,17 @@ function translate(locale, message) {
   );
 }
 
+// Numbers are Latin digits in every language of this product, Persian included.
+function latinDigits(text) {
+  return text.replace(/[\u0660-\u0669\u06F0-\u06F9]/gu, (digit) =>
+    String(digit.codePointAt(0) & 0xf),
+  );
+}
+
+function localized(locale, message) {
+  return latinDigits(translate(locale, message));
+}
+
 function writeJson(path, value) {
   writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
 }
@@ -4984,12 +4995,12 @@ for (const locale of Object.keys(localeNames)) {
   const packageMessages = {};
   for (const [key, value] of Object.entries(englishPackage)) {
     const source = packageKeyTranslations[key] ?? value;
-    packageMessages[key] = translate(locale, source);
+    packageMessages[key] = localized(locale, source);
   }
   writeJson(join(root, `package.nls.${locale}.json`), packageMessages);
   writeJson(
     join(root, 'l10n', `bundle.l10n.${locale}.json`),
-    Object.fromEntries(runtime.map((message) => [message, translate(locale, message)])),
+    Object.fromEntries(runtime.map((message) => [message, localized(locale, message)])),
   );
 }
 

@@ -1,6 +1,13 @@
-// Said under an answer whose model lacks the picked effort level.
+// Effort level names and the line said under an answer whose model lacks the picked level.
+// The level words are the web app's own, so both products name a level the same way.
 export const effortTranslations = {
   ar: {
+    Low: 'منخفض',
+    Medium: 'متوسط',
+    High: 'عالٍ',
+    Max: 'الأقصى',
+    Ultra: 'فائق',
+    xHigh: 'عالٍ جدًا',
     'Run size': 'حجم التشغيل',
     'Model effort': 'جهد النموذج',
     'How hard the model thinks. Higher costs more.': 'مقدار تفكير النموذج. المستوى الأعلى أغلى.',
@@ -15,6 +22,12 @@ export const effortTranslations = {
       'النموذج المحدد لا يدعم مستوى الجهد {0}، فأجاب كالمعتاد.',
   },
   de: {
+    Low: 'Niedrig',
+    Medium: 'Mittel',
+    High: 'Hoch',
+    Max: 'Maximal',
+    Ultra: 'Ultra',
+    xHigh: 'Sehr hoch',
     'Run size': 'Laufumfang',
     'Model effort': 'Denkaufwand des Modells',
     'How hard the model thinks. Higher costs more.':
@@ -30,6 +43,12 @@ export const effortTranslations = {
       'Das gewählte Modell kennt die Denkstufe {0} nicht und antwortete wie gewohnt.',
   },
   es: {
+    Low: 'Bajo',
+    Medium: 'Medio',
+    High: 'Alto',
+    Max: 'Máximo',
+    Ultra: 'Ultra',
+    xHigh: 'Muy alto',
     'Run size': 'Tamaño de ejecución',
     'Model effort': 'Esfuerzo del modelo',
     'How hard the model thinks. Higher costs more.':
@@ -45,6 +64,12 @@ export const effortTranslations = {
       'El modelo elegido no tiene el nivel de esfuerzo {0}, así que respondió como siempre.',
   },
   fa: {
+    Low: 'کم',
+    Medium: 'متوسط',
+    High: 'زیاد',
+    Max: 'حداکثر',
+    Ultra: 'اولترا',
+    xHigh: 'خیلی زیاد',
     'Run size': 'اندازه اجرا',
     'Model effort': 'تلاش مدل',
     'How hard the model thinks. Higher costs more.': 'میزان فکر کردن مدل. سطح بالاتر گران‌تر است.',
@@ -59,6 +84,12 @@ export const effortTranslations = {
       'مدل انتخابی سطح تلاش {0} ندارد و مثل همیشه پاسخ داد.',
   },
   fr: {
+    Low: 'Faible',
+    Medium: 'Moyen',
+    High: 'Élevé',
+    Max: 'Max',
+    Ultra: 'Ultra',
+    xHigh: 'Très élevé',
     'Run size': 'Taille de l’exécution',
     'Model effort': 'Effort du modèle',
     'How hard the model thinks. Higher costs more.':
@@ -74,6 +105,12 @@ export const effortTranslations = {
       "Le modèle choisi n'a pas l'effort {0} ; il a répondu comme d'habitude.",
   },
   hi: {
+    Low: 'कम',
+    Medium: 'मध्यम',
+    High: 'उच्च',
+    Max: 'अधिकतम',
+    Ultra: 'अल्ट्रा',
+    xHigh: 'बहुत उच्च',
     'Run size': 'रन का आकार',
     'Model effort': 'मॉडल का प्रयास',
     'How hard the model thinks. Higher costs more.': 'मॉडल कितना सोचता है। ऊँचा स्तर महँगा है।',
@@ -88,6 +125,12 @@ export const effortTranslations = {
       'चुने गए मॉडल में {0} प्रयास स्तर नहीं है, इसलिए इसने सामान्य रूप से जवाब दिया।',
   },
   it: {
+    Low: 'Basso',
+    Medium: 'Medio',
+    High: 'Alto',
+    Max: 'Massimo',
+    Ultra: 'Ultra',
+    xHigh: 'Molto alto',
     'Run size': 'Dimensione dell’esecuzione',
     'Model effort': 'Impegno del modello',
     'How hard the model thinks. Higher costs more.':
@@ -103,6 +146,12 @@ export const effortTranslations = {
       'Il modello scelto non ha il livello di impegno {0}, quindi ha risposto come al solito.',
   },
   ja: {
+    Low: '低',
+    Medium: '中',
+    High: '高',
+    Max: '最大',
+    Ultra: 'ウルトラ',
+    xHigh: '特高',
     'Run size': '実行の規模',
     'Model effort': 'モデルの思考レベル',
     'How hard the model thinks. Higher costs more.':
@@ -118,6 +167,12 @@ export const effortTranslations = {
       '選択したモデルには思考レベル {0} がないため、通常どおり回答しました。',
   },
   pt: {
+    Low: 'Baixo',
+    Medium: 'Médio',
+    High: 'Alto',
+    Max: 'Máximo',
+    Ultra: 'Ultra',
+    xHigh: 'Muito alto',
     'Run size': 'Tamanho da execução',
     'Model effort': 'Esforço do modelo',
     'How hard the model thinks. Higher costs more.':
@@ -133,6 +188,12 @@ export const effortTranslations = {
       'O modelo escolhido não tem o nível de esforço {0}, por isso respondeu como de costume.',
   },
   ru: {
+    Low: 'Низкое',
+    Medium: 'Среднее',
+    High: 'Высокое',
+    Max: 'Максимум',
+    Ultra: 'Ультра',
+    xHigh: 'Очень высокое',
     'Run size': 'Объём запуска',
     'Model effort': 'Усилие модели',
     'How hard the model thinks. Higher costs more.':
@@ -148,6 +209,12 @@ export const effortTranslations = {
       'У выбранной модели нет уровня усилия {0}, поэтому она ответила как обычно.',
   },
   th: {
+    Low: 'ต่ำ',
+    Medium: 'ปานกลาง',
+    High: 'สูง',
+    Max: 'สูงสุด',
+    Ultra: 'อัลตรา',
+    xHigh: 'สูงมาก',
     'Run size': 'ขนาดการรัน',
     'Model effort': 'ระดับการคิดของโมเดล',
     'How hard the model thinks. Higher costs more.': 'โมเดลคิดมากแค่ไหน ยิ่งสูงยิ่งมีค่าใช้จ่าย',
@@ -162,6 +229,12 @@ export const effortTranslations = {
       'โมเดลที่เลือกไม่มีระดับการคิด {0} จึงตอบตามปกติ',
   },
   zh: {
+    Low: '低',
+    Medium: '中',
+    High: '高',
+    Max: '最大',
+    Ultra: '超高',
+    xHigh: '很高',
     'Run size': '运行规模',
     'Model effort': '模型思考强度',
     'How hard the model thinks. Higher costs more.': '模型思考的深度。越高费用越多。',

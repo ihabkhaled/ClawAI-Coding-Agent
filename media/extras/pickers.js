@@ -330,6 +330,7 @@
 
   /** Arrows and Enter from the search box act on the first match. */
   function fromSearch(event) {
+    if (event.isComposing || event.keyCode === 229) return;
     if (event.key !== 'ArrowDown' && event.key !== 'Enter') return;
     const first = [...open.panel.querySelectorAll('.picker-row:not(:disabled)')].find(
       (row) => row.hidden !== true,

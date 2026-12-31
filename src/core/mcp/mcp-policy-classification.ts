@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { isDestructiveMcpCall } from '../destructive-command-call';
+
 import type { PolicyRequest, PolicySubject } from '../policy-v2';
 
 type McpClassification = Pick<PolicyRequest, 'effect' | 'risk' | 'reversible'>;
@@ -22,6 +24,7 @@ const mcpSubjectArgumentsSchema = z
   .object({
     server: z.string().min(1).max(200).optional(),
     tool: z.string().min(1).max(200).optional(),
+    arguments: z.unknown().optional(),
   })
   .loose();
 
@@ -38,5 +41,15 @@ export function mcpPolicySubject(
   const parts = parsed.success
     ? ['mcp', parsed.data.server, parsed.data.tool].filter((part) => part !== undefined)
     : ['mcp'];
-  return { tool: toolName, operation, paths: [], domains: [], command: parts.join(' ') };
+  const called = operation === 'call' && parsed.success ? parsed.data : undefined;
+  return {
+    tool: toolName,
+    operation,
+    paths: [],
+    domains: [],
+    command: parts.join(' '),
+    ...(called?.tool !== undefined && isDestructiveMcpCall(called.tool, called.arguments)
+      ? { destructiveCommand: true }
+      : {}),
+  };
 }

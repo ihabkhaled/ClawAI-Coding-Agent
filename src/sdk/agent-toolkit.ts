@@ -1,3 +1,4 @@
+import { effortFetch } from '../core/effort-header';
 import { RUNTIME_ENGINE_ON_BY_DEFAULT } from '../core/runtime/runtime-chat-route.constants';
 
 import { AGENT_SDK_DEFAULTS } from './agent-sdk.constants';
@@ -144,7 +145,7 @@ function researchParts(
             httpVision(
               backendUrl,
               token,
-              undefined,
+              effortFetch(() => config.modelEffort),
               {},
               {
                 runtimeV2: config.vision.runtimeV2 ?? RUNTIME_ENGINE_ON_BY_DEFAULT,
@@ -173,7 +174,13 @@ function deliveryParts(
       : mediaCreationToolkit({
           workspace: config.workspaceRoot,
           permissions,
-          port: config.createMedia.port ?? httpMediaCreation(backendUrl, token),
+          port:
+            config.createMedia.port ??
+            httpMediaCreation(
+              backendUrl,
+              token,
+              effortFetch(() => config.modelEffort),
+            ),
         }),
     config.fileCreation === true
       ? fileCreationToolkit({

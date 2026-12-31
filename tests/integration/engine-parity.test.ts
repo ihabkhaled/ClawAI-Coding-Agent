@@ -283,7 +283,7 @@ describe('an empty model reply (the one known difference in wording)', () => {
     const old = await on(false, { context, route, script: 'empty' });
     const next = await on(true, { context, route, script: 'empty' });
     expect(reached(next.turns)).toEqual(reached(old.turns));
-    expect(old.seen.answer).toBe('');
+    expect(old.seen.answer).toBe('The model returned an empty answer.');
     expect(next.seen.answer).toBe('The ClawAI run finished without producing an answer.');
   });
 });

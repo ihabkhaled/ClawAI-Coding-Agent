@@ -3,6 +3,7 @@ import {
   DATABASE_CLIENTS,
   DESTRUCTIVE_ARGUMENTS,
   DESTRUCTIVE_GIT,
+  DESTRUCTIVE_GIT_CASED,
   DESTRUCTIVE_MAX_CHARACTERS,
   DESTRUCTIVE_MAX_DEPTH,
   DESTRUCTIVE_MAX_SUFFIXES,
@@ -10,7 +11,12 @@ import {
   EVALUATORS,
   INTERPRETER_DELETES,
   INTERPRETERS,
+  PACKAGE_RUNNER_PROGRAMS,
+  PACKAGE_RUNNERS,
+  PACKAGE_SUBCOMMANDS,
   POSIX_SHELLS,
+  POWERSHELL_COMMAND_FLAG,
+  POWERSHELL_VALUE_FLAGS,
   POWERSHELLS,
   SHELL_KEYWORDS,
   WINDOWS_RECURSE,
@@ -28,8 +34,9 @@ import {
 
 const PROGRAM_SUFFIX = /\.(?:exe|cmd|bat|com|ps1)$/u;
 const ASSIGNMENT = /^[A-Za-z_]\w*=/u;
-const SEPARATORS = new Set([';', '&', '|', '\n', '(', ')', '{', '}']);
-const BLANKS = new Set([' ', '\t', '\r', '<', '>']);
+// A carriage return is the Enter key in text typed into a terminal, so it ends a command.
+const SEPARATORS = new Set([';', '&', '|', '\n', '\r', '(', ')', '{', '}']);
+const BLANKS = new Set([' ', '\t', '<', '>']);
 
 interface Lexed {
   readonly commands: string[][];
@@ -92,35 +99,73 @@ function programNames(word: string): readonly string[] {
   return [...new Set(spellings)];
 }
 
-/** The git subcommand and what follows it, past `-C dir`, `-c key=value` and other options. */
-function gitDestroys(args: readonly string[]): boolean {
+/** Where the git subcommand is, past `-C dir`, `-c key=value` and other options. */
+function gitSubcommandAt(args: readonly string[]): number {
   let index = 0;
   while (args[index]?.startsWith('-') === true) {
-    index += args[index] === '-C' || args[index] === '-c' ? 2 : 1;
+    index += ['-C', '-c', '--git-dir', '--work-tree', '--namespace'].includes(args[index] ?? '')
+      ? 2
+      : 1;
   }
-  const rule = DESTRUCTIVE_GIT[args[index]?.toLowerCase() ?? ''];
-  if (rule === undefined) return false;
+  return index;
+}
+
+/** `rebase --exec "rm x"` and `submodule foreach "rm x"` hand a script to a shell. */
+function gitRunsDestructive(sub: string, rest: readonly string[], depth: number): boolean {
+  if (sub !== 'rebase' && sub !== 'submodule') return false;
+  return rest.some(
+    (arg) => scriptDestroys(arg.replace(/^--exec=/u, ''), depth + 1) || tailDestroys(rest, depth),
+  );
+}
+
+function gitDestroys(args: readonly string[], depth: number): boolean {
+  const index = gitSubcommandAt(args);
+  const sub = args[index]?.toLowerCase() ?? '';
   const rest = args.slice(index + 1);
-  // `git branch -D` and `git clean -fdX` are told apart from `-d` by nothing that matters here.
-  return rule.test(rest.join(' ').toLowerCase());
+  if (gitRunsDestructive(sub, rest, depth)) return true;
+  // `-C`, `-B` and `-M` overwrite a branch; their lower-case forms do not.
+  if (DESTRUCTIVE_GIT_CASED[sub]?.test(rest.join(' ')) === true) return true;
+  // A dry run removes nothing.
+  if (sub === 'clean' && rest.some((arg) => /^(?:--dry-run|-[a-z]*n[a-z]*)$/iu.test(arg))) {
+    return false;
+  }
+  return DESTRUCTIVE_GIT[sub]?.test(rest.join(' ').toLowerCase()) === true;
+}
+
+/**
+ * PowerShell's script: what follows `-Command` (or a short form), else the words left once the
+ * options and their values are dropped.
+ */
+function powershellScript(args: readonly string[]): string {
+  const at = args.findIndex((arg) => POWERSHELL_COMMAND_FLAG.test(arg));
+  if (at >= 0) return args.slice(at + 1).join(' ');
+  return args
+    .filter(
+      (arg, index) =>
+        !arg.startsWith('-') &&
+        !arg.startsWith('/') &&
+        !POWERSHELL_VALUE_FLAGS.test(args[index - 1] ?? ''),
+    )
+    .join(' ');
 }
 
 /** `-c`, `/c`, `-Command`: what a shell was handed to run, or undefined when it reads stdin or a file. */
 function shellScript(name: string, args: readonly string[]): string | undefined {
   if (name === 'cmd') {
-    const at = args.findIndex((arg) => /^\/[ck]/iu.test(arg));
-    return at < 0 ? undefined : [args[at]?.slice(2), ...args.slice(at + 1)].join(' ');
+    // Git Bash doubles the slash: `cmd //c`.
+    const at = args.findIndex((arg) => /^\/{1,2}[ck]/iu.test(arg));
+    return at < 0 ? undefined : [args[at]?.replace(/^\/+./u, ''), ...args.slice(at + 1)].join(' ');
   }
   if (POSIX_SHELLS.has(name)) {
     const at = args.findIndex((arg) => /^-[a-z]*c[a-z]*$/u.test(arg));
     return at < 0 ? undefined : args[at + 1];
   }
-  return args.filter((arg) => !arg.startsWith('-') && !arg.startsWith('/')).join(' ');
+  return powershellScript(args);
 }
 
 function shellDestroys(name: string, args: readonly string[], depth: number): boolean {
   // An encoded command hides what it runs, so it is asked about.
-  if (POWERSHELLS.has(name) && args.some((arg) => /^-e(?:c|n[a-z]*)?$/iu.test(arg))) return true;
+  if (POWERSHELLS.has(name) && args.some((arg) => /^[-/]e(?:c|n[a-z]*)?$/iu.test(arg))) return true;
   const script = shellScript(name, args);
   return script !== undefined && script !== '' && scriptDestroys(script, depth + 1);
 }
@@ -133,17 +178,37 @@ function recurses(arg: string): boolean {
   return WINDOWS_RECURSE.test(arg.toLowerCase());
 }
 
+/** Destructive by its name alone, whatever follows. */
+function namedDestructive(name: string): boolean {
+  // The last form is `[IO.File]::Delete(...)` and `(Get-Item x).Delete()`.
+  return (
+    ALWAYS_DESTRUCTIVE_PROGRAMS.has(name) ||
+    /^(?:remove-(?!variable$)[a-z]|(?:uninstall|unregister)-[a-z]|mkfs)|::delete$|^(?:\$[\w.]*)?\.delete$/u.test(
+      name,
+    )
+  );
+}
+
 function programDestroys(name: string, args: readonly string[], depth: number): boolean {
   const joined = args.join(' ').toLowerCase();
-  if (ALWAYS_DESTRUCTIVE_PROGRAMS.has(name) || /^(?:remove-[a-z]|mkfs)/u.test(name)) return true;
+  if (namedDestructive(name)) return true;
+  if (PACKAGE_RUNNERS.has(name) && runnerDestroys(args, depth)) return true;
   // Without a recursive switch these remove an empty folder only.
   if (name === 'rmdir' || name === 'rd') return args.some(recurses);
-  if (name === 'git') return gitDestroys(args);
+  if (name === 'git') return gitDestroys(args, depth);
   if (isShell(name)) return shellDestroys(name, args, depth);
   if (EVALUATORS.has(name)) return evaluatorDestroys(args, depth);
   if (INTERPRETERS.test(name)) return INTERPRETER_DELETES.test(joined);
   if (DATABASE_CLIENTS.has(name)) return sqlDestroys(joined);
   return DESTRUCTIVE_ARGUMENTS[name]?.test(joined) === true;
+}
+
+/** `npm exec rimraf`, `pnpm dlx x`, `uv run rm`, `yarn prisma migrate reset`. */
+function runnerDestroys(args: readonly string[], depth: number): boolean {
+  const at = args.findIndex((arg) => !arg.startsWith('-'));
+  const word = args[at]?.toLowerCase() ?? '';
+  if (PACKAGE_SUBCOMMANDS.has(word)) return tailDestroys(args.slice(at + 1), depth);
+  return PACKAGE_RUNNER_PROGRAMS.has(word) && tailDestroys(args.slice(at), depth);
 }
 
 /**

@@ -172,7 +172,11 @@ export class ChatParticipantService {
       if (result.contextReceipt !== undefined) {
         this.state.update({ contextReceipt: result.contextReceipt });
       }
-      response.markdown(result.content);
+      response.markdown(
+        result.content.trim().length === 0
+          ? vscode.l10n.t('The model returned an empty answer.')
+          : result.content,
+      );
     } catch (error: unknown) {
       await this.handleError(error, admission, response);
     } finally {

@@ -11,6 +11,7 @@ import {
   formatCompareResponse,
   modelSelectionLabel,
 } from './agent-coordinator-prompts';
+import { withAnswerText } from './answer-text';
 import { offerChatFile } from './chat-file-offer';
 import { runCompare } from './compare-stream-collector';
 import { generationConcurrencyKey } from './generation-scheduler';
@@ -166,7 +167,7 @@ export class PromptExecutionService {
           if (result.contextReceipt !== undefined) {
             this.dependencies.state.update({ contextReceipt: result.contextReceipt });
           }
-          await this.dependencies.view()?.postResult(result, requestId);
+          await this.dependencies.view()?.postResult(withAnswerText(result), requestId);
           this.offerFile(result.threadId);
         } catch (error: unknown) {
           await attachmentLease.rollback();
@@ -370,7 +371,7 @@ export class PromptExecutionService {
         if (result.contextReceipt !== undefined) {
           this.dependencies.state.update({ contextReceipt: result.contextReceipt });
         }
-        await this.dependencies.view()?.postResult(result, requestId);
+        await this.dependencies.view()?.postResult(withAnswerText(result), requestId);
       },
       {
         concurrencyKey: generationConcurrencyKey(sessionId, admission.threadId),
