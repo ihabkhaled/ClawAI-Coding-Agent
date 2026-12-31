@@ -20,7 +20,7 @@ Some words have two meanings here (turn, receipt, grant, flagship, hook, marketp
 - **Approval card** - the "Approval required" card in the chat. It shows the real effect of the call (the full command, request, statement or typed text), with Approve, Reject, or **Always allow in this workspace** for routine access. See [permission modes](features/permission-modes-approvals.md).
 - **Approval mode (permission mode)** - how much the agent may do without asking: Plan, Manual (default), Accept edits, Auto, Strict (`clawAI.permissionMode`). A repository setting can only make it stricter. See [permission modes](features/permission-modes-approvals.md) and [PERMISSION_MATRIX](../PERMISSION_MATRIX.md).
 - **Ask from a code comment** - type a comment that ends in `AI!` (do it) or `AI?` (answer) and save the file; off by default (`clawAI.commentRequests.enabled`). See [comment requests](features/comment-requests.md).
-- **Attachment** - a file, image, document or voice note added to a message. Limits: 10 files, 25 MiB each, 50 MiB in total. See [vision and attachments](features/vision-attachments-media.md).
+- **Attachment** - a file, image, document or voice note added to a message. Limits: 10 files, 50 MiB each, 100 MiB in total. See [vision and attachments](features/vision-attachments-media.md).
 - **AUTO** - the default routing mode (`clawAI.routingMode`). The backend picks a model for each message. See [models](features/models-routing-compare.md).
 - **Auto** (stored as `AUTONOMOUS_SCOPED`, formerly shown as Autonomous Scoped) - routine edits and commands inside the workspace go through; commit, push, delete and MCP calls still ask, and protected paths always ask. See [permission modes](features/permission-modes-approvals.md).
 

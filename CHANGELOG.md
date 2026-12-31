@@ -2,6 +2,11 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.190.0
+
+- Fixed: pressing Stop while an attachment was being sent or checked could leave the file, or a half-open upload, on the server. It is now removed.
+- Fixed: the command line (`stream-json`) and the SDK no longer emit the live answer preview. That text is for the panel and may still be withdrawn.
+
 ## 1.189.0
 
 - Added: on a server that supports it, a link you paste in a chat question is read, and an attachment too large for the model is read in parts, also in agent runs. Text read this way makes later changes ask first. Not used in bypass mode. From the command line and the SDK, links are read in `plan` mode.

@@ -1,7 +1,7 @@
 import {
   RUNTIME_MODEL_PREVIEW_EVENT,
   RUNTIME_PREVIEW_MAX_CHARACTERS,
-} from './runtime-answer-preview.constants';
+} from '../core/runtime/runtime-answer-preview.constants';
 
 import type { RuntimeEvent } from '../core/runtime/runtime-protocol.schemas';
 

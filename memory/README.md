@@ -307,3 +307,4 @@ GitHub keeps `refs/pull/*` of closed pull requests: only GitHub Support can purg
 - A live run against the shared dev stack dies when another agent edits the main folder: the containers compile it as it
   is. Mount the services from a detached worktree that matches the images, and restore them after (2026-12-30).
 - `npm audit` learns of an advisory later than OSV-Scanner on GitHub: a green `security:check` can still turn red after the push. A red OSV line in the monorepo means this lockfile needs the same look before shipping (2026-12-30, `js-yaml`).
+- Aborting a request that creates something does not undo it: the server finishes and the id is lost. Send it without the signal and delete what comes back (2026-12-31, uploads).

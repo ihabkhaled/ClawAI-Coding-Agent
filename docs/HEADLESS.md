@@ -909,6 +909,8 @@ editor. A bad flag is exit 2; everything else (including "nothing found") is exi
 
 ## Events
 
+The live answer preview (`model.preview`) is not an event here: it is for the panel and may still be withdrawn.
+
 `--output-format stream-json` writes one JSON object per line, in order. The schema is
 [`schemas/clawai-headless-events.schema.json`](../schemas/clawai-headless-events.schema.json)
 and `tests/unit/headless-event-schema.test.ts` validates real runs against it.

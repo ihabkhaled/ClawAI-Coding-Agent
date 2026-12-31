@@ -2,6 +2,12 @@
 
 This file holds the engineering log for 1.98.0, 1.99.0 and 1.169.0: internal notes, decisions and verification detail. It was not kept for the releases between them (checked 2026-12-24). For those releases the detail is in [`docs/changes/`](../changes/), the commit messages and the longer entries of the changelog. Why it stopped: _Unknown - ask the owner and record the answer._ The short, user-facing release notes are in [CHANGELOG.md](../../CHANGELOG.md).
 
+## 1.190.0
+
+- `src/backend/file-client.ts`: the single upload, chunked `init` and `complete` are sent without the Stop signal (`createUnlessStopped`). Stop still ends the wait at once; the file or session the server then answers with is deleted.
+- `src/sdk/agent-events.ts` drops `model.preview`. The event name moved to `src/core/runtime/runtime-answer-preview.constants.ts`.
+- New socket tests: `tests/integration/big-attachment-upload.e2e.test.ts`, `tests/integration/links-effort-preview.e2e.test.ts`.
+
 ## 1.189.0
 
 - New start field `outsideReading` (`src/core/outside-reading.ts`), sent only when the server names it in `startFields`. The thread is marked in `webText` before the run starts, as for server web research (ADR 0032). The SDK adds `typedWords` to the run call options; in `plan` mode `runAgent` reads `startFields` and sends `outsideReading`, `readOnly` and `clientIntent` (`src/sdk/outside-reading-start.ts`).

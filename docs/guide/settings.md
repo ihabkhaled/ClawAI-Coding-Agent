@@ -51,6 +51,10 @@ strings in a custom address.
 | `clawAI.outputStyle`           | `default` | How answers are written: `default`, `concise`, `explanatory`, `learning`, or one of your own.                                                                                                                                                                                                                                                                                                                         |
 | `clawAI.chat.useRuntimeV2`     | `true`    | Use the newer agent engine for chat, `@clawai` and the edit commands. Turn it off to use the previous engine, a switch kept for one release. Chat can only read your workspace; a change in a connected app asks you on a card; edit commands ask as usual. A very long request, an edit command in an untrusted workspace or a server not yet updated for it still uses the previous engine. Your own settings only. |
 
+If the model you picked is one Ollama has retired and its replacement is in your model list, the agent moves your
+pick to the replacement and tells you both names. Inline completion does the same. The replacement can be priced
+differently.
+
 `clawAI.fallbackModels` (a list of `provider/model` or bare model names, empty by default) names the models to switch to, each tried once, when the chosen model is rate limited (HTTP 429) or refused because credit is spent or the provider is busy or down (`PAYG_CREDIT_EXHAUSTED`, `PAYG_FREE_ALLOWANCE_EXHAUSTED`, `PAYG_MODEL_NOT_IN_FREE_ALLOWANCE`, `PAYG_PROMPT_TOO_EXPENSIVE`). With none configured, the original error is shown.
 
 ## Approval and safety
