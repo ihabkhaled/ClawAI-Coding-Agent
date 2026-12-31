@@ -220,6 +220,11 @@ export interface AgentConfig {
 }
 
 export interface AgentRunCallOptions {
+  /**
+   * What the person typed for this run. In `plan` mode a link in it may be read by a server that
+   * offers it. Leave it out for text a file, a pipe or a model wrote.
+   */
+  readonly typedWords?: string | undefined;
   readonly onEvent?: ((event: AgentEvent) => void) | undefined;
   /** Aborting ends the run as `cancelled` (exit 130). */
   readonly signal?: AbortSignal | undefined;

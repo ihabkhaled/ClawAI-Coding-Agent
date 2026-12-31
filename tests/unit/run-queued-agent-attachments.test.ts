@@ -105,6 +105,28 @@ describe('a queued agent run carries its attachments', () => {
     expect('fileIds' in (harness.studioExecute.mock.calls[0]?.[0] ?? {})).toBe(false);
   });
 
+  it('asks the server to read a large attachment, never in bypass mode', async () => {
+    const carried = async (permissionMode: string): Promise<unknown> => {
+      const harness = parts({ attachmentLease: lease(['file-1']) });
+      Object.assign(harness.parts.state.snapshot, {
+        permissionMode,
+        runtime: {
+          protocolSelection: {
+            mode: 'runtime-v2',
+            descriptor: { startFields: { outsideReading: true } },
+          },
+        },
+      });
+      await runQueuedAgent(harness.parts, view, input([{ name: 'a.md' }]));
+      return harness.studioExecute.mock.calls[0]?.[0];
+    };
+
+    expect(await carried('AUTONOMOUS_SCOPED')).toMatchObject({
+      carriers: { outsideReading: true },
+    });
+    expect(await carried('BYPASS_PERMISSIONS')).not.toHaveProperty('carriers');
+  });
+
   it('accepts the lease only once the run has settled', async () => {
     const attachmentLease = lease(['file-1']);
     const harness = parts({ attachmentLease });

@@ -260,6 +260,7 @@ async function runMessage(chat: Chat, text: string): Promise<void> {
   try {
     const result = await chat.agent.run(prompt, {
       title: 'Chat',
+      typedWords: text,
       maxTurns: chat.invocation.maxTurns,
       maxToolCalls: chat.invocation.maxToolCalls,
       maxDurationMs: chat.invocation.maxDurationMs,

@@ -1,4 +1,5 @@
 import { contextualPrompt } from '../core/context-prompt';
+import { outsideReadingField } from '../core/outside-reading';
 import { namesRouterMode } from '../core/runtime/runtime-chat-route';
 import { RUNTIME_START_CLIENT_INTENT_CHARACTERS } from '../core/runtime/runtime-chat-route.constants';
 import { WEB_RESEARCH_ASKED_NOTE, WEB_TEXT_TOOL_NAME } from '../core/web-text.constants';
@@ -57,7 +58,11 @@ export async function runQueuedAgent(
   const context = explicitContext(parts, queuedInput);
   const carriers = startCarriers(
     parts,
-    { content: typed ?? queuedInput.content, selection: queuedInput.selection },
+    {
+      content: typed ?? queuedInput.content,
+      selection: queuedInput.selection,
+      attachments: queuedInput.attachments,
+    },
     context.carriers,
   );
   await runStudioRequest(
@@ -124,18 +129,36 @@ function explicitContext(
 
 function startCarriers(
   parts: QueuedAgentParts,
-  { content, selection }: Pick<QueuedAgentInput['queuedInput'], 'content' | 'selection'>,
+  {
+    content,
+    selection,
+    attachments,
+  }: Pick<QueuedAgentInput['queuedInput'], 'content' | 'selection'> & {
+    readonly attachments: readonly unknown[] | undefined;
+  },
   context: { workspaceContext: string } | undefined,
 ): {
   workspaceContext?: string;
   routingMode?: typeof selection.routingMode;
   clientIntent?: string;
+  outsideReading?: true;
 } {
   const { protocolSelection } = parts.state.snapshot.runtime;
-  const takesIntent =
-    protocolSelection.mode === 'runtime-v2' &&
-    protocolSelection.descriptor.startFields?.clientIntent === true;
+  const fields =
+    protocolSelection.mode === 'runtime-v2' ? protocolSelection.descriptor.startFields : undefined;
+  const takesIntent = fields?.clientIntent === true;
+  // This run may write, so only its attachments are read by the server.
+  const reading =
+    fields?.outsideReading === true
+      ? outsideReadingField({
+          typed: content,
+          attachments,
+          writes: true,
+          permissionMode: parts.state.snapshot.permissionMode,
+        })
+      : {};
   return {
+    ...reading,
     ...context,
     ...(namesRouterMode(selection.routingMode) ? { routingMode: selection.routingMode } : {}),
     // The server stores this as what the person typed, so a reopened chat shows that.

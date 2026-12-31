@@ -48,7 +48,11 @@ export async function runWithSchema(
   schema: OutputSchema | undefined,
 ): Promise<HeadlessResult> {
   const started = Date.now();
-  const first = await context.agent.run(prompt, callOptions(context, { toolCalls: 0, ms: 0 }));
+  const first = await context.agent.run(prompt, {
+    ...callOptions(context, { toolCalls: 0, ms: 0 }),
+    // The argument alone: `prompt` may also hold piped text, which is not the person's words.
+    typedWords: context.invocation.prompt,
+  });
   if (schema === undefined) return first;
   return withStructuredOutput(first, schema, async (question, used) => {
     const ms = Date.now() - started;

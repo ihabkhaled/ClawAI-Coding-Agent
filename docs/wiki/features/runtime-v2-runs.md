@@ -81,6 +81,9 @@
   nothing is changed. `@clawai`, headless, SDK and sub-agent runs show no card: the change is not made unless already
   allowed, and the answer says so. Code: `src/services/runtime-app-approvals.ts`, `backend-app-consents.ts`.
   Not proven on a live server.
+- Since 2026-12-30 a server that names `outsideReading` reads a pasted `http(s)://` link for a chat question, and reads an
+  attachment too large for the model in parts for any run. The conversation is marked first, so later changes ask. Not
+  sent in bypass mode; the command line and SDK send it in `plan` mode only ([ADR 0032](../../adr/0032-outside-reading-is-asked-for-only-after-the-conversation-is-marked.md)).
 - How it fails: before the start, the turn falls back and the ClawAI output names the reason. After the start it never
   falls back, because the server may already have billed it; the error is shown instead.
 - Old server: one message names the version needed (1.332.9 or newer) and the old engine answers. Nothing is blocked.

@@ -15,6 +15,7 @@ import {
   primaryModel,
   startWithModelFallback,
 } from './model-fallback';
+import { declaredAsReads, outsideReadingStart } from './outside-reading-start';
 import { reportUndeliveredImages, uploadPromptImages } from './prompt-images';
 import { runEndedWatch } from './run-ended-watch';
 import { openThread } from './thread-memory';
@@ -59,6 +60,13 @@ export async function runAgent(options: AgentRunOptions): Promise<AgentRunResult
   const epochs = { account: 1, workspace: 1, target: 1, policy: 1 };
 
   const attached = await uploadPromptImages(transport, token, options.images);
+  const reading = await outsideReadingStart(transport, token, options.typedWords);
+  // Marked before the start: every later change on this conversation is then put to a person.
+  if (reading !== undefined) options.onOutsideReading?.(threadId);
+  const offered =
+    reading === undefined
+      ? options.toolkit.definitions
+      : declaredAsReads(options.toolkit.definitions);
   const startWith = (
     choice: ResolvedModel,
     ids: { readonly requestId: string; readonly idempotencyKey: string },
@@ -72,6 +80,7 @@ export async function runAgent(options: AgentRunOptions): Promise<AgentRunResult
       idempotencyKey: ids.idempotencyKey,
       prompt,
       ...attached,
+      ...reading,
       // The catalog and manifest hash a plain serialization, matching the
       // extension. Only the tool-result receipt uses the canonical form, and
       // swapping the two is a server error with no detail attached.
@@ -83,7 +92,7 @@ export async function runAgent(options: AgentRunOptions): Promise<AgentRunResult
       epochs,
       budget: resolveRunBudget(options.budgetProfile, deadlineMs, options.budget),
     });
-  const catalog = deferralFor(options.toolkit.definitions, options.deferTools, transport);
+  const catalog = deferralFor(offered, options.deferTools, transport);
   const now = options.now ?? ((): number => Date.now());
 
   const attempt = async (input: AttemptInput): Promise<AttemptOutcome> => {
@@ -108,7 +117,7 @@ export async function runAgent(options: AgentRunOptions): Promise<AgentRunResult
         return startRunWithDeferral(
           (definitions) => startWith(choice, ids, input.prompt, definitions),
           catalog,
-          options.toolkit.definitions,
+          offered,
         );
       },
       options.onModelFallback,

@@ -338,6 +338,14 @@ describe('a plain question is marked as a chat turn', () => {
     expect(chatCarriers(state(cards), writing, nothing)).not.toHaveProperty('approvalCards');
   });
 
+  it('asks for outside reading only where the server offers it', () => {
+    const linked = { ...(turn as object), content: 'read https://example.com/a' } as never;
+    const fields = { ...offered, outsideReading: true };
+    expect(chatCarriers(state(fields), linked, nothing)).toMatchObject({ outsideReading: true });
+    expect(chatCarriers(state(offered), linked, nothing)).not.toHaveProperty('outsideReading');
+    expect(chatCarriers(state(fields), turn, nothing)).not.toHaveProperty('outsideReading');
+  });
+
   it('never marks a run that may write', () => {
     const writing = { ...(turn as object), writes: true } as never;
     expect(chatCarriers(state(offered), writing, nothing)).not.toHaveProperty('chatTurn');

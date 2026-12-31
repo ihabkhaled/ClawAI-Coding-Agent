@@ -170,9 +170,14 @@ function noteEarlierAnswers(
   return noteEarlierOutsideText(read, threadId, signal);
 }
 
-/** The server researches before the first turn, and the answer stays in the conversation. */
+/**
+ * The server researches, or reads a link or a large attachment, before the first
+ * turn, and that text stays in the conversation.
+ */
 function noteServerResearch(input: RuntimeStudioInput): void {
-  webText.mark(input.carriers?.researchMode === undefined ? undefined : input.threadId);
+  const { researchMode, outsideReading } = input.carriers ?? {};
+  const reads = researchMode !== undefined || outsideReading === true;
+  webText.mark(reads ? input.threadId : undefined);
   webText.receive(input.threadId, input.prompt);
 }
 

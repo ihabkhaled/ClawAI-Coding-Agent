@@ -487,3 +487,22 @@ describe('the route of a resumed run', () => {
     expect(input).toMatchObject({ routeUnknown: true });
   });
 });
+
+describe('a run that asked the server to read text from outside', () => {
+  const thread = 'thread:receipt-studio';
+
+  it.each([true, false])('marks the conversation only then (%s)', async (reads) => {
+    webText.use(undefined);
+    const dependencies = studio(async () => true).dependencies();
+
+    await executeRuntimeStudio({
+      ...dependencies,
+      input: {
+        ...dependencies.input,
+        ...(reads ? { carriers: { outsideReading: true as const } } : {}),
+      },
+    });
+
+    expect(webText.holds(thread)).toBe(reads);
+  });
+});

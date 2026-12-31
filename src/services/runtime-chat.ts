@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { totalAttachmentBytes } from '../core/chat-attachment';
 import { contextualPrompt } from '../core/context-prompt';
+import { outsideReadingField } from '../core/outside-reading';
 import {
   namesRouterMode,
   offersReadTools,
@@ -138,6 +139,7 @@ function contextBlock(collected: CollectedContext): string {
 export function chatCarriers(
   state: ExtensionState,
   turn: Pick<RuntimeChatTurn, 'content' | 'researchMode' | 'selection' | 'writes'> & {
+    readonly attachments?: RuntimeChatTurn['attachments'];
     /** The answer is shown where a permission card can be pressed: the chat panel. */
     readonly cards?: true;
   },
@@ -159,6 +161,12 @@ export function chatCarriers(
     clientIntent: turn.content.slice(0, RUNTIME_START_CLIENT_INTENT_CHARACTERS),
     ...(turn.writes === true ? {} : { readOnly: true, chatTurn: true }),
     ...(turn.writes !== true && turn.cards === true ? { approvalCards: true } : {}),
+    ...outsideReadingField({
+      typed: turn.content,
+      attachments: turn.attachments,
+      writes: turn.writes === true,
+      permissionMode: state.snapshot.permissionMode,
+    }),
   };
   return Object.fromEntries(
     Object.entries(wanted).filter(

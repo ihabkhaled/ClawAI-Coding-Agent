@@ -13,6 +13,10 @@ export interface HeadlessRunRequest {
   readonly prompt: string;
   /** Uploaded images attached to the prompt (`--image`); the backend delivers them to the model. */
   readonly fileIds?: readonly string[];
+  /** The three fields of a read-only run whose typed link the server reads; see `outsideReadingStart`. */
+  readonly outsideReading?: true;
+  readonly readOnly?: true;
+  readonly clientIntent?: string;
   readonly manifestHash: string;
   readonly toolCatalogHash: string;
   readonly toolDefinitions: readonly unknown[];

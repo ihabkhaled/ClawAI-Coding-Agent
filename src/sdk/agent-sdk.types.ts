@@ -161,6 +161,13 @@ export interface AgentRunOptions {
    */
   readonly deferTools?: boolean | readonly string[] | undefined;
   readonly now?: (() => number) | undefined;
+  /**
+   * What the person typed, given only for a run that cannot write: the server may then read a
+   * link in it. Never text from a file, a pipe or a model.
+   */
+  readonly typedWords?: string | undefined;
+  /** Told the thread before a run that asked for that reading starts. */
+  readonly onOutsideReading?: ((threadId: string) => void) | undefined;
 }
 
 export interface AgentRunResult {

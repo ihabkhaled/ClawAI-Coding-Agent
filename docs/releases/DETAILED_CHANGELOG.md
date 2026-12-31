@@ -2,6 +2,10 @@
 
 This file holds the engineering log for 1.98.0, 1.99.0 and 1.169.0: internal notes, decisions and verification detail. It was not kept for the releases between them (checked 2026-12-24). For those releases the detail is in [`docs/changes/`](../changes/), the commit messages and the longer entries of the changelog. Why it stopped: _Unknown - ask the owner and record the answer._ The short, user-facing release notes are in [CHANGELOG.md](../../CHANGELOG.md).
 
+## 1.189.0
+
+- New start field `outsideReading` (`src/core/outside-reading.ts`), sent only when the server names it in `startFields`. The thread is marked in `webText` before the run starts, as for server web research (ADR 0032). The SDK adds `typedWords` to the run call options; in `plan` mode `runAgent` reads `startFields` and sends `outsideReading`, `readOnly` and `clientIntent` (`src/sdk/outside-reading-start.ts`).
+
 ## 1.188.0
 
 - `js-yaml` 4.3.2 to 4.3.3 in the lockfile (GHSA-2xrw-5p2q-h55j, high, development only, through ESLint). It turned the GitHub security scan of 1.187.0 red. `npm audit` did not know the advisory yet, so the local check was green.

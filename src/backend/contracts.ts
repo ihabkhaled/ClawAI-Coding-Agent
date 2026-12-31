@@ -23,6 +23,7 @@ export const runtimeProtocolWireDescriptorSchema: z.ZodType<RuntimeProtocolWireD
         clientIntent: offered,
         emptyReadOnlyCatalog: offered,
         longPrompt: offered,
+        outsideReading: offered,
         readOnly: offered,
         research: offered,
         routingMode: offered,

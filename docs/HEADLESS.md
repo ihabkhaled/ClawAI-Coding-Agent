@@ -294,6 +294,12 @@ Every operation of every newer tool (`browser.page`, `http.request`, `task.plan`
 | `autonomous-scoped` | `--allow-tools`         | Commits, pushes, deletes and MCP `call`; edits, commands and fetches run. |
 | `strict`            | `--allow-tools`         | Everything `ask` asks; a delete is refused without asking.                |
 
+**Pasted links in `plan` mode.** When the task (`-p`, `--prompt-file`, a chat line, or `typedWords` in the SDK) holds a
+full `http(s)://` link and the server offers `outsideReading`, the server reads a platform link (video and similar)
+before the first model turn. The conversation is marked first, so later runs on it ask before changes and refuse them
+where nobody can answer. Other modes, piped text and helper agents never ask for this. A plain web page is not read this
+way.
+
 The last two are not new rules: they are the editor's own policy (`evaluatePolicyV2`, the one behind
 [PERMISSION_MATRIX.md](PERMISSION_MATRIX.md)) fed each call's real classification. The older
 `src/core/permission-policy.ts`, which the editor's legacy edit-proposal flow uses (Strict there asks every time and never

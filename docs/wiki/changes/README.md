@@ -58,6 +58,7 @@ What this answers: what changed in the product, release by release, and where th
 | 2026-12-30 | [new design, pages and defaults](../../changes/2026-12-30-new-design-pages-and-defaults.md)                        | 1.178.0                                                                                |
 | 2026-12-30 | [Compare judge picker](../../changes/2026-12-30-compare-judge-picker.md)                                           | Pick the judge; a local first model no longer breaks the verdict                       |
 | 2026-12-30 | [effort reaches the model](../../changes/2026-12-30-effort-reaches-the-model.md)                                   | "Run size" and a new "Model effort" control                                            |
+| 2026-12-31 | [outside reading](../../changes/2026-12-31-outside-reading.md)                                                     | Pasted links and large attachments in agent runs                                       |
 
 ## Latest releases
 

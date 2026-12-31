@@ -27,4 +27,9 @@ export interface RuntimeStartCarriers {
   readonly chatTurn?: true;
   /** This client shows a permission card; only with `chatTurn`. */
   readonly approvalCards?: true;
+  /**
+   * The server may read a pasted link or a large attachment for this run. This
+   * client has marked the conversation, so later changes are put to the person.
+   */
+  readonly outsideReading?: true;
 }

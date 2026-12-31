@@ -27,6 +27,7 @@ import { limitFailureOfEvent } from './limit-failure';
 import { createNotesStore } from './notes-store';
 import { promptWithNotes } from './notes-tool';
 import { observedToolkit } from './observed-toolkit';
+import { outsideReadingOptions } from './outside-reading-start';
 import { markContinuedThread, outsideTextConversation } from './outside-text-session';
 import { loadPromptImages } from './prompt-images';
 import { createRepetitionGuard } from './repetition-guard';
@@ -332,6 +333,7 @@ async function runOnce(
       },
       sleep: config.retry?.sleep,
       title: options.title,
+      ...outsideReadingOptions(config, options.typedWords),
       budgetProfile: options.budgetProfile,
       threadId: session.threadId,
       images: session.images,

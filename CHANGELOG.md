@@ -2,6 +2,10 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.189.0
+
+- Added: on a server that supports it, a link you paste in a chat question is read, and an attachment too large for the model is read in parts, also in agent runs. Text read this way makes later changes ask first. Not used in bypass mode. From the command line and the SDK, links are read in `plan` mode.
+
 ## 1.188.0
 
 - Security: a build tool dependency (`js-yaml`) moved to a fixed version. It is not part of the installed extension.

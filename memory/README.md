@@ -293,6 +293,8 @@ GitHub keeps `refs/pull/*` of closed pull requests: only GitHub Support can purg
 - A test that fails only in the loaded Linux gate is a race until shown otherwise: rerun it in the gate image with every core
   busy and print the stacks of what survives. `activation-idle` hid two real leaks this way: an interval armed after an
   `await` without a disposed check, and a lock wait nothing could cancel (2026-12-30).
+- Anything the server reads from outside for a run must mark the conversation in `webText` before the start, and must not
+  be asked for in bypass mode (2026-12-31, ADR 0032).
 - A catalog key is not the model that runs: a local Ollama model is keyed `OLLAMA:<name>` and runs as `local-ollama`.
   Send the server `provider:model` of the catalog entry, never the key (2026-12-30, the Compare judge).
 - Raising a limit is not done until the whole path takes the new size: the attachment limit went to 100 MiB while the

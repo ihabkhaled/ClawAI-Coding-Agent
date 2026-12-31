@@ -9,6 +9,8 @@ export interface RuntimeStartFieldSupport {
   readonly emptyReadOnlyCatalog?: boolean | undefined;
   /** `prompt` takes as much text as an ordinary chat message. */
   readonly longPrompt?: boolean | undefined;
+  /** The server reads pasted links and large attachments for a run that asks. */
+  readonly outsideReading?: boolean | undefined;
   readonly readOnly?: boolean | undefined;
   readonly research?: boolean | undefined;
   readonly routingMode?: boolean | undefined;
