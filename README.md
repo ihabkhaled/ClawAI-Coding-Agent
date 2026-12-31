@@ -17,7 +17,7 @@ helpers (a second model that approves routine actions, CI watch, pull request
 review) that are off until you turn them on. The details are in
 [CHANGELOG.md](CHANGELOG.md).
 
-Version 1.191.0 delivers no leftover file on the server after Stop during an upload, and a command line and SDK that no longer pass the live answer preview to scripts.
+Version 1.192.0 delivers no leftover file on the server after Stop during an upload, and a command line and SDK that no longer pass the live answer preview to scripts.
 
 Version 1.189.0 delivered tables, quotes, links, charts, sources and file cards in answers, a Model effort choice, and attachments up to 50 MiB each.
 

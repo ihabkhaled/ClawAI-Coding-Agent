@@ -44,6 +44,8 @@ export interface PermissionInput {
   permissionMode: PermissionMode;
   sensitive: boolean;
   trusted: boolean;
+  /** For `commandExecution`: the planned command lines. */
+  commands?: readonly string[] | undefined;
 }
 
 export interface PermissionDecision {

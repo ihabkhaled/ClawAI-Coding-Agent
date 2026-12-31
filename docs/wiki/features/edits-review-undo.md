@@ -36,6 +36,7 @@
 - Checkpoints: `src/core/checkpoint.ts`, `src/services/checkpoint-store.ts`, `src/services/workspace-checkpoints.ts`. A checkpoint records the newest message; restore offers code, conversation or both, code first.
 - Autosave only saves files the transaction already names, and only before the preview snapshot (F058).
 - External output folders allow create and update only: no model context, no host commands, no delete, no automatic undo, and every external diff needs explicit approval, even in Full Access ([SECURITY](../../SECURITY.md)).
+- A generated edit plan that deletes a file asks first in every mode that can apply it, Bypass included (2026-12-31, [change record](../../changes/2026-12-31-bypass-delete-older-path.md)).
 - Write scope (headless, 1.92.0): covers `.git`, Windows alternate data streams and whole-folder renames, and checks for stray files in `.git` and beside the workspace after commands.
 - Editor entry points: "Explain", "Generate tests" and "Document" are offered as code actions on any file
   (`src/services/register-code-actions.ts`) and, off by default, as CodeLens above the first line

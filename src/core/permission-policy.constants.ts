@@ -3,11 +3,10 @@ import { EFFECT_KINDS } from './policy-v2';
 import type { PermissionOperation } from './permission-policy.types';
 
 /**
- * The effect a policy can name for a change that removes a file. A protected-file or
- * outside-folder preview does not say whether it deletes (`confirmationOperation` in
- * `services/safe-edit-confirmation.ts` returns it before checking for a delete), so those
- * operations name this effect too: asking is the safe side, and every protected or
- * outside-folder write then answers a written `destructive` question.
+ * The effect a policy can name for a change that removes a file. `confirmationOperation` in
+ * `services/safe-edit-confirmation.ts` names every delete `deleteFinalDiff`; protected-file
+ * and outside-folder writes keep naming this effect too, because asking is the safe side and
+ * a written `destructive` question has covered them since 1.171.0.
  */
 export const DELETE_EFFECT = 'destructive';
 

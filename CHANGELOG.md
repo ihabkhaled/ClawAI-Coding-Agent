@@ -2,6 +2,11 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.192.0
+
+- Changed: Bypass permissions now asks before commands that read as deleting or needing administrator rights, such as `rm`, `sudo`, `git reset --hard` or a forced push. Ordinary commands still run. This reads the command's text and cannot see inside script files.
+- Fixed: Bypass permissions now asks before a generated edit deletes a file. Before, that delete ran without a question.
+
 ## 1.191.0
 
 - Fixed: in Arabic and Persian, a chart value with a Latin unit reads number first (`25.5 ms`), and a question that opens with a Latin word is laid out right to left.

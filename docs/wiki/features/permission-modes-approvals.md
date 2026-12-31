@@ -90,6 +90,14 @@
   [ADR 0027](../../adr/0027-approvals-ask-less-and-paid-media-always-asks.md). The sections above describe 1.148.0
   where they differ.
 
+## Change 2026-12-31: Bypass asks before destructive commands and deletes
+
+- Owner decision of 30 December 2026: Bypass stays fast but confirms deletes and admin actions.
+- Commands that read as deleting or raising rights, and edits that delete a file, are put to the person
+  ([change record](../../changes/2026-12-31-bypass-delete-older-path.md)). Code: `src/core/destructive-command*.ts`.
+- It is text detection, not a sandbox: what a script file or a variable does is not seen.
+- Tests: `tests/unit/destructive-command.test.ts`, `bypass-destructive-command`, `bypass-delete-asks`.
+
 ## Tests and evidence
 
 - `tests/unit/permission-matrix.test.ts`: asserts invariants and that [PERMISSION_MATRIX](../../PERMISSION_MATRIX.md) is current. `permission-mode-ceiling`, `organization-permission-floor`, `organization-trust`, `session-control-service`.

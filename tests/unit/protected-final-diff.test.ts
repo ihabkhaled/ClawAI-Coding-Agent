@@ -27,13 +27,13 @@ const change = (path: string, before: string | null, after: string | null): Edit
 });
 
 describe('a reviewed edit of a protected file', () => {
-  it('is its own question, for a create, an update and a delete', async () => {
+  it('is its own question for a create or an update; a delete is named as a delete', async () => {
     await expect(operationFor([change('.vscode/tasks.json', null, '{}')])).resolves.toBe(
       'protectedFinalDiff',
     );
     await expect(
       operationFor([change('src/a.ts', 'a', 'b'), change('.husky/pre-commit', 'a', null)]),
-    ).resolves.toBe('protectedFinalDiff');
+    ).resolves.toBe('deleteFinalDiff');
     await expect(operationFor([change('src/a.ts', 'a', 'b')])).resolves.toBe('finalDiff');
   });
 

@@ -1,3 +1,5 @@
+import { isDestructiveScript } from './destructive-command';
+
 import type { PermissionDecision, PermissionInput } from './permission-policy.types';
 
 function effectiveMode(mode: PermissionInput['permissionMode']): PermissionInput['permissionMode'] {
@@ -57,6 +59,21 @@ function modeOutcome(
   return { outcome: 'allow', reason: 'scopedAccess' };
 }
 
+/**
+ * A planned command line carries its purpose (`purpose: command`), and either may hold a
+ * colon, so the line and every part after a colon are read.
+ */
+function destroys(line: string): boolean {
+  const parts = line.split(': ');
+  return parts.some((_, index) => isDestructiveScript(parts.slice(index).join(': ')));
+}
+
+/** A delete still reaches the person under Bypass (owner decision, 30 December 2026). */
+function bypassAnswers(mode: PermissionInput['permissionMode'], input: PermissionInput): boolean {
+  if (mode !== 'BYPASS_PERMISSIONS' || input.operation === 'deleteFinalDiff') return false;
+  return input.operation !== 'commandExecution' || input.commands?.some(destroys) !== true;
+}
+
 export function decidePermission(input: PermissionInput): PermissionDecision {
   const mode = effectiveMode(input.permissionMode);
   if (input.sensitive) {
@@ -70,7 +87,7 @@ export function decidePermission(input: PermissionInput): PermissionDecision {
     return { outcome: 'deny', reason: 'planReadOnly' };
   }
   // After the secret-path, trust and Plan guards: bypass answers every other question.
-  if (mode === 'BYPASS_PERMISSIONS') return { outcome: 'allow', reason: 'bypassPermissions' };
+  if (bypassAnswers(mode, input)) return { outcome: 'allow', reason: 'bypassPermissions' };
   // The Plan approval mode changes nothing: not even a change the person could approve.
   const diffDecision = mode === 'PLAN' ? undefined : finalDiffDecision(input);
   if (diffDecision !== undefined) return diffDecision;

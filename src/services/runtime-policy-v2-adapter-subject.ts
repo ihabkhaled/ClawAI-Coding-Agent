@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { isDestructiveCall } from '../core/destructive-command-call';
 import { mcpPolicySubject } from '../core/mcp/mcp-policy-classification';
 import { MCP_TOOL_NAME } from '../core/mcp/mcp.constants';
 import { POLICY_COMMAND_CHARACTERS, PROCESS_TOOL_NAME } from '../core/process-tool.constants';
@@ -154,6 +155,9 @@ export function policySubject(invocation: ToolInvocation): PolicySubject {
   const command = subjectCommand(invocation.toolName, invocation.operation, parsed.data);
   return {
     ...base,
+    ...(isDestructiveCall(invocation.toolName, invocation.operation, invocation.arguments)
+      ? { destructiveCommand: true }
+      : {}),
     paths: subjectPaths(parsed.data),
     domains: subjectDomains(parsed.data),
     ...(command === undefined ? {} : { command: command.slice(0, POLICY_COMMAND_CHARACTERS) }),

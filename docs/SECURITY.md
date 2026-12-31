@@ -69,7 +69,10 @@ permissions.
 `BYPASS_PERMISSIONS` asks nothing except before a destructive action (such as deleting), an administrator elevation or a
 production action, including a production database write: that question still reaches the person (owner decision, 30
 December 2026; `src/core/policy-v2.ts`, whose rail applies to Bypass, and `src/core/bypass-permissions.ts`, which never
-auto-answers an R4 card). Everything else runs without asking: commands, edits (protected files, external output folders
+auto-answers an R4 card). A command whose text deletes or raises rights asks too, and so does a change that
+deletes a file on the older edit path (2026-12-31, `src/core/destructive-command.ts`). That reading is text detection,
+not a sandbox: a script file, a package script, a variable, an alias, an unlisted program or text built at run time
+passes it unseen. Everything else runs without asking: commands, edits (protected files, external output folders
 and changes after web text included), tools, and the tools' own second questions (commit, pull request, browser origin,
 changed Git hooks). Desktop actions are not among them: every desktop action still asks. What still holds: Workspace Trust, secret-path and workspace-boundary denials, every
 deny of a project or organization policy, the questions those policies write down (`requireApproval`, rules), and any

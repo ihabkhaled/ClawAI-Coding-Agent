@@ -18,6 +18,9 @@ changing production data therefore happened with no card at all, and the policy 
 - Paid media and every desktop action still ask, as before.
 - A workspace or folder setting still cannot switch Bypass on, and an organization ceiling still rules it out.
 
+Amended on 2026-12-31: commands that read as destructive or administrator now ask too
+([record](2026-12-31-bypass-delete-older-path.md)).
+
 ## Why
 
 - Business and product: the owner wants a mode that does the work without stopping, but not one that deletes or

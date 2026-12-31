@@ -191,6 +191,16 @@ describe('2: trust under Bypass', () => {
   });
 });
 
+describe('3a: a delete on the older run path under Bypass', () => {
+  it('reaches the person, and a refusal changes nothing', async () => {
+    const { apply, request, service } = edits('old\n', null, 'BYPASS_PERMISSIONS');
+    request.mockResolvedValue(false);
+    await expect(apply(service)).resolves.toMatchObject({ applied: false });
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(request.mock.calls[0]?.[0]).toMatchObject({ kind: 'deleteFinalDiff' });
+  });
+});
+
 describe('3: Auto Edit', () => {
   it('asks before a delete', async () => {
     const { apply, request, service } = edits('old\n', null);
@@ -266,15 +276,13 @@ describe('3b: written questions on the older run path under Bypass', () => {
       await expect(service.authorize('commandExecution', ['git push origin main'])).resolves.toBe(
         true,
       );
-      await expect(service.authorize('deleteFinalDiff', ['src/a.txt'])).resolves.toBe(true);
       await expect(service.authorize('protectedFinalDiff', ['src/a.txt'])).resolves.toBe(true);
       await expect(service.authorize('externalFinalDiff', ['src/a.txt'])).resolves.toBe(true);
       expect(request).not.toHaveBeenCalled();
-      await expect(plain.service.authorize('commandExecution', ['rm -rf build'])).resolves.toBe(
-        true,
-      );
-      await expect(plain.service.authorize('deleteFinalDiff', ['src/a.txt'])).resolves.toBe(true);
+      await expect(plain.service.authorize('commandExecution', ['npm test'])).resolves.toBe(true);
       expect(plain.request).not.toHaveBeenCalled();
+      await expect(plain.service.authorize('deleteFinalDiff', ['src/a.txt'])).resolves.toBe(true);
+      expect(plain.request).toHaveBeenCalledTimes(1);
     },
   );
 });

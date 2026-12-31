@@ -78,6 +78,8 @@ export const policySubjectSchema = z
     webText: z.boolean().optional(),
     /** Set on the card when "Allow for this run" may be offered for this call. */
     repeatable: z.boolean().optional(),
+    /** The command reads as deleting or raising rights (`destructive-command.ts`). */
+    destructiveCommand: z.boolean().optional(),
     /** Set when the call names a workspace folder other than the selected one. */
     otherRoot: z.boolean().optional(),
   })
@@ -369,6 +371,19 @@ function paidMediaDecision(request: PolicyRequest): PolicyV2Decision | undefined
   };
 }
 
+/**
+ * A command that reads as deleting or raising rights is asked about even under Bypass. It is
+ * classed by its tool, not by its words, so the rail above does not see it. Other modes
+ * answer as before: they already ask about commands where they should.
+ */
+function destructiveCommandDecision(request: PolicyRequest): PolicyV2Decision | undefined {
+  if (request.subject?.destructiveCommand !== true) return undefined;
+  if (!request.userPresent) {
+    return { outcome: 'deny', code: 'FRESH_USER_PRESENCE_REQUIRED', risk: 'R4', immutable: true };
+  }
+  return { outcome: 'ask', code: 'R4_APPROVAL_REQUIRED', risk: 'R4', immutable: true };
+}
+
 /** Searching the web reads public results and nothing else, so the automatic modes just do it. */
 function isWebSearch({ subject }: PolicyRequest): boolean {
   return subject?.tool === WEB_TEXT_TOOL_NAME && subject.operation === 'search';
@@ -384,7 +399,13 @@ function askOrAllow(
   // Bypass keeps every written question, the one before money is spent on media,
   // and the rail's question before a destructive, administrator or production action.
   if (request.mode === 'BYPASS_PERMISSIONS') {
-    return paidMediaDecision(request) ?? rail ?? written ?? bypassDecision(request, project);
+    return (
+      paidMediaDecision(request) ??
+      rail ??
+      destructiveCommandDecision(request) ??
+      written ??
+      bypassDecision(request, project)
+    );
   }
   return rail ?? protectedPathDecision(request) ?? written ?? modeDecision(request, project);
 }

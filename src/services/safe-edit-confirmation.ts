@@ -27,11 +27,13 @@ function confirmationOperation(
   previews: readonly EditPreview[],
   additions: readonly string[],
 ): PermissionOperation {
+  // A delete is named first, whatever else the file is: it is asked about even under Bypass.
+  if (previews.some((preview) => preview.after === null)) return 'deleteFinalDiff';
   if (previews.some((preview) => preview.rootKey !== undefined)) return 'externalFinalDiff';
   if (previews.some((preview) => touchesProtectedFile(preview, additions))) {
     return 'protectedFinalDiff';
   }
-  return previews.some((preview) => preview.after === null) ? 'deleteFinalDiff' : 'finalDiff';
+  return 'finalDiff';
 }
 
 export interface DiffPreviewPort {

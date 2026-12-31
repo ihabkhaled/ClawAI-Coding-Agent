@@ -179,6 +179,8 @@ export class SessionControlService {
     const decision = decidePermission({
       agentMode: policy.agentMode,
       operation,
+      // Read only for `commandExecution`, where they are the planned command lines.
+      commands: details,
       // Held under the ceiling here too: a mode chosen before the organization tightened.
       // The stricter of the captured and the current mode: tightening it stops a running run.
       permissionMode: modeUnderPolicy(
