@@ -386,6 +386,21 @@
     }
   });
 
+  // The rule of src/core/text-direction.ts, for words the host does not lay out (a question card):
+  // right to left when the first letter is, or when 30% of the letters are. `auto` only reads the first.
+  const RTL_LETTER =
+    /[\p{Script_Extensions=Arabic}\p{Script_Extensions=Hebrew}\p{Script_Extensions=Syriac}\p{Script_Extensions=Thaana}\p{Script_Extensions=Nko}\p{Script_Extensions=Adlam}]/u;
+
+  window.clawExtras.textDirection = (text) => {
+    const letters =
+      String(text)
+        .replace(/`[^`\n]*`|(?:https?:\/\/|www\.)[!-~]+/g, ' ')
+        .match(/\p{L}/gu) ?? [];
+    if (letters.length === 0) return 'auto';
+    const rtl = letters.filter((letter) => RTL_LETTER.test(letter)).length;
+    return RTL_LETTER.test(letters[0]) || rtl / letters.length >= 0.3 ? 'rtl' : 'ltr';
+  };
+
   window.clawExtras.renderAnswer = render;
   // chat.js runs first, so an answer may have finished before this file arrived.
   for (const container of document.querySelectorAll('[data-answer-rich]')) render(container);

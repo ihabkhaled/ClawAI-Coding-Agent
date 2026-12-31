@@ -8,7 +8,7 @@ function levelName(level: string): string {
     LOW: vscode.l10n.t('Low'),
     MEDIUM: vscode.l10n.t('Medium'),
     HIGH: vscode.l10n.t('High'),
-    XHIGH: vscode.l10n.t('Extra high'),
+    XHIGH: vscode.l10n.t('Ultra'),
     MAX: vscode.l10n.t('Max'),
   };
   return names[level] ?? level;

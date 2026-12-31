@@ -19,7 +19,7 @@ import {
   CHART_WIDTH,
 } from './answer-chart.constants';
 import { boxShape, lineShape, num, textWidth } from './diagram-drawing';
-import { resolveTextDirection } from './text-direction';
+import { hasRtlLetter, resolveTextDirection } from './text-direction';
 
 import type { AnswerChart, AnswerChartPoint } from './answer-chart.types';
 import type { DiagramPicture, DiagramPoint, DiagramShape, DiagramTone } from './diagram.types';
@@ -64,11 +64,19 @@ export function chartValue(value: number, unit = ''): string {
   return unit === '%' ? `${written}%` : `${written} ${unit}`;
 }
 
+/**
+ * "label: value" as one line. In a right-to-left line the value is isolated, or "25.5 ms" is painted
+ * "ms 25.5"; the isolate takes its own side, so an Arabic unit still follows its number.
+ */
+function pointWords(label: string, value: string): string {
+  return `${label}: ${hasRtlLetter(label) ? `\u2068${value}\u2069` : value}`;
+}
+
 /** The same chart in words, for people who do not see the picture. */
 export function chartLines(chart: AnswerChart): readonly string[] {
   return [
     chart.title ?? '',
-    ...chart.series.map((point) => `${point.label}: ${chartValue(point.value, chart.unit)}`),
+    ...chart.series.map((point) => pointWords(point.label, chartValue(point.value, chart.unit))),
     chart.note ?? '',
   ].filter((line) => line !== '');
 }
@@ -181,7 +189,7 @@ function donut(chart: AnswerChart): DiagramShape[] {
           ];
     const y = CHART_DONUT_RADIUS * 2 + CHART_ROW_HEIGHT * (index + 1);
     const words = fitted(
-      `${point.label}: ${chartValue(point.value, chart.unit)}`,
+      pointWords(point.label, chartValue(point.value, chart.unit)),
       CHART_WIDTH - CHART_ROW_HEIGHT * 2,
     );
     const half = textWidth(words) / 2;

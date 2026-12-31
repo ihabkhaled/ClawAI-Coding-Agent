@@ -3888,7 +3888,8 @@ function renderQuestion(question) {
   elements.questionPanel.dataset.requestId = question.id;
   elements.questionHeader.textContent = question.header;
   // The model's words take their own direction, whatever the editor's language is.
-  elements.questionHeader.dir = 'auto';
+  const directionOf = (words) => window.clawExtras.textDirection?.(words) ?? 'auto';
+  elements.questionHeader.dir = directionOf(question.header);
   elements.questionOther.dir = 'auto';
   elements.questionMessage.textContent = question.question;
   selectedQuestionLabel = null;
@@ -3904,7 +3905,7 @@ function renderQuestion(question) {
       words.push(textElement('small', '', option.description));
     }
     for (const line of words) {
-      line.dir = 'auto';
+      line.dir = directionOf(line.textContent);
     }
     button.append(...words);
     button.addEventListener('click', () => {

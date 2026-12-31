@@ -5,7 +5,6 @@ export const effortTranslations = {
     'Model effort': 'جهد النموذج',
     'How hard the model thinks. Higher costs more.': 'مقدار تفكير النموذج. المستوى الأعلى أغلى.',
     Instant: 'فوري',
-    'Extra high': 'عالٍ جدًا',
     'run size': 'حجم التشغيل',
     'model effort': 'جهد النموذج',
     'How hard the model itself thinks before answering. Instant until you pick, and nothing is sent until you do. Higher levels cost more tokens. It never changes the run size. It takes effect only when your ClawAI server has the effort choice turned on.':
@@ -21,7 +20,6 @@ export const effortTranslations = {
     'How hard the model thinks. Higher costs more.':
       'Wie gründlich das Modell nachdenkt. Höher kostet mehr.',
     Instant: 'Sofort',
-    'Extra high': 'Sehr hoch',
     'run size': 'Laufumfang',
     'model effort': 'Denkaufwand des Modells',
     'How hard the model itself thinks before answering. Instant until you pick, and nothing is sent until you do. Higher levels cost more tokens. It never changes the run size. It takes effect only when your ClawAI server has the effort choice turned on.':
@@ -37,7 +35,6 @@ export const effortTranslations = {
     'How hard the model thinks. Higher costs more.':
       'Cuánto razona el modelo. Más alto cuesta más.',
     Instant: 'Instantáneo',
-    'Extra high': 'Muy alto',
     'run size': 'tamaño de ejecución',
     'model effort': 'esfuerzo del modelo',
     'How hard the model itself thinks before answering. Instant until you pick, and nothing is sent until you do. Higher levels cost more tokens. It never changes the run size. It takes effect only when your ClawAI server has the effort choice turned on.':
@@ -52,7 +49,6 @@ export const effortTranslations = {
     'Model effort': 'تلاش مدل',
     'How hard the model thinks. Higher costs more.': 'میزان فکر کردن مدل. سطح بالاتر گران‌تر است.',
     Instant: 'فوری',
-    'Extra high': 'خیلی زیاد',
     'run size': 'اندازه اجرا',
     'model effort': 'تلاش مدل',
     'How hard the model itself thinks before answering. Instant until you pick, and nothing is sent until you do. Higher levels cost more tokens. It never changes the run size. It takes effect only when your ClawAI server has the effort choice turned on.':
@@ -68,7 +64,6 @@ export const effortTranslations = {
     'How hard the model thinks. Higher costs more.':
       'À quel point le modèle réfléchit. Plus haut coûte plus.',
     Instant: 'Instantané',
-    'Extra high': 'Très élevé',
     'run size': 'taille de l’exécution',
     'model effort': 'effort du modèle',
     'How hard the model itself thinks before answering. Instant until you pick, and nothing is sent until you do. Higher levels cost more tokens. It never changes the run size. It takes effect only when your ClawAI server has the effort choice turned on.':
@@ -83,7 +78,6 @@ export const effortTranslations = {
     'Model effort': 'मॉडल का प्रयास',
     'How hard the model thinks. Higher costs more.': 'मॉडल कितना सोचता है। ऊँचा स्तर महँगा है।',
     Instant: 'तुरंत',
-    'Extra high': 'बहुत अधिक',
     'run size': 'रन का आकार',
     'model effort': 'मॉडल का प्रयास',
     'How hard the model itself thinks before answering. Instant until you pick, and nothing is sent until you do. Higher levels cost more tokens. It never changes the run size. It takes effect only when your ClawAI server has the effort choice turned on.':
@@ -99,7 +93,6 @@ export const effortTranslations = {
     'How hard the model thinks. Higher costs more.':
       'Quanto ragiona il modello. Più alto costa di più.',
     Instant: 'Istantaneo',
-    'Extra high': 'Molto alto',
     'run size': 'dimensione dell’esecuzione',
     'model effort': 'impegno del modello',
     'How hard the model itself thinks before answering. Instant until you pick, and nothing is sent until you do. Higher levels cost more tokens. It never changes the run size. It takes effect only when your ClawAI server has the effort choice turned on.':
@@ -115,7 +108,6 @@ export const effortTranslations = {
     'How hard the model thinks. Higher costs more.':
       'モデルがどれだけ考えるか。高いほど料金が増えます。',
     Instant: '即時',
-    'Extra high': '最高に近い',
     'run size': '実行の規模',
     'model effort': 'モデルの思考レベル',
     'How hard the model itself thinks before answering. Instant until you pick, and nothing is sent until you do. Higher levels cost more tokens. It never changes the run size. It takes effect only when your ClawAI server has the effort choice turned on.':
@@ -131,7 +123,6 @@ export const effortTranslations = {
     'How hard the model thinks. Higher costs more.':
       'Quanto o modelo raciocina. Mais alto custa mais.',
     Instant: 'Instantâneo',
-    'Extra high': 'Muito alto',
     'run size': 'tamanho da execução',
     'model effort': 'esforço do modelo',
     'How hard the model itself thinks before answering. Instant until you pick, and nothing is sent until you do. Higher levels cost more tokens. It never changes the run size. It takes effect only when your ClawAI server has the effort choice turned on.':
@@ -147,7 +138,6 @@ export const effortTranslations = {
     'How hard the model thinks. Higher costs more.':
       'Насколько усердно думает модель. Выше — дороже.',
     Instant: 'Мгновенно',
-    'Extra high': 'Очень высокое',
     'run size': 'объём запуска',
     'model effort': 'усилие модели',
     'How hard the model itself thinks before answering. Instant until you pick, and nothing is sent until you do. Higher levels cost more tokens. It never changes the run size. It takes effect only when your ClawAI server has the effort choice turned on.':
@@ -162,7 +152,6 @@ export const effortTranslations = {
     'Model effort': 'ระดับการคิดของโมเดล',
     'How hard the model thinks. Higher costs more.': 'โมเดลคิดมากแค่ไหน ยิ่งสูงยิ่งมีค่าใช้จ่าย',
     Instant: 'ทันที',
-    'Extra high': 'สูงมาก',
     'run size': 'ขนาดการรัน',
     'model effort': 'ระดับการคิดของโมเดล',
     'How hard the model itself thinks before answering. Instant until you pick, and nothing is sent until you do. Higher levels cost more tokens. It never changes the run size. It takes effect only when your ClawAI server has the effort choice turned on.':
@@ -177,7 +166,6 @@ export const effortTranslations = {
     'Model effort': '模型思考强度',
     'How hard the model thinks. Higher costs more.': '模型思考的深度。越高费用越多。',
     Instant: '即时',
-    'Extra high': '极高',
     'run size': '运行规模',
     'model effort': '模型思考强度',
     'How hard the model itself thinks before answering. Instant until you pick, and nothing is sent until you do. Higher levels cost more tokens. It never changes the run size. It takes effect only when your ClawAI server has the effort choice turned on.':

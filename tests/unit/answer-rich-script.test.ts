@@ -377,3 +377,21 @@ describe('answer-rich.js with Markdown', () => {
     expect(container.dataset.answerMarkdown).toBe('true');
   });
 });
+
+describe('question card direction', () => {
+  it.each([
+    ['Python أم لغة أخرى؟', 'rtl'],
+    ['React گزینهٔ بهتری است', 'rtl'],
+    ['Deploy to the Cairo (القاهرة) region today, as planned before', 'ltr'],
+    ['各引擎的速度', 'ltr'],
+    ['25.5 %', 'auto'],
+  ])('reads %s as %s', (words, side) => {
+    const extras: { textDirection?: (text: string) => string } & Record<string, unknown> = {
+      on: () => undefined,
+      post: () => undefined,
+    };
+    const document = { querySelector: () => undefined, querySelectorAll: () => [] };
+    runInNewContext(SCRIPT, { document, window: { clawExtras: extras } });
+    expect(extras.textDirection?.(words)).toBe(side);
+  });
+});

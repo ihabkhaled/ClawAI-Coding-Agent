@@ -141,7 +141,7 @@ export function renderComposerMarkup(translated: ChatMarkupTranslator): string {
               <option value="LOW">${translated('Low')}</option>
               <option value="MEDIUM">${translated('Medium')}</option>
               <option value="HIGH">${translated('High')}</option>
-              <option value="XHIGH">${translated('Extra high')}</option>
+              <option value="XHIGH">${translated('Ultra')}</option>
               <option value="MAX">${translated('Max')}</option>
             </select>
           </label>

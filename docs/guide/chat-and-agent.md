@@ -100,7 +100,7 @@ A second model can also look over what the agent changed. That is off by default
   **Low** is for quick edits (about 6 model turns, 10 tool calls, 5 minutes).
   **Ultra** is the default and gives the biggest budget (up to 100 model turns,
   250 tool calls and 2 hours). Pick a lower level to keep small jobs cheap and short.
-- **Model effort** (Instant, Low, Medium, High, Extra high, Max) is how hard the
+- **Model effort** (Instant, Low, Medium, High, Ultra, Max) is how hard the
   model thinks. It starts on Instant and nothing is sent until you pick. Higher
   levels cost more. It works when your ClawAI server has the effort choice turned
   on, and the answer says so when the model used a lower level.

@@ -2,6 +2,11 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.191.0
+
+- Fixed: in Arabic and Persian, a chart value with a Latin unit reads number first (`25.5 ms`), and a question that opens with a Latin word is laid out right to left.
+- Changed: the Model effort level between High and Max is now called Ultra, as in the web app.
+
 ## 1.190.0
 
 - Fixed: pressing Stop while an attachment was being sent or checked could leave the file, or a half-open upload, on the server. It is now removed.
