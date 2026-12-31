@@ -17,7 +17,7 @@ helpers (a second model that approves routine actions, CI watch, pull request
 review) that are off until you turn them on. The details are in
 [CHANGELOG.md](CHANGELOG.md).
 
-Version 1.193.0 delivers no leftover file on the server after Stop during an upload, and a command line and SDK that no longer pass the live answer preview to scripts.
+Version 1.194.0 delivers no leftover file on the server after Stop during an upload, and a command line and SDK that no longer pass the live answer preview to scripts.
 
 Version 1.189.0 delivered tables, quotes, links, charts, sources and file cards in answers, a Model effort choice, and attachments up to 50 MiB each.
 
@@ -128,7 +128,8 @@ Pick the **Approval** level under **More settings** in the chat box:
 - **Strict:** asks like Ask for Approval, and refuses deleting, production and
   admin-level actions.
 - **Bypass permissions:** runs everything without asking (except before making a
-  paid image, recording or video, and before deleting, administrator-level actions and
+  paid image, recording or video, and before deleting (removing packages with a package
+  manager counts), administrator-level actions and
   production actions, including a production database write), protected files
   included. It warns once when you switch it on, shows a badge in the header while it is on,
   and is not available under an organization limit.

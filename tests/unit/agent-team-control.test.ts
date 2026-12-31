@@ -261,7 +261,10 @@ describe('agent.team: cancel, crash and wait', () => {
       },
       children: {
         go: async (api) => nap(20_000, api.signal),
-        stay: async (api) => nap(50, api.signal),
+        stay: async (api) => {
+          await nap(50, api.signal);
+          api.say('done');
+        },
       },
     });
     expect(finished(run.events)).toEqual({ go: 'cancelled', stay: 'completed' });
@@ -278,7 +281,10 @@ describe('agent.team: cancel, crash and wait', () => {
         must(await api.call(AGENT, 'wait', { timeoutMs: 30_000 }));
       },
       children: {
-        first: async (api) => nap(100, api.signal),
+        first: async (api) => {
+          await nap(100, api.signal);
+          api.say('done');
+        },
         later: async () => {
           started = true;
         },

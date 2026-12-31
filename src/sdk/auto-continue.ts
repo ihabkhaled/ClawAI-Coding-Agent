@@ -1,3 +1,4 @@
+import { EMPTY_ANSWER_MESSAGE } from '../core/empty-answer.constants';
 import { headlessExitCode } from '../core/headless-outcome';
 import { redactText } from '../core/redaction';
 
@@ -113,7 +114,8 @@ export async function runWithContinuations(input: ContinuationInput): Promise<Ag
   let previousFailure: string | undefined;
   for (;;) {
     const left = guardsLeft(options, totals, Date.now() - started);
-    const last = await input.runOne(prompt, { ...options, onEvent: inner, ...runGuards(left) });
+    const ran = await input.runOne(prompt, { ...options, onEvent: inner, ...runGuards(left) });
+    const last = creditEarlierWork(ran, totals);
     add(totals, last);
     const report = await checkedDone(last, input.checkDone, emit, options.signal);
     checks = report ?? checks;
@@ -167,7 +169,7 @@ function runsOnce(allowed: number, input: ContinuationInput): boolean {
 
 /** What the plan gate says about a run that ended `completed` with nothing else to continue. */
 function planBlock(last: AgentResult, gate: PlanGate | undefined): PlanGateReport | undefined {
-  if (gate === undefined || last.outcome !== 'completed' || isContinuable(last)) return undefined;
+  if (gate === undefined || !reachedItsEnd(last) || isContinuable(last)) return undefined;
   return gate();
 }
 
@@ -255,6 +257,24 @@ ${UNKNOWN_TOOL_PROMPT_TAIL}`,
     : { prompt: CONTINUATION_PROMPT, reason: CONTINUATION_REASON };
 }
 
+/** A silent run still reached its end: the checks and the plan gate give it another try. */
+function reachedItsEnd(result: AgentResult): boolean {
+  return result.outcome === 'completed' || result.error === EMPTY_ANSWER_MESSAGE;
+}
+
+/** A silent continuation after real work is not an empty task: the earlier runs answer for it. */
+function creditEarlierWork(last: AgentResult, earlier: Totals): AgentResult {
+  const worked = earlier.toolCalls > 0 || earlier.text.trim() !== '';
+  if (!worked || last.error !== EMPTY_ANSWER_MESSAGE) return last;
+  const credited = {
+    ...last,
+    outcome: 'completed' as const,
+    exitCode: headlessExitCode('completed'),
+  };
+  delete credited.error;
+  return credited;
+}
+
 function add(totals: Totals, result: AgentResult): void {
   totals.toolCalls += result.toolCalls;
   totals.deniedCalls += result.deniedCalls;
@@ -282,7 +302,7 @@ async function checkedDone(
   emit: (event: AgentEvent) => void,
   signal: AbortSignal | undefined,
 ): Promise<DoneChecksReport | undefined> {
-  if (run === undefined || last.outcome !== 'completed' || isContinuable(last)) return undefined;
+  if (run === undefined || !reachedItsEnd(last) || isContinuable(last)) return undefined;
   const report = await run(signal);
   emit({
     type: 'run.checks',

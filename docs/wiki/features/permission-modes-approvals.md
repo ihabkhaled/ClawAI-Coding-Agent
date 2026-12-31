@@ -97,6 +97,10 @@
   ([change record](../../changes/2026-12-31-bypass-delete-older-path.md)). Code: `src/core/destructive-command*.ts`.
 - It is text detection, not a sandbox: what a script file or a variable does is not seen.
 - Tests: `tests/unit/destructive-command.test.ts`, `bypass-destructive-command`, `bypass-delete-asks`.
+- 2026-12-31, later: package and extension removals (`npm uninstall`, `pip uninstall`, `cargo remove` and the like) and
+  hosted-data resets ask too. Before: only `npm unpublish` of the npm forms did. Why: the owner's decision that Bypass
+  confirms destructive actions, and a removal changes the project without a question. `kill`, `chmod`, `truncate` and
+  redirects still do not ask (open owner question). Test: `tests/unit/bypass-package-removal.test.ts`.
 
 ## Tests and evidence
 

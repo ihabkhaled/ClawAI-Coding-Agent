@@ -42,6 +42,11 @@ five provider/model pairs and optional judge fields. Chat, compare, and coding
 agent requests may include backend-owned `fileIds` returned by `/files/upload`;
 raw attachment bytes never enter a chat-message body.
 
+The single upload and the chunked `init` and `complete` requests stay open for up to 600 s. The agent waits 180 s for
+the answer; if Stop or that wait ends first, whatever the server answers later is deleted. A connection that drops loses
+the id, so that file or session stays on the server (an unused session is swept after 24 h). `clawAI.requestTimeoutMs`
+does not apply to these three requests.
+
 Expected SSE events include provider/model attribution, content deltas or
 snapshots, terminal `DONE`, and `ERROR`. Unknown event fields are tolerated;
 the extension acts only on known fields. Individual events are size-bounded.

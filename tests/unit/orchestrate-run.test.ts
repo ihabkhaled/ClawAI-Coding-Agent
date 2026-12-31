@@ -258,6 +258,7 @@ describe('orchestrate: sub-agent tool options', () => {
     const offered: Record<string, string[]> = {};
     const record = (name: string) => async (api: ScriptApi) => {
       offered[name] = api.request.toolDefinitions.map((d) => String((d as { name?: string }).name));
+      api.say('done');
     };
     const run = await runPlan(
       httpPlan(['api.example.com']),
@@ -295,6 +296,7 @@ describe('orchestrate: sub-agent tool options', () => {
     ]);
     const record = (name: string) => async (api: ScriptApi) => {
       offered[name] = api.request.toolDefinitions.map((d) => String((d as { name?: string }).name));
+      api.say('done');
     };
     const run = await runPlan(
       raw,

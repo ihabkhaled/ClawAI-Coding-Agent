@@ -12,7 +12,7 @@ import {
   splitCommandLine,
 } from '../../src/headless/headless-done-checks';
 import { textLine } from '../../src/headless/headless-output';
-import { COMPLETED, scriptedRuns } from '../helpers/scripted-runs';
+import { ANSWERED, COMPLETED, scriptedRuns } from '../helpers/scripted-runs';
 
 const cwd = path.resolve('/work');
 const created: string[] = [];
@@ -169,7 +169,7 @@ describe('the CLI with completion checks', () => {
     const workspace = mkdtempSync(path.join(tmpdir(), 'claw-dc-'));
     created.push(workspace);
     writeFileSync(path.join(workspace, 'checks.json'), '{"not":"an array"}');
-    const runtime = scriptedRuns([[COMPLETED]]);
+    const runtime = scriptedRuns([[ANSWERED, COMPLETED]]);
     const { io, err } = harness();
 
     const code = await runHeadlessCli(
@@ -189,7 +189,7 @@ describe('the CLI with completion checks', () => {
     created.push(workspace);
     const pass = { label: 'file-check', executable: process.execPath, args: ['-e', ''] };
     writeFileSync(path.join(workspace, 'checks.json'), JSON.stringify([pass]));
-    const runtime = scriptedRuns([[COMPLETED]]);
+    const runtime = scriptedRuns([[ANSWERED, COMPLETED]]);
     const { io, out } = harness();
 
     const code = await runHeadlessCli(
@@ -222,7 +222,7 @@ describe('the CLI with completion checks', () => {
   it('exits 1 with DONE_CHECKS_FAILED when a check fails and continuations are off', async () => {
     const workspace = mkdtempSync(path.join(tmpdir(), 'claw-dc-'));
     created.push(workspace);
-    const runtime = scriptedRuns([[COMPLETED]]);
+    const runtime = scriptedRuns([[ANSWERED, COMPLETED]]);
     const { io, out } = harness();
 
     const code = await runHeadlessCli(

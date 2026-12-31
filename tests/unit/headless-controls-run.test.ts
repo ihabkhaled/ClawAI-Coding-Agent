@@ -40,6 +40,8 @@ async function* script(
   events: readonly HeadlessStreamEvent[],
 ): AsyncGenerator<HeadlessStreamEvent> {
   for (const event of events) yield await Promise.resolve(event);
+  // A run with no words and no tool call is reported as failed, so this one answers.
+  yield await Promise.resolve({ type: 'model.delta', payload: { text: 'Done.' } });
   yield await Promise.resolve({ type: 'run.completed' });
 }
 

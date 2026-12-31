@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createAgent } from '../../src/sdk/create-agent';
 import { ALPHA, assemble, DIGITS } from '../helpers/fake-secrets';
-import { BUDGET_FAILED, COMPLETED, scriptedRuns } from '../helpers/scripted-runs';
+import { ANSWERED, BUDGET_FAILED, COMPLETED, scriptedRuns } from '../helpers/scripted-runs';
 
 import type { HeadlessStreamEvent } from '../../src/headless/headless-session.types';
 import type { AgentConfig, AgentEvent } from '../../src/sdk/create-agent.types';
@@ -83,7 +83,7 @@ const countOf = (events: readonly AgentEvent[], type: AgentEvent['type']): numbe
 
 describe('completion checks in the SDK', () => {
   it('changes nothing when no check is configured', async () => {
-    const { runtime, events, result } = await run([[COMPLETED]], {});
+    const { runtime, events, result } = await run([[ANSWERED, COMPLETED]], {});
 
     expect(runtime.starts).toHaveLength(1);
     expect(result.outcome).toBe('completed');
@@ -93,14 +93,14 @@ describe('completion checks in the SDK', () => {
   });
 
   it('treats an empty list as no checks', async () => {
-    const { events, result } = await run([[COMPLETED]], { doneChecks: [] });
+    const { events, result } = await run([[ANSWERED, COMPLETED]], { doneChecks: [] });
 
     expect(result.checks).toBeUndefined();
     expect(countOf(events, 'run.checks')).toBe(0);
   });
 
   it('emits run.checks and finishes normally when every check passes', async () => {
-    const { runtime, events, result } = await run([[COMPLETED]], {
+    const { runtime, events, result } = await run([[ANSWERED, COMPLETED]], {
       doneChecks: [node('a', ''), node('b', '')],
     });
 
@@ -123,7 +123,10 @@ describe('completion checks in the SDK', () => {
 
   it('continues when a check fails, with the label, output tail and notes, then passes', async () => {
     const { runtime, events, result } = await run(
-      [[noteCall('remember the schema'), COMPLETED], [COMPLETED]],
+      [
+        [noteCall('remember the schema'), COMPLETED],
+        [ANSWERED, COMPLETED],
+      ],
       { doneChecks: [needsFlag()] },
       {
         autoContinue: 2,
@@ -156,7 +159,10 @@ describe('completion checks in the SDK', () => {
 
   it('fails with DONE_CHECKS_FAILED when the continuations are used up', async () => {
     const { runtime, events, result } = await run(
-      [[COMPLETED], [COMPLETED]],
+      [
+        [ANSWERED, COMPLETED],
+        [ANSWERED, COMPLETED],
+      ],
       { doneChecks: [FAILS('gate', 9)] },
       { autoContinue: 1 },
     );
@@ -176,7 +182,7 @@ describe('completion checks in the SDK', () => {
   });
 
   it('fails at once when autoContinue is 0 and a check fails', async () => {
-    const { runtime, result } = await run([[COMPLETED]], { doneChecks: [FAILS('gate')] });
+    const { runtime, result } = await run([[ANSWERED, COMPLETED]], { doneChecks: [FAILS('gate')] });
 
     expect(runtime.starts).toHaveLength(1);
     expect(result).toMatchObject({
@@ -189,7 +195,10 @@ describe('completion checks in the SDK', () => {
 
   it('puts every failing check in the prompt and only those', async () => {
     const { runtime } = await run(
-      [[COMPLETED], [COMPLETED]],
+      [
+        [ANSWERED, COMPLETED],
+        [ANSWERED, COMPLETED],
+      ],
       { doneChecks: [FAILS('alpha', 2), node('fine', ''), FAILS('gamma', 4)] },
       { autoContinue: 1 },
     );
@@ -201,7 +210,7 @@ describe('completion checks in the SDK', () => {
   });
 
   it('runs the checks even in plan mode, and outside the write scope', async () => {
-    const { result } = await run([[COMPLETED]], {
+    const { result } = await run([[ANSWERED, COMPLETED]], {
       permissionMode: 'plan',
       permissions: { allow: ['read', 'write'], writeScope: ['src/**'] },
       doneChecks: [
@@ -218,7 +227,10 @@ describe('completion checks in the SDK', () => {
   it('redacts secrets in the continuation prompt', async () => {
     const secret = assemble(ALPHA, DIGITS);
     const { runtime, result } = await run(
-      [[COMPLETED], [COMPLETED]],
+      [
+        [ANSWERED, COMPLETED],
+        [ANSWERED, COMPLETED],
+      ],
       {
         doneChecks: [
           node('leaky', `console.error("Authorization: Bearer ${secret}"); process.exit(1)`),
@@ -252,7 +264,7 @@ describe('completion checks in the SDK', () => {
 
   it('leaves the budget continuation alone, and checks only the run that completes', async () => {
     const { runtime, events, result } = await run(
-      [[BUDGET_FAILED], [COMPLETED]],
+      [[BUDGET_FAILED], [ANSWERED, COMPLETED]],
       { doneChecks: [node('ok', '')] },
       { autoContinue: 2 },
     );
@@ -281,7 +293,7 @@ describe('completion checks in the SDK', () => {
 
   it('reports a cancel that arrives while the checks run as cancelled', async () => {
     const controller = new AbortController();
-    const runtime = scriptedRuns([[COMPLETED]]);
+    const runtime = scriptedRuns([[ANSWERED, COMPLETED]]);
     const agent = createAgent({
       auth: { token: 't' },
       workspaceRoot: workspace,

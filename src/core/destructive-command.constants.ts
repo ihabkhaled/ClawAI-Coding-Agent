@@ -113,6 +113,7 @@ export const PACKAGE_RUNNERS: ReadonlySet<string> = new Set([
   'bun',
   'uv',
   'poetry',
+  'bundle',
 ]);
 export const PACKAGE_SUBCOMMANDS: ReadonlySet<string> = new Set(['exec', 'dlx', 'x', 'run']);
 /** Run by name without `exec`, as in `yarn rimraf`. */
@@ -134,6 +135,11 @@ export const EVALUATORS: ReadonlySet<string> = new Set([
 export const INTERPRETERS = /^(?:python[0-9.]*|py|node|deno|bun|perl|ruby|php)$/u;
 export const INTERPRETER_DELETES =
   /rmtree|rm_rf|rm_r\b|rmsync|unlinksync|rmdirsync|\bos\.(?:remove|unlink|rmdir)\b|\bunlink\s*\(|\.rm\s*\(|\bfile\.delete\b|\bunlink\s+['"$]|(?:system|subprocess\.\w+|exec(?:file)?(?:sync)?|spawn(?:sync)?)\s*\([^)]{0,200}\b(?:rm|rmdir|del)\b/iu;
+/** An interpreter running a removal: `python -m pip uninstall`, `python manage.py flush`. */
+export const INTERPRETER_REMOVALS =
+  /(?:^| )-m pip[0-9.]* uninstall(?: |$)|manage\.py (?:flush|reset_db)(?: |$)/u;
+/** `pip3` and `pip3.12` are `pip`. */
+export const VERSIONED_PIP = /^pip[0-9.]+$/u;
 export const DATABASE_CLIENTS: ReadonlySet<string> = new Set([
   'psql',
   'mysql',
@@ -192,7 +198,41 @@ export const DESTRUCTIVE_ARGUMENTS: Readonly<Record<string, RegExp>> = {
   choco: /^uninstall(?: |$)/u,
   'start-process': /-verb[: ]\s*runas/u,
   saps: /-verb[: ]\s*runas/u,
-  npm: /^unpublish(?: |$)/u,
+  // Package and extension removals. `(?:-\S+(?: [^-]\S*)? )*` skips options before the verb.
+  npm: /^(?:-\S+(?: [^-]\S*)? )*(?:unpublish|uninstall|unlink|remove|rm|un|r|prune)(?: |$)/u,
+  pnpm: /^(?:-\S+(?: [^-]\S*)? )*(?:store )?(?:remove|rm|uninstall|uni|un|unlink|prune)(?: |$)/u,
+  yarn: /^(?:-\S+(?: [^-]\S*)? )*(?:global |workspace \S+ )?remove(?: |$)/u,
+  bun: /^(?:-\S+(?: [^-]\S*)? )*(?:pm cache )?(?:remove|rm)(?: |$)/u,
+  deno: /^(?:remove|uninstall)(?: |$)/u,
+  pip: /^(?:-\S+(?: [^-]\S*)? )*uninstall(?: |$)/u,
+  pipx: /^uninstall(?:-all)?(?: |$)/u,
+  uv: /^(?:-\S+(?: [^-]\S*)? )*(?:(?:pip|tool|python) )?(?:remove|uninstall)(?: |$)/u,
+  poetry: /^(?:env )?remove(?: |$)/u,
+  conda: /^(?:env )?(?:remove|uninstall)(?: |$)/u,
+  mamba: /^(?:env )?(?:remove|uninstall)(?: |$)/u,
+  cargo: /^(?:-\S+ )*(?:remove|rm|uninstall)(?: |$)/u,
+  gem: /^(?:uninstall|cleanup)(?: |$)/u,
+  bundle: /^remove(?: |$)/u,
+  composer: /^(?:global )?remove(?: |$)/u,
+  dotnet: /^(?:remove|tool uninstall|workload uninstall|nuget delete|new uninstall)(?: |$)/u,
+  flutter: /^pub (?:global )?(?:remove|deactivate)(?: |$)/u,
+  dart: /^pub (?:global )?(?:remove|deactivate)(?: |$)/u,
+  pacman: /(?:^| )(?:-r[a-z]*|--remove)(?: |$)/u,
+  zypper: /(?:^| )(?:remove|rm)(?: |$)/u,
+  snap: /^remove(?: |$)/u,
+  flatpak: /^uninstall(?: |$)/u,
+  scoop: /^uninstall(?: |$)/u,
+  code: /(?:^| )--uninstall-extension(?:[= ]|$)/u,
+  'code-insiders': /(?:^| )--uninstall-extension(?:[= ]|$)/u,
+  // Hosted services and framework commands that throw data away.
+  vercel: /(?:^| )(?:remove|rm)(?: |$)/u,
+  netlify: /(?:^| )[a-z]+:(?:delete|unset)(?: |$)/u,
+  firebase: /(?:^| )[a-z]+:(?:delete|remove)(?: |$)/u,
+  supabase: /(?:^| )(?:db reset|(?:projects|functions) delete|secrets unset)(?: |$)/u,
+  rails: /(?:^| )db:(?:drop|reset|purge|schema:load)(?: |$)/u,
+  rake: /(?:^| )db:(?:drop|reset|purge|schema:load)(?: |$)/u,
+  'manage.py': /^(?:flush|reset_db)(?: |$)/u,
+  'django-admin': /^(?:flush|reset_db)(?: |$)/u,
   prisma: /^migrate reset(?: |$)|--force-reset|--accept-data-loss/u,
   docker:
     /(?:^| )(?:prune|volume rm|rmi|rm -f|rm --force)(?: |$)|(?:^| )down(?: .*)? (?:-v|--volumes)(?: |$)/u,

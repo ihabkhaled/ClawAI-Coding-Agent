@@ -4,14 +4,16 @@ import { z } from 'zod';
 
 import { raceAbort } from '../core/abort-race';
 
+import { BackendRequestError } from './backend-errors';
 import { uploadedFileSchema, type UploadedFile } from './contracts';
 import {
   CHUNKED_UPLOAD_ATTEMPTS,
   CHUNKED_UPLOAD_CHUNK_CHARS,
-  CHUNKED_UPLOAD_COMPLETE_TIMEOUT_MS,
   CHUNKED_UPLOAD_RETRY_AFTER_CAP_MS,
   CHUNKED_UPLOAD_RETRY_BASE_MS,
   CHUNKED_UPLOAD_THRESHOLD_BYTES,
+  UPLOAD_ANSWER_WAIT_MS,
+  UPLOAD_LATE_ANSWER_TIMEOUT_MS,
 } from './file-client.constants';
 
 import type { ChatAttachment } from '../core/chat-attachment';
@@ -65,26 +67,33 @@ async function sendChunk(
 /**
  * Sends a request that creates something, without the Stop signal.
  *
- * The server finishes what it was asked even when the connection is dropped, and
- * a dropped answer leaves nobody holding the id. So a stop ends the wait at once
- * and `undo` removes what arrives afterwards.
+ * The server finishes what it was asked even when the caller gives up, and an
+ * unread answer leaves nobody holding the id. So a stop, or a wait that ran out,
+ * ends at once for the caller while the request stays open, and `undo` removes
+ * what arrives afterwards. A connection that drops still loses the id.
  */
-async function createUnlessStopped<T>(
-  send: () => Promise<T>,
+async function createOrUndo<T>(
+  send: (timeoutMs: number) => Promise<T>,
   signal: AbortSignal | undefined,
   undo: (created: T) => Promise<unknown>,
 ): Promise<T> {
-  if (signal === undefined) return send();
-  signal.throwIfAborted();
-  const sent = send();
+  signal?.throwIfAborted();
+  const sent = send(UPLOAD_LATE_ANSWER_TIMEOUT_MS);
+  const overdue = new AbortController();
+  const timer = setTimeout(() => {
+    overdue.abort(new BackendRequestError('ClawAI request timed out.', 0, true));
+  }, UPLOAD_ANSWER_WAIT_MS);
+  const waiting = signal === undefined ? overdue.signal : AbortSignal.any([signal, overdue.signal]);
   try {
-    const created = await raceAbort(sent, signal);
-    signal.throwIfAborted();
+    const created = await raceAbort(sent, waiting);
+    signal?.throwIfAborted();
     return created;
   } catch (error: unknown) {
     // Best effort: a request that failed created nothing.
-    if (signal.aborted) void sent.then(undo).catch(() => undefined);
+    if (waiting.aborted) void sent.then(undo).catch(() => undefined);
     throw error;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -103,9 +112,10 @@ async function uploadInChunks(
   const totalChunks = Math.ceil(input.content.length / CHUNKED_UPLOAD_CHUNK_CHARS);
   const sessionPath = (uploadId: string): string =>
     `/files/upload/chunked/${encodeURIComponent(uploadId)}`;
-  const session = await createUnlessStopped(
-    () =>
+  const session = await createOrUndo(
+    (timeoutMs) =>
       request('/files/upload/chunked/init', uploadSessionSchema, {
+        timeoutMs,
         body: {
           filename: input.filename,
           mimeType: input.mimeType,
@@ -124,13 +134,9 @@ async function uploadInChunks(
       const content = input.content.slice(start, start + CHUNKED_UPLOAD_CHUNK_CHARS);
       await sendChunk(request, `${base}/chunks/${String(index)}`, content, signal, pause);
     }
-    return await createUnlessStopped(
-      () =>
-        request(`${base}/complete`, uploadedFileSchema, {
-          body: {},
-          method: 'POST',
-          timeoutMs: CHUNKED_UPLOAD_COMPLETE_TIMEOUT_MS,
-        }),
+    return await createOrUndo(
+      (timeoutMs) =>
+        request(`${base}/complete`, uploadedFileSchema, { body: {}, method: 'POST', timeoutMs }),
       signal,
       (file) => deleteFile(request, file.id),
     );
@@ -157,9 +163,10 @@ export async function uploadFile(
   if (input.sizeBytes > CHUNKED_UPLOAD_THRESHOLD_BYTES) {
     return uploadInChunks(request, input, signal, pause);
   }
-  return createUnlessStopped(
-    () =>
+  return createOrUndo(
+    (timeoutMs) =>
       request('/files/upload', uploadedFileSchema, {
+        timeoutMs,
         body: {
           content: input.content,
           filename: input.filename,

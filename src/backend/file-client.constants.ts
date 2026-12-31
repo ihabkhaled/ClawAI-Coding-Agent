@@ -11,3 +11,8 @@ export const CHUNKED_UPLOAD_RETRY_AFTER_CAP_MS = 30_000;
 
 /** Completing assembles and virus-scans the whole file, which outlasts an ordinary request. */
 export const CHUNKED_UPLOAD_COMPLETE_TIMEOUT_MS = 180_000;
+
+/** How long a person waits for the answer of a request that creates a file or a session. */
+export const UPLOAD_ANSWER_WAIT_MS = CHUNKED_UPLOAD_COMPLETE_TIMEOUT_MS;
+/** The request itself stays open longer, so a late id is still heard and can be removed. */
+export const UPLOAD_LATE_ANSWER_TIMEOUT_MS = 600_000;

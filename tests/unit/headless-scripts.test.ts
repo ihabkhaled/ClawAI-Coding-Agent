@@ -5,7 +5,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { runHeadlessCli } from '../../src/headless/headless-cli';
-import { COMPLETED, scriptedRuns } from '../helpers/scripted-runs';
+import { ANSWERED, COMPLETED, scriptedRuns } from '../helpers/scripted-runs';
 
 import type { HeadlessContext } from '../../src/headless/headless-context.types';
 import type { HeadlessStreamEvent } from '../../src/headless/headless-session.types';
@@ -108,13 +108,15 @@ describe('text piped in on standard input', () => {
   });
 
   it('leaves the task alone when the pipe stayed silent', async () => {
-    const run = await drive(['-p', 'task'], [[COMPLETED]], { piped: { kind: 'silent' } });
+    const run = await drive(['-p', 'task'], [[ANSWERED, COMPLETED]], { piped: { kind: 'silent' } });
     expect(run.code).toBe(0);
     expect(run.prompts[0]).toBe('task');
   });
 
   it('stops with exit 2 when --stdin finds nothing, before any request', async () => {
-    const run = await drive(['-p', 'task', '--stdin'], [[COMPLETED]], { piped: { kind: 'none' } });
+    const run = await drive(['-p', 'task', '--stdin'], [[ANSWERED, COMPLETED]], {
+      piped: { kind: 'none' },
+    });
     expect(run.code).toBe(2);
     expect(run.prompts).toEqual([]);
     expect(run.piped[0]?.wait).toBe(true);
@@ -122,18 +124,18 @@ describe('text piped in on standard input', () => {
   });
 
   it('stops with exit 2 when --stdin is given at a terminal', async () => {
-    const run = await drive(['-p', 'task', '--stdin'], [[COMPLETED]]);
+    const run = await drive(['-p', 'task', '--stdin'], [[ANSWERED, COMPLETED]]);
     expect(run.code).toBe(2);
     expect(run.err).toContain('terminal');
   });
 
   it('refuses input that is not text, and a prompt too long to leave room', async () => {
-    const binary = await drive(['-p', 'task'], [[COMPLETED]], {
+    const binary = await drive(['-p', 'task'], [[ANSWERED, COMPLETED]], {
       piped: { kind: 'refused', message: 'Standard input is not UTF-8 text.' },
     });
     expect(binary.code).toBe(2);
     expect(binary.err).toContain('not UTF-8');
-    const long = await drive(['-p', 'x'.repeat(27_800)], [[COMPLETED]], {
+    const long = await drive(['-p', 'x'.repeat(27_800)], [[ANSWERED, COMPLETED]], {
       piped: { kind: 'text', text: 'more', cut: false },
     });
     expect(long.code).toBe(2);
@@ -141,7 +143,7 @@ describe('text piped in on standard input', () => {
   });
 
   it('refuses --stdin together with --no-stdin', async () => {
-    const run = await drive(['-p', 'task', '--stdin', '--no-stdin'], [[COMPLETED]]);
+    const run = await drive(['-p', 'task', '--stdin', '--no-stdin'], [[ANSWERED, COMPLETED]]);
     expect(run.code).toBe(2);
   });
 });
@@ -212,17 +214,20 @@ describe('--output-schema', () => {
   it('is a usage error when the schema cannot be used', async () => {
     const broken = await drive(
       ['-p', 'x', '--output-schema', writeSchema('{not json')],
-      [[COMPLETED]],
+      [[ANSWERED, COMPLETED]],
     );
     expect(broken.code).toBe(2);
     expect(broken.err).toContain('not valid JSON');
     const unsupported = await drive(
       ['-p', 'x', '--output-schema', writeSchema({ type: 'string', pattern: 'a+' })],
-      [[COMPLETED]],
+      [[ANSWERED, COMPLETED]],
     );
     expect(unsupported.code).toBe(2);
     expect(unsupported.err).toContain('pattern');
-    const missing = await drive(['-p', 'x', '--output-schema', 'nothing.json'], [[COMPLETED]]);
+    const missing = await drive(
+      ['-p', 'x', '--output-schema', 'nothing.json'],
+      [[ANSWERED, COMPLETED]],
+    );
     expect(missing.code).toBe(2);
     expect(missing.prompts).toEqual([]);
   });
@@ -253,7 +258,7 @@ describe('--answer-file', () => {
   it('refuses a folder that does not exist', async () => {
     const run = await drive(
       ['-p', 'task', '--answer-file', path.join(workspace, 'missing', 'a.txt')],
-      [[COMPLETED]],
+      [[ANSWERED, COMPLETED]],
     );
     expect(run.code).toBe(2);
   });
@@ -303,13 +308,13 @@ describe('--quiet and terminal text', () => {
 describe('--max-spend', () => {
   it('refuses an amount that is not a positive dollar figure', async () => {
     for (const amount of ['0', 'abc', '-1', '999999999']) {
-      const run = await drive(['-p', 'task', '--max-spend', amount], [[COMPLETED]]);
+      const run = await drive(['-p', 'task', '--max-spend', amount], [[ANSWERED, COMPLETED]]);
       expect(run.code).toBe(2);
     }
   });
 
   it('does not start when the account cannot be read, because the limit could not be kept', async () => {
-    const run = await drive(['-p', 'task', '--max-spend', '2.50'], [[COMPLETED]], {
+    const run = await drive(['-p', 'task', '--max-spend', '2.50'], [[ANSWERED, COMPLETED]], {
       context: { readSpend: () => Promise.reject(new Error('down')) },
     });
     expect(run.code).toBe(1);

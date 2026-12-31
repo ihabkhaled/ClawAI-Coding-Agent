@@ -10,7 +10,7 @@ import { classifyFailure } from '../../src/headless/retry-policy';
 import { RuntimeHttpError } from '../../src/headless/runtime-http-error';
 import { createAgent } from '../../src/sdk/create-agent';
 import { resolveToolAlias } from '../../src/sdk/tool-alias';
-import { COMPLETED, scriptedRuns } from '../helpers/scripted-runs';
+import { ANSWERED, COMPLETED, scriptedRuns } from '../helpers/scripted-runs';
 
 import type { HeadlessStreamEvent } from '../../src/headless/headless-session.types';
 import type { AgentEvent } from '../../src/sdk/create-agent.types';
@@ -88,7 +88,9 @@ describe('unknown tool names', () => {
   };
 
   it('continues the run with a prompt listing the exact tool names', async () => {
-    const { runtime, result, events } = await run([[unknown], [COMPLETED]], { autoContinue: 1 });
+    const { runtime, result, events } = await run([[unknown], [ANSWERED, COMPLETED]], {
+      autoContinue: 1,
+    });
 
     expect(runtime.starts).toHaveLength(2);
     expect(runtime.starts[1]?.prompt).toContain('workspace.file (');
@@ -156,7 +158,7 @@ describe('busy provider', () => {
 describe('completion check output', () => {
   it('carries the tail of a failing check in run.checks, and none for a pass', async () => {
     const pass: DoneCheck = { label: 'ok', executable: process.execPath, args: ['-e', ''] };
-    const { events } = await run([[COMPLETED]], { doneChecks: [failing('gate'), pass] });
+    const { events } = await run([[ANSWERED, COMPLETED]], { doneChecks: [failing('gate'), pass] });
 
     const checks = events.flatMap((event) => (event.type === 'run.checks' ? event.checks : []));
     expect(checks[0]?.tail).toContain('missing-flag-xyz');
@@ -165,10 +167,17 @@ describe('completion check output', () => {
   });
 
   it('asks for a different approach when the same failure repeats', async () => {
-    const { runtime } = await run([[COMPLETED], [COMPLETED], [COMPLETED]], {
-      doneChecks: [failing('gate')],
-      autoContinue: 2,
-    });
+    const { runtime } = await run(
+      [
+        [ANSWERED, COMPLETED],
+        [ANSWERED, COMPLETED],
+        [ANSWERED, COMPLETED],
+      ],
+      {
+        doneChecks: [failing('gate')],
+        autoContinue: 2,
+      },
+    );
 
     expect(runtime.starts[1]?.prompt).not.toContain('DIFFERENT approach');
     expect(runtime.starts[2]?.prompt).toContain('DIFFERENT approach');

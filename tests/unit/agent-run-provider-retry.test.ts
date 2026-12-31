@@ -4,7 +4,7 @@ import { createProviderCircuit, ProviderPausedError } from '../../src/core/provi
 import { PROVIDER_CIRCUIT_FAILURES } from '../../src/core/provider-circuit.constants';
 import { runWithFallbacks } from '../../src/sdk/agent-run-fallback';
 import { createAgent } from '../../src/sdk/create-agent';
-import { COMPLETED, scriptedRuns } from '../helpers/scripted-runs';
+import { ANSWERED, COMPLETED, scriptedRuns } from '../helpers/scripted-runs';
 
 import type { HeadlessStreamEvent } from '../../src/headless/headless-session.types';
 import type { AttemptInput, AttemptOutcome } from '../../src/sdk/agent-run-fallback';
@@ -211,7 +211,7 @@ describe('the retry through createAgent', () => {
   }
 
   it('recovers with a new run on the same thread and its own request ids', async () => {
-    const { runtime, events, result } = await run('RETRY_ONE', [[DOWN], [COMPLETED]]);
+    const { runtime, events, result } = await run('RETRY_ONE', [[DOWN], [ANSWERED, COMPLETED]]);
 
     expect(result).toMatchObject({ outcome: 'completed', exitCode: 0 });
     expect(result.error).toBeUndefined();

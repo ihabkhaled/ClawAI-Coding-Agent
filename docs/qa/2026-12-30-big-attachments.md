@@ -21,6 +21,6 @@ working copy. No account, no model call, no live server.
 | 14 Data and privacy       | PASS    | Same fields as before; no file name or content is logged                         |
 | 15 Release and regression | SKIPPED | No version bump, no VSIX, no Linux gate; the lander runs them                    |
 
-Server scanning (not changed here): the platform's `context/upload-entry-points.md` row 1 covers the
+Server scanning (not changed here): the platform's upload entry points table (its context folder) row 1 covers the
 chunked routes; the assembled file is scanned at `complete`. The EICAR case through this client was
 not run.

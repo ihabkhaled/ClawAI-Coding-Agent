@@ -143,7 +143,11 @@ function reviewHost(start: (input: RuntimeRunStart) => Promise<unknown>) {
           _runId: string,
           _runtime: unknown,
           observer: { onEvent: (event: unknown) => Promise<void> },
-        ) => observer.onEvent({ type: 'run.completed', payload: {} }),
+        ) => {
+          // A reviewer that says and does nothing is reported as failed and retried.
+          await observer.onEvent({ type: 'model.delta', payload: { text: 'No findings.' } });
+          await observer.onEvent({ type: 'run.completed', payload: {} });
+        },
       },
       transport: { start, cancel: async () => undefined },
       parentContext: () => ({ goal: '', decisions: [], changedPaths: [], findings: [] }),

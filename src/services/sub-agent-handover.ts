@@ -1,3 +1,4 @@
+import { EMPTY_ANSWER_MESSAGE } from '../core/empty-answer.constants';
 import { namesRouterMode } from '../core/runtime/runtime-chat-route';
 import { webText } from '../core/web-text';
 
@@ -24,6 +25,17 @@ export const AUTOMATIC_ROUTE: ParentRoute = {
   provider: 'AUTO',
   model: 'AUTO',
 };
+
+/** What is known about a sub-agent's run when it ends. */
+export interface SubAgentEnding {
+  readonly status: SubAgentOutcome['status'];
+  readonly blocker?: string | undefined;
+  readonly refused?: boolean | undefined;
+  readonly toolCalls: number;
+  readonly changedPaths: ReadonlySet<string>;
+  readonly artifacts: ReadonlySet<string>;
+  readonly findings: readonly unknown[];
+}
 
 /** What the server and the user are asked about a router mode. */
 export interface RouterModePort {
@@ -99,6 +111,37 @@ export function handedBack(
     ...(answer === '' || status === 'succeeded' ? {} : { answerPartial: true }),
     ...(readOutsideText ? { outsideText: true } : {}),
   };
+}
+
+/**
+ * How a sub-agent's run ended. `failed` is retried by the coordinator, so a
+ * refusal that left the task unfinished is reported as `blocked`, which never is.
+ * No words and no work is not a success: dependents must not start on nothing.
+ */
+export function subAgentVerdict(
+  telemetry: SubAgentEnding,
+  answer: string,
+): Pick<SubAgentOutcome, 'status' | 'blocker'> {
+  if (telemetry.status === 'succeeded' && didNothing(telemetry, answer)) {
+    return { status: 'failed', blocker: EMPTY_ANSWER_MESSAGE };
+  }
+  const refused = telemetry.refused === true && telemetry.status === 'failed';
+  const blocker =
+    telemetry.blocker ?? (refused ? 'A tool call was denied, so the task stopped' : undefined);
+  return {
+    status: refused ? 'blocked' : telemetry.status,
+    ...(blocker === undefined ? {} : { blocker }),
+  };
+}
+
+function didNothing(telemetry: SubAgentEnding, answer: string): boolean {
+  return (
+    answer.trim() === '' &&
+    telemetry.toolCalls === 0 &&
+    telemetry.changedPaths.size === 0 &&
+    telemetry.artifacts.size === 0 &&
+    telemetry.findings.length === 0
+  );
 }
 
 /** Only local-only is as strict as anything an unknown run could have been on. */

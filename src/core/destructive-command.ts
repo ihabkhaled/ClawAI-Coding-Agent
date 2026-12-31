@@ -10,6 +10,7 @@ import {
   DESTRUCTIVE_SQL,
   EVALUATORS,
   INTERPRETER_DELETES,
+  INTERPRETER_REMOVALS,
   INTERPRETERS,
   PACKAGE_RUNNER_PROGRAMS,
   PACKAGE_RUNNERS,
@@ -19,6 +20,7 @@ import {
   POWERSHELL_VALUE_FLAGS,
   POWERSHELLS,
   SHELL_KEYWORDS,
+  VERSIONED_PIP,
   WINDOWS_RECURSE,
   WRAPPER_PROGRAMS,
 } from './destructive-command.constants';
@@ -198,9 +200,22 @@ function programDestroys(name: string, args: readonly string[], depth: number): 
   if (name === 'git') return gitDestroys(args, depth);
   if (isShell(name)) return shellDestroys(name, args, depth);
   if (EVALUATORS.has(name)) return evaluatorDestroys(args, depth);
-  if (INTERPRETERS.test(name)) return INTERPRETER_DELETES.test(joined);
+  if (INTERPRETERS.test(name)) return interpreterDestroys(name, joined);
   if (DATABASE_CLIENTS.has(name)) return sqlDestroys(joined);
-  return DESTRUCTIVE_ARGUMENTS[name]?.test(joined) === true;
+  return argumentsDestroy(name, joined);
+}
+
+/** `bun` and `deno` are package managers as well, so their rows are read too. */
+function interpreterDestroys(name: string, joined: string): boolean {
+  return (
+    INTERPRETER_DELETES.test(joined) ||
+    INTERPRETER_REMOVALS.test(joined) ||
+    argumentsDestroy(name, joined)
+  );
+}
+
+function argumentsDestroy(name: string, joined: string): boolean {
+  return DESTRUCTIVE_ARGUMENTS[name.replace(VERSIONED_PIP, 'pip')]?.test(joined) === true;
 }
 
 /** `npm exec rimraf`, `pnpm dlx x`, `uv run rm`, `yarn prisma migrate reset`. */

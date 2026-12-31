@@ -4,6 +4,8 @@ import { uploadFile } from '../../src/backend/file-client';
 import {
   CHUNKED_UPLOAD_ATTEMPTS,
   CHUNKED_UPLOAD_THRESHOLD_BYTES,
+  UPLOAD_ANSWER_WAIT_MS,
+  UPLOAD_LATE_ANSWER_TIMEOUT_MS,
 } from '../../src/backend/file-client.constants';
 import { zeroRetentionBlockedFeature } from '../../src/core/zero-retention';
 
@@ -102,6 +104,48 @@ describe('uploadFile', () => {
     await expect(uploadFile(request, attachment(big), controller.signal)).rejects.toThrow();
     expect(calls.some((call) => call.path.endsWith('/chunks/1'))).toBe(false);
     expect(calls.at(-1)?.method).toBe('DELETE');
+  });
+
+  it.each([
+    ['single upload', 10, '/files/upload', '/files/file-1'],
+    ['chunked init', big, '/init', '/files/upload/chunked/u%2F1'],
+    ['chunked completion', big, '/complete', '/files/file-1'],
+  ])('removes what a timed-out %s creates afterwards', async (_name, bytes, slow, removed) => {
+    vi.useFakeTimers();
+    try {
+      let answer: () => void = () => undefined;
+      const calls: string[] = [];
+      const request = (async (path: string, _schema: unknown, options: { method: string }) => {
+        calls.push(`${options.method} ${path}`);
+        const reply = path.endsWith('/init') ? { uploadId: 'u/1' } : { id: 'file-1' };
+        if (options.method === 'POST' && path.endsWith(slow)) {
+          await new Promise<void>((resolve) => {
+            answer = resolve;
+          });
+        }
+        return reply;
+      }) as unknown as FileRequester;
+      const failed = expect(uploadFile(request, attachment(bytes))).rejects.toThrow('timed out');
+      await vi.advanceTimersByTimeAsync(UPLOAD_ANSWER_WAIT_MS);
+      await failed;
+      expect(calls).not.toContain('DELETE /files/file-1');
+      answer();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(calls.at(-1)).toBe(`DELETE ${removed}`);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('gives the create requests longer than it waits, so a late id is still heard', async () => {
+    const seen: (number | undefined)[] = [];
+    const request = (async (_path: string, _schema: unknown, options: { timeoutMs?: number }) => {
+      seen.push(options.timeoutMs);
+      return { id: 'file-1' };
+    }) as unknown as FileRequester;
+    await uploadFile(request, attachment(10));
+    expect(seen).toEqual([UPLOAD_LATE_ANSWER_TIMEOUT_MS]);
+    expect(UPLOAD_LATE_ANSWER_TIMEOUT_MS).toBeGreaterThan(UPLOAD_ANSWER_WAIT_MS);
   });
 
   it('keeps every piece of an upload blocked under zero data retention', () => {

@@ -25,6 +25,9 @@ export const BUDGET_FAILED: HeadlessStreamEvent = {
 
 export const COMPLETED: HeadlessStreamEvent = { type: 'run.completed' };
 
+/** A working run says something: one with no words and no tool call is reported as failed. */
+export const ANSWERED: HeadlessStreamEvent = { type: 'model.delta', payload: { text: 'Done.' } };
+
 export interface ScriptedRuntime {
   readonly transport: RuntimeTransportPort;
   readonly starts: HeadlessRunRequest[];

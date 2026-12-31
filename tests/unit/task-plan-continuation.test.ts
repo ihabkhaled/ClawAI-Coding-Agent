@@ -5,7 +5,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createAgent } from '../../src/sdk/create-agent';
-import { BUDGET_FAILED, COMPLETED, scriptedRuns } from '../helpers/scripted-runs';
+import { ANSWERED, BUDGET_FAILED, COMPLETED, scriptedRuns } from '../helpers/scripted-runs';
 
 import type { HeadlessStreamEvent } from '../../src/headless/headless-session.types';
 import type { AgentConfig, AgentEvent } from '../../src/sdk/create-agent.types';
@@ -121,8 +121,8 @@ describe('the plan gates completion', () => {
           }),
           COMPLETED,
         ],
-        [COMPLETED],
-        [COMPLETED],
+        [ANSWERED, COMPLETED],
+        [ANSWERED, COMPLETED],
       ],
       {},
       2,
@@ -154,7 +154,7 @@ describe('the plan gates completion', () => {
   });
 
   it('leaves a run alone when it has no plan and none is required', async () => {
-    const { result, runtime, events } = await run([[COMPLETED]], {}, 0);
+    const { result, runtime, events } = await run([[ANSWERED, COMPLETED]], {}, 0);
     expect(runtime.starts).toHaveLength(1);
     expect(result.outcome).toBe('completed');
     expect(result.continuations).toBeUndefined();
@@ -248,7 +248,7 @@ describe('--require-plan', () => {
   it('continues a run that made no plan, then passes once a finished plan exists', async () => {
     const { runtime, result, events } = await run(
       [
-        [COMPLETED],
+        [ANSWERED, COMPLETED],
         [
           planCall('set', { steps: [{ id: 'a', title: 'A' }] }),
           planCall('update', { id: 'a', status: 'done' }),
@@ -263,13 +263,20 @@ describe('--require-plan', () => {
   });
 
   it('fails PLAN_INCOMPLETE when the run never makes a plan', async () => {
-    const { result } = await run([[COMPLETED], [COMPLETED]], { requirePlan: true }, 1);
+    const { result } = await run(
+      [
+        [ANSWERED, COMPLETED],
+        [ANSWERED, COMPLETED],
+      ],
+      { requirePlan: true },
+      1,
+    );
     expect(result.outcome).toBe('failed');
     expect(result.error).toMatch(/requires a plan and none was made/u);
   });
 
   it('fails at once with --auto-continue 0', async () => {
-    const { result, runtime } = await run([[COMPLETED]], { requirePlan: true }, 0);
+    const { result, runtime } = await run([[ANSWERED, COMPLETED]], { requirePlan: true }, 0);
     expect(runtime.starts).toHaveLength(1);
     expect(result.errorCode).toBe('PLAN_INCOMPLETE');
   });
@@ -341,7 +348,7 @@ describe('a plan preloaded by the orchestrator', () => {
   it('keeps the plan across runs of one agent, and a fresh agent starts blank', async () => {
     const first = scriptedRuns([
       [planCall('set', { steps: [{ id: 'a', title: 'A' }] }), COMPLETED],
-      [COMPLETED],
+      [ANSWERED, COMPLETED],
     ]);
     const agent = createAgent({
       auth: { token: 't' },
@@ -354,7 +361,7 @@ describe('a plan preloaded by the orchestrator', () => {
     const two = await agent.run('again', { autoContinue: 0 });
     expect(two.errorCode).toBe('PLAN_INCOMPLETE');
 
-    const blank = scriptedRuns([[COMPLETED]]);
+    const blank = scriptedRuns([[ANSWERED, COMPLETED]]);
     const other = mkdtempSync(path.join(tmpdir(), 'claw-plan-'));
     created.push(other);
     const fresh = createAgent({

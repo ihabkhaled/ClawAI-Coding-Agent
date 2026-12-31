@@ -226,6 +226,8 @@ are deliberately not `1`: each has a different remedy.
 `clawai orchestrate`, `clawai chat` and `clawai import` use the same numbers for the cases they have; which ones is in
 [Subcommands and their flags](#subcommands-and-their-flags).
 
+A run that ends with no words and no tool call is `failed` (exit 1) with `error: "The model returned an empty answer."`. Completion checks and the plan gate still run first and may continue it. A sub-agent that hands back nothing is failed the same way and retried within its retry budget.
+
 ## Sessions
 
 Every run has a thread. Its id is in the `run.started` event, in the `json` result

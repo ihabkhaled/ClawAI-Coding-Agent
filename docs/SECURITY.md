@@ -70,7 +70,8 @@ permissions.
 production action, including a production database write: that question still reaches the person (owner decision, 30
 December 2026; `src/core/policy-v2.ts`, whose rail applies to Bypass, and `src/core/bypass-permissions.ts`, which never
 auto-answers an R4 card). An MCP tool named for deleting, or handed such a command, asks as well.
-A command whose text deletes or raises rights asks too, and so does a change that
+A command whose text deletes or raises rights asks too (removing packages or an editor extension, and resetting or
+deleting hosted data, count), and so does a change that
 deletes a file on the older edit path (2026-12-31, `src/core/destructive-command.ts`). That reading is text detection,
 not a sandbox: a script file, a package script, a variable, an alias, an unlisted program or text built at run time
 passes it unseen. Everything else runs without asking: commands, edits (protected files, external output folders

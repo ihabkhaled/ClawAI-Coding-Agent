@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { runHeadlessCli } from '../../src/headless/headless-cli';
 import { childConfig } from '../../src/sdk/agent-team-child';
 import { createAgent } from '../../src/sdk/create-agent';
-import { COMPLETED } from '../helpers/scripted-runs';
+import { ANSWERED, COMPLETED } from '../helpers/scripted-runs';
 
 import type { HeadlessStreamEvent } from '../../src/headless/headless-session.types';
 import type { RuntimeTransportPort } from '../../src/sdk/agent-sdk.types';
@@ -23,6 +23,7 @@ function openRun() {
     submitResult: () => Promise.resolve({}),
     events: async function* stream(): AsyncGenerator<HeadlessStreamEvent> {
       await done;
+      yield ANSWERED;
       yield COMPLETED;
     },
   };

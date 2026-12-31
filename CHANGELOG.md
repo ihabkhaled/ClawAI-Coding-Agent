@@ -2,6 +2,12 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.194.0
+
+- Fixed: Bypass permissions now asks before removing packages (`npm uninstall` and `npm prune`, and the same in pnpm, yarn, bun, pip, uv, cargo and other package managers), removing an editor extension, and commands that reset or delete hosted data (`supabase db reset`, `rails db:drop`, `manage.py flush`).
+- Fixed: a run on the command line or the SDK, or a sub-agent, that returns no words and calls no tool is now reported as failed (exit 1) instead of done.
+- Fixed: an upload that timed out could leave the file on the server. The agent now waits up to 3 minutes, and removes a file that the server answers with later. A dropped connection can still leave one behind.
+
 ## 1.193.0
 
 - Fixed: Bypass permissions also asks about deleting forms it missed: PowerShell with options before `-Command`, package runners such as `npm exec rimraf`, more git, container, cloud and database commands, removing a worktree, and an MCP tool named for deleting. `git clean -n` no longer asks. It still reads text only and cannot see inside script files.

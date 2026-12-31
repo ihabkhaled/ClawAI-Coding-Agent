@@ -31,6 +31,7 @@ import {
   handedBack,
   readOutsideText,
   startCarriersFor,
+  subAgentVerdict,
   type ParentRoute,
   type RouterModePort,
 } from './sub-agent-handover';
@@ -323,7 +324,7 @@ export class RuntimeSubAgentExecutor implements SubAgentExecutionPort {
       model: attributionModelLabel(selection.provider, selection.model),
       tokens: totalOnlyTokens(telemetry.tokens),
     });
-    const verdict = this.verdict(telemetry);
+    const verdict = subAgentVerdict(telemetry, answer.text());
     return {
       taskId: task.taskId,
       ...verdict,
@@ -339,18 +340,6 @@ export class RuntimeSubAgentExecutor implements SubAgentExecutionPort {
       artifacts: [...telemetry.artifacts],
       findings: telemetry.findings,
       ...(telemetry.graph === undefined ? {} : { graph: telemetry.graph }),
-    };
-  }
-
-  // `failed` is retried by the coordinator, so a refusal that left the task
-  // unfinished is reported as `blocked`, which never is.
-  private verdict(telemetry: SubAgentTelemetry): Pick<SubAgentOutcome, 'status' | 'blocker'> {
-    const refused = telemetry.refused === true && telemetry.status === 'failed';
-    const blocker =
-      telemetry.blocker ?? (refused ? 'A tool call was denied, so the task stopped' : undefined);
-    return {
-      status: refused ? 'blocked' : telemetry.status,
-      ...(blocker === undefined ? {} : { blocker }),
     };
   }
 

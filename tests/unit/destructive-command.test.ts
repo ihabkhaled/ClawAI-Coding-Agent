@@ -113,8 +113,6 @@ const ORDINARY = [
   'npm test',
   'npm run format',
   'npm run clean',
-  'pnpm remove lodash',
-  'pnpm rm lodash',
   'git status',
   'git push origin main',
   'git push --follow-tags origin HEAD:main',

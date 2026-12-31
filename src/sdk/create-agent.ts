@@ -2,6 +2,7 @@ import path from 'node:path';
 import { env } from 'node:process';
 
 import { effortBudget } from '../core/effort-mode';
+import { EMPTY_ANSWER_MESSAGE } from '../core/empty-answer.constants';
 import { headlessExitCode } from '../core/headless-outcome';
 import { headlessStateDirectory } from '../headless/headless-session-store';
 import { HeadlessTransport } from '../headless/headless-transport';
@@ -419,6 +420,17 @@ function spentAllowance(
     : undefined;
 }
 
+/** No words and no work is not a success, whatever the runtime called it. */
+function answered(
+  outcome: AgentResult['outcome'],
+  toolCalls: number,
+  text: string,
+): { outcome: AgentResult['outcome']; error?: string } {
+  return outcome === 'completed' && toolCalls === 0 && text.trim() === ''
+    ? { outcome: 'failed', error: EMPTY_ANSWER_MESSAGE }
+    : { outcome };
+}
+
 /** The result of a run that ended on its own or on a guard, from the loop's report. */
 function reportedResult(
   report: AgentRunResult,
@@ -430,10 +442,11 @@ function reportedResult(
   },
 ): AgentResult {
   const { trip, stuck, spent } = guards;
-  const outcome =
+  const guarded =
     spent === undefined
       ? guardedOutcome(withDenials(report.outcome, tally.denied), guards)
       : 'exhausted';
+  const { outcome, ...emptyError } = answered(guarded, report.toolCalls, tally.text);
   return {
     ...report,
     outcome,
@@ -441,6 +454,7 @@ function reportedResult(
     deniedCalls: tally.denied,
     text: tally.text,
     ...failureFields(report, tally.failure),
+    ...emptyError,
     ...(tally.limitCode !== undefined && isFailureEnding(report.terminalEvent)
       ? { limitCode: tally.limitCode }
       : {}),

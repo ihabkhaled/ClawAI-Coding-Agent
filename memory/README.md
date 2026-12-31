@@ -3,6 +3,13 @@
 Dated lessons: what happened, why a rule exists, what to do next time. Rules say what must be done
 (`docs/RULES.md`); skills say how (`skills/`); memory says why and what bit us. Newest first.
 
+### A finished run with nothing in it was a success (2026-12-31)
+
+**What happened.** `run.completed` alone meant success in the SDK, sub-agents and team, so a silent model gave exit 0 and
+dependent agents started on nothing. Many test fixtures faked exactly that run.
+**Lesson.** A terminal event says the run ended, not that it did anything.
+**Next time.** A fixture for a working run says something or calls a tool (`ANSWERED` in `tests/helpers/scripted-runs.ts`).
+
 ### A file type's extension carries its dot (2026-12-30)
 
 **What happened.** A saved picture would have been named `name..png`: `sniffMediaType().extensions` holds `.png`,
