@@ -2,7 +2,7 @@
 
 This file holds the engineering log for 1.98.0, 1.99.0 and 1.169.0: internal notes, decisions and verification detail. It was not kept for the releases between them (checked 2026-12-24). For those releases the detail is in [`docs/changes/`](../changes/), the commit messages and the longer entries of the changelog. Why it stopped: _Unknown - ask the owner and record the answer._ The short, user-facing release notes are in [CHANGELOG.md](../../CHANGELOG.md).
 
-## 1.194.0
+## 1.195.0
 
 - `src/backend/file-client.ts`: `createOrUndo` sends the single upload, chunked `init` and `complete` with a 600 s request timeout, gives the caller the answer for 180 s (`UPLOAD_ANSWER_WAIT_MS`), and deletes what arrives after that or after Stop. `clawAI.requestTimeoutMs` no longer applies to these three. Not covered: a dropped connection loses the id, which needs an idempotency key on `claw-file-service`.
 - Empty run: `create-agent.ts` (`answered`) and `sub-agent-handover.ts` (`subAgentVerdict`) report `failed` with `EMPTY_ANSWER_MESSAGE`. A failed sub-agent is retried within its retry budget. Completion checks and the plan gate still run after a silent run and may continue it; a silent continuation after real work stays `completed` (`auto-continue.ts`).

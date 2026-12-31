@@ -2,7 +2,7 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
-## 1.194.0
+## 1.195.0
 
 - Fixed: Bypass permissions now asks before removing packages (`npm uninstall` and `npm prune`, and the same in pnpm, yarn, bun, pip, uv, cargo and other package managers), removing an editor extension, and commands that reset or delete hosted data (`supabase db reset`, `rails db:drop`, `manage.py flush`).
 - Fixed: a run on the command line or the SDK, or a sub-agent, that returns no words and calls no tool is now reported as failed (exit 1) instead of done.

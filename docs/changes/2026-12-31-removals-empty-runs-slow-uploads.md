@@ -1,6 +1,6 @@
 # 2026-12-31: package removals ask, a silent run fails, a slow upload is cleaned up
 
-Asked by: the owner (test the newest changes, then fix what is found). Version: 1.194.0.
+Asked by: the owner (test the newest changes, then fix what is found). Version: 1.195.0 (1.194.0 stopped in CI and was never published).
 
 ## Before
 
@@ -33,4 +33,4 @@ Asked by: the owner (test the newest changes, then fix what is found). Version: 
 
 ## Tests
 
-Results: [QA record](../qa/2026-12-31-release-1.194.0.md).
+Results: [QA record](../qa/2026-12-31-release-1.195.0.md).

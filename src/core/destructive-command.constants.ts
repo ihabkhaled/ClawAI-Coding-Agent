@@ -156,6 +156,12 @@ export const DESTRUCTIVE_SQL =
 export const WINDOWS_RECURSE = /^(?:\/s|-rf|-fr|-r(?:e(?:c(?:u(?:r(?:se?)?)?)?)?)?)$/u;
 
 /**
+ * `down` with `-v` or `--volumes` after it. Anchored, so only the first `down` is followed to the
+ * end: a text of thousands of them stays linear.
+ */
+const DOWN_WITH_VOLUMES = /^(?:(?!down(?: |$))[^ ]* )*down(?: [\s\S]*)? (?:-v|--volumes)(?: |$)/u;
+
+/**
  * Per program, the arguments (lower-cased, joined by one space) that make a call
  * destructive. A pattern, so a row is data and not another branch.
  */
@@ -234,10 +240,12 @@ export const DESTRUCTIVE_ARGUMENTS: Readonly<Record<string, RegExp>> = {
   'manage.py': /^(?:flush|reset_db)(?: |$)/u,
   'django-admin': /^(?:flush|reset_db)(?: |$)/u,
   prisma: /^migrate reset(?: |$)|--force-reset|--accept-data-loss/u,
-  docker:
-    /(?:^| )(?:prune|volume rm|rmi|rm -f|rm --force)(?: |$)|(?:^| )down(?: .*)? (?:-v|--volumes)(?: |$)/u,
+  docker: new RegExp(
+    `(?:^| )(?:prune|volume rm|rmi|rm -f|rm --force)(?: |$)|${DOWN_WITH_VOLUMES.source}`,
+    'u',
+  ),
   podman: /(?:^| )(?:prune|volume rm|rmi|rm -f|rm --force)(?: |$)/u,
-  'docker-compose': /(?:^| )down(?: .*)? (?:-v|--volumes)(?: |$)/u,
+  'docker-compose': DOWN_WITH_VOLUMES,
 };
 
 /** Git subcommands that throw work away, with the arguments that do (empty pattern: always). */
