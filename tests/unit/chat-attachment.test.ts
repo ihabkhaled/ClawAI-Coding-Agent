@@ -1,8 +1,10 @@
 import { Buffer } from 'node:buffer';
+import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
 import {
+  chatAttachmentSchema,
   chatAttachmentsSchema,
   MAX_ATTACHMENT_BYTES,
   MAX_ATTACHMENTS,
@@ -99,11 +101,6 @@ describe('chatAttachmentsSchema', () => {
       ]),
     ).toHaveLength(3);
     expect(() =>
-      chatAttachmentsSchema.parse([
-        attachment({ filename: 'capture.mkv', mimeType: 'video/x-matroska' }),
-      ]),
-    ).toThrow();
-    expect(() =>
       chatAttachmentsSchema.parse([attachment({ filename: 'capture.ogv', mimeType: 'video/ogg' })]),
     ).toThrow();
     expect(() =>
@@ -167,5 +164,37 @@ describe('attachment secret screening', () => {
     expect(
       chatAttachmentsSchema.safeParse([attachment({ filename: 'api-key-rotation.md' })]).success,
     ).toBe(false);
+  });
+});
+
+const SERVER_MEDIA_TYPES = [
+  'audio/mpeg',
+  'audio/opus',
+  'video/x-matroska',
+  'video/3gpp',
+  'video/x-m4v',
+  'video/hevc',
+  'image/heic',
+  'image/avif',
+  'image/tiff',
+  'image/bmp',
+];
+
+describe('attachment types shared by the host and the panel', () => {
+  const listIn = (path: string): readonly string[] => {
+    const source = readFileSync(path, 'utf8');
+    const list = /ALLOWED_ATTACHMENT_MIME_TYPES = new Set\(\[([^\]]*)\]/u.exec(source)?.[1] ?? '';
+    return [...list.matchAll(/'([^']+)'/gu)].map((match) => match[1] ?? '').sort();
+  };
+
+  it('holds the same list in both places', () => {
+    expect(listIn('media/chat.js')).toEqual(listIn('src/core/chat-attachment.ts'));
+  });
+
+  it.each(SERVER_MEDIA_TYPES)('accepts %s, which the server accepts', (mimeType) => {
+    const attachment = { clientId: 'a', content: 'aGk=', filename: 'file', mimeType, sizeBytes: 2 };
+
+    expect(chatAttachmentSchema.safeParse(attachment).success).toBe(true);
+    expect(listIn('media/chat.js')).toContain(mimeType);
   });
 });

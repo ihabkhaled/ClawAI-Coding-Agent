@@ -9,13 +9,14 @@ export const MAX_ATTACHMENT_BYTES = 50 * 1024 * 1024;
 export const MAX_ATTACHMENT_TOTAL_BYTES = 100 * 1024 * 1024;
 
 const ALLOWED_ATTACHMENT_MIME_TYPES = new Set([
-  // B6a — kept in step with AUDIO_MIME_TYPES in claw-file-service; the
-  // extension must not reject what the server accepts.
+  // Audio, video and converted stills follow claw-file-service: the extension
+  // must not reject what the server accepts. media/chat.js holds the same list.
   'audio/aac',
   'audio/flac',
   'audio/mp4',
   'audio/mpeg',
   'audio/ogg',
+  'audio/opus',
   'audio/wav',
   'audio/webm',
   'audio/x-m4a',
@@ -46,11 +47,19 @@ const ALLOWED_ATTACHMENT_MIME_TYPES = new Set([
   'application/xml',
   'application/yaml',
   'application/zip',
+  'image/avif',
+  'image/bmp',
   'image/gif',
+  'image/heic',
+  'image/heic-sequence',
+  'image/heif',
+  'image/heif-sequence',
   'image/jpeg',
   'image/png',
   'image/svg+xml',
+  'image/tiff',
   'image/webp',
+  'image/x-ms-bmp',
   'text/css',
   'text/csv',
   'text/html',
@@ -73,12 +82,18 @@ const ALLOWED_ATTACHMENT_MIME_TYPES = new Set([
   'text/x-toml',
   'text/x-yaml',
   'text/xml',
+  'video/3gpp',
+  'video/3gpp2',
+  'video/avi',
+  'video/h265',
+  'video/hevc',
+  'video/mov',
   'video/mp4',
   'video/mpeg',
-  'video/avi',
-  'video/mov',
   'video/quicktime',
   'video/webm',
+  'video/x-m4v',
+  'video/x-matroska',
   'video/x-msvideo',
 ]);
 

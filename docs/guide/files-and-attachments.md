@@ -52,6 +52,8 @@ video. Limits:
 - Every upload is virus-scanned by the server before it is used.
 - Large photos (JPEG, PNG, WebP) are shrunk automatically before they are sent, and
   location and device details are removed from them.
+- HEIC, AVIF, TIFF and BMP pictures are sent as they are, with their location and device
+  details; the server converts them to JPEG, which drops those details, and does not keep the original.
 - Files whose names look like they store credentials, such as `.env`, `id_rsa` or
   `passwords.csv`, are refused by name.
 

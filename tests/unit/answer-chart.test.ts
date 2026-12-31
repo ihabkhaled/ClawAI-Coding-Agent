@@ -112,3 +112,31 @@ describe('a chart fence in an answer', () => {
     expect(fence('{"oops":1}').map(({ kind }) => kind)).toContain('source');
   });
 });
+
+describe('the legend of a ring chart', () => {
+  const legend = (labels: readonly string[]) => {
+    const series = labels.map((name) => ({ label: name, value: 1 }));
+    const { shapes } = drawChart(chart({ chartType: 'donut', series }));
+    return {
+      swatches: shapes.flatMap((shape) => (shape.kind === 'rect' ? [shape.x] : [])),
+      words: shapes.flatMap((shape) => (shape.kind === 'text' ? [shape] : [])),
+    };
+  };
+
+  it('lines every swatch up and starts the words beside it', () => {
+    const { swatches, words } = legend(['a', 'a much longer label']);
+
+    expect(new Set(swatches).size).toBe(1);
+    expect(words.map((word) => [word.x, word.start])).toEqual([
+      [24, 'ltr'],
+      [24, 'ltr'],
+    ]);
+  });
+
+  it('mirrors the column for right-to-left labels', () => {
+    const { swatches, words } = legend(['السرعة', 'الذاكرة']);
+
+    expect(new Set(swatches)).toEqual(new Set([CHART_WIDTH - 18]));
+    expect(words.map((word) => word.start)).toEqual(['rtl', 'rtl']);
+  });
+});

@@ -2,6 +2,13 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
+## 1.196.0
+
+- Fixed: the chat panel refused every audio file.
+- Fixed: the extension refused files the server accepts: MKV, 3GP, M4V, HEVC, Opus, HEIC, AVIF, TIFF and BMP.
+- Fixed: the agent question card, the new-chat and no-folder labels and the copy buttons stayed in English in all 12 other languages, and the French "Answer" button was missing its accent.
+- Fixed: the colour squares in a donut chart's legend did not line up with their words.
+
 ## 1.195.0
 
 - Fixed: Bypass permissions now asks before removing packages (`npm uninstall` and `npm prune`, and the same in pnpm, yarn, bun, pip, uv, cargo and other package managers), removing an editor extension, and commands that reset or delete hosted data (`supabase db reset`, `rails db:drop`, `manage.py flush`).

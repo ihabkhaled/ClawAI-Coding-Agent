@@ -67,6 +67,7 @@ import { panelPagesTranslations } from './panel-pages-translations.mjs';
 import { designCardsTranslations } from './design-cards-translations.mjs';
 import { answerCardTranslations } from './answer-card-translations.mjs';
 import { answerTableTranslations } from './answer-table-translations.mjs';
+import { chatLabelTranslations } from './chat-label-translations.mjs';
 
 const root = cwd();
 const localeNames = {
@@ -2639,7 +2640,7 @@ const coreSurfaceTranslations = {
     'Agent workspace folder': 'Dossier de travail de l agent',
     'Allow output here': 'Autoriser la sortie ici',
     Allowed: 'Autorise',
-    Answer: 'Repondre',
+    Answer: 'Répondre',
     'Applied file changes': 'Modifications appliquees',
     'Apply file changes': 'Appliquer les modifications',
     'Approval required': 'Approbation requise',
@@ -4858,6 +4859,7 @@ const marketplaceDescriptionTranslations = {
 
 function translate(locale, message) {
   return (
+    chatLabelTranslations[locale][message] ??
     agentFleetTranslations[locale][message] ??
     agentBulkTranslations[locale][message] ??
     effortTranslations[locale][message] ??

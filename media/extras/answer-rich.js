@@ -108,7 +108,9 @@
     if (shape.kind === 'text') {
       drawn.textContent = shape.text;
       drawn.setAttribute('class', 'rich-label');
-      drawn.setAttribute('text-anchor', 'middle');
+      const start = shape.start === 'ltr' || shape.start === 'rtl' ? shape.start : null;
+      drawn.setAttribute('text-anchor', start === null ? 'middle' : 'start');
+      if (start !== null) drawn.setAttribute('direction', start);
       drawn.setAttribute('dominant-baseline', 'central');
       return drawn;
     }

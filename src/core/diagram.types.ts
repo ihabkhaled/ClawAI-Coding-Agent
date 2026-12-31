@@ -29,7 +29,16 @@ export type DiagramShape =
     }
   | { readonly kind: 'polygon'; readonly points: string; readonly tone: DiagramTone }
   | { readonly kind: 'path'; readonly d: string; readonly tone: DiagramTone }
-  | { readonly kind: 'text'; readonly x: number; readonly y: number; readonly text: string };
+  | DiagramText;
+
+/** Centred on `x`; with `start`, the line begins at `x` and runs in that direction. */
+export interface DiagramText {
+  readonly kind: 'text';
+  readonly x: number;
+  readonly y: number;
+  readonly text: string;
+  readonly start?: 'ltr' | 'rtl';
+}
 
 export interface DiagramPicture {
   readonly x: number;

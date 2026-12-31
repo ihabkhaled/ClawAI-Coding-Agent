@@ -22,7 +22,13 @@ import { boxShape, lineShape, num, textWidth } from './diagram-drawing';
 import { hasRtlLetter, resolveTextDirection } from './text-direction';
 
 import type { AnswerChart, AnswerChartPoint } from './answer-chart.types';
-import type { DiagramPicture, DiagramPoint, DiagramShape, DiagramTone } from './diagram.types';
+import type {
+  DiagramPicture,
+  DiagramPoint,
+  DiagramShape,
+  DiagramText,
+  DiagramTone,
+} from './diagram.types';
 
 const text = z.string().trim().max(CHART_TEXT_MAX_CHARS).optional();
 
@@ -92,7 +98,7 @@ function fitted(label: string, room: number): string {
   return `${kept}…`;
 }
 
-function label(words: string, x: number, y: number): DiagramShape {
+function label(words: string, x: number, y: number): DiagramText {
   return { kind: 'text', text: words, x: Number(num(x)), y: Number(num(y)) };
 }
 
@@ -172,7 +178,7 @@ function arc(center: DiagramPoint, from: number, to: number, shade: DiagramTone)
   return { d, kind: 'path', tone: shade };
 }
 
-function donut(chart: AnswerChart): DiagramShape[] {
+function donut(chart: AnswerChart, mirrored: boolean): DiagramShape[] {
   const total = chart.series.reduce((sum, point) => sum + point.value, 0);
   const center = { x: CHART_WIDTH / 2, y: CHART_DONUT_RADIUS };
   let turned = 0;
@@ -192,11 +198,18 @@ function donut(chart: AnswerChart): DiagramShape[] {
       pointWords(point.label, chartValue(point.value, chart.unit)),
       CHART_WIDTH - CHART_ROW_HEIGHT * 2,
     );
-    const half = textWidth(words) / 2;
+    // Swatches share one column and words start beside it: no width is estimated.
+    const side = (x: number): number => (mirrored ? CHART_WIDTH - x : x);
     const swatch = { height: CHART_BAR_THICKNESS, width: CHART_BAR_THICKNESS };
-    const edge = half + CHART_GAP + CHART_BAR_THICKNESS / 2;
-    const x = resolveTextDirection(point.label) === 'rtl' ? center.x + edge : center.x - edge;
-    return [...halves, boxShape({ x, y }, swatch, tone(index), 2), label(words, center.x, y)];
+    const x = side(CHART_BAR_THICKNESS);
+    const start = side(CHART_BAR_THICKNESS * 2);
+    // A left-to-right label keeps its own order inside a mirrored legend.
+    const line = mirrored && !hasRtlLetter(point.label) ? `\u2068${words}\u2069` : words;
+    return [
+      ...halves,
+      boxShape({ x, y }, swatch, tone(index), 2),
+      { ...label(line, start, y), start: mirrored ? 'rtl' : 'ltr' },
+    ];
   });
 }
 
@@ -214,7 +227,7 @@ export function drawChart(chart: AnswerChart): DiagramPicture {
     resolveTextDirection(chart.series.map((point) => point.label).join(' ')) === 'rtl';
   const shapes =
     chart.chartType === 'donut'
-      ? donut(chart)
+      ? donut(chart, mirrored)
       : chart.chartType === 'hbar'
         ? horizontalBars(chart, mirrored)
         : columns(chart, mirrored);

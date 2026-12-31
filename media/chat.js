@@ -247,6 +247,16 @@ function isSecretBearingAttachmentName(filename) {
 }
 
 const ALLOWED_ATTACHMENT_MIME_TYPES = new Set([
+  'audio/aac',
+  'audio/flac',
+  'audio/mp4',
+  'audio/mpeg',
+  'audio/ogg',
+  'audio/opus',
+  'audio/wav',
+  'audio/webm',
+  'audio/x-m4a',
+  'audio/x-wav',
   'application/graphql',
   'application/javascript',
   'application/json',
@@ -273,11 +283,19 @@ const ALLOWED_ATTACHMENT_MIME_TYPES = new Set([
   'application/xml',
   'application/yaml',
   'application/zip',
+  'image/avif',
+  'image/bmp',
   'image/gif',
+  'image/heic',
+  'image/heic-sequence',
+  'image/heif',
+  'image/heif-sequence',
   'image/jpeg',
   'image/png',
   'image/svg+xml',
+  'image/tiff',
   'image/webp',
+  'image/x-ms-bmp',
   'text/css',
   'text/csv',
   'text/html',
@@ -300,12 +318,18 @@ const ALLOWED_ATTACHMENT_MIME_TYPES = new Set([
   'text/x-toml',
   'text/x-yaml',
   'text/xml',
+  'video/3gpp',
+  'video/3gpp2',
   'video/avi',
+  'video/h265',
+  'video/hevc',
   'video/mov',
   'video/mp4',
   'video/mpeg',
   'video/quicktime',
   'video/webm',
+  'video/x-m4v',
+  'video/x-matroska',
   'video/x-msvideo',
 ]);
 const composerAttachments = [];
@@ -314,6 +338,10 @@ let attachmentsReading = false;
 let attachmentReadGeneration = 0;
 let reservedAttachmentBytes = 0;
 let reservedAttachmentCount = 0;
+// The editor cannot draw HEIC or TIFF, so those show the file icon, not a broken picture.
+const PREVIEWABLE_IMAGE_TYPES = new Set(
+  'avif,bmp,gif,jpeg,png,svg+xml,webp,x-ms-bmp'.split(',').map((type) => `image/${type}`),
+);
 const MAX_PROMPT_HISTORY = 100;
 // Keeps the composer in step with `.prompt-field { max-height }`: the field
 // grows with the draft up to this height and scrolls beyond it.
@@ -922,7 +950,7 @@ function appendMessageAttachments(card, attachments) {
     const item = document.createElement('li');
     item.className = 'message-attachment';
     let visual;
-    if (attachment.mimeType.startsWith('image/')) {
+    if (PREVIEWABLE_IMAGE_TYPES.has(attachment.mimeType)) {
       const image = document.createElement('img');
       image.className = 'attachment-thumbnail';
       image.src = `data:${attachment.mimeType};base64,${attachment.content}`;
@@ -3298,7 +3326,7 @@ async function readAttachmentBatch(files, readGeneration) {
         content,
         filename: file.name,
         mimeType,
-        previewFile: mimeType.startsWith('image/') ? file : undefined,
+        previewFile: PREVIEWABLE_IMAGE_TYPES.has(mimeType) ? file : undefined,
         sizeBytes: file.size,
       });
     }
@@ -4683,7 +4711,13 @@ applyThemeMode(persistedViewState.themeMode);
 restoreRememberedControls();
 syncControlTitles();
 syncSendAvailability();
-elements.attachmentInput.accept = [...ALLOWED_ATTACHMENT_MIME_TYPES].join(',');
+// Extensions too: a system with no type mapped for one would hide it in the picker.
+elements.attachmentInput.accept = [
+  ...ALLOWED_ATTACHMENT_MIME_TYPES,
+  ...'mkv,3gp,3g2,m4v,hevc,h265,opus,heic,heif,avif,tif,tiff,bmp'
+    .split(',')
+    .map((extension) => `.${extension}`),
+].join(',');
 const runElapsedTimer = window.setInterval(updateRunElapsedTimes, 1000);
 window.addEventListener(
   'beforeunload',
