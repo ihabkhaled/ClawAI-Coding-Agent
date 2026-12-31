@@ -288,15 +288,24 @@ test('rejects empty and unsupported files before adding composer chips', async (
   await expect(page.locator('#attachmentList')).toBeEmpty();
 
   await page.locator('#attachmentInput').setInputFiles({
-    name: 'unsupported.mp3',
-    mimeType: 'audio/mpeg',
-    buffer: Buffer.from('audio'),
+    name: 'unsupported.exe',
+    mimeType: 'application/x-msdownload',
+    buffer: Buffer.from('program'),
   });
   await expect(page.locator('#attachmentStatus')).toHaveText(
-    'This file type is not supported. (unsupported.mp3)',
+    'This file type is not supported. (unsupported.exe)',
   );
   await expect(page.locator('#attachmentList')).toBeEmpty();
   await expect(page.locator('#prompt')).toBeFocused();
+});
+
+test('attaches an audio file', async ({ page }) => {
+  await page.locator('#attachmentInput').setInputFiles({
+    name: 'note.mp3',
+    mimeType: 'audio/mpeg',
+    buffer: Buffer.from('audio'),
+  });
+  await expect(page.locator('#attachmentList')).toContainText('note.mp3');
 });
 
 test('rejects oversized attachments before reading their bytes', async ({ page }, testInfo) => {

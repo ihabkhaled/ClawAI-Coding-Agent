@@ -2,7 +2,7 @@
 
 This file holds the engineering log for 1.98.0, 1.99.0 and 1.169.0: internal notes, decisions and verification detail. It was not kept for the releases between them (checked 2026-12-24). For those releases the detail is in [`docs/changes/`](../changes/), the commit messages and the longer entries of the changelog. Why it stopped: _Unknown - ask the owner and record the answer._ The short, user-facing release notes are in [CHANGELOG.md](../../CHANGELOG.md).
 
-## 1.196.0
+## 1.197.0
 
 - `media/chat.js` and `src/core/chat-attachment.ts` hold the same type list; `tests/unit/chat-attachment.test.ts` compares them.
 - `src/core/answer-chart.ts`: legend swatches share one column; a text shape may state `start` (`src/core/diagram.types.ts`).

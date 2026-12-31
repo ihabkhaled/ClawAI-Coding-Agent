@@ -26,4 +26,4 @@ Requested by the owner after the finish test round.
 No real editor, real server or live upload. Converting stills, and removing their details, is the server's work
 (its own tests prove that HEIC, AVIF, TIFF and BMP lose their location data).
 
-Results: [QA record](../qa/2026-12-31-release-1.196.0.md).
+Results: [QA record](../qa/2026-12-31-release-1.197.0.md).

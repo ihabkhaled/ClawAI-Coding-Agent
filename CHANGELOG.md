@@ -2,7 +2,7 @@
 
 What changed in each release of ClawAI Coding Agent, newest first. The full engineering log is in [docs/releases/DETAILED_CHANGELOG.md](docs/releases/DETAILED_CHANGELOG.md).
 
-## 1.196.0
+## 1.197.0
 
 - Fixed: the chat panel refused every audio file.
 - Fixed: the extension refused files the server accepts: MKV, 3GP, M4V, HEVC, Opus, HEIC, AVIF, TIFF and BMP.
